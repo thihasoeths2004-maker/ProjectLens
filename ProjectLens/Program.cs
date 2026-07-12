@@ -1,12 +1,20 @@
 using Microsoft.EntityFrameworkCore;
 using ProjectLens.Components;
 using ProjectLens.Infrastructure;
+using Radzen;
 
 var builder = WebApplication.CreateBuilder(args);
 
 // Add services to the container.
 builder.Services.AddRazorComponents()
     .AddInteractiveServerComponents();
+
+builder.Services.AddRadzenComponents()
+.AddRadzenCookieThemeService(options =>
+{
+    options.Name = "MyApplicationTheme"; // The name of the cookie
+    options.Duration = TimeSpan.FromDays(365); // The duration of the cookie
+});
 
 // Database Connection
 builder.Services.AddDbContextFactory<ApplicationDbContext>(options =>
