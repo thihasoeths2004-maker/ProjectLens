@@ -14,7 +14,7 @@ using System.Reflection;
 [assembly: System.Reflection.AssemblyCompanyAttribute("ProjectLens")]
 [assembly: System.Reflection.AssemblyConfigurationAttribute("Debug")]
 [assembly: System.Reflection.AssemblyFileVersionAttribute("1.0.0.0")]
-[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+b79681534ccdd7fd3bb741389cae3dc8abf555c3")]
+[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+ad65ba6b28e380c81c6760f9f1223ea5c3c7f2e4")]
 [assembly: System.Reflection.AssemblyProductAttribute("ProjectLens")]
 [assembly: System.Reflection.AssemblyTitleAttribute("ProjectLens")]
 [assembly: System.Reflection.AssemblyVersionAttribute("1.0.0.0")]
