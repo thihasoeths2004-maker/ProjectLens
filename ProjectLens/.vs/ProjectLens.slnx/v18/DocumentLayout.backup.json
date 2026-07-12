@@ -1,7 +1,17 @@
 {
   "Version": 1,
-  "WorkspaceRootPath": "D:\\ProjectLens\\ProjectLens\\",
-  "Documents": [],
+  "WorkspaceRootPath": "C:\\Users\\FOCUS\\source\\repos\\QC\\ProjectLens\\ProjectLens\\",
+  "Documents": [
+    {
+      "AbsoluteMoniker": "D:0:0:{92FEFC1F-CE73-44A4-A7A5-8DE08B5AB385}|..\\ProjectLens.Infrastructure\\ProjectLens.Infrastructure.csproj|c:\\users\\focus\\source\\repos\\qc\\projectlens\\projectlens.infrastructure\\projectlens.infrastructure.csproj||{FA3CD31E-987B-443A-9B81-186104E8DAC1}|"
+    },
+    {
+      "AbsoluteMoniker": "D:0:0:{BD11C949-00A3-4292-BD82-20F3B347F9C2}|..\\ProjectLens.Application\\ProjectLens.Application.csproj|c:\\users\\focus\\source\\repos\\qc\\projectlens\\projectlens.application\\projectlens.application.csproj||{FA3CD31E-987B-443A-9B81-186104E8DAC1}|"
+    },
+    {
+      "AbsoluteMoniker": "D:0:0:{3123BA9F-6E0B-447F-B77B-62340F963E90}|..\\ProjectLens.Domain\\ProjectLens.Domain.csproj|c:\\users\\focus\\source\\repos\\qc\\projectlens\\projectlens.domain\\projectlens.domain.csproj||{FA3CD31E-987B-443A-9B81-186104E8DAC1}|"
+    }
+  ],
   "DocumentGroupContainers": [
     {
       "Orientation": 0,
@@ -9,11 +19,50 @@
       "DocumentGroups": [
         {
           "DockedWidth": 200,
-          "SelectedChildIndex": -1,
+          "SelectedChildIndex": 0,
           "Children": [
             {
+              "$type": "Document",
+              "DocumentIndex": 0,
+              "Title": "ProjectLens.Infrastructure",
+              "DocumentMoniker": "C:\\Users\\FOCUS\\source\\repos\\QC\\ProjectLens\\ProjectLens.Infrastructure\\ProjectLens.Infrastructure.csproj",
+              "RelativeDocumentMoniker": "..\\ProjectLens.Infrastructure\\ProjectLens.Infrastructure.csproj",
+              "ToolTip": "C:\\Users\\FOCUS\\source\\repos\\QC\\ProjectLens\\ProjectLens.Infrastructure\\ProjectLens.Infrastructure.csproj*",
+              "RelativeToolTip": "..\\ProjectLens.Infrastructure\\ProjectLens.Infrastructure.csproj*",
+              "ViewState": "AgIAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA==",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000758|",
+              "WhenOpened": "2026-07-12T13:00:57.322Z",
+              "EditorCaption": ""
+            },
+            {
+              "$type": "Document",
+              "DocumentIndex": 1,
+              "Title": "ProjectLens.Application",
+              "DocumentMoniker": "C:\\Users\\FOCUS\\source\\repos\\QC\\ProjectLens\\ProjectLens.Application\\ProjectLens.Application.csproj",
+              "RelativeDocumentMoniker": "..\\ProjectLens.Application\\ProjectLens.Application.csproj",
+              "ToolTip": "C:\\Users\\FOCUS\\source\\repos\\QC\\ProjectLens\\ProjectLens.Application\\ProjectLens.Application.csproj*",
+              "RelativeToolTip": "..\\ProjectLens.Application\\ProjectLens.Application.csproj*",
+              "ViewState": "AgIAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA==",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000758|",
+              "WhenOpened": "2026-07-12T13:00:22.396Z",
+              "EditorCaption": ""
+            },
+            {
+              "$type": "Document",
+              "DocumentIndex": 2,
+              "Title": "ProjectLens.Domain",
+              "DocumentMoniker": "C:\\Users\\FOCUS\\source\\repos\\QC\\ProjectLens\\ProjectLens.Domain\\ProjectLens.Domain.csproj",
+              "RelativeDocumentMoniker": "..\\ProjectLens.Domain\\ProjectLens.Domain.csproj",
+              "ToolTip": "C:\\Users\\FOCUS\\source\\repos\\QC\\ProjectLens\\ProjectLens.Domain\\ProjectLens.Domain.csproj*",
+              "RelativeToolTip": "..\\ProjectLens.Domain\\ProjectLens.Domain.csproj*",
+              "ViewState": "AgIAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA==",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000758|",
+              "WhenOpened": "2026-07-12T13:00:06.601Z",
+              "EditorCaption": ""
+            },
+            {
               "$type": "Bookmark",
-              "Name": "ST:0:0:{1c4feeaa-4718-4aa9-859d-94ce25d182ba}"
+              "Name": "ST:0:0:{715a4d55-8bee-45d7-b014-858816316bd5}"
             }
           ]
         }

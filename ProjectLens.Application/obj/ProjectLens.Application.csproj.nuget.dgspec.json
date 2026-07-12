@@ -1,23 +1,23 @@
 {
   "format": 1,
   "restore": {
-    "D:\\ProjectLens\\ProjectLens.Application\\ProjectLens.Application.csproj": {}
+    "C:\\Users\\FOCUS\\source\\repos\\QC\\ProjectLens\\ProjectLens.Application\\ProjectLens.Application.csproj": {}
   },
   "projects": {
-    "D:\\ProjectLens\\ProjectLens.Application\\ProjectLens.Application.csproj": {
+    "C:\\Users\\FOCUS\\source\\repos\\QC\\ProjectLens\\ProjectLens.Application\\ProjectLens.Application.csproj": {
       "version": "1.0.0",
       "restore": {
-        "projectUniqueName": "D:\\ProjectLens\\ProjectLens.Application\\ProjectLens.Application.csproj",
+        "projectUniqueName": "C:\\Users\\FOCUS\\source\\repos\\QC\\ProjectLens\\ProjectLens.Application\\ProjectLens.Application.csproj",
         "projectName": "ProjectLens.Application",
-        "projectPath": "D:\\ProjectLens\\ProjectLens.Application\\ProjectLens.Application.csproj",
-        "packagesPath": "C:\\Users\\lenovo\\.nuget\\packages\\",
-        "outputPath": "D:\\ProjectLens\\ProjectLens.Application\\obj\\",
+        "projectPath": "C:\\Users\\FOCUS\\source\\repos\\QC\\ProjectLens\\ProjectLens.Application\\ProjectLens.Application.csproj",
+        "packagesPath": "C:\\Users\\FOCUS\\.nuget\\packages\\",
+        "outputPath": "C:\\Users\\FOCUS\\source\\repos\\QC\\ProjectLens\\ProjectLens.Application\\obj\\",
         "projectStyle": "PackageReference",
         "fallbackFolders": [
           "C:\\Program Files (x86)\\Microsoft Visual Studio\\Shared\\NuGetPackages"
         ],
         "configFilePaths": [
-          "C:\\Users\\lenovo\\AppData\\Roaming\\NuGet\\NuGet.Config",
+          "C:\\Users\\FOCUS\\AppData\\Roaming\\NuGet\\NuGet.Config",
           "C:\\Program Files (x86)\\NuGet\\Config\\Microsoft.VisualStudio.FallbackLocation.config",
           "C:\\Program Files (x86)\\NuGet\\Config\\Microsoft.VisualStudio.Offline.config"
         ],
@@ -33,14 +33,14 @@
             "framework": "net10.0",
             "targetAlias": "net10.0",
             "projectReferences": {
-              "D:\\ProjectLens\\ProjectLens.Domain\\ProjectLens.Domain.csproj": {
-                "projectPath": "D:\\ProjectLens\\ProjectLens.Domain\\ProjectLens.Domain.csproj"
+              "C:\\Users\\FOCUS\\source\\repos\\QC\\ProjectLens\\ProjectLens.Domain\\ProjectLens.Domain.csproj": {
+                "projectPath": "C:\\Users\\FOCUS\\source\\repos\\QC\\ProjectLens\\ProjectLens.Domain\\ProjectLens.Domain.csproj"
               },
-              "D:\\ProjectLens\\ProjectLens.Infrastructure\\ProjectLens.Infrastructure.csproj": {
-                "projectPath": "D:\\ProjectLens\\ProjectLens.Infrastructure\\ProjectLens.Infrastructure.csproj"
+              "C:\\Users\\FOCUS\\source\\repos\\QC\\ProjectLens\\ProjectLens.Infrastructure\\ProjectLens.Infrastructure.csproj": {
+                "projectPath": "C:\\Users\\FOCUS\\source\\repos\\QC\\ProjectLens\\ProjectLens.Infrastructure\\ProjectLens.Infrastructure.csproj"
               },
-              "D:\\ProjectLens\\ProjectLens.Shared\\ProjectLens.Shared.csproj": {
-                "projectPath": "D:\\ProjectLens\\ProjectLens.Shared\\ProjectLens.Shared.csproj"
+              "C:\\Users\\FOCUS\\source\\repos\\QC\\ProjectLens\\ProjectLens.Shared\\ProjectLens.Shared.csproj": {
+                "projectPath": "C:\\Users\\FOCUS\\source\\repos\\QC\\ProjectLens\\ProjectLens.Shared\\ProjectLens.Shared.csproj"
               }
             }
           }
@@ -371,20 +371,20 @@
         }
       }
     },
-    "D:\\ProjectLens\\ProjectLens.Domain\\ProjectLens.Domain.csproj": {
+    "C:\\Users\\FOCUS\\source\\repos\\QC\\ProjectLens\\ProjectLens.Domain\\ProjectLens.Domain.csproj": {
       "version": "1.0.0",
       "restore": {
-        "projectUniqueName": "D:\\ProjectLens\\ProjectLens.Domain\\ProjectLens.Domain.csproj",
+        "projectUniqueName": "C:\\Users\\FOCUS\\source\\repos\\QC\\ProjectLens\\ProjectLens.Domain\\ProjectLens.Domain.csproj",
         "projectName": "ProjectLens.Domain",
-        "projectPath": "D:\\ProjectLens\\ProjectLens.Domain\\ProjectLens.Domain.csproj",
-        "packagesPath": "C:\\Users\\lenovo\\.nuget\\packages\\",
-        "outputPath": "D:\\ProjectLens\\ProjectLens.Domain\\obj\\",
+        "projectPath": "C:\\Users\\FOCUS\\source\\repos\\QC\\ProjectLens\\ProjectLens.Domain\\ProjectLens.Domain.csproj",
+        "packagesPath": "C:\\Users\\FOCUS\\.nuget\\packages\\",
+        "outputPath": "C:\\Users\\FOCUS\\source\\repos\\QC\\ProjectLens\\ProjectLens.Domain\\obj\\",
         "projectStyle": "PackageReference",
         "fallbackFolders": [
           "C:\\Program Files (x86)\\Microsoft Visual Studio\\Shared\\NuGetPackages"
         ],
         "configFilePaths": [
-          "C:\\Users\\lenovo\\AppData\\Roaming\\NuGet\\NuGet.Config",
+          "C:\\Users\\FOCUS\\AppData\\Roaming\\NuGet\\NuGet.Config",
           "C:\\Program Files (x86)\\NuGet\\Config\\Microsoft.VisualStudio.FallbackLocation.config",
           "C:\\Program Files (x86)\\NuGet\\Config\\Microsoft.VisualStudio.Offline.config"
         ],
@@ -728,20 +728,20 @@
         }
       }
     },
-    "D:\\ProjectLens\\ProjectLens.Infrastructure\\ProjectLens.Infrastructure.csproj": {
+    "C:\\Users\\FOCUS\\source\\repos\\QC\\ProjectLens\\ProjectLens.Infrastructure\\ProjectLens.Infrastructure.csproj": {
       "version": "1.0.0",
       "restore": {
-        "projectUniqueName": "D:\\ProjectLens\\ProjectLens.Infrastructure\\ProjectLens.Infrastructure.csproj",
+        "projectUniqueName": "C:\\Users\\FOCUS\\source\\repos\\QC\\ProjectLens\\ProjectLens.Infrastructure\\ProjectLens.Infrastructure.csproj",
         "projectName": "ProjectLens.Infrastructure",
-        "projectPath": "D:\\ProjectLens\\ProjectLens.Infrastructure\\ProjectLens.Infrastructure.csproj",
-        "packagesPath": "C:\\Users\\lenovo\\.nuget\\packages\\",
-        "outputPath": "D:\\ProjectLens\\ProjectLens.Infrastructure\\obj\\",
+        "projectPath": "C:\\Users\\FOCUS\\source\\repos\\QC\\ProjectLens\\ProjectLens.Infrastructure\\ProjectLens.Infrastructure.csproj",
+        "packagesPath": "C:\\Users\\FOCUS\\.nuget\\packages\\",
+        "outputPath": "C:\\Users\\FOCUS\\source\\repos\\QC\\ProjectLens\\ProjectLens.Infrastructure\\obj\\",
         "projectStyle": "PackageReference",
         "fallbackFolders": [
           "C:\\Program Files (x86)\\Microsoft Visual Studio\\Shared\\NuGetPackages"
         ],
         "configFilePaths": [
-          "C:\\Users\\lenovo\\AppData\\Roaming\\NuGet\\NuGet.Config",
+          "C:\\Users\\FOCUS\\AppData\\Roaming\\NuGet\\NuGet.Config",
           "C:\\Program Files (x86)\\NuGet\\Config\\Microsoft.VisualStudio.FallbackLocation.config",
           "C:\\Program Files (x86)\\NuGet\\Config\\Microsoft.VisualStudio.Offline.config"
         ],
@@ -757,11 +757,11 @@
             "framework": "net10.0",
             "targetAlias": "net10.0",
             "projectReferences": {
-              "D:\\ProjectLens\\ProjectLens.Domain\\ProjectLens.Domain.csproj": {
-                "projectPath": "D:\\ProjectLens\\ProjectLens.Domain\\ProjectLens.Domain.csproj"
+              "C:\\Users\\FOCUS\\source\\repos\\QC\\ProjectLens\\ProjectLens.Domain\\ProjectLens.Domain.csproj": {
+                "projectPath": "C:\\Users\\FOCUS\\source\\repos\\QC\\ProjectLens\\ProjectLens.Domain\\ProjectLens.Domain.csproj"
               },
-              "D:\\ProjectLens\\ProjectLens.Shared\\ProjectLens.Shared.csproj": {
-                "projectPath": "D:\\ProjectLens\\ProjectLens.Shared\\ProjectLens.Shared.csproj"
+              "C:\\Users\\FOCUS\\source\\repos\\QC\\ProjectLens\\ProjectLens.Shared\\ProjectLens.Shared.csproj": {
+                "projectPath": "C:\\Users\\FOCUS\\source\\repos\\QC\\ProjectLens\\ProjectLens.Shared\\ProjectLens.Shared.csproj"
               }
             }
           }
@@ -1092,20 +1092,20 @@
         }
       }
     },
-    "D:\\ProjectLens\\ProjectLens.Shared\\ProjectLens.Shared.csproj": {
+    "C:\\Users\\FOCUS\\source\\repos\\QC\\ProjectLens\\ProjectLens.Shared\\ProjectLens.Shared.csproj": {
       "version": "1.0.0",
       "restore": {
-        "projectUniqueName": "D:\\ProjectLens\\ProjectLens.Shared\\ProjectLens.Shared.csproj",
+        "projectUniqueName": "C:\\Users\\FOCUS\\source\\repos\\QC\\ProjectLens\\ProjectLens.Shared\\ProjectLens.Shared.csproj",
         "projectName": "ProjectLens.Shared",
-        "projectPath": "D:\\ProjectLens\\ProjectLens.Shared\\ProjectLens.Shared.csproj",
-        "packagesPath": "C:\\Users\\lenovo\\.nuget\\packages\\",
-        "outputPath": "D:\\ProjectLens\\ProjectLens.Shared\\obj\\",
+        "projectPath": "C:\\Users\\FOCUS\\source\\repos\\QC\\ProjectLens\\ProjectLens.Shared\\ProjectLens.Shared.csproj",
+        "packagesPath": "C:\\Users\\FOCUS\\.nuget\\packages\\",
+        "outputPath": "C:\\Users\\FOCUS\\source\\repos\\QC\\ProjectLens\\ProjectLens.Shared\\obj\\",
         "projectStyle": "PackageReference",
         "fallbackFolders": [
           "C:\\Program Files (x86)\\Microsoft Visual Studio\\Shared\\NuGetPackages"
         ],
         "configFilePaths": [
-          "C:\\Users\\lenovo\\AppData\\Roaming\\NuGet\\NuGet.Config",
+          "C:\\Users\\FOCUS\\AppData\\Roaming\\NuGet\\NuGet.Config",
           "C:\\Program Files (x86)\\NuGet\\Config\\Microsoft.VisualStudio.FallbackLocation.config",
           "C:\\Program Files (x86)\\NuGet\\Config\\Microsoft.VisualStudio.Offline.config"
         ],
@@ -1121,8 +1121,8 @@
             "framework": "net10.0",
             "targetAlias": "net10.0",
             "projectReferences": {
-              "D:\\ProjectLens\\ProjectLens.Domain\\ProjectLens.Domain.csproj": {
-                "projectPath": "D:\\ProjectLens\\ProjectLens.Domain\\ProjectLens.Domain.csproj"
+              "C:\\Users\\FOCUS\\source\\repos\\QC\\ProjectLens\\ProjectLens.Domain\\ProjectLens.Domain.csproj": {
+                "projectPath": "C:\\Users\\FOCUS\\source\\repos\\QC\\ProjectLens\\ProjectLens.Domain\\ProjectLens.Domain.csproj"
               }
             }
           }

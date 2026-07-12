@@ -9,6 +9,9 @@
   <ItemGroup>
     <Folder Include="Interfaces\Repositories\" />
     <Folder Include="Interfaces\Services\" />
+    <Folder Include="Interfaces\" />
+    <Folder Include="Validators\" />
+    <Folder Include="Services\" />
     <Folder Include="Services\" />
     <Folder Include="Validators\" />
   </ItemGroup>
