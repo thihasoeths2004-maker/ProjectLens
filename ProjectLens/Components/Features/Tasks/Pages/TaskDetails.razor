@@ -1,7 +1,5 @@
 @page "/task-details"
 
-<RadzenComponents @rendermode="InteractiveAuto" />
-
 <PageTitle>TaskDetails</PageTitle>
 <RadzenStack>
     <RadzenRow AlignItems="AlignItems.Center">
@@ -20,8 +18,8 @@
     <RadzenTextBox Placeholder="Search ..." style="display: block; width: 100%" @oninput="@Search" aria-label="Search by all string columns" />
     <RadzenRow>
       <RadzenColumn SizeMD=12>
-        <RadzenDataGrid @ref="grid0" ColumnWidth="200px"   AllowFiltering="true"  AllowPaging="true"   AllowSorting="true" ShowPagingSummary="true" PageSizeOptions=@([5, 10, 20, 30]) 
-            Data="@(taskDetails)" TItem="ProjectLens.Domain.Entities.TaskDetail">
+            <RadzenDataGrid @ref="taskDetailsGrid" ColumnWidth="200px" AllowFiltering="true" AllowPaging="true" AllowSorting="true" ShowPagingSummary="true" PageSizeOptions=@([5, 10, 20, 30])
+             IsLoading=@isLoading Data="@taskDetails" Count="@count" LoadData="@LoadData" TItem="ProjectLens.Domain.Entities.TaskDetail">
             <Columns>
                 <RadzenDataGridColumn TItem="ProjectLens.Domain.Entities.TaskDetail" Property="Id" Title="Id">
                 </RadzenDataGridColumn>
@@ -59,9 +57,4 @@
   </RadzenRow>
 </RadzenStack>
 
-@code{
-    private void ExportClick()
-    {
-        
-    }
-}
+

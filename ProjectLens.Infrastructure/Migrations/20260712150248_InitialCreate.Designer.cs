@@ -12,7 +12,7 @@ using ProjectLens.Infrastructure;
 namespace ProjectLens.Infrastructure.Migrations
 {
     [DbContext(typeof(ApplicationDbContext))]
-    [Migration("20260712143901_InitialCreate")]
+    [Migration("20260712150248_InitialCreate")]
     partial class InitialCreate
     {
         /// <inheritdoc />
@@ -189,6 +189,10 @@ namespace ProjectLens.Infrastructure.Migrations
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
 
                     b.Property<string>("Name")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("StaffId")
                         .IsRequired()
                         .HasColumnType("nvarchar(max)");
 

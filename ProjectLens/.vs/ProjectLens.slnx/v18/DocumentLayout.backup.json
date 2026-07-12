@@ -3,20 +3,12 @@
   "WorkspaceRootPath": "C:\\Users\\FOCUS\\source\\repos\\QC\\ProjectLens\\ProjectLens\\",
   "Documents": [
     {
-      "AbsoluteMoniker": "D:0:0:{8F371E33-7259-4E5A-1D76-D37DA67417C3}|ProjectLens.csproj|c:\\users\\focus\\source\\repos\\qc\\projectlens\\projectlens\\appsettings.json||{90A6B3A7-C1A3-4009-A288-E2FF89E96FA0}",
-      "RelativeMoniker": "D:0:0:{8F371E33-7259-4E5A-1D76-D37DA67417C3}|ProjectLens.csproj|solutionrelative:appsettings.json||{90A6B3A7-C1A3-4009-A288-E2FF89E96FA0}"
+      "AbsoluteMoniker": "D:0:0:{8F371E33-7259-4E5A-1D76-D37DA67417C3}|ProjectLens.csproj|c:\\users\\focus\\source\\repos\\qc\\projectlens\\projectlens\\components\\features\\tasks\\pages\\taskdetails.razor.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
+      "RelativeMoniker": "D:0:0:{8F371E33-7259-4E5A-1D76-D37DA67417C3}|ProjectLens.csproj|solutionrelative:components\\features\\tasks\\pages\\taskdetails.razor.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
     },
     {
       "AbsoluteMoniker": "D:0:0:{8F371E33-7259-4E5A-1D76-D37DA67417C3}|ProjectLens.csproj|c:\\users\\focus\\source\\repos\\qc\\projectlens\\projectlens\\components\\features\\tasks\\pages\\taskdetails.razor||{BFC57766-C230-4ABC-997D-7B6D4AB6A037}",
       "RelativeMoniker": "D:0:0:{8F371E33-7259-4E5A-1D76-D37DA67417C3}|ProjectLens.csproj|solutionrelative:components\\features\\tasks\\pages\\taskdetails.razor||{BFC57766-C230-4ABC-997D-7B6D4AB6A037}"
-    },
-    {
-      "AbsoluteMoniker": "D:0:0:{8F371E33-7259-4E5A-1D76-D37DA67417C3}|ProjectLens.csproj|c:\\users\\focus\\source\\repos\\qc\\projectlens\\projectlens\\program.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
-      "RelativeMoniker": "D:0:0:{8F371E33-7259-4E5A-1D76-D37DA67417C3}|ProjectLens.csproj|solutionrelative:program.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
-    },
-    {
-      "AbsoluteMoniker": "D:0:0:{8F371E33-7259-4E5A-1D76-D37DA67417C3}|ProjectLens.csproj|c:\\users\\focus\\source\\repos\\qc\\projectlens\\projectlens\\components\\features\\tasks\\pages\\taskdetails.razor.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
-      "RelativeMoniker": "D:0:0:{8F371E33-7259-4E5A-1D76-D37DA67417C3}|ProjectLens.csproj|solutionrelative:components\\features\\tasks\\pages\\taskdetails.razor.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
     },
     {
       "AbsoluteMoniker": "D:0:0:{8F371E33-7259-4E5A-1D76-D37DA67417C3}|ProjectLens.csproj|c:\\users\\focus\\source\\repos\\qc\\projectlens\\projectlens\\components\\layout\\mainlayout.razor||{BFC57766-C230-4ABC-997D-7B6D4AB6A037}",
@@ -33,44 +25,18 @@
           "SelectedChildIndex": 1,
           "Children": [
             {
-              "$type": "Document",
-              "DocumentIndex": 2,
-              "Title": "Program.cs",
-              "DocumentMoniker": "C:\\Users\\FOCUS\\source\\repos\\QC\\ProjectLens\\ProjectLens\\Program.cs",
-              "RelativeDocumentMoniker": "Program.cs",
-              "ToolTip": "C:\\Users\\FOCUS\\source\\repos\\QC\\ProjectLens\\ProjectLens\\Program.cs",
-              "RelativeToolTip": "Program.cs",
-              "ViewState": "AgIAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA==",
-              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
-              "WhenOpened": "2026-07-12T14:34:01.469Z",
-              "EditorCaption": ""
-            },
-            {
-              "$type": "Document",
-              "DocumentIndex": 0,
-              "Title": "appsettings.json",
-              "DocumentMoniker": "C:\\Users\\FOCUS\\source\\repos\\QC\\ProjectLens\\ProjectLens\\appsettings.json",
-              "RelativeDocumentMoniker": "appsettings.json",
-              "ToolTip": "C:\\Users\\FOCUS\\source\\repos\\QC\\ProjectLens\\ProjectLens\\appsettings.json",
-              "RelativeToolTip": "appsettings.json",
-              "ViewState": "AgIAAAAAAAAAAAAAAAAAABAAAAABAAAAAAAAAA==",
-              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.001642|",
-              "WhenOpened": "2026-07-12T14:17:17.684Z",
-              "EditorCaption": ""
-            },
-            {
               "$type": "Bookmark",
               "Name": "ST:0:0:{715a4d55-8bee-45d7-b014-858816316bd5}"
             },
             {
               "$type": "Document",
-              "DocumentIndex": 3,
+              "DocumentIndex": 0,
               "Title": "TaskDetails.razor.cs",
               "DocumentMoniker": "C:\\Users\\FOCUS\\source\\repos\\QC\\ProjectLens\\ProjectLens\\Components\\Features\\Tasks\\Pages\\TaskDetails.razor.cs",
               "RelativeDocumentMoniker": "Components\\Features\\Tasks\\Pages\\TaskDetails.razor.cs",
               "ToolTip": "C:\\Users\\FOCUS\\source\\repos\\QC\\ProjectLens\\ProjectLens\\Components\\Features\\Tasks\\Pages\\TaskDetails.razor.cs",
               "RelativeToolTip": "Components\\Features\\Tasks\\Pages\\TaskDetails.razor.cs",
-              "ViewState": "AgIAACIAAAAAAAAAAAAUwDIAAAAsAAAAAAAAAA==",
+              "ViewState": "AgIAAB8AAAAA6MzMzMzcvywAAAAIAAAAAAAAAA==",
               "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
               "WhenOpened": "2026-07-12T14:10:06.057Z",
               "EditorCaption": ""
@@ -88,7 +54,7 @@
             },
             {
               "$type": "Document",
-              "DocumentIndex": 4,
+              "DocumentIndex": 2,
               "Title": "MainLayout.razor",
               "DocumentMoniker": "C:\\Users\\FOCUS\\source\\repos\\QC\\ProjectLens\\ProjectLens\\Components\\Layout\\MainLayout.razor",
               "RelativeDocumentMoniker": "Components\\Layout\\MainLayout.razor",

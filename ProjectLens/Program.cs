@@ -1,4 +1,8 @@
 using Microsoft.EntityFrameworkCore;
+using ProjectLens.Application.Interfaces.Repositories;
+using ProjectLens.Application.Interfaces.Services;
+using ProjectLens.Application.Repositories;
+using ProjectLens.Application.Services;
 using ProjectLens.Components;
 using ProjectLens.Infrastructure;
 using Radzen;
@@ -26,6 +30,9 @@ builder.Services.AddDbContextFactory<ApplicationDbContext>(options =>
 //        builder.Configuration.GetConnectionString("DefaultConnection"),
 //        b => b.MigrationsAssembly("ProjectLens.Infrastructure")
 //    ));
+
+builder.Services.AddScoped<ITaskDetailsRepository, TaskDetailsRepository>();
+builder.Services.AddScoped<ITaskDetailsService, TaskDetailsService>();
 
 
 var app = builder.Build();

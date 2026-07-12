@@ -8,6 +8,8 @@ namespace ProjectLens.Domain.Entities
     {
         public int Id { get; set; }
 
+        public string StaffId { get; set; } = string.Empty;
+
         public string Name { get; set; } = string.Empty;
 
         public ICollection<MemberAssignedProject> MemberAssignedProjects { get; set; } = new List<MemberAssignedProject>();
