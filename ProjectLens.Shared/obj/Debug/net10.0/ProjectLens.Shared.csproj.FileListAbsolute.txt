@@ -1,0 +1,17 @@
+D:\ProjectLens\ProjectLens.Shared\bin\Debug\net10.0\ProjectLens.Shared.deps.json
+D:\ProjectLens\ProjectLens.Shared\bin\Debug\net10.0\ProjectLens.Shared.dll
+D:\ProjectLens\ProjectLens.Shared\bin\Debug\net10.0\ProjectLens.Shared.pdb
+D:\ProjectLens\ProjectLens.Shared\bin\Debug\net10.0\ProjectLens.Domain.dll
+D:\ProjectLens\ProjectLens.Shared\bin\Debug\net10.0\ProjectLens.Domain.pdb
+D:\ProjectLens\ProjectLens.Shared\obj\Debug\net10.0\ProjectLens.Shared.csproj.AssemblyReference.cache
+D:\ProjectLens\ProjectLens.Shared\obj\Debug\net10.0\ProjectLens.Shared.GeneratedMSBuildEditorConfig.editorconfig
+D:\ProjectLens\ProjectLens.Shared\obj\Debug\net10.0\ProjectLens.Shared.AssemblyInfoInputs.cache
+D:\ProjectLens\ProjectLens.Shared\obj\Debug\net10.0\ProjectLens.Shared.AssemblyInfo.cs
+D:\ProjectLens\ProjectLens.Shared\obj\Debug\net10.0\ProjectLens.Shared.csproj.CoreCompileInputs.cache
+D:\ProjectLens\ProjectLens.Shared\obj\Debug\net10.0\ProjectL.9B05271B.Up2Date
+D:\ProjectLens\ProjectLens.Shared\obj\Debug\net10.0\ProjectLens.Shared.dll
+D:\ProjectLens\ProjectLens.Shared\obj\Debug\net10.0\refint\ProjectLens.Shared.dll
+D:\ProjectLens\ProjectLens.Shared\obj\Debug\net10.0\ProjectLens.Shared.pdb
+D:\ProjectLens\ProjectLens.Shared\obj\Debug\net10.0\ref\ProjectLens.Shared.dll
+D:\ProjectLens\ProjectLens.Shared\bin\Debug\net10.0\ProjectLens.Shared.runtimeconfig.json
+D:\ProjectLens\ProjectLens.Shared\obj\Debug\net10.0\ProjectLens.Shared.genruntimeconfig.cache

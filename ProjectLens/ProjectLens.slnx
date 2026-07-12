@@ -1,0 +1,7 @@
+<Solution>
+  <Project Path="../ProjectLens.Application/ProjectLens.Application.csproj" Id="bd11c949-00a3-4292-bd82-20f3b347f9c2" />
+  <Project Path="../ProjectLens.Domain/ProjectLens.Domain.csproj" Id="3123ba9f-6e0b-447f-b77b-62340f963e90" />
+  <Project Path="../ProjectLens.Infrastructure/ProjectLens.Infrastructure.csproj" Id="92fefc1f-ce73-44a4-a7a5-8de08b5ab385" />
+  <Project Path="../ProjectLens.Shared/ProjectLens.Shared.csproj" Id="4d5ed2fd-3e73-437f-b76a-4cfe37b2b4b3" />
+  <Project Path="ProjectLens.csproj" />
+</Solution>

@@ -1,0 +1,31 @@
+﻿<Project Sdk="Microsoft.NET.Sdk.Web">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <BlazorDisableThrowNavigationException>true</BlazorDisableThrowNavigationException>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.EntityFrameworkCore" Version="10.0.9" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore.SqlServer" Version="10.0.9" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Tools" Version="10.0.9">
+      <PrivateAssets>all</PrivateAssets>
+      <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+    </PackageReference>
+  </ItemGroup>
+
+  <ItemGroup>
+    <Folder Include="Components\Features\Tasks\Components\" />
+    <Folder Include="Components\Features\Tasks\Pages\" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\ProjectLens.Application\ProjectLens.Application.csproj" />
+    <ProjectReference Include="..\ProjectLens.Domain\ProjectLens.Domain.csproj" />
+    <ProjectReference Include="..\ProjectLens.Infrastructure\ProjectLens.Infrastructure.csproj" />
+    <ProjectReference Include="..\ProjectLens.Shared\ProjectLens.Shared.csproj" />
+  </ItemGroup>
+
+</Project>

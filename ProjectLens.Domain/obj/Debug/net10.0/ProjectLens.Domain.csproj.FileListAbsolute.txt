@@ -1,0 +1,14 @@
+D:\ProjectLens\ProjectLens.Domain\bin\Debug\net10.0\ProjectLens.Domain.deps.json
+D:\ProjectLens\ProjectLens.Domain\bin\Debug\net10.0\ProjectLens.Domain.dll
+D:\ProjectLens\ProjectLens.Domain\bin\Debug\net10.0\ProjectLens.Domain.pdb
+D:\ProjectLens\ProjectLens.Domain\obj\Debug\net10.0\ProjectLens.Domain.csproj.AssemblyReference.cache
+D:\ProjectLens\ProjectLens.Domain\obj\Debug\net10.0\ProjectLens.Domain.GeneratedMSBuildEditorConfig.editorconfig
+D:\ProjectLens\ProjectLens.Domain\obj\Debug\net10.0\ProjectLens.Domain.AssemblyInfoInputs.cache
+D:\ProjectLens\ProjectLens.Domain\obj\Debug\net10.0\ProjectLens.Domain.AssemblyInfo.cs
+D:\ProjectLens\ProjectLens.Domain\obj\Debug\net10.0\ProjectLens.Domain.csproj.CoreCompileInputs.cache
+D:\ProjectLens\ProjectLens.Domain\obj\Debug\net10.0\ProjectLens.Domain.dll
+D:\ProjectLens\ProjectLens.Domain\obj\Debug\net10.0\refint\ProjectLens.Domain.dll
+D:\ProjectLens\ProjectLens.Domain\obj\Debug\net10.0\ProjectLens.Domain.pdb
+D:\ProjectLens\ProjectLens.Domain\obj\Debug\net10.0\ref\ProjectLens.Domain.dll
+D:\ProjectLens\ProjectLens.Domain\bin\Debug\net10.0\ProjectLens.Domain.runtimeconfig.json
+D:\ProjectLens\ProjectLens.Domain\obj\Debug\net10.0\ProjectLens.Domain.genruntimeconfig.cache
