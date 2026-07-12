@@ -45,5 +45,10 @@ namespace ProjectLens.Components.Features.Tasks.Pages
 
             // TODO: Populate taskDetails
         }
-    }
+
+        protected override async Task OnInitializedAsync()
+        {
+            await base.OnInitializedAsync();
+        }
+     }
 }

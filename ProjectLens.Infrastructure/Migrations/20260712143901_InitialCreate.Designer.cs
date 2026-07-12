@@ -12,7 +12,7 @@ using ProjectLens.Infrastructure;
 namespace ProjectLens.Infrastructure.Migrations
 {
     [DbContext(typeof(ApplicationDbContext))]
-    [Migration("20260711103316_InitialCreate")]
+    [Migration("20260712143901_InitialCreate")]
     partial class InitialCreate
     {
         /// <inheritdoc />
