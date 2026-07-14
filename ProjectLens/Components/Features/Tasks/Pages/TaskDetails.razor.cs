@@ -66,9 +66,10 @@ namespace ProjectLens.Components.Features.Tasks.Pages
         }*/
 
 
-        protected async void LoadData(LoadDataArgs args)
+        protected async Task LoadData(LoadDataArgs args)
         {
             isLoading = true;
+            await InvokeAsync(StateHasChanged);
 
             await Task.Yield();
 
@@ -77,10 +78,6 @@ namespace ProjectLens.Components.Features.Tasks.Pages
             if (!string.IsNullOrEmpty(args.Filter))
             {
                 // Query cannot be translated to SQL and filtering will be performed in-memory.
-               /* if (selectedTitles?.Any() == true)
-                {
-                    query = query.ToList().AsQueryable();
-                }*/
                 // Filter via the Where method
                 query = query.Where(taskDetailsGrid.ColumnsCollection);
             }
@@ -98,7 +95,7 @@ namespace ProjectLens.Components.Features.Tasks.Pages
             taskDetails = query.Skip(args.Skip.Value).Take(args.Top.Value).ToList();
 
             isLoading = false;
-
+            await InvokeAsync(StateHasChanged);
         }
 
         protected void ExportClick()

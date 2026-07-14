@@ -22,24 +22,15 @@
       "DocumentGroups": [
         {
           "DockedWidth": 200,
-          "SelectedChildIndex": 1,
+          "SelectedChildIndex": 3,
           "Children": [
             {
               "$type": "Bookmark",
               "Name": "ST:0:0:{715a4d55-8bee-45d7-b014-858816316bd5}"
             },
             {
-              "$type": "Document",
-              "DocumentIndex": 0,
-              "Title": "TaskDetails.razor.cs",
-              "DocumentMoniker": "C:\\Users\\FOCUS\\source\\repos\\QC\\ProjectLens\\ProjectLens\\Components\\Features\\Tasks\\Pages\\TaskDetails.razor.cs",
-              "RelativeDocumentMoniker": "Components\\Features\\Tasks\\Pages\\TaskDetails.razor.cs",
-              "ToolTip": "C:\\Users\\FOCUS\\source\\repos\\QC\\ProjectLens\\ProjectLens\\Components\\Features\\Tasks\\Pages\\TaskDetails.razor.cs",
-              "RelativeToolTip": "Components\\Features\\Tasks\\Pages\\TaskDetails.razor.cs",
-              "ViewState": "AgIAAAAAAAAAAAAAAAAAAGcAAAARAAAAAAAAAA==",
-              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
-              "WhenOpened": "2026-07-12T14:10:06.057Z",
-              "EditorCaption": ""
+              "$type": "Bookmark",
+              "Name": "ST:0:0:{a5191144-a5d8-4a2c-b33f-913e9479d60d}"
             },
             {
               "$type": "Document",
@@ -50,7 +41,20 @@
               "ToolTip": "C:\\Users\\FOCUS\\source\\repos\\QC\\ProjectLens\\ProjectLens\\Components\\Features\\Tasks\\Pages\\TaskDetails.razor",
               "RelativeToolTip": "Components\\Features\\Tasks\\Pages\\TaskDetails.razor",
               "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000759|",
-              "WhenOpened": "2026-07-12T13:59:00.703Z"
+              "WhenOpened": "2026-07-14T11:35:28.471Z"
+            },
+            {
+              "$type": "Document",
+              "DocumentIndex": 0,
+              "Title": "TaskDetails.razor.cs",
+              "DocumentMoniker": "C:\\Users\\FOCUS\\source\\repos\\QC\\ProjectLens\\ProjectLens\\Components\\Features\\Tasks\\Pages\\TaskDetails.razor.cs",
+              "RelativeDocumentMoniker": "Components\\Features\\Tasks\\Pages\\TaskDetails.razor.cs",
+              "ToolTip": "C:\\Users\\FOCUS\\source\\repos\\QC\\ProjectLens\\ProjectLens\\Components\\Features\\Tasks\\Pages\\TaskDetails.razor.cs",
+              "RelativeToolTip": "Components\\Features\\Tasks\\Pages\\TaskDetails.razor.cs",
+              "ViewState": "AgIAAEUAAAAAPjMzMzMbwEUAAAAJAAAAAAAAAA==",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
+              "WhenOpened": "2026-07-12T14:10:06.057Z",
+              "EditorCaption": ""
             },
             {
               "$type": "Document",

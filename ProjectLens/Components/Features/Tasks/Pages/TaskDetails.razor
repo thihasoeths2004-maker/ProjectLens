@@ -1,4 +1,5 @@
 @page "/task-details"
+<RadzenComponents @rendermode="InteractiveServer" />
 
 <PageTitle>TaskDetails</PageTitle>
 <RadzenStack>
@@ -19,11 +20,11 @@
     <RadzenRow>
       <RadzenColumn SizeMD=12>
             <RadzenDataGrid @ref="taskDetailsGrid" ColumnWidth="200px" AllowFiltering="true" AllowPaging="true" AllowSorting="true" ShowPagingSummary="true" PageSizeOptions=@([5, 10, 20, 30])
-             IsLoading=@isLoading Data="@taskDetails" Count="@count" LoadData="@LoadData" TItem="ProjectLens.Domain.Entities.TaskDetail">
+             IsLoading=@isLoading Data="@taskDetails" Count="@count" LoadData="@LoadData" TItem="ProjectLens.Domain.Entities.TaskDetail" Style="min-height: 500px">
             <Columns>
                 <RadzenDataGridColumn TItem="ProjectLens.Domain.Entities.TaskDetail" Property="Id" Title="Id">
                 </RadzenDataGridColumn>
-                    <RadzenDataGridColumn TItem="ProjectLens.Domain.Entities.TaskDetail" Property="ProjectPhaseId" Title="Project Phase Id">
+                <RadzenDataGridColumn TItem="ProjectLens.Domain.Entities.TaskDetail" Property="ProjectPhaseId" Title="Project Phase Id">
                 </RadzenDataGridColumn>
                 <RadzenDataGridColumn TItem="ProjectLens.Domain.Entities.TaskDetail" Property="TaskId" Title="Task Id">
                 </RadzenDataGridColumn>
