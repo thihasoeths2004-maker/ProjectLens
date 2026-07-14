@@ -5,14 +5,18 @@
 <RadzenStack>
     <RadzenRow AlignItems="AlignItems.Center">
         <RadzenColumn Size="12" SizeMD="6">
-            <RadzenText Text="TaskDetails" TextStyle="TextStyle.H3" TagName="TagName.H1" style="margin: 0" />
+            <RadzenText Text="WBS" TextStyle="TextStyle.H3" TagName="TagName.H1" style="margin: 0" />
         </RadzenColumn>
         <RadzenColumn Size="12" SizeMD="6">
             <RadzenStack Orientation="Orientation.Horizontal" AlignItems="AlignItems.Center" JustifyContent="JustifyContent.End" Gap="0.5rem">
-                <RadzenSplitButton Icon="get_app" Text="Export" Click="@ExportClick" Variant="Variant.Flat" Shade="Shade.Lighter">
+                <RadzenStack Orientation="Orientation.Horizontal" AlignItems="AlignItems.Center" Gap="0.25rem">
+                    <RadzenButton Icon="refresh" Click="@RefreshClick" ButtonStyle="ButtonStyle.Light" Title="Refresh (Ctrl+R)" Style="min-width:38px" />
+                    <RadzenButton Icon="swap_vert" Click="@ResetColumnOrderClick" ButtonStyle="ButtonStyle.Light" Title="Reset column order" Disabled="@(!isOrdered)" Style="min-width:38px" />
+                    <RadzenSplitButton Icon="get_app" Text="Export" Click="@ExportClick" Variant="Variant.Flat" Shade="Shade.Lighter">
                     <RadzenSplitButtonItem Text="Excel" Value="xlsx" />
                     <RadzenSplitButtonItem Text="CSV" Value="csv" />
                 </RadzenSplitButton>
+                </RadzenStack>
             </RadzenStack>
         </RadzenColumn>
     </RadzenRow>
@@ -20,9 +24,15 @@
     <RadzenRow>
       <RadzenColumn SizeMD=12>
             <RadzenDataGrid @ref="taskDetailsGrid" ColumnWidth="200px" AllowFiltering="true" AllowPaging="true" AllowSorting="true" ShowPagingSummary="true" PageSizeOptions=@([5, 10, 20, 30])
-             IsLoading=@isLoading Data="@taskDetails" Count="@count" LoadData="@LoadData" TItem="ProjectLens.Domain.Entities.TaskDetail" Style="min-height: 500px">
+                            IsLoading=@isLoading Data="@taskDetails" Count="@count" LoadData="@LoadData" FilterCaseSensitivity="FilterCaseSensitivity.CaseInsensitive"
+                            TItem="ProjectLens.Domain.Entities.TaskDetail" Style="height: calc(100vh - 360px); min-height: 250px;" 
+                            AllowColumnResize="true" AllowColumnPicking="true" ColumnsPickerAllowFiltering="true" AllowSortingColumnPicker="true" 
+                            AllowColumnReorder="true" ColumnReordering="@OnColumnReordering"
+                            >
             <Columns>
-                <RadzenDataGridColumn TItem="ProjectLens.Domain.Entities.TaskDetail" Property="Id" Title="Id">
+                <RadzenDataGridColumn TItem="ProjectLens.Domain.Entities.TaskDetail" Property="Id" Title="Id"
+                                       Reorderable="false" Frozen="true" Filterable="false"
+                >
                 </RadzenDataGridColumn>
                 <RadzenDataGridColumn TItem="ProjectLens.Domain.Entities.TaskDetail" Property="ProjectPhaseId" Title="Project Phase Id">
                 </RadzenDataGridColumn>
@@ -59,3 +69,25 @@
 </RadzenStack>
 
 
+<script>
+  window.taskDetailsKeyHandler = {
+    register: function (dotNetRef) {
+      window._taskDetailsHandler = function (e) {
+        // Ctrl+R or F5 to refresh
+        if ((e.ctrlKey && (e.key === 'r' || e.key === 'R')) || e.key === 'F5') {
+          e.preventDefault();
+          if (dotNetRef) {
+            dotNetRef.invokeMethodAsync('TriggerRefresh');
+          }
+        }
+      };
+      window.addEventListener('keydown', window._taskDetailsHandler);
+    },
+    unregister: function () {
+      if (window._taskDetailsHandler) {
+        window.removeEventListener('keydown', window._taskDetailsHandler);
+        delete window._taskDetailsHandler;
+      }
+    }
+  };
+</script>

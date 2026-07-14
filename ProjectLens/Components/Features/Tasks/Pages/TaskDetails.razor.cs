@@ -15,6 +15,7 @@ using System.Threading.Tasks;
 namespace ProjectLens.Components.Features.Tasks.Pages
 {
     public partial class TaskDetails
+        : IAsyncDisposable
     {
         [Inject]
         protected IJSRuntime JSRuntime { get; set; }
@@ -44,10 +45,32 @@ namespace ProjectLens.Components.Features.Tasks.Pages
 
         RadzenDataGrid<TaskDetail> taskDetailsGrid;
 
+        DotNetObjectReference<TaskDetails> dotNetRef;
+
         protected string search = "";
 
         int count;
         bool isLoading = false;
+        bool isOrdered = false;
+        bool resetSortRequested = false;
+
+        private static readonly string[] DefaultColumnOrder =
+        [
+            nameof(TaskDetail.Id),
+            nameof(TaskDetail.ProjectPhaseId),
+            nameof(TaskDetail.TaskId),
+            nameof(TaskDetail.PlanStartDate),
+            nameof(TaskDetail.PlanEndDate),
+            nameof(TaskDetail.ActualStartDate),
+            nameof(TaskDetail.ActualEndDate),
+            nameof(TaskDetail.StaffId),
+            nameof(TaskDetail.Remark),
+            nameof(TaskDetail.InternalReviewer),
+            nameof(TaskDetail.ManHours),
+            nameof(TaskDetail.ProjectPhase),
+            nameof(TaskDetail.Task),
+            nameof(TaskDetail.Staff),
+        ];
 
         protected async Task Search(ChangeEventArgs args)
         {
@@ -58,7 +81,7 @@ namespace ProjectLens.Components.Features.Tasks.Pages
             // TODO: Populate taskDetails
         }
 
-      /*  protected override async Task OnInitializedAsync()
+        /*  protected override async Task OnInitializedAsync()
         {
             await base.OnInitializedAsync();
 
@@ -71,36 +94,165 @@ namespace ProjectLens.Components.Features.Tasks.Pages
             isLoading = true;
             await InvokeAsync(StateHasChanged);
 
-            await Task.Yield();
-
-            query = taskDetailsRepository.GetAll();
-
-            if (!string.IsNullOrEmpty(args.Filter))
+            try
             {
-                // Query cannot be translated to SQL and filtering will be performed in-memory.
-                // Filter via the Where method
-                query = query.Where(taskDetailsGrid.ColumnsCollection);
-            }
+                await Task.Yield();
 
-            if (!string.IsNullOrEmpty(args.OrderBy))
+                query = taskDetailsRepository.GetAll();
+
+                if (!string.IsNullOrEmpty(args?.Filter) && taskDetailsGrid != null)
+                {
+                    // Query cannot be translated to SQL and filtering will be performed in-memory.
+                    // Filter via the Where method
+                    query = query.Where(taskDetailsGrid.ColumnsCollection);
+                }
+
+                // Determine whether the grid is currently ordered (sorting applied).
+                isOrdered = !string.IsNullOrEmpty(args?.OrderBy);
+
+                if (resetSortRequested)
+                {
+                    // Reset requested: ignore any incoming OrderBy and clear the flag.
+                    resetSortRequested = false;
+                    isOrdered = false;
+                }
+                else if (isOrdered)
+                {
+                    // Apply sorting when present and not resetting.
+                    query = query.OrderBy(args?.OrderBy);
+                }
+
+                // Important!!! Make sure the Count property of RadzenDataGrid is set.
+                count = query.Count();
+
+                // Perform paging via Skip and Take. Guard against null skip/top.
+                var skip = args?.Skip ?? 0;
+                var top = args?.Top ?? 10;
+                taskDetails = query.Skip(skip).Take(top).ToList();
+            }
+            catch (Exception ex)
             {
-                // Sort via the OrderBy method
-                query = query.OrderBy(args.OrderBy);
+                // Notify the user and keep the component stable
+                NotificationService.Notify(new NotificationMessage
+                {
+                    Severity = NotificationSeverity.Error,
+                    Summary = "Error loading task details",
+                    Detail = ex.Message,
+                    Duration = 4000
+                });
             }
-
-            // Important!!! Make sure the Count property of RadzenDataGrid is set.
-            count = query.Count();
-
-            // Perform paging via Skip and Take.
-            taskDetails = query.Skip(args.Skip.Value).Take(args.Top.Value).ToList();
-
-            isLoading = false;
-            await InvokeAsync(StateHasChanged);
+            finally
+            {
+                isLoading = false;
+                await InvokeAsync(StateHasChanged);
+            }
         }
 
         protected void ExportClick()
         {
 
+        }
+
+        private void ResetColumnOrderClick()
+        {
+            // Request LoadData to ignore incoming OrderBy and reload without sorting.
+            resetSortRequested = true;
+            isOrdered = false;
+            if (taskDetailsGrid != null)
+            {
+                taskDetailsGrid.Reset();
+            }
+        }
+
+        private void OnColumnReordering(DataGridColumnReorderingEventArgs<TaskDetail> args)
+        {
+            if (args?.Column == null || args.ToColumn == null || taskDetailsGrid?.ColumnsCollection == null)
+            {
+                return;
+            }
+
+            if (args?.ToColumn?.Property == nameof(TaskDetail.Id))
+            {
+                args.Cancel = true;
+                return;
+            }
+
+            var columns = taskDetailsGrid.ColumnsCollection.ToList();
+            var fromIndex = columns.IndexOf(args.Column);
+            var toIndex = columns.IndexOf(args.ToColumn);
+
+            if (fromIndex < 0 || toIndex < 0 || fromIndex == toIndex)
+            {
+                return;
+            }
+
+            var column = columns[fromIndex];
+            columns.RemoveAt(fromIndex);
+            columns.Insert(toIndex, column);
+
+            var simulatedOrder = columns
+                .Where(c => !string.IsNullOrEmpty(c.Property))
+                .Select(c => c.Property)
+                .ToArray();
+
+            if (!simulatedOrder.SequenceEqual(DefaultColumnOrder))
+            {
+                isOrdered = true;
+            }
+            else
+            {
+                isOrdered = false;
+            }
+        }
+
+        /// <summary>
+        /// Refresh the data displayed in the RadzenDataGrid.
+        ///
+        /// This method is invoked by the Refresh icon button and also by the
+        /// keyboard shortcut handler (Ctrl+R / F5). It calls
+        /// RadzenDataGrid.Reload(), which triggers the grid's LoadData
+        /// lifecycle and causes the component to re-query and re-render the
+        /// current page of data without performing a full browser reload.
+        ///
+        /// Safe to call even if the grid reference is null; the method will
+        /// simply be a no-op in that case.
+        /// </summary>
+        protected async Task RefreshClick()
+        {
+            if (taskDetailsGrid != null)
+            {
+                await taskDetailsGrid.Reload();
+            }
+        }
+
+        [JSInvokable]
+        public async Task TriggerRefresh()
+        {
+            // Called from JS keyboard handler
+            await InvokeAsync(async () => await RefreshClick());
+        }
+
+        protected override async Task OnAfterRenderAsync(bool firstRender)
+        {
+            await base.OnAfterRenderAsync(firstRender);
+            if (firstRender)
+            {
+                dotNetRef = DotNetObjectReference.Create(this);
+                await JSRuntime.InvokeVoidAsync("taskDetailsKeyHandler.register", dotNetRef);
+            }
+        }
+
+        public async ValueTask DisposeAsync()
+        {
+            try
+            {
+                await JSRuntime.InvokeVoidAsync("taskDetailsKeyHandler.unregister");
+            }
+            catch
+            {
+                // ignore JS errors during dispose
+            }
+            dotNetRef?.Dispose();
         }
     }
 }
