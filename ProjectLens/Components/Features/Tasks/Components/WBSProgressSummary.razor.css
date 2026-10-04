@@ -1,0 +1,119 @@
+.wbs-progress-summary {
+    --wbs-summary-line: color-mix(in srgb, #7189a7 24%, var(--wbs-frost-surface));
+    --wbs-summary-tile: color-mix(in srgb, #7189a7 7%, var(--wbs-frost-surface));
+    --wbs-summary-muted: var(--rz-text-secondary-color);
+    --wbs-summary-success: color-mix(in srgb, var(--rz-success) 68%, var(--rz-text-title-color));
+    --wbs-summary-warning: color-mix(in srgb, var(--rz-warning) 65%, var(--rz-text-title-color));
+    --wbs-summary-accent: #70c8ff;
+    --wbs-summary-tab-ink: var(--wbs-summary-accent);
+    --wbs-summary-tab-active: linear-gradient(135deg,
+        color-mix(in srgb, #278df0 18%, var(--wbs-frost-surface)),
+        color-mix(in srgb, #278df0 9%, var(--wbs-frost-surface)));
+    --wbs-summary-tab-shadow: inset 0 0 0 1px color-mix(in srgb, var(--wbs-summary-accent) 65%, transparent),
+        inset 0 1px 0 color-mix(in srgb, var(--wbs-summary-accent) 18%, transparent),
+        0 2px 10px color-mix(in srgb, var(--wbs-summary-accent) 13%, transparent);
+    padding-top: 12px;
+    margin-top: 12px;
+    border-top: 1px solid var(--wbs-summary-line);
+    color: var(--wbs-summary-ink, var(--rz-text-title-color));
+}
+.wbs-progress-heading, .wbs-progress-title, .wbs-progress-footer, .wbs-progress-footer > span {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+}
+.wbs-progress-heading { justify-content: space-between; flex-wrap: wrap; margin-bottom: 8px; }
+.wbs-progress-title { gap: 9px; font-size: 15px; font-weight: 700; letter-spacing: .01em; }
+.wbs-progress-title ::deep .rzi {
+    font-size: 22px;
+    color: var(--wbs-summary-accent);
+    filter: drop-shadow(0 0 5px color-mix(in srgb, var(--wbs-summary-accent) 24%, transparent));
+}
+.wbs-progress-scope, .wbs-progress-footer { color: var(--wbs-summary-muted); font-size: 12px; }
+.wbs-progress-state { padding: 12px 0; color: var(--wbs-summary-muted); font-size: 13px; }
+.wbs-progress-summary ::deep .wbs-progress-tabs .rz-tabview-nav {
+    gap: 4px;
+    padding: 4px;
+    margin: 0;
+    border: 1px solid var(--wbs-summary-line);
+    border-radius: 11px;
+    background: var(--wbs-summary-tile);
+    box-shadow: inset 0 1px 0 color-mix(in srgb, var(--wbs-frost-shine) 35%, transparent);
+}
+.wbs-progress-summary ::deep .wbs-progress-tabs .rz-tabview-nav li { flex: 1; border: 0; border-radius: 8px; margin: 0; background: transparent; transition: background .18s ease, box-shadow .18s ease; }
+.wbs-progress-summary ::deep .wbs-progress-tabs .rz-tabview-nav li button { width: 100%; justify-content: center; gap: 9px; padding: 8px 10px; font-size: 13px; font-weight: 500; letter-spacing: .025em; text-transform: none; color: var(--wbs-summary-muted); }
+.wbs-progress-summary ::deep .wbs-progress-tabs .rz-tabview-nav li::after { display: none; }
+.wbs-progress-summary ::deep .wbs-progress-tabs .rz-tabview-nav li.rz-tabview-selected {
+    background: var(--wbs-summary-tab-active);
+    box-shadow: var(--wbs-summary-tab-shadow);
+}
+.wbs-progress-summary ::deep .wbs-progress-tabs .rz-tabview-nav li.rz-tabview-selected button {
+    color: var(--wbs-summary-tab-ink);
+    font-weight: 700;
+}
+.wbs-progress-summary ::deep .wbs-progress-tabs .rz-tabview-nav li:not(.rz-tabview-selected):hover {
+    background: color-mix(in srgb, var(--wbs-summary-accent) 6%, var(--wbs-frost-surface));
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--wbs-summary-accent) 20%, transparent);
+}
+.wbs-progress-summary ::deep .wbs-progress-tabs .rz-tabview-nav li button:focus-visible {
+    outline: 2px solid var(--wbs-summary-accent);
+    outline-offset: -3px;
+    border-radius: 8px;
+}
+.wbs-progress-summary ::deep .wbs-progress-tabs .rz-tabview-nav .rzi { font-size: 18px; color: inherit; }
+.wbs-progress-summary ::deep .wbs-progress-tabs .rz-tabview-panels { padding: 10px 0 0; border: 0; background: transparent; }
+.wbs-progress-summary ::deep .wbs-progress-tabs .rz-tabview-panel { padding: 0; }
+.wbs-progress-hero {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 10px 14px;
+    border: 1px solid var(--wbs-summary-line);
+    border-radius: 12px;
+    background: var(--wbs-summary-hero, var(--wbs-summary-tile));
+    box-shadow: var(--wbs-summary-card-shadow, inset 0 1px 0 color-mix(in srgb, var(--wbs-frost-shine) 35%, transparent));
+}
+.wbs-progress-total { font-size: 30px; font-weight: 600; font-variant-numeric: tabular-nums; line-height: 1.2; }
+.wbs-progress-hero-content { flex: 1; min-width: 0; }
+.wbs-progress-hero-content strong { display: block; font-size: 13px; font-weight: 500; }
+.wbs-progress-hero-content > span { color: var(--wbs-summary-muted); font-size: 12px; }
+.wbs-progress-track { height: 5px; overflow: hidden; border-radius: 5px; background: var(--wbs-summary-track, color-mix(in srgb, #7189a7 20%, var(--wbs-frost-surface))); margin-top: 9px; }
+.wbs-progress-track > span { display: block; height: 100%; border-radius: inherit; background: var(--wbs-summary-success); }
+.wbs-progress-info {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    width: 26px;
+    height: 26px;
+    box-sizing: border-box;
+    padding: 0;
+    border: 1px solid var(--wbs-summary-line);
+    border-radius: 50%;
+    color: var(--wbs-summary-muted);
+    background: var(--wbs-summary-tile);
+    cursor: help;
+}
+.wbs-progress-info ::deep .rzi { width: 15px; height: 15px; font-size: 15px; line-height: 15px; overflow: hidden; }
+.wbs-progress-info:hover { background: color-mix(in srgb, #7189a7 18%, var(--wbs-frost-surface)); }
+.wbs-progress-info:focus-visible { outline: 2px solid var(--wbs-frost-primary); outline-offset: 2px; }
+.wbs-phase-progress-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 10px; }
+.wbs-phase-progress { min-width: 0; padding: 11px 13px; border: 1px solid var(--wbs-summary-line); border-radius: 12px; background: var(--wbs-summary-tile); box-shadow: var(--wbs-summary-card-shadow, none); }
+.wbs-phase-progress-heading { display: flex; align-items: baseline; justify-content: space-between; flex-wrap: wrap; gap: 4px 10px; }
+.wbs-phase-progress-heading strong { display: inline-flex; align-items: center; gap: 7px; min-width: 0; font-size: 13px; font-weight: 500; overflow-wrap: anywhere; }
+.wbs-phase-progress-dot { display: inline-block; flex-shrink: 0; width: 8px; height: 8px; border-radius: 50%; }
+.wbs-phase-progress-heading > span { color: var(--wbs-summary-muted); font-size: 12px; }
+.wbs-progress-footer { flex-wrap: wrap; margin-top: 10px; }
+.wbs-progress-footer ::deep .rzi { font-size: 14px; }
+.wbs-progress-refresh { margin-left: auto; color: var(--wbs-summary-warning); }
+@media (max-width: 480px) {
+    .wbs-progress-summary ::deep .wbs-progress-tabs .rz-tabview-nav li button { padding: 8px 5px; gap: 5px; font-size: 12px; }
+    .wbs-progress-refresh { margin-left: 0; }
+}
+@media (pointer: coarse) {
+    .wbs-progress-info { width: 44px; height: 44px; }
+    .wbs-progress-summary ::deep .wbs-progress-tabs .rz-tabview-nav li button { min-height: 44px; }
+}
+@media (prefers-reduced-motion: reduce) {
+    .wbs-progress-summary ::deep .wbs-progress-tabs .rz-tabview-nav li { transition: none; }
+}

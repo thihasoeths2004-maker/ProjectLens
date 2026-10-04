@@ -1,0 +1,92 @@
+﻿using Microsoft.EntityFrameworkCore;
+using ProjectLens.Application.Interfaces.Repositories;
+using ProjectLens.Domain.Entities;
+using ProjectLens.Infrastructure;
+
+namespace ProjectLens.Application.Repositories
+{
+    public class ProjectRepository : IProjectRepository
+    {
+        private readonly IDbContextFactory<ApplicationDbContext> _factory;
+
+        public ProjectRepository(IDbContextFactory<ApplicationDbContext> factory)
+        {
+            _factory = factory;
+        }
+
+        public async Task<IEnumerable<Project>> GetAllAsync()
+        {
+            await using var context = await _factory.CreateDbContextAsync();
+
+            return await context.Projects
+                .Include(p => p.Team)
+                .Include(p => p.Members)
+                .Include(p => p.Phases)
+                .AsSplitQuery()
+                .AsNoTracking()
+                .ToListAsync();
+        }
+
+        public async Task<Project?> GetByIdAsync(int id)
+        {
+            using var context = _factory.CreateDbContext();
+
+            return await context.Projects
+                .Include(p => p.Team)
+                .Include(p => p.Members)
+                .Include(p => p.Phases)
+                .AsNoTracking()
+                .FirstOrDefaultAsync(p => p.Id == id);
+        }
+
+
+        public async Task AddAsync(Project project)
+        {
+            await using var context = await _factory.CreateDbContextAsync();
+
+            await context.Projects.AddAsync(project);
+            await context.SaveChangesAsync();
+        }
+
+
+        public async Task UpdateAsync(Project project)
+        {
+            await using var context = await _factory.CreateDbContextAsync();
+
+            context.Entry(project).State = EntityState.Modified;
+            await context.SaveChangesAsync();
+        }
+
+
+        public async Task DeleteAsync(int id)
+        {
+            await using var context = await _factory.CreateDbContextAsync();
+
+            var project = await context.Projects.FindAsync(id);
+
+            if (project != null)
+            {
+                context.Projects.Remove(project);
+                await context.SaveChangesAsync();
+            }
+        }
+
+
+        public async Task<bool> SaveChangesAsync()
+        {
+            await using var context = await _factory.CreateDbContextAsync();
+
+            return (await context.SaveChangesAsync()) >= 0;
+        }
+
+
+        public async Task<Project?> GetByIdWithMembersAsync(int id)
+        {
+            await using var context = await _factory.CreateDbContextAsync();
+
+            return await context.Projects
+                .Include(p => p.Members)
+                .FirstOrDefaultAsync(p => p.Id == id);
+        }
+    }
+}

@@ -1,0 +1,481 @@
+﻿@page "/projects"
+@using ProjectLens.Application.Interfaces.Services
+@using ProjectLens.Shared.DTOs
+@using ProjectLens.Components.Features.Projects.Components
+@implements IAsyncDisposable
+
+@inject Radzen.DialogService DialogService
+@inject NotificationService NotificationService
+@inject IProjectService ProjectService
+@inject IUserService userService
+@inject IPhaseMasterService PhaseMasterService
+@inject IJSRuntime JS
+@inject NavigationManager Navigation
+
+<PageTitle>Projects · ProjectLens</PageTitle>
+
+<div class="project-list reveal" @ref="pageRef">
+    <header class="project-list__hero">
+        <div class="project-list__hero-copy">
+            <span class="project-list__eyebrow"><span class="material-icons" aria-hidden="true">grid_view</span> Workspace / Projects</span>
+            <h1>Projects</h1>
+            <p>Keep every delivery moving, from first milestone to final handoff.</p>
+        </div>
+        <button type="button"
+                class="pd-create"
+                @onclick="OpenAddDialog">
+            <span class="pd-create__icon">+</span>
+            <span>New Project</span>
+        </button>
+        <div class="project-list__hero-line" aria-hidden="true"></div>
+    </header>
+
+    <section class="project-list__overview" aria-label="Project overview">
+        <div class="project-list__metric">
+            <span class="project-list__metric-icon project-list__metric-icon--all"><span class="material-icons" aria-hidden="true">folder_open</span></span>
+            <div><span class="project-list__metric-label">Total projects</span><strong>@(hasLoadedProjects ? projects.Count.ToString() : "—")</strong></div>
+            <span class="project-list__metric-index">01 / 03</span>
+        </div>
+        <div class="project-list__metric">
+            <span class="project-list__metric-icon project-list__metric-icon--active"><span class="material-icons" aria-hidden="true">trending_up</span></span>
+            <div><span class="project-list__metric-label">Active</span><strong>@(hasLoadedProjects ? projects.Count(x => x.IsActive).ToString() : "—")</strong></div>
+            <span class="project-list__metric-index">02 / 03</span>
+        </div>
+        <div class="project-list__metric">
+            <span class="project-list__metric-icon project-list__metric-icon--inactive"><span class="material-icons" aria-hidden="true">inventory_2</span></span>
+            <div><span class="project-list__metric-label">Inactive</span><strong>@(hasLoadedProjects ? projects.Count(x => !x.IsActive).ToString() : "—")</strong></div>
+            <span class="project-list__metric-index">03 / 03</span>
+        </div>
+    </section>
+
+    <section class="project-list__main" aria-label="Project portfolio">
+        <div class="project-list__section-head">
+            <div>
+                <span class="project-list__section-kicker">PORTFOLIO</span>
+                <h2>All projects @if (hasLoadedProjects) {
+                    <span>@projects.Count</span>
+                }
+            </h2>
+        </div>
+        <p>Browse and manage your team's work.</p>
+    </div>
+
+    <div class="project-list__toolbar">
+        <label class="project-list__search">
+            <span class="material-icons" aria-hidden="true">search</span>
+            <input type="search" placeholder="Search by project name" aria-label="Search projects by name"
+                   @bind="searchText" @bind:event="oninput" />
+        </label>
+        <button type="button" class="project-list__refresh" @onclick="LoadProjects" disabled="@isLoading"
+                title="Refresh projects" aria-label="Refresh projects">
+            <span class="material-icons @(isLoading ? "project-list__refreshing" : "")" aria-hidden="true">refresh</span>
+        </button>
+    </div>
+
+    @if (!hasLoadedProjects)
+    {
+        <div class="project-list__loading" role="status" aria-label="Loading projects" aria-live="polite">
+            <div class="project-list__loading-head">
+                <span class="project-list__loading-emblem"><span class="material-icons" aria-hidden="true">folder_open</span></span>
+                <div><strong>Getting your projects ready</strong><span>Loading your team's portfolio…</span></div>
+                <span class="project-list__loading-pulse" aria-hidden="true"></span>
+            </div>
+            <div class="project-list__skeleton-table" aria-hidden="true">
+                <div class="project-list__skeleton-header"><i></i><i></i><i></i><i></i><i></i></div>
+                @for (var row = 0; row < 4; row++)
+                {
+                    <div class="project-list__skeleton-row"><span class="project-list__skeleton-folder"></span><i></i><i></i><i></i><i></i></div>
+                }
+            </div>
+        </div>
+    }
+    else if (filteredProjects.Count == 0)
+    {
+        <div class="project-list__empty">
+            <span class="project-list__empty-icon"><span class="material-icons" aria-hidden="true">@(projects.Count == 0 ? "folder_open" : "search_off")</span></span>
+            <h3>@(projects.Count == 0 ? "No projects yet" : "No matching projects")</h3>
+            <p>@(projects.Count == 0 ? "Create a project to start tracking your work." : "Try a different project name.")</p>
+        </div>
+    }
+    else
+    {
+        <div class="project-list__table-meta" aria-live="polite">
+            <span><span class="project-list__table-meta-dot"></span> PROJECT DIRECTORY</span>
+            <span>@filteredProjects.Count @(filteredProjects.Count == 1 ? "project" : "projects")</span>
+        </div>
+        <div class="project-list__table-scroll @(isLoading ? "project-list__table-scroll--refreshing" : "")" aria-busy="@isLoading">
+            <RadzenDataGrid Data="@filteredProjects" TItem="ProjectResponseDto"
+                            AllowPaging="true" AllowSorting="true" PageSize="10" class="project-list__grid">
+                <Columns>
+                    <RadzenDataGridColumn TItem="ProjectResponseDto" Property="Name" Title="PROJECT">
+                        <Template Context="project">
+                            <div class="project-list__identity">
+                                <span class="project-list__folder"><span class="material-icons" aria-hidden="true">folder</span></span>
+                                <span class="project-list__identity-text">
+                                    <strong>@project.Name</strong>
+                                    <small>@project.TeamName</small>
+                                </span>
+                            </div>
+                        </Template>
+                    </RadzenDataGridColumn>
+                    <RadzenDataGridColumn TItem="ProjectResponseDto" Title="MEMBERS" Width="110px">
+                        <Template Context="project"><span class="project-list__count"><span class="material-icons" aria-hidden="true">group</span>@project.MemberCount</span></Template>
+                    </RadzenDataGridColumn>
+                    <RadzenDataGridColumn TItem="ProjectResponseDto" Title="PHASES" Width="110px">
+                        <Template Context="project"><span class="project-list__count"><span class="material-icons" aria-hidden="true">account_tree</span>@project.PhaseCount</span></Template>
+                    </RadzenDataGridColumn>
+                    <RadzenDataGridColumn TItem="ProjectResponseDto" Title="TIMELINE" Width="245px">
+                        <Template Context="project">
+                            <span class="project-list__timeline"><span>@project.PlanStartDate.ToString("dd MMM yyyy")</span><span class="project-list__timeline-track" aria-hidden="true"><i></i></span><span>@project.PlanEndDate.ToString("dd MMM yyyy")</span></span>
+                        </Template>
+                    </RadzenDataGridColumn>
+                    <RadzenDataGridColumn TItem="ProjectResponseDto" Title="STATUS" Width="125px">
+                        <Template Context="project">
+                            <span class="project-list__status @(project.IsActive ? "project-list__status--active" : "project-list__status--inactive")">
+                                <span class="project-list__status-dot"></span>@(project.IsActive ? "Active" : "Inactive")
+                            </span>
+                        </Template>
+                    </RadzenDataGridColumn>
+                    <RadzenDataGridColumn TItem="ProjectResponseDto" Title="ACTIONS" Width="140px" Sortable="false" Filterable="false" TextAlign="TextAlign.Center">
+                        <Template Context="project">
+                            <div class="project-list__actions">
+                                <button type="button" class="project-list__action" @onclick="() => OpenProject(project.Id)"
+                                        title="View @project.Name" aria-label="View @project.Name">
+                                    <span class="material-icons" aria-hidden="true">visibility</span>
+                                </button>
+                                <button type="button" class="project-list__action" @onclick="() => OpenEditDialog(project)"
+                                        title="Edit @project.Name" aria-label="Edit @project.Name">
+                                    <span class="material-icons" aria-hidden="true">edit</span>
+                                </button>
+                                <button type="button" class="project-list__action project-list__action--delete" @onclick="() => ConfirmDelete(project)"
+                                        title="Delete @project.Name" aria-label="Delete @project.Name">
+                                    <span class="material-icons" aria-hidden="true">delete_outline</span>
+                                </button>
+                            </div>
+                        </Template>
+                    </RadzenDataGridColumn>
+                </Columns>
+            </RadzenDataGrid>
+        </div>
+    }
+</section>
+</div>
+
+@code {
+
+
+    private List<ProjectResponseDto> projects = new();
+
+    private List<ProjectResponseDto> filteredProjects = new();
+
+
+    private List<TeamMemberLookupDto> myTeamMembers = new();
+
+    private List<PhaseLookupDto> phases = new();
+
+
+    private int currentTeamId;
+
+    private int currentUserId;
+
+
+
+    private string searchText = "";
+    private bool isLoading = true;
+    private bool hasLoadedProjects;
+
+
+
+    protected override async Task OnInitializedAsync()
+    {
+
+        currentUserId = 1;
+
+        currentTeamId = 1;
+
+
+        await LoadProjects();
+
+
+        myTeamMembers =
+            (await userService.GetMembersByTeamIdAsync(currentTeamId))
+            .ToList();
+
+
+        phases =
+            (await PhaseMasterService.GetAllAsync())
+            .Select(x => new PhaseLookupDto
+            {
+                Id = x.Id,
+                Name = x.Name
+            })
+            .ToList();
+
+    }
+
+
+
+
+
+    private async Task LoadProjects()
+    {
+        isLoading = true;
+        if (hasLoadedProjects) StateHasChanged();
+        try
+        {
+            var result = await ProjectService.GetProjectsByTeamIdAsync(currentTeamId);
+            projects = result?.ToList() ?? new List<ProjectResponseDto>();
+            ApplyFilter();
+            hasLoadedProjects = true;
+        }
+        finally
+        {
+            isLoading = false;
+        }
+
+    }
+    private IJSObjectReference? module;
+    private ElementReference pageRef;
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender)
+        {
+            await JS.InvokeVoidAsync("projectLensUi.initialize");
+            module = await JS.InvokeAsync<IJSObjectReference>("import", "./Components/Features/Projects/Pages/ProjectList.razor.js");
+            await module.InvokeVoidAsync("init", pageRef);
+        }
+    }
+
+    private void ApplyFilter()
+    {
+
+        if (string.IsNullOrWhiteSpace(searchText))
+        {
+            filteredProjects = projects.ToList();
+            return;
+        }
+
+
+
+        filteredProjects =
+            projects
+            .Where(x =>
+                x.Name.Contains(searchText,
+                StringComparison.OrdinalIgnoreCase))
+            .ToList();
+
+    }
+
+
+
+
+
+    private async Task OpenAddDialog()
+    {
+
+        var newRequest = new ProjectSaveRequestDto
+        {
+            TeamId = currentTeamId,
+            PlanStartDate =
+                DateOnly.FromDateTime(DateTime.Today),
+
+            PlanEndDate =
+                DateOnly.FromDateTime(DateTime.Today.AddMonths(3)),
+
+            IsActive = true
+        };
+
+
+
+        var selectableMembers =
+            myTeamMembers
+            .Where(x => x.Id != currentUserId)
+            .ToList();
+
+
+
+        var result =
+            await DialogService.OpenAsync<ProjectForm>
+            (
+                "Create Project",
+
+                new Dictionary<string, object>
+                {
+                    {
+                        "Model",
+                        newRequest
+                    },
+
+                    {
+                        "TeamMembers",
+                        selectableMembers
+                    },
+
+                    {
+                        "Phases",
+                        phases
+                    }
+                },
+
+                new DialogOptions
+                {
+                    Width = "650px",
+                    Height = "800px",
+                    Resizable = false,
+                    Draggable = false
+                }
+            );
+
+
+
+        if (result is ProjectSaveRequestDto dto)
+        {
+
+            await ProjectService.CreateProjectAsync(dto, currentUserId);
+
+
+            NotificationService.Notify(
+                NotificationSeverity.Success,
+                "Created",
+                "Project created successfully."
+            );
+
+
+            await LoadProjects();
+
+        }
+
+    }
+
+
+
+
+
+
+    private async Task OpenEditDialog(ProjectResponseDto project)
+    {
+
+        var currentAssignedIds =
+            await ProjectService.GetAssignedMemberIdsAsync(project.Id);
+
+
+        var currentPhaseIds =
+            await ProjectService.GetAssignedPhaseIdsAsync(project.Id);
+
+
+
+        var dto = new ProjectSaveRequestDto
+        {
+            Id = project.Id,
+            Name = project.Name,
+            TeamId = currentTeamId,
+            PlanStartDate = project.PlanStartDate,
+            PlanEndDate = project.PlanEndDate,
+            IsActive = project.IsActive,
+            SelectedMemberIds = currentAssignedIds,
+            SelectedPhaseIds = currentPhaseIds
+        };
+
+
+
+        var result =
+            await DialogService.OpenAsync<ProjectForm>
+            (
+                $"Edit {project.Name}",
+
+                new Dictionary<string, object>
+                {
+                    {
+                        "Model",
+                        dto
+                    },
+
+                    {
+                        "TeamMembers",
+                        myTeamMembers
+                    },
+
+                    {
+                        "Phases",
+                        phases
+                    }
+                },
+
+                new DialogOptions
+                {
+                    Width = "650px"
+                }
+            );
+
+
+
+        if (result is ProjectSaveRequestDto updated)
+        {
+
+            await ProjectService.UpdateProjectAsync(
+                updated.Id,
+                updated,
+                currentUserId
+            );
+
+
+            NotificationService.Notify(
+                NotificationSeverity.Success,
+                "Updated",
+                "Project updated."
+            );
+
+
+            await LoadProjects();
+
+        }
+
+
+    }
+
+
+
+
+
+    private async Task ConfirmDelete(ProjectResponseDto project)
+    {
+
+        var confirm =
+            await DialogService.Confirm(
+                $"Delete {project.Name}?",
+                "Confirm",
+                new ConfirmOptions()
+            );
+
+
+        if (confirm == true)
+        {
+
+            // await ProjectService.DeleteProjectAsync(project.Id);
+
+            await LoadProjects();
+
+        }
+
+    }
+
+    private void OpenProject(int projectId)
+    {
+        Navigation.NavigateTo($"/projects/{projectId}");
+    }
+
+
+
+    public async ValueTask DisposeAsync()
+    {
+        if (module is null) return;
+        try
+        {
+            await module.InvokeVoidAsync("dispose");
+            await module.DisposeAsync();
+        }
+        catch (JSDisconnectedException) { }
+    }
+
+}

@@ -1,0 +1,625 @@
+.wbs-toolbar-shell {
+    margin-bottom: 12px;
+}
+
+.wbs-header {
+    position: relative;
+}
+
+.wbs-header ::deep .wbs-bar {
+    margin: 0;
+    padding: 10px 68px 10px 14px;
+    border: 1px solid rgba(255, 255, 255, .18);
+    border-radius: 28px;
+    background: linear-gradient(110deg, #111827 0%, #1c2342 65%, #2b4364 100%);
+    box-shadow: 0 1px 2px rgba(0, 0, 0, .04), 0 2px 10px rgba(0, 0, 0, .05);
+}
+
+.wbs-settings-toggle {
+    position: absolute;
+    inset-block: 0;
+    inset-inline-end: 16px;
+    display: flex;
+    align-items: center;
+}
+
+/* Override the generic icon-button dimensions so width and height stay equal. */
+.wbs-settings-toggle ::deep .rz-button.wbs-settings-button.rz-button-icon-only.rz-button-md {
+    --wbs-settings-accent: #9ed9f1;
+    --wbs-settings-glow: #38bdf8;
+    box-sizing: border-box;
+    width: 40px;
+    min-width: 40px;
+    height: 40px;
+    min-height: 40px;
+    aspect-ratio: 1;
+    padding: 0;
+    border-radius: 50%;
+}
+
+/* Positive rotation opens clockwise; returning to zero closes counterclockwise.
+   Wait for the turn to finish before changing the icon glow. */
+.wbs-settings-toggle ::deep .wbs-settings-button .rzi {
+    display: inline-block;
+    transform: rotate(0deg);
+    transform-origin: center;
+    filter: drop-shadow(0 0 0 transparent) drop-shadow(0 0 0 transparent);
+    transition: transform 320ms cubic-bezier(.22, .61, .36, 1),
+        filter 160ms ease 320ms;
+}
+
+.wbs-settings-toggle ::deep .wbs-settings-button.is-open .rzi {
+    transform: rotate(180deg);
+    filter: drop-shadow(0 0 2px color-mix(in srgb, var(--wbs-settings-glow) 45%, transparent))
+        drop-shadow(0 0 5px color-mix(in srgb, var(--wbs-settings-glow) 25%, transparent));
+}
+
+.wbs-settings-toggle ::deep .wbs-settings-button.is-open {
+    border-color: color-mix(in srgb, var(--wbs-settings-accent) 45%, var(--wbs-frost-line));
+    color: var(--wbs-settings-accent);
+    background: color-mix(in srgb, var(--wbs-settings-glow) 9%, var(--wbs-frost-surface));
+}
+
+.wbs-settings-drawer {
+    box-sizing: border-box;
+    margin-inline: 14px;
+    padding: 10px 14px;
+    border: 1px solid var(--wbs-frost-line);
+    border-top: 0;
+    border-radius: 0 0 16px 16px;
+    background: var(--wbs-settings-background, linear-gradient(120deg,
+        color-mix(in srgb, #7189a7 9%, transparent), transparent 75%),
+        color-mix(in srgb, var(--wbs-frost-surface) 92%, transparent));
+    box-shadow: inset 0 -1px 0 color-mix(in srgb, var(--wbs-frost-shine) 35%, transparent),
+        0 4px 14px rgba(15, 23, 42, .06);
+    backdrop-filter: blur(14px) saturate(120%);
+    -webkit-backdrop-filter: blur(14px) saturate(120%);
+}
+
+.wbs-settings-drawer[hidden] {
+    display: none;
+}
+
+.wbs-settings-drawer .project-selector {
+    box-sizing: border-box;
+    min-width: 0;
+    gap: 8px;
+    padding: 6px 8px;
+    border-radius: 11px;
+    background: color-mix(in srgb, var(--selector-surface) 60%, transparent);
+}
+
+.wbs-settings-drawer .project-selector-icon {
+    width: 30px;
+    height: 30px;
+    border-radius: 9px;
+}
+
+.wbs-grid-shell ::deep .wbs-actions-cell,
+.wbs-grid-shell ::deep .wbs-actions-header {
+    padding-inline: 4px;
+}
+
+.wbs-grid-shell ::deep .wbs-actions-header .rz-column-title {
+    padding-inline: 0;
+}
+
+.wbs-actions-header-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    vertical-align: middle;
+}
+
+.wbs-header ::deep .rz-switch {
+    --rz-switch-background-color: #526078;
+    --rz-switch-circle-background-color: #cbd5e1;
+    --rz-switch-checked-background-color: #0e7490;
+    --rz-switch-checked-circle-background-color: #67e8f9;
+    --rz-switch-focus-outline: 2px solid #67e8f9;
+}
+
+.wbs-header ::deep .rz-switch.rz-switch-checked .rz-switch-circle:hover:not(.rz-disabled):before {
+    box-shadow: 0 0 0 5px rgba(103, 232, 249, .18);
+}
+
+/* Keep the grid's layout and interactions under Radzen's control.
+   Mix slate into the active theme surface so both themes stay readable. */
+/* Radzen clips table cells by default. The empty notice needs to reach
+   the grid's scroll container for horizontal sticky positioning to work. */
+.wbs-grid-shell ::deep .wbs-data-grid .rz-grid-table td:has(.empty-notice) {
+    overflow: visible;
+}
+
+.wbs-grid-shell ::deep .wbs-data-grid {
+    --wbs-grid-surface: var(--rz-base-background-color);
+    --wbs-grid-tint: color-mix(in srgb, #405b7e 8%, var(--wbs-grid-surface));
+    --wbs-grid-line: color-mix(in srgb, var(--rz-text-color) 16%, var(--wbs-grid-surface));
+    --wbs-grid-hover: color-mix(in srgb, #7189a7 16%, var(--wbs-grid-surface));
+    --rz-grid-background-color: var(--wbs-grid-surface);
+    --rz-grid-border: 1px solid var(--wbs-grid-line);
+    --rz-grid-border-radius: 14px;
+    --rz-grid-shadow: 0 3px 12px rgba(17, 24, 39, .06);
+    --rz-grid-header-background-color: var(--wbs-grid-tint);
+    --rz-grid-header-color: var(--rz-text-title-color);
+    --rz-grid-header-font-weight: 600;
+    --rz-grid-header-sorted-background-color: var(--wbs-grid-hover);
+    --rz-grid-header-cell-border: 1px solid var(--wbs-grid-line);
+    --rz-grid-header-cell-border-bottom: 1px solid var(--wbs-grid-line);
+    --rz-grid-cell-border: 1px solid var(--wbs-grid-line);
+    --rz-grid-right-cell-border: 1px solid var(--wbs-grid-line);
+    --rz-grid-bottom-cell-border: 1px solid var(--wbs-grid-line);
+    --rz-grid-cell-color: var(--rz-text-color);
+    --rz-grid-stripe-background-color: color-mix(in srgb, #405b7e 3%, var(--wbs-grid-surface));
+    --rz-grid-stripe-odd-background-color: var(--wbs-grid-surface);
+    --rz-grid-hover-background-color: var(--wbs-grid-hover);
+    --rz-grid-hover-color: var(--rz-text-title-color);
+    --rz-grid-frozen-cell-background-color: var(--wbs-grid-surface);
+    --rz-grid-frozen-cell-border: 1px solid var(--wbs-grid-line);
+    --rz-grid-frozen-stripe-background-color: var(--rz-grid-stripe-background-color);
+    --rz-grid-frozen-stripe-odd-background-color: var(--rz-grid-stripe-odd-background-color);
+    --rz-pager-background-color: var(--wbs-grid-tint);
+    --rz-pager-border: 1px solid var(--wbs-grid-line);
+    --rz-pager-button-border-radius: 8px;
+    --rz-pager-numeric-button-hover-background-color: var(--wbs-grid-hover);
+    --rz-pager-numeric-button-hover-color: var(--rz-text-title-color);
+    --rz-pager-numeric-button-selected-background-color: color-mix(in srgb, #7189a7 14%, transparent);
+    --rz-pager-numeric-button-selected-color: var(--rz-text-title-color);
+    --rz-pager-numeric-button-selected-border: 1px solid color-mix(in srgb, #7189a7 32%, transparent);
+}
+
+.wbs-edit-notice {
+    --edit-notice-accent: color-mix(in srgb, var(--rz-primary) 65%, var(--rz-text-title-color));
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    box-sizing: border-box;
+    min-height: 48px;
+    margin-bottom: 8px;
+    padding: 6px 12px;
+    border: 1px solid color-mix(in srgb, var(--rz-primary) 22%, var(--rz-base-background-color));
+    border-inline-start: 3px solid var(--edit-notice-accent);
+    border-radius: 10px;
+    background: linear-gradient(110deg,
+        color-mix(in srgb, var(--rz-primary) 8%, var(--rz-base-background-color)),
+        var(--rz-base-background-color));
+    color: var(--rz-text-color);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, .08), 0 2px 6px rgba(15, 23, 42, .05);
+}
+
+.wbs-edit-notice-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    width: 30px;
+    height: 30px;
+    border: 1px solid color-mix(in srgb, var(--rz-primary) 18%, transparent);
+    border-radius: 8px;
+    background: color-mix(in srgb, var(--rz-primary) 10%, transparent);
+    color: var(--edit-notice-accent);
+}
+
+.wbs-edit-notice-content {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    column-gap: 10px;
+    min-width: 0;
+    line-height: 18px;
+}
+
+.wbs-edit-notice-title {
+    display: block;
+    color: var(--rz-text-title-color);
+    font-size: 13px;
+    font-weight: 600;
+}
+
+.wbs-edit-notice-instruction {
+    margin: 0;
+    font-size: 13px;
+}
+
+.wbs-edit-notice-instruction strong {
+    color: var(--edit-notice-accent);
+    font-weight: 600;
+}
+
+.wbs-edit-notice-detail {
+    grid-column: 1 / -1;
+    margin: 0;
+    color: var(--rz-text-secondary-color);
+    font-size: 12px;
+}
+
+.wbs-validation-notice {
+    margin-bottom: 10px;
+}
+
+.wbs-validation-summary {
+    --validation-line: color-mix(in srgb, var(--wbs-frost-shine) 40%, var(--wbs-frost-line));
+    border: 1px solid var(--validation-line);
+    border-radius: 14px;
+    background: linear-gradient(125deg, color-mix(in srgb, var(--rz-warning) 7%, transparent), transparent 65%),
+        color-mix(in srgb, var(--wbs-frost-background) 88%, transparent);
+    box-shadow: inset 0 1px 0 color-mix(in srgb, var(--wbs-frost-shine) 60%, transparent),
+        0 4px 16px rgba(15, 23, 42, 0.06);
+    backdrop-filter: blur(12px) saturate(130%);
+    -webkit-backdrop-filter: blur(12px) saturate(130%);
+    color: var(--rz-text-color);
+    overflow: hidden;
+}
+
+.wbs-validation-summary > summary {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    box-sizing: border-box;
+    min-height: 48px;
+    padding: 10px 12px;
+    list-style: none;
+    cursor: pointer;
+}
+
+.wbs-validation-summary > summary::-webkit-details-marker {
+    display: none;
+}
+
+.wbs-validation-summary > summary:focus-visible {
+    outline: 2px solid var(--rz-primary);
+    outline-offset: -2px;
+    border-radius: 13px;
+}
+
+.wbs-validation-warning-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 28px;
+    height: 28px;
+    flex-shrink: 0;
+    color: color-mix(in srgb, var(--rz-warning) 70%, var(--rz-text-title-color));
+    background: color-mix(in srgb, var(--rz-warning) 10%, transparent);
+    border: 1px solid color-mix(in srgb, var(--rz-warning) 20%, transparent);
+    border-radius: 9px;
+}
+
+.wbs-validation-warning-icon ::deep .rzi {
+    font-size: 20px;
+}
+
+.wbs-validation-title {
+    min-width: 0;
+    color: var(--rz-text-title-color);
+    font-size: 13px;
+    font-weight: 600;
+    line-height: 20px;
+}
+
+.wbs-validation-toggle {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    margin-inline-start: auto;
+    flex-shrink: 0;
+    color: var(--rz-text-secondary-color);
+    font-size: 12px;
+}
+
+.wbs-validation-toggle ::deep .rzi {
+    font-size: 18px;
+}
+
+.wbs-validation-summary[open] .wbs-validation-toggle ::deep .rzi {
+    transform: rotate(180deg);
+}
+
+.wbs-validation-body {
+    padding: 12px;
+    border-top: 1px solid var(--validation-line);
+    background: color-mix(in srgb, var(--wbs-frost-surface) 35%, transparent);
+}
+
+.wbs-validation-group + .wbs-validation-group {
+    margin-top: 12px;
+}
+
+.wbs-validation-phase {
+    margin-bottom: 6px;
+    color: var(--rz-text-secondary-color);
+    font-size: 12px;
+    font-weight: 600;
+}
+
+.wbs-validation-list {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.wbs-validation-list li {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 0;
+    font-size: 13px;
+    line-height: 20px;
+    overflow-wrap: anywhere;
+}
+
+.wbs-validation-list li + li {
+    border-top: 1px solid color-mix(in srgb, var(--validation-line) 45%, transparent);
+}
+
+.wbs-validation-message {
+    flex: 1;
+    min-width: 0;
+}
+
+.wbs-validation-list ::deep .wbs-validation-locate {
+    flex-shrink: 0;
+    min-height: 28px;
+    padding: 4px 10px;
+    font-size: 11px;
+}
+
+.wbs-validation-list ::deep .wbs-validation-locate .rzi {
+    font-size: 15px;
+}
+
+.wbs-validation-item-icon {
+    display: inline-flex;
+    flex-shrink: 0;
+    color: color-mix(in srgb, var(--rz-danger) 65%, var(--rz-text-title-color));
+}
+
+.wbs-validation-item-icon ::deep .rzi {
+    font-size: 16px;
+}
+
+.wbs-phase-add-fields {
+    margin-bottom: 10px;
+    padding: 12px;
+    border: 1px solid color-mix(in srgb, var(--rz-primary) 20%, var(--rz-base-background-color));
+    border-radius: 10px;
+    background: var(--rz-base-background-color);
+}
+
+.wbs-phase-add-fields-title {
+    margin-bottom: 8px;
+    color: var(--rz-text-title-color);
+    font-size: 13px;
+    font-weight: 600;
+}
+
+.wbs-phase-add-fields-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr));
+    gap: 12px;
+}
+
+.wbs-phase-add-field label {
+    display: block;
+    margin-bottom: 4px;
+    color: var(--rz-text-color);
+    font-size: 12px;
+}
+
+.wbs-field-required {
+    margin-inline-start: 4px;
+    color: var(--rz-text-secondary-color);
+    font-size: 11px;
+}
+
+.wbs-new-phase-cell {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+
+.wbs-new-phase-badge {
+    padding: 2px 7px;
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--rz-primary) 12%, transparent);
+    color: color-mix(in srgb, var(--rz-primary) 65%, var(--rz-text-title-color));
+    font-size: 11px;
+    font-weight: 600;
+}
+
+.wbs-phase-task-cell {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+
+.wbs-phase-task-name {
+    flex: 1 1 auto;
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+.wbs-phase-removal-cell .wbs-phase-task-name {
+    color: var(--rz-text-secondary-color);
+    text-decoration: line-through;
+}
+
+.wbs-phase-removal-badge {
+    padding: 2px 7px;
+    border: 1px solid color-mix(in srgb, var(--rz-danger) 20%, transparent);
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--rz-danger) 9%, var(--rz-base-background-color));
+    color: color-mix(in srgb, var(--rz-danger) 65%, var(--rz-text-title-color));
+    font-size: 11px;
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+.wbs-phase-removal-value {
+    color: var(--rz-text-secondary-color);
+}
+
+.project-selector {
+    --selector-surface: var(--rz-base-background-color);
+    --selector-text: var(--rz-text-title-color);
+    --selector-muted: var(--rz-text-secondary-color);
+    --selector-border: color-mix(in srgb, var(--rz-text-color) 18%, var(--selector-surface));
+    --selector-accent: color-mix(in srgb, #7189a7 55%, var(--selector-text));
+    --selector-chip: color-mix(in srgb, #7189a7 18%, var(--selector-surface));
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    width: fit-content;
+    max-width: 100%;
+    padding: 10px 12px;
+    border: 1px solid var(--selector-border);
+    border-radius: 14px;
+    background: color-mix(in srgb, #7189a7 5%, var(--selector-surface) 95%);
+    color: var(--selector-text);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, .06), 0 2px 5px rgba(17, 24, 39, .06);
+}
+
+.project-selector-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    width: 36px;
+    height: 36px;
+    border-radius: 10px;
+    background: var(--selector-chip);
+    color: var(--selector-accent);
+}
+
+.project-selector-icon ::deep .rzi {
+    color: color-mix(in srgb, #38bdf8 55%, var(--selector-text));
+    filter: drop-shadow(0 0 2px color-mix(in srgb, #38bdf8 38%, transparent))
+        drop-shadow(0 0 5px color-mix(in srgb, #38bdf8 20%, transparent));
+}
+
+.project-selector ::deep .project-selector-dropdown {
+    flex: 1 1 260px;
+    width: 260px;
+    min-width: 0;
+    max-width: 360px;
+    border: 1px solid var(--selector-border);
+    border-radius: 9px;
+    background: var(--selector-surface);
+    color: var(--selector-text);
+    font-weight: 600;
+    box-shadow: none;
+}
+
+.project-selector ::deep .project-selector-dropdown:not(.rz-state-disabled):hover {
+    border-color: var(--selector-accent);
+}
+
+.project-selector ::deep .project-selector-dropdown:focus-within {
+    border-color: var(--selector-accent);
+    outline: 2px solid color-mix(in srgb, var(--selector-accent) 35%, transparent);
+    outline-offset: 2px;
+}
+
+.project-selector-summary {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    flex-shrink: 0;
+    padding: 6px 9px;
+    border: 1px solid var(--selector-border);
+    border-radius: 9px;
+    background: color-mix(in srgb, #7189a7 8%, var(--selector-surface));
+    box-shadow: inset 0 1px 0 color-mix(in srgb, #ffffff 25%, transparent),
+                0 1px 3px rgba(17, 24, 39, .05);
+    color: var(--selector-muted);
+    font-size: 12px;
+    font-weight: 500;
+    line-height: 18px;
+    white-space: nowrap;
+}
+
+.project-selector-count {
+    color: color-mix(in srgb, #2563eb 65%, var(--selector-text));
+    font-size: 13px;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+}
+
+.phase-selector-alignment {
+    display: flex;
+    justify-content: flex-end;
+    min-width: 0;
+}
+
+.phase-selector ::deep .phase-selector-label {
+    color: var(--selector-muted);
+    font-size: 13px;
+    font-weight: 600;
+    flex-shrink: 0;
+}
+
+.phase-selector ::deep .phase-selector-dropdown {
+    width: 360px;
+    max-width: 420px;
+    --rz-chip-background-color: var(--selector-chip);
+    --rz-chip-color: var(--selector-text);
+    --rz-chip-border-radius: 7px;
+    --rz-chip-font-weight: 600;
+}
+
+.phase-selector ::deep .rz-chip {
+    background: var(--selector-chip);
+    color: var(--selector-text);
+}
+
+@media (max-width: 480px) {
+    .project-selector {
+        flex-wrap: wrap;
+        width: 100%;
+        box-sizing: border-box;
+        gap: 8px;
+    }
+
+    .project-selector ::deep .project-selector-dropdown {
+        flex-basis: calc(100% - 44px);
+        max-width: none;
+    }
+
+    .phase-selector ::deep .phase-selector-dropdown {
+        flex-basis: 100%;
+    }
+
+    .project-selector-summary {
+        margin-inline-start: 38px;
+    }
+}
+
+@media (max-width: 767px) {
+    .wbs-header ::deep .wbs-bar {
+        padding: 12px 68px 12px 14px;
+    }
+
+    .wbs-header ::deep .wbs-bar > .rz-column:first-child {
+        min-height: 40px;
+    }
+
+    .wbs-settings-toggle {
+        inset-inline-end: 14px;
+    }
+
+    .wbs-settings-drawer {
+        margin-inline: 8px;
+        padding: 10px;
+    }
+
+    .wbs-header ::deep .rz-column > .rz-stack {
+        justify-content: flex-start !important;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .wbs-settings-toggle ::deep .wbs-settings-button .rzi {
+        transition: none;
+    }
+}

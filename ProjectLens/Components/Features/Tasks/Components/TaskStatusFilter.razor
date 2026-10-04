@@ -1,0 +1,46 @@
+﻿@using Radzen
+@using Radzen.Blazor
+
+<div class="soft-filter">
+    <label class="soft-label" for="@inputId">@Label</label>
+    <div class="soft-status-field">
+
+        <div class="soft-icon" aria-hidden="true">
+            <RadzenIcon Icon="flag" />
+        </div>
+
+        <RadzenDropDown class="soft-status-input"
+                        id="@inputId"
+                        Placeholder="All statuses"
+                        TValue="int?"
+                        Value="@Value"
+                        Change="@Change"
+                        Data="@(
+                            new[] {
+                                new { Id = (int?)null, Name = "All" },
+                                new { Id = (int?)WBSDefaults.TASK_STATUS_NOT_STARTED, Name = "Not Started" },
+                                new { Id = (int?)WBSDefaults.TASK_STATUS_IN_PROGRESS, Name = "In Progress" },
+                                new { Id = (int?)WBSDefaults.TASK_STATUS_COMPLETED, Name = "Completed" },
+                                new { Id = (int?)WBSDefaults.TASK_STATUS_ON_HOLD, Name = "On Hold" },
+                                new { Id = (int?)WBSDefaults.TASK_STATUS_CANCELLED, Name = "Cancelled" }
+                            }
+                        )"
+                        TextProperty="Name"
+                        ValueProperty="Id" />
+
+    </div>
+</div>
+
+@code {
+    private readonly string inputId = $"status-filter-{Guid.NewGuid():N}";
+
+    [Parameter]
+    public string Label { get; set; } = "Status";
+
+    [Parameter]
+    public int? Value { get; set; }
+
+    [Parameter]
+    public EventCallback<object> Change { get; set; }
+
+}

@@ -1,39 +1,84 @@
-D:\ProjectLens\ProjectLens.Infrastructure\bin\Debug\net10.0\ProjectLens.Infrastructure.deps.json
-D:\ProjectLens\ProjectLens.Infrastructure\bin\Debug\net10.0\ProjectLens.Infrastructure.dll
-D:\ProjectLens\ProjectLens.Infrastructure\bin\Debug\net10.0\ProjectLens.Infrastructure.pdb
-D:\ProjectLens\ProjectLens.Infrastructure\bin\Debug\net10.0\ProjectLens.Domain.dll
-D:\ProjectLens\ProjectLens.Infrastructure\bin\Debug\net10.0\ProjectLens.Shared.dll
-D:\ProjectLens\ProjectLens.Infrastructure\bin\Debug\net10.0\ProjectLens.Domain.pdb
-D:\ProjectLens\ProjectLens.Infrastructure\bin\Debug\net10.0\ProjectLens.Shared.pdb
-D:\ProjectLens\ProjectLens.Infrastructure\obj\Debug\net10.0\ProjectLens.Infrastructure.csproj.AssemblyReference.cache
-D:\ProjectLens\ProjectLens.Infrastructure\obj\Debug\net10.0\ProjectLens.Infrastructure.GeneratedMSBuildEditorConfig.editorconfig
-D:\ProjectLens\ProjectLens.Infrastructure\obj\Debug\net10.0\ProjectLens.Infrastructure.AssemblyInfoInputs.cache
-D:\ProjectLens\ProjectLens.Infrastructure\obj\Debug\net10.0\ProjectLens.Infrastructure.AssemblyInfo.cs
-D:\ProjectLens\ProjectLens.Infrastructure\obj\Debug\net10.0\ProjectLens.Infrastructure.csproj.CoreCompileInputs.cache
-D:\ProjectLens\ProjectLens.Infrastructure\obj\Debug\net10.0\ProjectL.E5965C63.Up2Date
-D:\ProjectLens\ProjectLens.Infrastructure\obj\Debug\net10.0\ProjectLens.Infrastructure.dll
-D:\ProjectLens\ProjectLens.Infrastructure\obj\Debug\net10.0\refint\ProjectLens.Infrastructure.dll
-D:\ProjectLens\ProjectLens.Infrastructure\obj\Debug\net10.0\ProjectLens.Infrastructure.pdb
-D:\ProjectLens\ProjectLens.Infrastructure\obj\Debug\net10.0\ref\ProjectLens.Infrastructure.dll
-D:\ProjectLens\ProjectLens.Infrastructure\bin\Debug\net10.0\ProjectLens.Infrastructure.runtimeconfig.json
-D:\ProjectLens\ProjectLens.Infrastructure\obj\Debug\net10.0\ProjectLens.Infrastructure.genruntimeconfig.cache
-C:\Users\FOCUS\source\repos\QC\ProjectLens\ProjectLens.Infrastructure\obj\Debug\net10.0\ProjectLens.Infrastructure.csproj.AssemblyReference.cache
-C:\Users\FOCUS\source\repos\QC\ProjectLens\ProjectLens.Infrastructure\obj\Debug\net10.0\ProjectLens.Infrastructure.GeneratedMSBuildEditorConfig.editorconfig
-C:\Users\FOCUS\source\repos\QC\ProjectLens\ProjectLens.Infrastructure\obj\Debug\net10.0\ProjectLens.Infrastructure.AssemblyInfoInputs.cache
-C:\Users\FOCUS\source\repos\QC\ProjectLens\ProjectLens.Infrastructure\obj\Debug\net10.0\ProjectLens.Infrastructure.AssemblyInfo.cs
-C:\Users\FOCUS\source\repos\QC\ProjectLens\ProjectLens.Infrastructure\obj\Debug\net10.0\ProjectLens.Infrastructure.csproj.CoreCompileInputs.cache
-C:\Users\FOCUS\source\repos\QC\ProjectLens\ProjectLens.Infrastructure\obj\Debug\net10.0\ProjectLens.Infrastructure.sourcelink.json
-C:\Users\FOCUS\source\repos\QC\ProjectLens\ProjectLens.Infrastructure\bin\Debug\net10.0\ProjectLens.Infrastructure.deps.json
-C:\Users\FOCUS\source\repos\QC\ProjectLens\ProjectLens.Infrastructure\bin\Debug\net10.0\ProjectLens.Infrastructure.runtimeconfig.json
-C:\Users\FOCUS\source\repos\QC\ProjectLens\ProjectLens.Infrastructure\bin\Debug\net10.0\ProjectLens.Infrastructure.dll
-C:\Users\FOCUS\source\repos\QC\ProjectLens\ProjectLens.Infrastructure\bin\Debug\net10.0\ProjectLens.Infrastructure.pdb
-C:\Users\FOCUS\source\repos\QC\ProjectLens\ProjectLens.Infrastructure\bin\Debug\net10.0\ProjectLens.Domain.dll
-C:\Users\FOCUS\source\repos\QC\ProjectLens\ProjectLens.Infrastructure\bin\Debug\net10.0\ProjectLens.Shared.dll
-C:\Users\FOCUS\source\repos\QC\ProjectLens\ProjectLens.Infrastructure\bin\Debug\net10.0\ProjectLens.Domain.pdb
-C:\Users\FOCUS\source\repos\QC\ProjectLens\ProjectLens.Infrastructure\bin\Debug\net10.0\ProjectLens.Shared.pdb
-C:\Users\FOCUS\source\repos\QC\ProjectLens\ProjectLens.Infrastructure\obj\Debug\net10.0\ProjectL.E5965C63.Up2Date
-C:\Users\FOCUS\source\repos\QC\ProjectLens\ProjectLens.Infrastructure\obj\Debug\net10.0\ProjectLens.Infrastructure.dll
-C:\Users\FOCUS\source\repos\QC\ProjectLens\ProjectLens.Infrastructure\obj\Debug\net10.0\refint\ProjectLens.Infrastructure.dll
-C:\Users\FOCUS\source\repos\QC\ProjectLens\ProjectLens.Infrastructure\obj\Debug\net10.0\ProjectLens.Infrastructure.pdb
-C:\Users\FOCUS\source\repos\QC\ProjectLens\ProjectLens.Infrastructure\obj\Debug\net10.0\ProjectLens.Infrastructure.genruntimeconfig.cache
-C:\Users\FOCUS\source\repos\QC\ProjectLens\ProjectLens.Infrastructure\obj\Debug\net10.0\ref\ProjectLens.Infrastructure.dll
+C:\THS\ProjectLens\ProjectLens.Infrastructure\bin\Debug\net10.0\ProjectLens.Infrastructure.deps.json
+C:\THS\ProjectLens\ProjectLens.Infrastructure\bin\Debug\net10.0\ProjectLens.Infrastructure.runtimeconfig.json
+C:\THS\ProjectLens\ProjectLens.Infrastructure\bin\Debug\net10.0\ProjectLens.Infrastructure.dll
+C:\THS\ProjectLens\ProjectLens.Infrastructure\bin\Debug\net10.0\ProjectLens.Infrastructure.pdb
+C:\THS\ProjectLens\ProjectLens.Infrastructure\bin\Debug\net10.0\ProjectLens.Domain.dll
+C:\THS\ProjectLens\ProjectLens.Infrastructure\bin\Debug\net10.0\ProjectLens.Shared.dll
+C:\THS\ProjectLens\ProjectLens.Infrastructure\bin\Debug\net10.0\ProjectLens.Domain.pdb
+C:\THS\ProjectLens\ProjectLens.Infrastructure\bin\Debug\net10.0\ProjectLens.Shared.pdb
+C:\THS\ProjectLens\ProjectLens.Infrastructure\obj\Debug\net10.0\ProjectLens.Infrastructure.csproj.AssemblyReference.cache
+C:\THS\ProjectLens\ProjectLens.Infrastructure\obj\Debug\net10.0\ProjectLens.Infrastructure.GeneratedMSBuildEditorConfig.editorconfig
+C:\THS\ProjectLens\ProjectLens.Infrastructure\obj\Debug\net10.0\ProjectLens.Infrastructure.AssemblyInfoInputs.cache
+C:\THS\ProjectLens\ProjectLens.Infrastructure\obj\Debug\net10.0\ProjectLens.Infrastructure.AssemblyInfo.cs
+C:\THS\ProjectLens\ProjectLens.Infrastructure\obj\Debug\net10.0\ProjectLens.Infrastructure.csproj.CoreCompileInputs.cache
+C:\THS\ProjectLens\ProjectLens.Infrastructure\obj\Debug\net10.0\ProjectLens.Infrastructure.sourcelink.json
+C:\THS\ProjectLens\ProjectLens.Infrastructure\obj\Debug\net10.0\ProjectL.E5965C63.Up2Date
+C:\THS\ProjectLens\ProjectLens.Infrastructure\obj\Debug\net10.0\ProjectLens.Infrastructure.dll
+C:\THS\ProjectLens\ProjectLens.Infrastructure\obj\Debug\net10.0\refint\ProjectLens.Infrastructure.dll
+C:\THS\ProjectLens\ProjectLens.Infrastructure\obj\Debug\net10.0\ProjectLens.Infrastructure.pdb
+C:\THS\ProjectLens\ProjectLens.Infrastructure\obj\Debug\net10.0\ProjectLens.Infrastructure.genruntimeconfig.cache
+C:\THS\ProjectLens\ProjectLens.Infrastructure\obj\Debug\net10.0\ref\ProjectLens.Infrastructure.dll
+C:\backup_ths\ProjectLens\ProjectLens.Infrastructure\bin\Debug\net10.0\ProjectLens.Infrastructure.deps.json
+C:\backup_ths\ProjectLens\ProjectLens.Infrastructure\bin\Debug\net10.0\ProjectLens.Infrastructure.runtimeconfig.json
+C:\backup_ths\ProjectLens\ProjectLens.Infrastructure\bin\Debug\net10.0\ProjectLens.Infrastructure.dll
+C:\backup_ths\ProjectLens\ProjectLens.Infrastructure\bin\Debug\net10.0\ProjectLens.Infrastructure.pdb
+C:\backup_ths\ProjectLens\ProjectLens.Infrastructure\bin\Debug\net10.0\ProjectLens.Domain.dll
+C:\backup_ths\ProjectLens\ProjectLens.Infrastructure\bin\Debug\net10.0\ProjectLens.Shared.dll
+C:\backup_ths\ProjectLens\ProjectLens.Infrastructure\bin\Debug\net10.0\ProjectLens.Domain.pdb
+C:\backup_ths\ProjectLens\ProjectLens.Infrastructure\bin\Debug\net10.0\ProjectLens.Shared.pdb
+C:\backup_ths\ProjectLens\ProjectLens.Infrastructure\obj\Debug\net10.0\ProjectLens.Infrastructure.csproj.AssemblyReference.cache
+C:\backup_ths\ProjectLens\ProjectLens.Infrastructure\obj\Debug\net10.0\ProjectLens.Infrastructure.GeneratedMSBuildEditorConfig.editorconfig
+C:\backup_ths\ProjectLens\ProjectLens.Infrastructure\obj\Debug\net10.0\ProjectLens.Infrastructure.AssemblyInfoInputs.cache
+C:\backup_ths\ProjectLens\ProjectLens.Infrastructure\obj\Debug\net10.0\ProjectLens.Infrastructure.AssemblyInfo.cs
+C:\backup_ths\ProjectLens\ProjectLens.Infrastructure\obj\Debug\net10.0\ProjectLens.Infrastructure.csproj.CoreCompileInputs.cache
+C:\backup_ths\ProjectLens\ProjectLens.Infrastructure\obj\Debug\net10.0\ProjectLens.Infrastructure.sourcelink.json
+C:\backup_ths\ProjectLens\ProjectLens.Infrastructure\obj\Debug\net10.0\ProjectL.E5965C63.Up2Date
+C:\backup_ths\ProjectLens\ProjectLens.Infrastructure\obj\Debug\net10.0\ProjectLens.Infrastructure.dll
+C:\backup_ths\ProjectLens\ProjectLens.Infrastructure\obj\Debug\net10.0\refint\ProjectLens.Infrastructure.dll
+C:\backup_ths\ProjectLens\ProjectLens.Infrastructure\obj\Debug\net10.0\ProjectLens.Infrastructure.pdb
+C:\backup_ths\ProjectLens\ProjectLens.Infrastructure\obj\Debug\net10.0\ProjectLens.Infrastructure.genruntimeconfig.cache
+C:\backup_ths\ProjectLens\ProjectLens.Infrastructure\obj\Debug\net10.0\ref\ProjectLens.Infrastructure.dll
+C:\Users\FOCUS\source\repos\QC Project\ProjectLens\tests\ProjectLens.FilterChecks\bin\taskdetails-transfer\actual-build\ProjectLens.Infrastructure.deps.json
+C:\Users\FOCUS\source\repos\QC Project\ProjectLens\tests\ProjectLens.FilterChecks\bin\taskdetails-transfer\actual-build\ProjectLens.Infrastructure.runtimeconfig.json
+C:\Users\FOCUS\source\repos\QC Project\ProjectLens\tests\ProjectLens.FilterChecks\bin\taskdetails-transfer\actual-build\ProjectLens.Infrastructure.dll
+C:\Users\FOCUS\source\repos\QC Project\ProjectLens\tests\ProjectLens.FilterChecks\bin\taskdetails-transfer\actual-build\ProjectLens.Infrastructure.pdb
+C:\Users\FOCUS\Downloads\AKOW\ProjectLens\ProjectLens.Infrastructure\bin\Debug\net10.0\ProjectLens.Infrastructure.deps.json
+C:\Users\FOCUS\Downloads\AKOW\ProjectLens\ProjectLens.Infrastructure\bin\Debug\net10.0\ProjectLens.Infrastructure.runtimeconfig.json
+C:\Users\FOCUS\Downloads\AKOW\ProjectLens\ProjectLens.Infrastructure\bin\Debug\net10.0\ProjectLens.Infrastructure.dll
+C:\Users\FOCUS\Downloads\AKOW\ProjectLens\ProjectLens.Infrastructure\bin\Debug\net10.0\ProjectLens.Infrastructure.pdb
+C:\Users\FOCUS\Downloads\AKOW\ProjectLens\ProjectLens.Infrastructure\bin\Debug\net10.0\ProjectLens.Domain.dll
+C:\Users\FOCUS\Downloads\AKOW\ProjectLens\ProjectLens.Infrastructure\bin\Debug\net10.0\ProjectLens.Shared.dll
+C:\Users\FOCUS\Downloads\AKOW\ProjectLens\ProjectLens.Infrastructure\bin\Debug\net10.0\ProjectLens.Domain.pdb
+C:\Users\FOCUS\Downloads\AKOW\ProjectLens\ProjectLens.Infrastructure\bin\Debug\net10.0\ProjectLens.Shared.pdb
+C:\Users\FOCUS\Downloads\AKOW\ProjectLens\ProjectLens.Infrastructure\obj\Debug\net10.0\ProjectLens.Infrastructure.csproj.AssemblyReference.cache
+C:\Users\FOCUS\Downloads\AKOW\ProjectLens\ProjectLens.Infrastructure\obj\Debug\net10.0\ProjectLens.Infrastructure.GeneratedMSBuildEditorConfig.editorconfig
+C:\Users\FOCUS\Downloads\AKOW\ProjectLens\ProjectLens.Infrastructure\obj\Debug\net10.0\ProjectLens.Infrastructure.AssemblyInfoInputs.cache
+C:\Users\FOCUS\Downloads\AKOW\ProjectLens\ProjectLens.Infrastructure\obj\Debug\net10.0\ProjectLens.Infrastructure.AssemblyInfo.cs
+C:\Users\FOCUS\Downloads\AKOW\ProjectLens\ProjectLens.Infrastructure\obj\Debug\net10.0\ProjectLens.Infrastructure.csproj.CoreCompileInputs.cache
+C:\Users\FOCUS\Downloads\AKOW\ProjectLens\ProjectLens.Infrastructure\obj\Debug\net10.0\ProjectLens.Infrastructure.sourcelink.json
+C:\Users\FOCUS\Downloads\AKOW\ProjectLens\ProjectLens.Infrastructure\obj\Debug\net10.0\ProjectL.E5965C63.Up2Date
+C:\Users\FOCUS\Downloads\AKOW\ProjectLens\ProjectLens.Infrastructure\obj\Debug\net10.0\ProjectLens.Infrastructure.dll
+C:\Users\FOCUS\Downloads\AKOW\ProjectLens\ProjectLens.Infrastructure\obj\Debug\net10.0\refint\ProjectLens.Infrastructure.dll
+C:\Users\FOCUS\Downloads\AKOW\ProjectLens\ProjectLens.Infrastructure\obj\Debug\net10.0\ProjectLens.Infrastructure.pdb
+C:\Users\FOCUS\Downloads\AKOW\ProjectLens\ProjectLens.Infrastructure\obj\Debug\net10.0\ProjectLens.Infrastructure.genruntimeconfig.cache
+C:\Users\FOCUS\Downloads\AKOW\ProjectLens\ProjectLens.Infrastructure\obj\Debug\net10.0\ref\ProjectLens.Infrastructure.dll
+C:\Users\FOCUS\source\repos\QC Project\ProjectLens\ProjectLens.Infrastructure\bin\Debug\net10.0\ProjectLens.Infrastructure.deps.json
+C:\Users\FOCUS\source\repos\QC Project\ProjectLens\ProjectLens.Infrastructure\bin\Debug\net10.0\ProjectLens.Infrastructure.runtimeconfig.json
+C:\Users\FOCUS\source\repos\QC Project\ProjectLens\ProjectLens.Infrastructure\bin\Debug\net10.0\ProjectLens.Infrastructure.dll
+C:\Users\FOCUS\source\repos\QC Project\ProjectLens\ProjectLens.Infrastructure\bin\Debug\net10.0\ProjectLens.Infrastructure.pdb
+C:\Users\FOCUS\source\repos\QC Project\ProjectLens\ProjectLens.Infrastructure\bin\Debug\net10.0\ProjectLens.Domain.dll
+C:\Users\FOCUS\source\repos\QC Project\ProjectLens\ProjectLens.Infrastructure\bin\Debug\net10.0\ProjectLens.Shared.dll
+C:\Users\FOCUS\source\repos\QC Project\ProjectLens\ProjectLens.Infrastructure\bin\Debug\net10.0\ProjectLens.Domain.pdb
+C:\Users\FOCUS\source\repos\QC Project\ProjectLens\ProjectLens.Infrastructure\bin\Debug\net10.0\ProjectLens.Shared.pdb
+C:\Users\FOCUS\source\repos\QC Project\ProjectLens\ProjectLens.Infrastructure\obj\Debug\net10.0\ProjectLens.Infrastructure.csproj.AssemblyReference.cache
+C:\Users\FOCUS\source\repos\QC Project\ProjectLens\ProjectLens.Infrastructure\obj\Debug\net10.0\ProjectLens.Infrastructure.GeneratedMSBuildEditorConfig.editorconfig
+C:\Users\FOCUS\source\repos\QC Project\ProjectLens\ProjectLens.Infrastructure\obj\Debug\net10.0\ProjectLens.Infrastructure.AssemblyInfoInputs.cache
+C:\Users\FOCUS\source\repos\QC Project\ProjectLens\ProjectLens.Infrastructure\obj\Debug\net10.0\ProjectLens.Infrastructure.AssemblyInfo.cs
+C:\Users\FOCUS\source\repos\QC Project\ProjectLens\ProjectLens.Infrastructure\obj\Debug\net10.0\ProjectLens.Infrastructure.csproj.CoreCompileInputs.cache
+C:\Users\FOCUS\source\repos\QC Project\ProjectLens\ProjectLens.Infrastructure\obj\Debug\net10.0\ProjectL.E5965C63.Up2Date
+C:\Users\FOCUS\source\repos\QC Project\ProjectLens\ProjectLens.Infrastructure\obj\Debug\net10.0\ProjectLens.Infrastructure.dll
+C:\Users\FOCUS\source\repos\QC Project\ProjectLens\ProjectLens.Infrastructure\obj\Debug\net10.0\refint\ProjectLens.Infrastructure.dll
+C:\Users\FOCUS\source\repos\QC Project\ProjectLens\ProjectLens.Infrastructure\obj\Debug\net10.0\ProjectLens.Infrastructure.pdb
+C:\Users\FOCUS\source\repos\QC Project\ProjectLens\ProjectLens.Infrastructure\obj\Debug\net10.0\ProjectLens.Infrastructure.genruntimeconfig.cache
+C:\Users\FOCUS\source\repos\QC Project\ProjectLens\ProjectLens.Infrastructure\obj\Debug\net10.0\ref\ProjectLens.Infrastructure.dll
+C:\Users\FOCUS\source\repos\QC Project\ProjectLens\ProjectLens.Infrastructure\obj\Debug\net10.0\ProjectLens.Infrastructure.sourcelink.json

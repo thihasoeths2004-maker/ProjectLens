@@ -1,0 +1,92 @@
+﻿.soft-filter {
+    --soft-surface: color-mix(in srgb, #7189a7 5%, var(--rz-base-background-color));
+    --soft-fill: color-mix(in srgb, var(--rz-base-background-color) 75%, transparent);
+    --soft-accent: color-mix(in srgb, #7189a7 70%, var(--rz-text-color));
+    --soft-ring: color-mix(in srgb, var(--soft-accent) 14%, transparent);
+    width: min(300px, calc(100vw - 64px));
+    max-width: 100%;
+    padding: 12px;
+    box-sizing: border-box;
+    background: color-mix(in srgb, var(--soft-surface) 88%, transparent);
+    border: 1px solid color-mix(in srgb, var(--rz-text-color) 12%, transparent);
+    border-radius: 4px;
+    backdrop-filter: blur(12px) saturate(110%);
+    -webkit-backdrop-filter: blur(12px) saturate(110%);
+    box-shadow: 0 2px 8px rgba(17, 24, 39, .04), inset 0 1px 0 rgba(255, 255, 255, .3);
+}
+
+.soft-label {
+    display: block;
+    min-width: 0;
+    margin: 0 0 8px;
+    color: var(--rz-text-secondary-color);
+    font-size: 13px;
+    font-weight: 600;
+    line-height: 1.4;
+    white-space: normal;
+    overflow-wrap: anywhere;
+}
+
+.soft-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    width: 20px;
+    height: 20px;
+    color: var(--soft-accent);
+}
+
+.soft-icon ::deep .rzi {
+    color: inherit;
+    font-size: 18px;
+}
+
+.soft-status-field {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 4px 10px;
+    border: 1px solid transparent;
+    border-radius: 8px;
+    background: var(--soft-fill);
+    transition: border-color .15s ease, box-shadow .15s ease;
+}
+
+.soft-status-field:focus-within {
+    border-color: var(--soft-accent);
+    box-shadow: 0 0 0 2px var(--soft-ring);
+}
+
+/* The surrounding field owns the border, including hover and focus. */
+.soft-status-field ::deep .soft-status-input {
+    --rz-input-border: none;
+    --rz-input-border-block-end: none;
+    --rz-input-hover-border: none;
+    --rz-input-hover-border-block-end: none;
+    --rz-input-focus-border: none;
+    --rz-input-focus-border-block-end: none;
+    --rz-input-shadow: none;
+    --rz-input-hover-shadow: none;
+    --rz-input-focus-shadow: none;
+    --rz-input-focus-outline: none;
+    --rz-input-background-color: transparent;
+    --rz-input-hover-background-color: transparent;
+    --rz-input-focus-background-color: transparent;
+    --rz-input-height: 34px;
+    --rz-input-font-size: 14px;
+    --rz-input-value-color: var(--rz-text-color);
+    --rz-input-placeholder-color: var(--rz-text-secondary-color);
+    --rz-input-padding-inline: 0;
+    flex: 1;
+    width: 100%;
+    min-width: 0;
+    border: none;
+    background: transparent;
+    box-shadow: none;
+    color: var(--rz-text-color);
+}
+
+.soft-status-field ::deep .rz-dropdown-trigger {
+    color: var(--rz-text-secondary-color);
+}

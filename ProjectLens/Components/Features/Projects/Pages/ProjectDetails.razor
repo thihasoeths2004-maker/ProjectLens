@@ -1,0 +1,268 @@
+﻿@page "/projects/{Id:int}"
+
+@using ProjectLens.Application.Interfaces.Services
+@using ProjectLens.Shared.DTOs
+@using ProjectLens.Components.Features.Projects.Components
+
+@inject IProjectService ProjectService
+@inject NavigationManager Navigation
+@inject Radzen.DialogService DialogService
+@inject IJSRuntime JS
+@implements IAsyncDisposable
+
+<PageTitle>@(project?.Name ?? "Project Details")</PageTitle>
+
+@if (project is null)
+{
+    <div class="pd-shell">
+        <div class="pd-skeleton hero"></div>
+        <div class="pd-skeleton-grid">
+            <div class="pd-skeleton card"></div>
+            <div class="pd-skeleton card"></div>
+            <div class="pd-skeleton card"></div>
+            <div class="pd-skeleton card"></div>
+        </div>
+        <div class="pd-skeleton block"></div>
+    </div>
+}
+else
+{
+    <div class="pd-shell" @ref="shellRef">
+
+        <!-- ── HERO ─────────────────────────────────────────── -->
+        <header class="pd-hero reveal">
+            <div class="pd-hero__glow" aria-hidden="true"></div>
+
+            <div class="pd-hero__main">
+                <button type="button" class="pd-back" @onclick="Back">
+                    <span class="pd-back__arrow">←</span>
+                    <span>Back to Projects</span>
+                </button>
+
+                <span class="pd-eyebrow">Project</span>
+
+                <h1 class="pd-title">@project.Name</h1>
+
+                <div class="pd-meta">
+                    <span class="pd-chip">
+                        <span class="pd-chip__dot"></span>
+                        @project.TeamName
+                    </span>
+                    <span class="pd-chip pd-chip--ghost">
+                        @project.PlanStartDate.ToString("dd MMM yyyy")
+                        &nbsp;→&nbsp;
+                        @project.PlanEndDate.ToString("dd MMM yyyy")
+                    </span>
+                </div>
+            </div>
+
+            <div class="pd-hero__side">
+                <span class="pd-status @(project.IsActive ? "is-active" : "is-idle")">
+                    <span class="pd-status__pulse"></span>
+                    @(project.IsActive ? "Active" : "Inactive")
+                </span>
+
+                <div class="pd-ring" style="--pd-progress:@Progress">
+                    <svg viewBox="0 0 120 120" class="pd-ring__svg">
+                        <circle class="pd-ring__track" cx="60" cy="60" r="52"></circle>
+                        <circle class="pd-ring__value" cx="60" cy="60" r="52"></circle>
+                    </svg>
+                    <div class="pd-ring__label">
+                        <b data-count="@Progress">0</b><i>%</i>
+                        <small>complete</small>
+                    </div>
+                </div>
+            </div>
+        </header>
+
+        <!-- ── STATS ────────────────────────────────────────── -->
+        <section class="pd-stats">
+            <article class="pd-stat reveal" style="--d:.05s">
+                <span class="pd-stat__icon">👥</span>
+                <div>
+                    <p class="pd-stat__label">Members</p>
+                    <h2 class="pd-stat__value" data-count="@project.MemberCount">0</h2>
+                </div>
+            </article>
+
+            <article class="pd-stat reveal" style="--d:.12s">
+                <span class="pd-stat__icon">🧩</span>
+                <div>
+                    <p class="pd-stat__label">Phases</p>
+                    <h2 class="pd-stat__value" data-count="@project.PhaseCount">0</h2>
+                </div>
+            </article>
+
+            <article class="pd-stat reveal" style="--d:.19s">
+                <span class="pd-stat__icon">📈</span>
+                <div>
+                    <p class="pd-stat__label">Progress</p>
+                    <h2 class="pd-stat__value"><span data-count="@Progress">0</span>%</h2>
+                    <div class="pd-bar"><span style="width:@(Progress)%"></span></div>
+                </div>
+            </article>
+
+            <article class="pd-stat reveal" style="--d:.26s">
+                <span class="pd-stat__icon">🗓️</span>
+                <div>
+                    <p class="pd-stat__label">Timeline</p>
+                    <h2 class="pd-stat__value pd-stat__value--sm">
+                        @project.PlanStartDate.ToString("dd MMM")
+                        <span class="pd-dash">–</span>
+                        @project.PlanEndDate.ToString("dd MMM")
+                    </h2>
+                    <p class="pd-stat__hint">@DaysLabel</p>
+                </div>
+            </article>
+        </section>
+
+        <!-- ── TABS ─────────────────────────────────────────── -->
+        <nav class="pd-tabs reveal" role="tablist">
+            @foreach (var tab in Tabs)
+            {
+                <button type="button"
+                        role="tab"
+                        aria-selected="@(activeTab == tab.Key ? "true" : "false")"
+                        class="pd-tab @(activeTab == tab.Key ? "active" : "")"
+                        @onclick="@(() => ChangeTab(tab.Key))">
+                    <span class="pd-tab__icon">@tab.Icon</span>
+                    <span>@tab.Label</span>
+                </button>
+            }
+            <span class="pd-tabs__ink"></span>
+        </nav>
+
+        <!-- ── CONTENT ──────────────────────────────────────── -->
+        <section class="pd-panel" @key="activeTab">
+            @switch (activeTab)
+            {
+                case "overview":
+                    <OverviewComponent />
+                    break;
+
+                case "phases":
+                    <ProjectPhaseList ProjectId="Id" OnConfigure="OpenPhaseConfig" />
+                    break;
+
+                case "tasks":
+                    Navigation.NavigateTo($"/projects/{Id}/tasks/create");
+                    break;
+
+                default:
+                    <div class="pd-empty">
+                        <div class="pd-empty__orb"></div>
+                        <h3>@CurrentTabLabel is coming soon</h3>
+                        <p>This section is not wired up yet.</p>
+                    </div>
+                    break;
+            }
+        </section>
+    </div>
+}
+
+@code {
+    [Parameter] public int Id { get; set; }
+
+    private ProjectResponseDto? project;
+    private string activeTab = "overview";
+    private int selectedPhaseId;
+
+    private ElementReference shellRef;
+    private IJSObjectReference? module;
+
+    private record TabItem(string Key, string Label, string Icon);
+
+    private static readonly TabItem[] Tabs =
+    {
+        new("overview", "Overview", "◎"),
+        new("members",  "Members",  "👤"),
+        new("phases",   "Phases",   "▦"),
+        new("tasks", "Tasks", "✓"),
+        new("reports",  "Reports",  "▤"),
+        new("settings", "Settings", "⚙")
+    };
+
+    private string CurrentTabLabel =>
+        Tabs.FirstOrDefault(t => t.Key == activeTab)?.Label ?? "Section";
+
+    private int Progress
+    {
+        get
+        {
+            if (project is null) return 0;
+
+            var total = project.PlanEndDate.DayNumber - project.PlanStartDate.DayNumber;
+
+            if (total <= 0) return 0;
+
+            var today = DateOnly.FromDateTime(DateTime.Today);
+
+            var done = today.DayNumber - project.PlanStartDate.DayNumber;
+
+            return Math.Clamp(
+                (int)Math.Round((double)done / total * 100),
+                0,
+                100);
+        }
+    }
+
+    private string DaysLabel
+    {
+        get
+        {
+            if (project is null) return string.Empty;
+            var left = project.PlanEndDate.DayNumber
+            - DateOnly.FromDateTime(DateTime.Today).DayNumber;
+            return left switch
+            {
+                > 1 => $"{left} days remaining",
+                1 => "1 day remaining",
+                0 => "Due today",
+                _ => $"{Math.Abs(left)} days overdue"
+            };
+        }
+    }
+
+    protected override async Task OnInitializedAsync()
+    {
+        project = await ProjectService.GetProjectByIdAsync(Id);
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (project is null) return;
+
+        module ??= await JS.InvokeAsync<IJSObjectReference>(
+            "import",
+            "./Components/Features/Projects/Pages/ProjectDetails.razor.js");
+
+        await module.InvokeVoidAsync("init", shellRef);
+    }
+
+    private void Back() => Navigation.NavigateTo("/projects");
+
+    private void ChangeTab(string tab) => activeTab = tab;
+
+    private async Task OpenPhaseConfig(int phaseId)
+    {
+        selectedPhaseId = phaseId;
+
+        await DialogService.OpenAsync<PhaseConfiguration>(
+            "Configure Phase",
+            new Dictionary<string, object> { { "ProjectPhaseId", phaseId } },
+            new DialogOptions { Width = "900px", Height = "700px" });
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        if (module is not null)
+        {
+            try
+            {
+                await module.InvokeVoidAsync("dispose");
+                await module.DisposeAsync();
+            }
+            catch (JSDisconnectedException) { }
+        }
+    }
+}

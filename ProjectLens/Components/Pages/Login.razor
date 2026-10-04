@@ -1,0 +1,43 @@
+@page "/login"
+@layout LoginLayout
+@attribute [AllowAnonymous]
+@inject AuthenticationStateProvider AuthenticationStateProvider
+@inject NavigationManager Navigation
+
+<PageTitle>Sign in | ProjectLens</PageTitle>
+
+<section class="login-card">
+    @* <div class="login-brand"><RadzenIcon Icon="center_focus_strong" /></div> *@
+    <span class="eyebrow">ProjectLens workspace</span>
+    <h1>Welcome back</h1>
+    <p>Sign in with the staff ID and password.</p>
+
+    @if (Error == "1")
+    {
+        <div class="login-error" role="alert">The staff ID or password is incorrect.</div>
+    }
+
+    <form method="post" action="/auth/login" class="login-form">
+        <AntiforgeryToken />
+        <input type="hidden" name="returnUrl" value="@SafeReturnUrl" />
+        <label for="staffId">Staff ID</label>
+        <input id="staffId" name="staffId" autocomplete="username" required autofocus />
+        <label for="password">Password</label>
+        <input id="password" name="password" type="password" autocomplete="current-password" required />
+        <button type="submit"><RadzenIcon Icon="login" /> Sign in</button>
+    </form>
+</section>
+
+@code {
+    [SupplyParameterFromQuery(Name = "error")] public string? Error { get; set; }
+    [SupplyParameterFromQuery(Name = "returnUrl")] public string? ReturnUrl { get; set; }
+
+    private string SafeReturnUrl => !string.IsNullOrWhiteSpace(ReturnUrl) && ReturnUrl.StartsWith('/') &&
+        !ReturnUrl.StartsWith("//") ? ReturnUrl : "/";
+
+    protected override async Task OnInitializedAsync()
+    {
+        var user = (await AuthenticationStateProvider.GetAuthenticationStateAsync()).User;
+        if (user.Identity?.IsAuthenticated == true) Navigation.NavigateTo(SafeReturnUrl, replace: true);
+    }
+}

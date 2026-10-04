@@ -1,0 +1,397 @@
+/* The filter marker keeps portaled Radzen controls scoped to TaskDetails. */
+:where(.wbs-frosted, .rz-popup:has(.wbs-frosted-filter), .rz-overlaypanel:has(.wbs-frosted-filter)) {
+    --wbs-frost-surface: var(--rz-base-background-color);
+    --wbs-frost-shine: color-mix(in srgb, #ffffff 65%, var(--rz-base-background-color));
+    --wbs-frost-line: color-mix(in srgb, var(--rz-text-color) 16%, var(--rz-base-background-color));
+    --wbs-frost-primary: color-mix(in srgb, var(--rz-primary) 70%, var(--rz-text-title-color));
+    --wbs-frost-success: color-mix(in srgb, var(--rz-success) 65%, var(--rz-text-title-color));
+    --wbs-frost-danger: color-mix(in srgb, var(--rz-danger) 65%, var(--rz-text-title-color));
+    --wbs-frost-neutral: var(--rz-text-secondary-color);
+}
+
+.wbs-frosted {
+    --wbs-status-not-started: #b5c2d2;
+    --wbs-status-in-progress: #94baff;
+    --wbs-status-completed: color-mix(in srgb, var(--rz-success) 68%, var(--rz-text-title-color));
+    --wbs-status-on-hold: #c4a4e3;
+    --wbs-status-cancelled: #adb5c2;
+    --wbs-status-overdue: color-mix(in srgb, var(--rz-warning) 65%, var(--rz-text-title-color));
+}
+
+html:has(#radzen-theme-link[href*="material"]:not([href*="-dark"])) .wbs-frosted {
+    --wbs-status-not-started: #4c607b;
+    --wbs-status-in-progress: #245ab9;
+    --wbs-status-completed: #167547;
+    --wbs-status-on-hold: #8050a6;
+    --wbs-status-cancelled: #657084;
+    --wbs-status-overdue: #a65308;
+}
+
+/* Grid badges and both summary tabs share the same status palette. */
+.wbs-frosted :is(.wbs-status-badge, .wbs-progress-count) {
+    --wbs-status-ink: var(--wbs-status-not-started);
+    --wbs-summary-count-ink: var(--wbs-status-ink);
+}
+.wbs-frosted :is(.wbs-status-badge, .wbs-progress-count).is-in-progress { --wbs-status-ink: var(--wbs-status-in-progress); }
+.wbs-frosted :is(.wbs-status-badge, .wbs-progress-count).is-completed { --wbs-status-ink: var(--wbs-status-completed); }
+.wbs-frosted :is(.wbs-status-badge, .wbs-progress-count).is-on-hold { --wbs-status-ink: var(--wbs-status-on-hold); }
+.wbs-frosted :is(.wbs-status-badge, .wbs-progress-count).is-cancelled { --wbs-status-ink: var(--wbs-status-cancelled); }
+.wbs-frosted :is(.wbs-status-badge, .wbs-progress-count).is-overdue { --wbs-status-ink: var(--wbs-status-overdue); }
+
+.wbs-frosted .rz-badge.wbs-status-badge {
+    padding: 3px 7px;
+    border: 1px solid color-mix(in srgb, var(--wbs-status-ink) 26%, var(--wbs-frost-surface));
+    border-radius: 6px;
+    background: color-mix(in srgb, var(--wbs-status-ink) 10%, var(--wbs-frost-surface));
+    color: var(--wbs-status-ink);
+    font-weight: 600;
+}
+
+.wbs-frosted .rz-button:not(.rz-datepicker-trigger).rz-warning.wbs-phase-remove {
+    --wbs-frost-tone: var(--wbs-status-overdue);
+}
+
+/* Radzen moves popups to the document body, so the help carries its own theme. */
+.wbs-progress-status-popup.wbs-frosted {
+    display: none;
+    position: absolute;
+    --wbs-status-help-surface: color-mix(in srgb, #7189a7 13%, var(--rz-base-background-color));
+    --wbs-status-help-line: color-mix(in srgb, #7189a7 32%, var(--rz-base-background-color));
+    --wbs-status-help-muted: var(--rz-text-secondary-color);
+    width: min(360px, calc(100vw - 24px));
+    max-height: calc(100dvh - 24px);
+    overflow: auto;
+    padding: 0;
+    border: 1px solid var(--wbs-status-help-line);
+    border-radius: 13px;
+    background: var(--wbs-status-help-surface);
+    color: var(--rz-text-title-color);
+    box-shadow: inset 0 1px 0 color-mix(in srgb, var(--rz-text-title-color) 7%, transparent), 0 10px 28px rgba(15, 23, 42, .18);
+}
+html:has(#radzen-theme-link[href*="material"]:not([href*="-dark"])) .wbs-progress-status-popup.wbs-frosted {
+    --wbs-status-help-surface: #fcfdff;
+    --wbs-status-help-line: #c8d6e9;
+    --wbs-status-help-muted: #4b607b;
+    color: #1e3555;
+}
+@media (max-width: 600px) {
+    .wbs-progress-status-popup.wbs-frosted {
+        /* Keep the panel and Close button clear of a visible page scrollbar. */
+        left: max(12px, calc((100% - 360px) / 2)) !important;
+        width: min(360px, calc(100% - 24px));
+    }
+}
+
+/* The toolbar stays on its dark surface in both application themes. */
+.wbs-remove-dialog {
+    max-width: calc(100vw - 32px);
+    border: 1px solid var(--wbs-frost-line);
+    border-radius: 14px;
+    background: color-mix(in srgb, var(--wbs-frost-surface) 92%, transparent);
+    backdrop-filter: blur(14px) saturate(120%);
+    -webkit-backdrop-filter: blur(14px) saturate(120%);
+}
+
+.wbs-remove-dialog.wbs-frosted .rz-button.rz-primary {
+    --wbs-frost-tone: var(--wbs-frost-danger);
+}
+
+.wbs-frosted .wbs-header {
+    --wbs-frost-surface: #172133;
+    --wbs-frost-shine: #c9def3;
+    --wbs-frost-line: #33445b;
+    --wbs-frost-primary: #c2b8ff;
+    --wbs-frost-success: #9be3b8;
+    --wbs-frost-danger: #ffa5a5;
+    --wbs-frost-neutral: #bdcadb;
+}
+
+:where(.wbs-frosted, .rz-popup:has(.wbs-frosted-filter), .rz-overlaypanel:has(.wbs-frosted-filter)),
+.wbs-frosted .wbs-header {
+    --wbs-frost-background: color-mix(in srgb, var(--wbs-frost-shine) 24%, var(--wbs-frost-surface));
+    --wbs-frost-border: color-mix(in srgb, var(--wbs-frost-shine) 55%, var(--wbs-frost-line));
+    --wbs-frost-button-border: 1px solid var(--wbs-frost-border);
+    --wbs-frost-radius: 999px;
+    --wbs-frost-backdrop: blur(10px) saturate(130%);
+    --wbs-frost-shadow: inset 0 1px 1px color-mix(in srgb, var(--wbs-frost-shine) 65%, transparent),
+                        0 2px 4px rgba(15, 23, 42, .09);
+    --wbs-frost-hover-neutral: color-mix(in srgb, var(--wbs-frost-neutral) 10%, var(--wbs-frost-surface));
+}
+
+:is(.wbs-frosted, .rz-popup:has(.wbs-frosted-filter), .rz-overlaypanel:has(.wbs-frosted-filter))
+:is(.rz-button:not(.rz-datepicker-trigger), .rz-pager-element, .rz-numeric-button) {
+    --wbs-frost-tone: var(--wbs-frost-neutral);
+    background: var(--wbs-frost-background);
+    color: var(--wbs-frost-tone);
+    border: var(--wbs-frost-button-border);
+    border-radius: var(--wbs-frost-radius);
+    box-shadow: var(--wbs-frost-shadow);
+    backdrop-filter: var(--wbs-frost-backdrop);
+    -webkit-backdrop-filter: var(--wbs-frost-backdrop);
+    transition: background-color .18s ease, border-color .18s ease, box-shadow .18s ease;
+}
+
+:is(.wbs-frosted, .rz-popup:has(.wbs-frosted-filter), .rz-overlaypanel:has(.wbs-frosted-filter)) .rz-button:not(.rz-datepicker-trigger).rz-primary {
+    --wbs-frost-tone: var(--wbs-frost-primary);
+}
+
+:is(.wbs-frosted, .rz-popup:has(.wbs-frosted-filter), .rz-overlaypanel:has(.wbs-frosted-filter)) .rz-button:not(.rz-datepicker-trigger).rz-success {
+    --wbs-frost-tone: var(--wbs-frost-success);
+}
+
+:is(.wbs-frosted, .rz-popup:has(.wbs-frosted-filter), .rz-overlaypanel:has(.wbs-frosted-filter)) .rz-button:not(.rz-datepicker-trigger).rz-danger {
+    --wbs-frost-tone: var(--wbs-frost-danger);
+}
+
+:is(.wbs-frosted, .rz-popup:has(.wbs-frosted-filter), .rz-overlaypanel:has(.wbs-frosted-filter))
+:is(.rz-button:not(.rz-datepicker-trigger), .rz-pager-element, .rz-numeric-button):not(:disabled):not(.rz-state-disabled):not(.rz-pager-page.rz-state-active):hover {
+    background: color-mix(in srgb, var(--wbs-frost-tone) 10%, var(--wbs-frost-surface));
+    border-color: color-mix(in srgb, var(--wbs-frost-tone) 28%, var(--wbs-frost-line));
+}
+
+:is(.wbs-frosted, .rz-popup:has(.wbs-frosted-filter), .rz-overlaypanel:has(.wbs-frosted-filter))
+:is(.rz-button:not(.rz-datepicker-trigger), .rz-pager-element, .rz-numeric-button):focus-visible {
+    outline: 2px solid var(--wbs-frost-tone);
+    outline-offset: 2px;
+}
+
+:is(.wbs-frosted, .rz-popup:has(.wbs-frosted-filter), .rz-overlaypanel:has(.wbs-frosted-filter))
+:is(.rz-button:not(.rz-datepicker-trigger), .rz-pager-element, .rz-numeric-button):is(:disabled, .rz-state-disabled) {
+    background: color-mix(in srgb, var(--wbs-frost-neutral) 5%, var(--wbs-frost-surface));
+    color: color-mix(in srgb, var(--wbs-frost-neutral) 65%, var(--wbs-frost-surface));
+    border-color: var(--wbs-frost-line);
+    box-shadow: inset 0 1px 0 color-mix(in srgb, var(--wbs-frost-shine) 20%, transparent);
+    opacity: .65;
+    cursor: not-allowed;
+}
+
+.wbs-frosted .rz-button:not(.rz-datepicker-trigger).rz-button-icon-only {
+    border-radius: 50%;
+    flex-shrink: 0;
+    padding: 0;
+}
+
+.wbs-frosted .rz-button:not(.rz-datepicker-trigger).rz-button-icon-only.rz-button-md {
+    width: var(--rz-button-size-md);
+    min-width: var(--rz-button-size-md);
+    height: var(--rz-button-size-md);
+}
+
+.wbs-frosted .rz-button:not(.rz-datepicker-trigger).rz-button-icon-only.rz-button-sm {
+    width: var(--rz-button-size-sm);
+    min-width: var(--rz-button-size-sm);
+    height: var(--rz-button-size-sm);
+}
+
+.wbs-frosted .rz-splitbutton {
+    border: var(--wbs-frost-button-border);
+    border-radius: var(--wbs-frost-radius);
+    background: var(--wbs-frost-background);
+    box-shadow: var(--wbs-frost-shadow);
+    backdrop-filter: var(--wbs-frost-backdrop);
+    -webkit-backdrop-filter: var(--wbs-frost-backdrop);
+    overflow: hidden;
+}
+
+.wbs-frosted .rz-splitbutton .rz-button:not(.rz-datepicker-trigger) {
+    border: none;
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+}
+
+.wbs-frosted .rz-splitbutton:focus-within {
+    outline: 2px solid var(--wbs-frost-primary);
+    outline-offset: 2px;
+}
+
+.wbs-frosted .rz-splitbutton.rz-state-disabled {
+    box-shadow: none;
+    opacity: .65;
+}
+
+/* The split-button popup is moved to the document body by Radzen. */
+.rz-splitbutton-menu:has(.wbs-export-option) {
+    --export-surface: var(--rz-base-background-color);
+    --export-accent: color-mix(in srgb, #7189a7 65%, var(--rz-text-title-color));
+    --export-line: color-mix(in srgb, #7189a7 22%, var(--export-surface));
+    width: min(280px, calc(100vw - 24px));
+    min-width: min(260px, calc(100vw - 24px));
+    max-width: calc(100vw - 24px);
+    box-sizing: border-box;
+    padding: 8px;
+    border: 1px solid var(--export-line);
+    border-radius: 16px;
+    background: linear-gradient(135deg, color-mix(in srgb, #7189a7 9%, transparent), transparent 75%),
+        color-mix(in srgb, var(--export-surface) 93%, transparent);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, .15), 0 10px 28px rgba(15, 23, 42, .18);
+    backdrop-filter: blur(18px) saturate(120%);
+    -webkit-backdrop-filter: blur(18px) saturate(120%);
+}
+
+.rz-splitbutton-menu:has(.wbs-export-option) > .rz-menu-list {
+    margin: 0;
+    padding: 0;
+    display: grid;
+    gap: 6px;
+}
+
+.wbs-export-option {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 44px;
+    padding: 3px 7px 3px 3px;
+    border: 1px solid var(--export-line);
+    border-radius: 11px;
+    background: color-mix(in srgb, #7189a7 5%, var(--export-surface));
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, .06);
+}
+
+.wbs-export-option-action {
+    flex: 1;
+    min-width: 0;
+    padding: 0;
+    margin: 0;
+    list-style: none;
+}
+
+.wbs-export-option-action .rz-menuitem {
+    border-radius: 8px;
+    background: transparent;
+    color: var(--rz-text-title-color);
+}
+
+.wbs-export-option-action .rz-menuitem .rz-menuitem-link {
+    padding: 9px 8px;
+    gap: 9px;
+    color: inherit;
+    background: transparent;
+    border-radius: 8px;
+}
+
+.wbs-export-option-action .rz-menuitem .rz-menuitem-text {
+    font-size: 13px;
+    font-weight: 500;
+    line-height: 20px;
+    white-space: normal;
+}
+
+.wbs-export-option-action .rz-menuitem .rz-menuitem-icon {
+    color: var(--export-accent);
+    font-size: 20px;
+    margin: 0;
+}
+
+.wbs-export-option-action .rz-menuitem:not(.rz-state-disabled):is(:hover, .rz-state-highlight) {
+    background: color-mix(in srgb, #7189a7 12%, var(--export-surface));
+    color: var(--rz-text-title-color);
+}
+
+.wbs-export-option-action .rz-menuitem.rz-state-disabled {
+    opacity: .45;
+    cursor: not-allowed;
+}
+
+.wbs-export-info {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex: 0 0 28px;
+    width: 28px;
+    height: 28px;
+    box-sizing: border-box;
+    padding: 0;
+    border: 1px solid var(--export-line);
+    border-radius: 50%;
+    color: var(--export-accent);
+    background: color-mix(in srgb, #7189a7 7%, var(--export-surface));
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, .1);
+    cursor: help;
+}
+
+.wbs-export-info .rzi {
+    flex: 0 0 17px;
+    width: 17px;
+    height: 17px;
+    font-size: 17px;
+    line-height: 17px;
+    overflow: hidden;
+}
+.wbs-export-info:hover { background: color-mix(in srgb, #7189a7 16%, var(--export-surface)); }
+.wbs-export-info:focus-visible { outline: 2px solid var(--export-accent); outline-offset: 2px; }
+
+/* Keep Add distinct while matching the other Frosted toolbar actions. */
+.wbs-frosted .wbs-header .wbs-add-task {
+    --wbs-frost-button-border: 1px solid color-mix(in srgb, var(--wbs-frost-primary) 38%, var(--wbs-frost-line));
+}
+
+/* Radzen resets pager shadows with !important; keep the selected Frosted finish. */
+.wbs-frosted .rz-pager-element {
+    box-shadow: var(--wbs-frost-shadow) !important;
+}
+
+/* Outrank the general Frosted control rule and keep selection on hover. */
+.wbs-frosted .wbs-data-grid .rz-pager .rz-pager-page.rz-state-active {
+    --wbs-frost-tone: var(--rz-primary);
+    --wbs-pager-active-fill: color-mix(in srgb, var(--rz-primary) 18%, var(--wbs-frost-surface));
+    --wbs-frost-shadow: inset 0 1px 1px rgba(255, 255, 255, .35),
+        0 0 0 3px color-mix(in srgb, var(--rz-primary) 12%, transparent),
+        0 3px 10px color-mix(in srgb, var(--rz-primary) 12%, transparent);
+    color: var(--wbs-frost-primary);
+    background: linear-gradient(145deg, rgba(255, 255, 255, .12), transparent 75%), var(--wbs-pager-active-fill);
+    border-color: color-mix(in srgb, var(--rz-primary) 65%, var(--wbs-frost-line));
+    font-weight: 700;
+}
+
+/* Follow Radzen's theme link so this also updates when appearance is toggled. */
+html:has(#radzen-theme-link[href*="material-dark"])
+.wbs-frosted .wbs-data-grid .rz-pager .rz-pager-page.rz-state-active {
+    --wbs-pager-active-fill: color-mix(in srgb, var(--rz-primary) 8%, var(--wbs-frost-surface));
+    --wbs-frost-shadow: inset 0 1px 1px rgba(255, 255, 255, .16),
+        0 0 0 2px color-mix(in srgb, var(--rz-primary) 6%, transparent),
+        0 2px 8px color-mix(in srgb, var(--rz-primary) 8%, transparent);
+    background: linear-gradient(145deg, rgba(255, 255, 255, .04), transparent 75%), var(--wbs-pager-active-fill);
+    border-color: color-mix(in srgb, var(--rz-primary) 35%, var(--wbs-frost-line));
+}
+
+/* Add definition to summary cards and the settings surface in the light theme. */
+html:has(#radzen-theme-link[href*="material"]:not([href*="-dark"]))
+.wbs-frosted .wbs-settings-drawer {
+    --wbs-settings-background: linear-gradient(120deg, #edf0f4, #f4f5f7 75%);
+}
+
+html:has(#radzen-theme-link[href*="material"]:not([href*="-dark"]))
+.wbs-frosted .wbs-progress-summary {
+    --wbs-summary-ink: #1e3555;
+    --wbs-summary-muted: #4b607b;
+    --wbs-summary-line: #c8d6e9;
+    --wbs-summary-tile: linear-gradient(135deg, #ffffff, #f4f8ff);
+    --wbs-summary-hero: linear-gradient(115deg, #edf4ff, #ffffff 75%);
+    --wbs-summary-success: var(--wbs-status-completed);
+    --wbs-summary-warning: var(--wbs-status-overdue);
+    --wbs-summary-track: #d8e4f3;
+    --wbs-summary-accent: #245ab9;
+    --wbs-summary-tab-active: linear-gradient(135deg, #dceaff, #e8f1ff);
+    --wbs-summary-tab-ink: #245ab9;
+    --wbs-summary-tab-shadow: inset 0 0 0 1px #8fb7f1, inset 0 1px 0 #ffffff, 0 2px 8px rgba(36, 90, 185, .12);
+    --wbs-summary-card-shadow: inset 0 1px 0 #ffffff, 0 3px 10px rgba(30, 64, 110, .06);
+}
+
+html:has(#radzen-theme-link[href*="material"]:not([href*="-dark"]))
+.wbs-frosted .wbs-progress-summary .wbs-progress-count {
+    --wbs-summary-count-line: color-mix(in srgb, var(--wbs-summary-count-ink) 24%, #ffffff);
+    --wbs-summary-count-fill: linear-gradient(135deg, #ffffff, color-mix(in srgb, var(--wbs-summary-count-ink) 7%, #ffffff));
+    --wbs-summary-count-shadow: inset 3px 0 0 color-mix(in srgb, var(--wbs-summary-count-ink) 55%, #ffffff),
+        inset 0 1px 0 #ffffff, 0 3px 10px rgba(30, 64, 110, .06);
+    font-weight: 500;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    :is(.wbs-frosted, .rz-popup:has(.wbs-frosted-filter), .rz-overlaypanel:has(.wbs-frosted-filter))
+    :is(.rz-button:not(.rz-datepicker-trigger), .rz-pager-element, .rz-numeric-button) {
+        transition: none;
+    }
+}

@@ -1,0 +1,87 @@
+﻿@using ProjectLens.Shared.DTOs
+
+<div class="phase-page">
+
+    <div class="phase-header">
+
+        <div>
+
+            <span class="phase-eyebrow">
+                PROJECT CONFIGURATION
+            </span>
+
+            <h2>
+                Workflow Phases
+            </h2>
+
+            <p>
+                Configure the custom fields available in each workflow phase.
+            </p>
+
+        </div>
+
+    </div>
+
+    <div class="phase-list">
+
+        @for (int i = 0; i < Phases.Count; i++)
+        {
+            var phase = Phases[i];
+
+            <div class="phase-row">
+
+                <div class="phase-left">
+
+                    <div class="phase-index">
+                        @(i + 1)
+                    </div>
+
+                    <div class="phase-info">
+
+                        <h3>@phase.Name</h3>
+
+                        <div class="phase-meta">
+
+                            <span class="phase-chip">
+
+                                <span class="material-symbols-outlined">
+                                    view_column
+                                </span>
+
+                                @phase.CustomFieldCount Custom Field(s)
+
+                            </span>
+
+                        </div>
+
+                    </div>
+
+                </div>
+
+                <RadzenButton Text="Configure"
+                              Icon="tune"
+                              ButtonStyle="ButtonStyle.Primary"
+                              Click="@(() => ConfigurePhase(phase.Id))"
+                              Class="phase-config-btn" />
+
+            </div>
+        }
+
+    </div>
+
+</div>
+
+@code {
+
+    [Parameter]
+    public List<ProjectPhaseDto> Phases { get; set; } = new();
+
+    [Parameter]
+    public EventCallback<int> OnConfigure { get; set; }
+
+    private async Task ConfigurePhase(int id)
+    {
+        await OnConfigure.InvokeAsync(id);
+    }
+
+}

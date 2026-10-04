@@ -1,0 +1,165 @@
+@using ProjectLens.Components.Features.Staff.Models
+@using ProjectLens.Domain.Entities
+@using Microsoft.AspNetCore.Components.Forms
+
+<div class="edit-intro">
+    <img src="@displayPhotoUrl" alt="@($"{Staff.Name}'s profile photo")" />
+    <div class="edit-intro-copy"><strong>@Staff.Name</strong><span>Update personal and organization details</span></div>
+    <div class="photo-tools" aria-label="Profile photo actions">
+        <label class="photo-tool primary @(isUpdatingPhoto ? "busy" : null)" title="@(hasCustomPhoto ? "Update profile photo" : "Upload profile photo")">
+            <RadzenIcon Icon="@(isUpdatingPhoto ? "hourglass_top" : hasCustomPhoto ? "photo_camera" : "add_a_photo")" />
+            <InputFile OnChange="@OnPhotoSelected" accept="image/jpeg,image/png,image/webp" disabled="@isUpdatingPhoto" />
+        </label>
+        @if (hasCustomPhoto)
+        {
+            <button type="button" class="photo-tool danger" @onclick="RemovePhoto" disabled="@isUpdatingPhoto" title="Remove profile photo">
+                <RadzenIcon Icon="delete_outline" />
+            </button>
+        }
+    </div>
+</div>
+
+<RadzenTemplateForm TItem="StaffViewModel" Data="@model" Submit="@OnSubmit">
+    <RadzenStack Gap="1rem">
+        <RadzenRow Gap="1rem">
+            <RadzenColumn Size="12" SizeMD="6">
+                <RadzenFormField Text="Full name" Variant="Variant.Outlined" Style="width:100%">
+                    <RadzenTextBox @bind-Value="model.Name" Name="Name" Style="width:100%" />
+                    <RadzenRequiredValidator Component="Name" Text="Name is required" />
+                </RadzenFormField>
+            </RadzenColumn>
+            <RadzenColumn Size="12" SizeMD="6">
+                <RadzenFormField Text="Employee ID" Variant="Variant.Outlined" Style="width:100%">
+                    <RadzenTextBox @bind-Value="model.EmployeeId" Name="EmployeeId" Style="width:100%" />
+                    <RadzenRequiredValidator Component="EmployeeId" Text="Employee ID is required" />
+                </RadzenFormField>
+            </RadzenColumn>
+        </RadzenRow>
+        <RadzenRow Gap="1rem">
+            <RadzenColumn Size="12" SizeMD="6">
+                <RadzenFormField Text="NRC / National ID" Variant="Variant.Outlined" Style="width:100%">
+                    <RadzenTextBox @bind-Value="model.Nrc" Name="Nrc" Style="width:100%" />
+                    <RadzenRequiredValidator Component="Nrc" Text="NRC is required" />
+                </RadzenFormField>
+            </RadzenColumn>
+            <RadzenColumn Size="12" SizeMD="6">
+                <RadzenFormField Text="Date of birth" Variant="Variant.Outlined" Style="width:100%">
+                    <RadzenDatePicker @bind-Value="model.DateOfBirth" Name="DateOfBirth" Style="width:100%" DateFormat="dd MMM yyyy" />
+                    <RadzenRequiredValidator Component="DateOfBirth" Text="Date of birth is required" />
+                </RadzenFormField>
+            </RadzenColumn>
+        </RadzenRow>
+        <RadzenRow Gap="1rem">
+            <RadzenColumn Size="12" SizeMD="6">
+                <RadzenFormField Text="Role" Variant="Variant.Outlined" Style="width:100%">
+                    <RadzenDropDown TValue="int?" @bind-Value="model.RoleId" Data="@Roles" TextProperty="Name" ValueProperty="Id"
+                                    Name="Role" Style="width:100%" Placeholder="Select role" />
+                    <RadzenCustomValidator Component="Role" Validator="@(() => model.RoleId.HasValue)" Text="Role is required" />
+                </RadzenFormField>
+            </RadzenColumn>
+            <RadzenColumn Size="12" SizeMD="6">
+                <RadzenFormField Text="Department" Variant="Variant.Outlined" Style="width:100%">
+                    <RadzenDropDown TValue="int?" @bind-Value="model.DepartmentId" Data="@Departments" TextProperty="Name" ValueProperty="Id"
+                                    Name="Department" Style="width:100%" Placeholder="Select department" />
+                    <RadzenCustomValidator Component="Department" Validator="@(() => model.DepartmentId.HasValue)" Text="Department is required" />
+                </RadzenFormField>
+            </RadzenColumn>
+        </RadzenRow>
+        <RadzenRow Gap="1rem">
+            <RadzenColumn Size="12" SizeMD="6">
+                <RadzenFormField Text="Team" Variant="Variant.Outlined" Style="width:100%">
+                    <RadzenDropDown TValue="int?" @bind-Value="model.TeamId" Data="@Teams" TextProperty="Name" ValueProperty="Id"
+                                    Name="Team" Style="width:100%" Placeholder="Select team" />
+                    <RadzenCustomValidator Component="Team" Validator="@(() => model.TeamId.HasValue)" Text="Team is required" />
+                </RadzenFormField>
+            </RadzenColumn>
+            <RadzenColumn Size="12" SizeMD="6">
+                <RadzenFormField Text="Join date" Variant="Variant.Outlined" Style="width:100%">
+                    <RadzenDatePicker @bind-Value="model.JoinDate" Name="JoinDate" Style="width:100%" DateFormat="dd MMM yyyy" />
+                    <RadzenRequiredValidator Component="JoinDate" Text="Join date is required" />
+                </RadzenFormField>
+            </RadzenColumn>
+        </RadzenRow>
+        <div class="dialog-actions">
+            <RadzenButton Text="Cancel" ButtonStyle="ButtonStyle.Light" Click="@Cancel" />
+            <RadzenButton Text="Save changes" ButtonType="ButtonType.Submit" ButtonStyle="ButtonStyle.Primary" Icon="save" />
+        </div>
+    </RadzenStack>
+</RadzenTemplateForm>
+
+<style>
+    .edit-intro{align-items:center;background:#f7f8ff;border:1px solid #e5e7f5;border-radius:14px;display:flex;gap:.8rem;margin-bottom:1.25rem;padding:.85rem}
+    .edit-intro img{border:2px solid #fff;border-radius:50%;box-shadow:0 0 0 1px #dfe3ef;height:52px;object-fit:cover;width:52px}.edit-intro strong,.edit-intro span{display:block}.edit-intro span{color:#6b7280;font-size:.72rem;margin-top:.15rem}.edit-intro-copy{min-width:0}
+    .photo-tools{display:flex;gap:.45rem;margin-left:auto}.photo-tool{align-items:center;border-radius:9px;cursor:pointer;display:inline-flex;height:36px;justify-content:center;transition:background .18s,border-color .18s,transform .18s;width:36px}.photo-tool:hover{transform:translateY(-1px)}.photo-tool.primary{background:#fff;border:1px solid #d7dbef;color:#4f46e5}.photo-tool.primary:hover{background:#eef0ff;border-color:#b9c0ea}.photo-tool.danger{background:#fff;border:1px solid #f0d5d2;color:#b42318}.photo-tool.danger:hover{background:#fff1f0}.photo-tool.busy{cursor:wait;opacity:.65}.photo-tool input{display:none}.photo-tool:disabled{cursor:not-allowed;opacity:.5}
+    .dialog-actions{border-top:1px solid #e8eaf0;display:flex;gap:.6rem;justify-content:flex-end;margin-top:.25rem;padding-top:1rem}
+</style>
+
+@code {
+    [Parameter] public StaffViewModel Staff { get; set; } = new();
+    [Parameter] public List<Team> Teams { get; set; } = [];
+    [Parameter] public List<Role> Roles { get; set; } = [];
+    [Parameter] public List<Department> Departments { get; set; } = [];
+    [Inject] DialogService DialogService { get; set; } = default!;
+    [Inject] NotificationService NotificationService { get; set; } = default!;
+    const long MaxPhotoSize = 5 * 1024 * 1024;
+    StaffViewModel model = new();
+    string displayPhotoUrl = "/images/default-avatar.svg";
+    bool hasCustomPhoto;
+    bool isUpdatingPhoto;
+    IBrowserFile? pendingPhoto;
+    bool removePhotoOnSave;
+
+    protected override void OnInitialized()
+    {
+        model = new StaffViewModel
+        {
+            Id = Staff.Id, Name = Staff.Name, EmployeeId = Staff.EmployeeId, Position = Staff.Position,
+            RoleId = Staff.RoleId, DepartmentId = Staff.DepartmentId, Department = Staff.Department, TeamName = Staff.TeamName, TeamId = Staff.TeamId,
+            JoinDate = Staff.JoinDate, Nrc = Staff.Nrc, DateOfBirth = Staff.DateOfBirth, AvatarUrl = Staff.AvatarUrl
+        };
+        hasCustomPhoto = !string.IsNullOrWhiteSpace(Staff.AvatarUrl);
+        displayPhotoUrl = hasCustomPhoto ? Staff.AvatarUrl : "/images/default-avatar.svg";
+    }
+
+    async Task OnPhotoSelected(InputFileChangeEventArgs args)
+    {
+        if (isUpdatingPhoto) return;
+        isUpdatingPhoto = true;
+        try
+        {
+            var file = args.File;
+            if (file.Size == 0 || file.Size > MaxPhotoSize)
+                throw new InvalidDataException("The photo must be between 1 byte and 5 MB.");
+            if (file.ContentType is not ("image/jpeg" or "image/png" or "image/webp"))
+                throw new InvalidDataException("Choose a JPEG, PNG, or WebP image.");
+
+            await using var stream = file.OpenReadStream(MaxPhotoSize);
+            using var buffer = new MemoryStream();
+            await stream.CopyToAsync(buffer);
+            displayPhotoUrl = $"data:{file.ContentType};base64,{Convert.ToBase64String(buffer.ToArray())}";
+            pendingPhoto = file;
+            removePhotoOnSave = false;
+            hasCustomPhoto = true;
+        }
+        catch (Exception ex)
+        {
+            NotificationService.Notify(NotificationSeverity.Warning, "Photo not selected", ex.Message);
+        }
+        finally { isUpdatingPhoto = false; }
+    }
+
+    void RemovePhoto()
+    {
+        if (isUpdatingPhoto) return;
+        pendingPhoto = null;
+        removePhotoOnSave = true;
+        displayPhotoUrl = "/images/default-avatar.svg";
+        hasCustomPhoto = false;
+    }
+
+    void OnSubmit(StaffViewModel _) =>
+        DialogService.Close(new StaffEditResult(model, pendingPhoto, removePhotoOnSave));
+    void Cancel() => DialogService.Close(null);
+
+    public sealed record StaffEditResult(StaffViewModel Staff, IBrowserFile? Photo, bool RemovePhoto);
+}

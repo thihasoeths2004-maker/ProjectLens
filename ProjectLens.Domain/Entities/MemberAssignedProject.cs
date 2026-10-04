@@ -1,6 +1,5 @@
 ﻿using System;
 using System.Collections.Generic;
-using System.Text;
 
 namespace ProjectLens.Domain.Entities
 {
@@ -12,17 +11,28 @@ namespace ProjectLens.Domain.Entities
 
         public int StaffId { get; set; }
 
+        // Member assignment period
         public DateOnly StartDate { get; set; }
 
         public DateOnly? EndDate { get; set; }
 
-        public int CreatedBy { get; set; }
-
         public DateTime CreatedDate { get; set; }
+
+
+        // Who is assigned
+        public Staff Staff { get; set; } = null!;
+
+
+        // Who assigned this member
+        public int AssignedById { get; set; }
+
+        public Staff AssignedBy { get; set; } = null!;
+
 
         public Project Project { get; set; } = null!;
 
-        public Staff Staff { get; set; } = null!;
-        public ICollection<TaskDetail> TaskDetails { get; set; } = new List<TaskDetail>();
+
+        public ICollection<TaskDetail> TaskDetails { get; set; }
+            = new List<TaskDetail>();
     }
 }

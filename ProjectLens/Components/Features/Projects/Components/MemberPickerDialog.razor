@@ -1,0 +1,269 @@
+﻿@using ProjectLens.Shared.DTOs
+
+@inject Radzen.DialogService DialogService
+
+
+
+<div class="picker-dialog">
+
+
+    <!-- HEADER -->
+
+    <div class="picker-header">
+
+
+        <div>
+
+            <h3>
+                Assign Team Members
+            </h3>
+
+
+            <span>
+                @SelectedIds.Count selected
+            </span>
+
+        </div>
+
+
+    </div>
+
+
+
+
+
+
+    <!-- SEARCH -->
+
+
+    <RadzenTextBox @bind-Value="searchText"
+                   Placeholder="Search members..."
+                   Class="picker-search" />
+
+
+
+
+
+
+
+    <!-- MEMBER LIST -->
+
+
+    <div class="picker-list">
+
+
+        @foreach (var member in FilteredMembers)
+        {
+
+
+            var selected =
+                SelectedIds.Contains(member.Id);
+
+
+
+            <div class="picker-item @(selected ? "selected" : "")"
+                 @onclick="() => ToggleMember(member.Id)">
+
+
+
+                <!-- AVATAR -->
+
+                <div class="member-avatar">
+
+
+                    @GetInitial(member.FullName)
+
+
+                </div>
+
+
+
+
+
+                <!-- INFO -->
+
+
+                <div class="picker-info">
+
+
+                    <strong>
+                        @member.FullName
+                    </strong>
+
+
+                    <small>
+                        Team Member
+                    </small>
+
+
+                </div>
+
+
+
+
+
+
+                <!-- CHECK -->
+
+
+                <div class="picker-check">
+
+
+                    @if (selected)
+                    {
+                        <span>
+                            ✓
+                        </span>
+                    }
+
+
+                </div>
+
+
+
+            </div>
+
+
+        }
+
+
+    </div>
+
+
+
+
+
+
+
+
+    <!-- FOOTER -->
+
+
+    <div class="picker-footer">
+
+
+        <RadzenButton Text="Cancel"
+                      Variant="Variant.Text"
+                      Click="@(() => DialogService.Close(false))" />
+
+
+
+        <RadzenButton Text="Apply"
+                      ButtonStyle="ButtonStyle.Primary"
+                      Click="@Save" />
+
+
+    </div>
+
+
+
+
+</div>
+
+
+
+
+
+
+
+
+
+@code {
+
+
+    [Parameter]
+    public IEnumerable<TeamMemberLookupDto> Members { get; set; }
+        = new List<TeamMemberLookupDto>();
+
+
+
+
+    [Parameter]
+    public List<int> SelectedIds { get; set; }
+        = new();
+
+
+
+
+
+
+    private string searchText = "";
+
+
+
+
+
+
+    private IEnumerable<TeamMemberLookupDto> FilteredMembers =>
+        string.IsNullOrWhiteSpace(searchText)
+        ?
+        Members
+        :
+        Members.Where(x =>
+            x.FullName.Contains(
+                searchText,
+                StringComparison.OrdinalIgnoreCase));
+
+
+
+
+
+
+
+
+    private void ToggleMember(int id)
+    {
+
+        if (SelectedIds.Contains(id))
+        {
+
+            SelectedIds.Remove(id);
+
+        }
+        else
+        {
+
+            SelectedIds.Add(id);
+
+        }
+
+    }
+
+
+
+
+
+
+
+
+    private void Save()
+    {
+
+        DialogService.Close(
+            SelectedIds
+        );
+
+    }
+
+
+
+
+
+
+
+
+    private string GetInitial(string name)
+    {
+
+        if (string.IsNullOrWhiteSpace(name))
+            return "?";
+
+
+        return name.Substring(0, 1)
+                   .ToUpper();
+
+    }
+
+
+
+}

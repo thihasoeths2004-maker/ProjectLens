@@ -1,0 +1,88 @@
+<button type="button" class="wbs-progress-card-info" aria-label="@($"About {Label}")"
+        aria-haspopup="dialog" aria-expanded="@(popup?.IsOpen == true ? "true" : "false")"
+        aria-controls="@popoverId" @ref="infoElement" @onclick="ToggleInfo" @onkeydown="OnInfoKeyDown">
+    <RadzenIcon Icon="info" aria-hidden="true" />
+</button>
+
+<RadzenPopup @ref="popup" id="@popoverId" class="rz-popup wbs-progress-status-popup wbs-frosted"
+             role="dialog" aria-labelledby="@($"{popoverId}-heading")" Lazy="true"
+             AutoFocusFirstElement="true" PreventDefault="false" CloseOnClickOutside="true"
+             Open="RefreshExpandedState" Close="RefreshExpandedState">
+    <section class="wbs-status-help-content">
+        <header class="wbs-status-help-heading">
+            <RadzenIcon Icon="@Icon" class="wbs-status-help-icon" aria-hidden="true"
+                        Style="@($"color:var({StatusColor});")" />
+            <h4 id="@($"{popoverId}-heading")">@Label</h4>
+            <button type="button" class="wbs-status-help-close" aria-label="@($"Close {Label} explanation")" @onclick="CloseInfo">
+                <RadzenIcon Icon="close" aria-hidden="true" />
+            </button>
+        </header>
+        <div class="wbs-status-help-section">
+            <strong>Overall tasks</strong>
+            <p>@Description.Overall</p>
+        </div>
+        <div class="wbs-status-help-section">
+            <strong>By phase</strong>
+            <p>@Description.ByPhase</p>
+        </div>
+        <div class="wbs-status-help-example">@Description.Example</div>
+    </section>
+</RadzenPopup>
+
+@code {
+    [Parameter, EditorRequired] public string Category { get; set; } = string.Empty;
+    [Parameter, EditorRequired] public string Label { get; set; } = string.Empty;
+    [Parameter, EditorRequired] public string Icon { get; set; } = string.Empty;
+    private readonly string popoverId = $"wbs-status-help-{Guid.NewGuid():N}";
+    private ElementReference infoElement;
+    private RadzenPopup? popup;
+
+    private Task ToggleInfo() => popup?.ToggleAsync(infoElement, disableSmartPosition: false, syncWidth: false) ?? Task.CompletedTask;
+    private Task CloseInfo() => popup?.CloseAsync(infoElement) ?? Task.CompletedTask;
+    private void RefreshExpandedState() => StateHasChanged();
+    private Task OnInfoKeyDown(KeyboardEventArgs args) => args.Key == "Escape" ? CloseInfo() : Task.CompletedTask;
+
+    private string StatusColor => Category switch
+    {
+        "is-completed" => "--wbs-status-completed",
+        "is-in-progress" => "--wbs-status-in-progress",
+        "is-on-hold" => "--wbs-status-on-hold",
+        "is-cancelled" => "--wbs-status-cancelled",
+        "is-overdue" => "--wbs-status-overdue",
+        _ => "--wbs-status-not-started"
+    };
+
+    private HelpText Description => Category switch
+    {
+        "is-completed" => new(
+            "All assigned phases of the task are Completed. Empty phases are excluded.",
+            "Counts tasks whose saved status in this phase is Completed.",
+            "Development: Completed + Testing: Completed → Completed."),
+        "is-in-progress" => new(
+            "At least one assigned phase is In progress. Partly completed tasks also count here when no On hold phase takes priority.",
+            "Counts tasks whose saved status in this phase is In progress.",
+            "Development: Completed + Testing: Not started → In progress."),
+        "is-not-started" => new(
+            "No assigned phase is In progress, On hold, or Completed, and the task is not fully Cancelled. Missing or unknown statuses are counted separately.",
+            "Counts tasks whose saved status in this phase is Not started.",
+            "Development: Not started + Testing: Not started → Not started."),
+        "is-on-hold" => new(
+            "At least one assigned phase is On hold and none is In progress.",
+            "Counts tasks whose saved status in this phase is On hold.",
+            "Development: On hold + Testing: Not started → On hold."),
+        "is-cancelled" => new(
+            "Every assigned phase of the task is Cancelled. Cancelling one phase alone does not cancel the whole task.",
+            "Counts tasks whose saved status in this phase is Cancelled.",
+            "Development: Cancelled + Testing: Cancelled → Cancelled."),
+        "is-overdue" => new(
+            "At least one assigned phase has more actual working days than planned working days. This flag can overlap any status, including Completed or Cancelled.",
+            "Counts assigned tasks whose actual duration exceeds their planned duration in this phase.",
+            "Plan: 2 weekdays. Actual: 3 weekdays → Overdue. Both start and end weekdays count; Saturdays and Sundays are excluded. A missing Actual End uses today. A late start alone is not overdue. Missing or invalid date intervals are excluded."),
+        _ => new(
+            "At least one assigned phase has a missing or unrecognized status. The task is counted separately instead of guessing its overall status.",
+            "Counts tasks with a missing or unrecognized saved status in this phase.",
+            "Development: Completed + Testing: Unknown → Unknown status.")
+    };
+
+    private sealed record HelpText(string Overall, string ByPhase, string Example);
+}

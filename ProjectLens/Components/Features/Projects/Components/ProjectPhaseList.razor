@@ -1,0 +1,291 @@
+﻿@using ProjectLens.Shared.DTOs
+@using ProjectLens.Application.Interfaces.Services
+
+@inject IProjectPhaseService PhaseService
+@inject IProjectPhaseCustomFieldService CustomFieldService
+
+<div class="phase-page">
+
+    <!-- HEADER -->
+    <div class="phase-header">
+
+        <div class="phase-header-content">
+
+            <span class="phase-eyebrow">
+                <span class="material-symbols-outlined">account_tree</span>
+                PROJECT WORKFLOW
+            </span>
+
+            <h2>Workflow Phases</h2>
+
+            <p>
+                Configure the information captured during each stage
+                of your project workflow.
+            </p>
+
+        </div>
+
+        <div class="phase-summary">
+
+            <div class="phase-summary-icon">
+                <span class="material-symbols-outlined">schema</span>
+            </div>
+
+            <div>
+                <span>Project phases</span>
+                <strong>@Phases.Count</strong>
+            </div>
+
+        </div>
+
+    </div>
+
+
+    @if (Phases.Count == 0)
+    {
+        <div class="phase-empty">
+
+            <div class="phase-empty-icon">
+                <span class="material-symbols-outlined">
+                    account_tree
+                </span>
+            </div>
+
+            <h3>No phases configured</h3>
+
+            <p>
+                Add workflow phases to define how tasks move through
+                your project.
+            </p>
+
+        </div>
+    }
+    else
+    {
+        <div class="phase-grid">
+
+            @foreach (var phase in Phases)
+            {
+                <article class="phase-card">
+
+                    <!-- CARD HEADER -->
+
+                    <div class="phase-card-header">
+
+                       
+
+                        <div class="phase-icon">
+
+                            <span class="material-symbols-outlined">
+                                account_tree
+                            </span>
+
+                        </div>
+
+                        <div class="phase-card-title">
+
+                            <h3>
+                                @phase.Name
+                            </h3>
+
+                            <span>
+                                Workflow phase
+                            </span>
+
+                        </div>
+
+                    </div>
+
+
+                    <!-- CUSTOM FIELDS -->
+
+                    <div class="phase-fields">
+
+                        <div class="phase-fields-header">
+
+                            <span>
+                                Custom fields
+                            </span>
+
+                            <strong>
+                                @GetFields(phase.Id).Count
+                            </strong>
+
+                        </div>
+
+
+                        @if (GetFields(phase.Id).Any())
+                        {
+                            <div class="field-preview">
+
+                                @foreach (var field in GetFields(phase.Id).Take(4))
+                                {
+                                    <div class="field-chip">
+
+                                        <span class="material-symbols-outlined">
+                                            @GetFieldIcon(field.DataType)
+                                        </span>
+
+                                        <span>
+                                            @field.FieldName
+                                        </span>
+
+                                        @if (field.IsRequired)
+                                        {
+                                            <b>*</b>
+                                        }
+
+                                    </div>
+                                }
+
+                            </div>
+
+                            @if (GetFields(phase.Id).Count > 4)
+                            {
+                                <span class="more-fields">
+                                    +@(GetFields(phase.Id).Count - 4) more
+                                </span>
+                            }
+                        }
+                        else
+                        {
+                            <div class="no-fields">
+
+                                <span class="material-symbols-outlined">
+                                    tune
+                                </span>
+
+                                <span>
+                                    No custom fields configured
+                                </span>
+
+                            </div>
+                        }
+
+                    </div>
+
+
+                    <!-- STANDARD FIELDS -->
+
+                    <div class="standard-fields">
+
+                        <span class="standard-fields-title">
+                            Standard task information
+                        </span>
+
+                        <div class="standard-field-list">
+
+                            <span>Plan dates</span>
+                            <span>Actual dates</span>
+                            <span>Assignee</span>
+                            <span>Man hours</span>
+                            <span>Reviewer</span>
+                            <span>Remark</span>
+
+                        </div>
+
+                    </div>
+
+
+                    <!-- FOOTER -->
+
+                    <div class="phase-card-footer">
+
+                        <span class="field-count">
+
+                            <span class="material-symbols-outlined">
+                                view_column
+                            </span>
+
+                            @GetFields(phase.Id).Count custom
+                        </span>
+
+                        <RadzenButton Text="Configure"
+                                      Icon="settings"
+                                      ButtonStyle="ButtonStyle.Primary"
+                                      Class="phase-btn"
+                                      Click="@(() => ConfigurePhase(phase.Id))" />
+
+                    </div>
+
+                </article>
+            }
+
+        </div>
+    }
+
+</div>
+
+
+@code {
+
+    [Parameter]
+    public int ProjectId { get; set; }
+
+    [Parameter]
+    public EventCallback<int> OnConfigure { get; set; }
+
+    private List<ProjectPhaseDto> Phases = new();
+
+    private Dictionary<int, List<ProjectPhaseCustomFieldDto>> CustomFields
+        = new();
+
+
+    protected override async Task OnInitializedAsync()
+    {
+        Phases =
+            (await PhaseService.GetByProjectIdAsync(ProjectId))    
+            .ToList();
+
+        foreach (var phase in Phases)
+        {
+            var fields =
+                await CustomFieldService
+                    .GetByProjectPhaseIdAsync(phase.Id);
+
+            CustomFields[phase.Id] =
+                fields
+                    .OrderBy(x => x.DisplayOrder)
+                    .ToList();
+        }
+    }
+
+
+    private List<ProjectPhaseCustomFieldDto> GetFields(int phaseId)
+    {
+        return CustomFields.TryGetValue(
+            phaseId,
+            out var fields)
+            ? fields
+            : new();
+    }
+
+
+    private static string GetFieldIcon(object? dataType)
+    {
+        var type = dataType?.ToString()?.ToLower() ?? "";
+
+        if (type.Contains("date"))
+            return "calendar_month";
+
+        if (type.Contains("bool"))
+            return "toggle_on";
+
+        if (type.Contains("int") ||
+            type.Contains("decimal") ||
+            type.Contains("number"))
+            return "tag";
+
+        if (type.Contains("select") ||
+            type.Contains("list"))
+            return "list";
+
+        return "text_fields";
+    }
+
+
+    private async Task ConfigurePhase(int phaseId)
+    {
+        await OnConfigure.InvokeAsync(phaseId);
+    }
+}

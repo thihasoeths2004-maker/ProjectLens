@@ -1,0 +1,280 @@
+﻿@using ProjectLens.Shared.DTOs
+@inject Radzen.DialogService DialogService
+
+<RadzenTemplateForm TItem="ProjectPhaseCustomFieldSaveDto"
+                    Data="@Model"
+                    Submit="@Save">
+
+    <div class="custom-field-form">
+
+        <!-- ==========================================
+             FIELD NAME
+             ========================================== -->
+
+        <div class="form-group">
+
+            <RadzenLabel Text="Field Name" />
+
+            <RadzenTextBox @bind-Value="Model.FieldName"
+                           Name="FieldName"
+                           Placeholder="e.g. Estimated Hours"
+                           Style="width:100%" />
+
+            <RadzenRequiredValidator Component="FieldName"
+                                     Text="Field name is required" />
+
+        </div>
+
+
+        <!-- ==========================================
+             DATA TYPE
+             ========================================== -->
+
+        <div class="form-group">
+
+            <RadzenLabel Text="Data Type" />
+
+            <RadzenDropDown @bind-Value="Model.DataType"
+                            Data="@DataTypes"
+                            Name="DataType"
+                            Style="width:100%"
+                            Change="@OnDataTypeChanged" />
+
+            <small class="form-help">
+                Select the type of information this field will store.
+            </small>
+
+        </div>
+
+
+        <!-- ==========================================
+             REQUIRED
+             ========================================== -->
+
+        <div class="form-option">
+
+            <RadzenCheckBox @bind-Value="Model.IsRequired"
+                            TValue="bool" />
+
+            <div class="form-option-text">
+
+                <span>
+                    Required field
+                </span>
+
+                <small>
+                    Users must enter a value for this field.
+                </small>
+
+            </div>
+
+        </div>
+
+
+        <!-- ==========================================
+             SHOW IN GRID
+             ========================================== -->
+
+        <div class="form-option">
+
+            <RadzenCheckBox @bind-Value="Model.ShowInGrid"
+                            TValue="bool" />
+
+            <div class="form-option-text">
+
+                <span>
+                    Show in task grid
+                </span>
+
+                <small>
+                    Display this field as a column in the task grid.
+                </small>
+
+            </div>
+
+        </div>
+
+
+        <!-- ==========================================
+             PLACEHOLDER
+             TEXT / NUMBER ONLY
+             ========================================== -->
+        @if (ShowPlaceholder)
+        {
+            <div class="form-group">
+
+                <RadzenLabel Text="Placeholder" />
+
+                <RadzenTextBox @bind-Value="Model.Placeholder"
+                               Placeholder="@PlaceholderText"
+                               Style="width:100%" />
+
+                <small class="form-help">
+                    Optional hint shown when the field is empty.
+                </small>
+
+            </div>
+        }
+
+
+        <!-- ==========================================
+             UNIT
+             NUMBER ONLY
+             ========================================== -->
+        @if (IsNumber)
+        {
+            <div class="form-group">
+
+                <RadzenLabel Text="Unit" />
+
+                <RadzenTextBox @bind-Value="Model.Unit"
+                               Placeholder="e.g. hours, %, points"
+                               Style="width:100%" />
+
+                <small class="form-help">
+                    Optional unit displayed next to the number.
+                </small>
+
+            </div>
+        }
+
+
+        <!-- ==========================================
+             ACTIONS
+             ========================================== -->
+
+        <div class="form-actions">
+
+            <RadzenButton Text="Cancel"
+                          ButtonStyle="ButtonStyle.Light"
+                          ButtonType="ButtonType.Button"
+                          Click="@Cancel" />
+
+            <RadzenButton Text="Save"
+                          Icon="save"
+                          ButtonStyle="ButtonStyle.Primary"
+                          ButtonType="ButtonType.Submit" />
+
+        </div>
+
+    </div>
+
+</RadzenTemplateForm>
+
+
+@code {
+
+    [Parameter]
+    public ProjectPhaseCustomFieldSaveDto Model { get; set; }
+        = new();
+
+
+    /*
+     * Supported field types.
+     */
+    private readonly List<string> DataTypes = new()
+    {
+        "Text",
+        "Number",
+        "Date",
+        "Boolean"
+    };
+
+
+    /*
+     * True only for Number.
+     */
+    private bool IsNumber =>
+        string.Equals(
+            Model.DataType,
+            "Number",
+            StringComparison.OrdinalIgnoreCase);
+
+
+    /*
+     * Placeholder is useful for Text and Number.
+     */
+    private bool ShowPlaceholder =>
+        string.Equals(
+            Model.DataType,
+            "Text",
+            StringComparison.OrdinalIgnoreCase)
+        ||
+        string.Equals(
+            Model.DataType,
+            "Number",
+            StringComparison.OrdinalIgnoreCase);
+
+
+    /*
+     * Placeholder text changes depending
+     * on the selected data type.
+     */
+    private string PlaceholderText =>
+        IsNumber
+            ? "e.g. Enter estimated hours"
+            : "e.g. Enter task description";
+
+
+    protected override void OnInitialized()
+    {
+        /*
+         * Make sure an empty DataType
+         * defaults to Text.
+         */
+        if (string.IsNullOrWhiteSpace(Model.DataType))
+        {
+            Model.DataType = "Text";
+        }
+    }
+
+
+    /*
+     * Called when the user changes Data Type.
+     */
+    private void OnDataTypeChanged(object? value)
+    {
+        Model.DataType = value?.ToString() ?? "Text";
+
+
+        /*
+         * Unit only applies to Number.
+         */
+        if (!IsNumber)
+        {
+            Model.Unit = null;
+        }
+
+
+        /*
+         * Placeholder only applies to
+         * Text and Number.
+         */
+        if (!ShowPlaceholder)
+        {
+            Model.Placeholder = null;
+        }
+
+
+        StateHasChanged();
+    }
+
+
+    /*
+     * Save the form.
+     */
+    private void Save(ProjectPhaseCustomFieldSaveDto model)
+    {
+        DialogService.Close(model);
+    }
+
+
+    /*
+     * Cancel the dialog.
+     */
+    private void Cancel()
+    {
+        DialogService.Close(null);
+    }
+
+}

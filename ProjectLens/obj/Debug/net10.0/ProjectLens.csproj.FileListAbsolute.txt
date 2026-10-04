@@ -1,481 +1,1268 @@
-D:\ProjectLens\ProjectLens\obj\Debug\net10.0\EmbeddedAttribute.cs
-D:\ProjectLens\ProjectLens\obj\Debug\net10.0\ValidatableTypeAttribute.cs
-D:\ProjectLens\ProjectLens\obj\Debug\net10.0\ProjectLens.csproj.AssemblyReference.cache
-D:\ProjectLens\ProjectLens\obj\Debug\net10.0\rpswa.dswa.cache.json
-D:\ProjectLens\ProjectLens\obj\Debug\net10.0\ProjectLens.GeneratedMSBuildEditorConfig.editorconfig
-D:\ProjectLens\ProjectLens\obj\Debug\net10.0\ProjectLens.AssemblyInfoInputs.cache
-D:\ProjectLens\ProjectLens\obj\Debug\net10.0\ProjectLens.AssemblyInfo.cs
-D:\ProjectLens\ProjectLens\obj\Debug\net10.0\ProjectLens.csproj.CoreCompileInputs.cache
-D:\ProjectLens\ProjectLens\obj\Debug\net10.0\ProjectLens.MvcApplicationPartsAssemblyInfo.cache
-D:\ProjectLens\ProjectLens\bin\Debug\net10.0\appsettings.Development.json
-D:\ProjectLens\ProjectLens\bin\Debug\net10.0\appsettings.json
-D:\ProjectLens\ProjectLens\bin\Debug\net10.0\ProjectLens.staticwebassets.runtime.json
-D:\ProjectLens\ProjectLens\bin\Debug\net10.0\ProjectLens.staticwebassets.endpoints.json
-D:\ProjectLens\ProjectLens\bin\Debug\net10.0\ProjectLens.exe
-D:\ProjectLens\ProjectLens\bin\Debug\net10.0\ProjectLens.deps.json
-D:\ProjectLens\ProjectLens\bin\Debug\net10.0\ProjectLens.runtimeconfig.json
-D:\ProjectLens\ProjectLens\bin\Debug\net10.0\ProjectLens.dll
-D:\ProjectLens\ProjectLens\bin\Debug\net10.0\ProjectLens.pdb
-D:\ProjectLens\ProjectLens\bin\Debug\net10.0\Azure.Core.dll
-D:\ProjectLens\ProjectLens\bin\Debug\net10.0\Azure.Identity.dll
-D:\ProjectLens\ProjectLens\bin\Debug\net10.0\Humanizer.dll
-D:\ProjectLens\ProjectLens\bin\Debug\net10.0\Microsoft.Bcl.AsyncInterfaces.dll
-D:\ProjectLens\ProjectLens\bin\Debug\net10.0\Microsoft.Bcl.Cryptography.dll
-D:\ProjectLens\ProjectLens\bin\Debug\net10.0\Microsoft.Build.Framework.dll
-D:\ProjectLens\ProjectLens\bin\Debug\net10.0\Microsoft.CodeAnalysis.dll
-D:\ProjectLens\ProjectLens\bin\Debug\net10.0\Microsoft.CodeAnalysis.CSharp.dll
-D:\ProjectLens\ProjectLens\bin\Debug\net10.0\Microsoft.CodeAnalysis.CSharp.Workspaces.dll
-D:\ProjectLens\ProjectLens\bin\Debug\net10.0\Microsoft.CodeAnalysis.Workspaces.dll
-D:\ProjectLens\ProjectLens\bin\Debug\net10.0\Microsoft.CodeAnalysis.ExternalAccess.RazorCompiler.dll
-D:\ProjectLens\ProjectLens\bin\Debug\net10.0\Microsoft.CodeAnalysis.Workspaces.MSBuild.dll
-D:\ProjectLens\ProjectLens\bin\Debug\net10.0\Microsoft.Data.SqlClient.dll
-D:\ProjectLens\ProjectLens\bin\Debug\net10.0\Microsoft.EntityFrameworkCore.dll
-D:\ProjectLens\ProjectLens\bin\Debug\net10.0\Microsoft.EntityFrameworkCore.Abstractions.dll
-D:\ProjectLens\ProjectLens\bin\Debug\net10.0\Microsoft.EntityFrameworkCore.Design.dll
-D:\ProjectLens\ProjectLens\bin\Debug\net10.0\Microsoft.EntityFrameworkCore.Relational.dll
-D:\ProjectLens\ProjectLens\bin\Debug\net10.0\Microsoft.EntityFrameworkCore.SqlServer.dll
-D:\ProjectLens\ProjectLens\bin\Debug\net10.0\Microsoft.Extensions.DependencyModel.dll
-D:\ProjectLens\ProjectLens\bin\Debug\net10.0\Microsoft.Identity.Client.dll
-D:\ProjectLens\ProjectLens\bin\Debug\net10.0\Microsoft.Identity.Client.Extensions.Msal.dll
-D:\ProjectLens\ProjectLens\bin\Debug\net10.0\Microsoft.IdentityModel.Abstractions.dll
-D:\ProjectLens\ProjectLens\bin\Debug\net10.0\Microsoft.IdentityModel.JsonWebTokens.dll
-D:\ProjectLens\ProjectLens\bin\Debug\net10.0\Microsoft.IdentityModel.Logging.dll
-D:\ProjectLens\ProjectLens\bin\Debug\net10.0\Microsoft.IdentityModel.Protocols.dll
-D:\ProjectLens\ProjectLens\bin\Debug\net10.0\Microsoft.IdentityModel.Protocols.OpenIdConnect.dll
-D:\ProjectLens\ProjectLens\bin\Debug\net10.0\Microsoft.IdentityModel.Tokens.dll
-D:\ProjectLens\ProjectLens\bin\Debug\net10.0\Microsoft.SqlServer.Server.dll
-D:\ProjectLens\ProjectLens\bin\Debug\net10.0\Microsoft.VisualStudio.SolutionPersistence.dll
-D:\ProjectLens\ProjectLens\bin\Debug\net10.0\Mono.TextTemplating.dll
-D:\ProjectLens\ProjectLens\bin\Debug\net10.0\Newtonsoft.Json.dll
-D:\ProjectLens\ProjectLens\bin\Debug\net10.0\System.ClientModel.dll
-D:\ProjectLens\ProjectLens\bin\Debug\net10.0\System.CodeDom.dll
-D:\ProjectLens\ProjectLens\bin\Debug\net10.0\System.Composition.AttributedModel.dll
-D:\ProjectLens\ProjectLens\bin\Debug\net10.0\System.Composition.Convention.dll
-D:\ProjectLens\ProjectLens\bin\Debug\net10.0\System.Composition.Hosting.dll
-D:\ProjectLens\ProjectLens\bin\Debug\net10.0\System.Composition.Runtime.dll
-D:\ProjectLens\ProjectLens\bin\Debug\net10.0\System.Composition.TypedParts.dll
-D:\ProjectLens\ProjectLens\bin\Debug\net10.0\System.Configuration.ConfigurationManager.dll
-D:\ProjectLens\ProjectLens\bin\Debug\net10.0\System.IdentityModel.Tokens.Jwt.dll
-D:\ProjectLens\ProjectLens\bin\Debug\net10.0\System.Memory.Data.dll
-D:\ProjectLens\ProjectLens\bin\Debug\net10.0\System.Security.Cryptography.ProtectedData.dll
-D:\ProjectLens\ProjectLens\bin\Debug\net10.0\cs\Microsoft.CodeAnalysis.resources.dll
-D:\ProjectLens\ProjectLens\bin\Debug\net10.0\de\Microsoft.CodeAnalysis.resources.dll
-D:\ProjectLens\ProjectLens\bin\Debug\net10.0\es\Microsoft.CodeAnalysis.resources.dll
-D:\ProjectLens\ProjectLens\bin\Debug\net10.0\fr\Microsoft.CodeAnalysis.resources.dll
-D:\ProjectLens\ProjectLens\bin\Debug\net10.0\it\Microsoft.CodeAnalysis.resources.dll
-D:\ProjectLens\ProjectLens\bin\Debug\net10.0\ja\Microsoft.CodeAnalysis.resources.dll
-D:\ProjectLens\ProjectLens\bin\Debug\net10.0\ko\Microsoft.CodeAnalysis.resources.dll
-D:\ProjectLens\ProjectLens\bin\Debug\net10.0\pl\Microsoft.CodeAnalysis.resources.dll
-D:\ProjectLens\ProjectLens\bin\Debug\net10.0\pt-BR\Microsoft.CodeAnalysis.resources.dll
-D:\ProjectLens\ProjectLens\bin\Debug\net10.0\ru\Microsoft.CodeAnalysis.resources.dll
-D:\ProjectLens\ProjectLens\bin\Debug\net10.0\tr\Microsoft.CodeAnalysis.resources.dll
-D:\ProjectLens\ProjectLens\bin\Debug\net10.0\zh-Hans\Microsoft.CodeAnalysis.resources.dll
-D:\ProjectLens\ProjectLens\bin\Debug\net10.0\zh-Hant\Microsoft.CodeAnalysis.resources.dll
-D:\ProjectLens\ProjectLens\bin\Debug\net10.0\cs\Microsoft.CodeAnalysis.CSharp.resources.dll
-D:\ProjectLens\ProjectLens\bin\Debug\net10.0\de\Microsoft.CodeAnalysis.CSharp.resources.dll
-D:\ProjectLens\ProjectLens\bin\Debug\net10.0\es\Microsoft.CodeAnalysis.CSharp.resources.dll
-D:\ProjectLens\ProjectLens\bin\Debug\net10.0\fr\Microsoft.CodeAnalysis.CSharp.resources.dll
-D:\ProjectLens\ProjectLens\bin\Debug\net10.0\it\Microsoft.CodeAnalysis.CSharp.resources.dll
-D:\ProjectLens\ProjectLens\bin\Debug\net10.0\ja\Microsoft.CodeAnalysis.CSharp.resources.dll
-D:\ProjectLens\ProjectLens\bin\Debug\net10.0\ko\Microsoft.CodeAnalysis.CSharp.resources.dll
-D:\ProjectLens\ProjectLens\bin\Debug\net10.0\pl\Microsoft.CodeAnalysis.CSharp.resources.dll
-D:\ProjectLens\ProjectLens\bin\Debug\net10.0\pt-BR\Microsoft.CodeAnalysis.CSharp.resources.dll
-D:\ProjectLens\ProjectLens\bin\Debug\net10.0\ru\Microsoft.CodeAnalysis.CSharp.resources.dll
-D:\ProjectLens\ProjectLens\bin\Debug\net10.0\tr\Microsoft.CodeAnalysis.CSharp.resources.dll
-D:\ProjectLens\ProjectLens\bin\Debug\net10.0\zh-Hans\Microsoft.CodeAnalysis.CSharp.resources.dll
-D:\ProjectLens\ProjectLens\bin\Debug\net10.0\zh-Hant\Microsoft.CodeAnalysis.CSharp.resources.dll
-D:\ProjectLens\ProjectLens\bin\Debug\net10.0\cs\Microsoft.CodeAnalysis.CSharp.Workspaces.resources.dll
-D:\ProjectLens\ProjectLens\bin\Debug\net10.0\de\Microsoft.CodeAnalysis.CSharp.Workspaces.resources.dll
-D:\ProjectLens\ProjectLens\bin\Debug\net10.0\es\Microsoft.CodeAnalysis.CSharp.Workspaces.resources.dll
-D:\ProjectLens\ProjectLens\bin\Debug\net10.0\fr\Microsoft.CodeAnalysis.CSharp.Workspaces.resources.dll
-D:\ProjectLens\ProjectLens\bin\Debug\net10.0\it\Microsoft.CodeAnalysis.CSharp.Workspaces.resources.dll
-D:\ProjectLens\ProjectLens\bin\Debug\net10.0\ja\Microsoft.CodeAnalysis.CSharp.Workspaces.resources.dll
-D:\ProjectLens\ProjectLens\bin\Debug\net10.0\ko\Microsoft.CodeAnalysis.CSharp.Workspaces.resources.dll
-D:\ProjectLens\ProjectLens\bin\Debug\net10.0\pl\Microsoft.CodeAnalysis.CSharp.Workspaces.resources.dll
-D:\ProjectLens\ProjectLens\bin\Debug\net10.0\pt-BR\Microsoft.CodeAnalysis.CSharp.Workspaces.resources.dll
-D:\ProjectLens\ProjectLens\bin\Debug\net10.0\ru\Microsoft.CodeAnalysis.CSharp.Workspaces.resources.dll
-D:\ProjectLens\ProjectLens\bin\Debug\net10.0\tr\Microsoft.CodeAnalysis.CSharp.Workspaces.resources.dll
-D:\ProjectLens\ProjectLens\bin\Debug\net10.0\zh-Hans\Microsoft.CodeAnalysis.CSharp.Workspaces.resources.dll
-D:\ProjectLens\ProjectLens\bin\Debug\net10.0\zh-Hant\Microsoft.CodeAnalysis.CSharp.Workspaces.resources.dll
-D:\ProjectLens\ProjectLens\bin\Debug\net10.0\cs\Microsoft.CodeAnalysis.Workspaces.resources.dll
-D:\ProjectLens\ProjectLens\bin\Debug\net10.0\de\Microsoft.CodeAnalysis.Workspaces.resources.dll
-D:\ProjectLens\ProjectLens\bin\Debug\net10.0\es\Microsoft.CodeAnalysis.Workspaces.resources.dll
-D:\ProjectLens\ProjectLens\bin\Debug\net10.0\fr\Microsoft.CodeAnalysis.Workspaces.resources.dll
-D:\ProjectLens\ProjectLens\bin\Debug\net10.0\it\Microsoft.CodeAnalysis.Workspaces.resources.dll
-D:\ProjectLens\ProjectLens\bin\Debug\net10.0\ja\Microsoft.CodeAnalysis.Workspaces.resources.dll
-D:\ProjectLens\ProjectLens\bin\Debug\net10.0\ko\Microsoft.CodeAnalysis.Workspaces.resources.dll
-D:\ProjectLens\ProjectLens\bin\Debug\net10.0\pl\Microsoft.CodeAnalysis.Workspaces.resources.dll
-D:\ProjectLens\ProjectLens\bin\Debug\net10.0\pt-BR\Microsoft.CodeAnalysis.Workspaces.resources.dll
-D:\ProjectLens\ProjectLens\bin\Debug\net10.0\ru\Microsoft.CodeAnalysis.Workspaces.resources.dll
-D:\ProjectLens\ProjectLens\bin\Debug\net10.0\tr\Microsoft.CodeAnalysis.Workspaces.resources.dll
-D:\ProjectLens\ProjectLens\bin\Debug\net10.0\zh-Hans\Microsoft.CodeAnalysis.Workspaces.resources.dll
-D:\ProjectLens\ProjectLens\bin\Debug\net10.0\zh-Hant\Microsoft.CodeAnalysis.Workspaces.resources.dll
-D:\ProjectLens\ProjectLens\bin\Debug\net10.0\cs\Microsoft.CodeAnalysis.Workspaces.MSBuild.resources.dll
-D:\ProjectLens\ProjectLens\bin\Debug\net10.0\de\Microsoft.CodeAnalysis.Workspaces.MSBuild.resources.dll
-D:\ProjectLens\ProjectLens\bin\Debug\net10.0\es\Microsoft.CodeAnalysis.Workspaces.MSBuild.resources.dll
-D:\ProjectLens\ProjectLens\bin\Debug\net10.0\fr\Microsoft.CodeAnalysis.Workspaces.MSBuild.resources.dll
-D:\ProjectLens\ProjectLens\bin\Debug\net10.0\it\Microsoft.CodeAnalysis.Workspaces.MSBuild.resources.dll
-D:\ProjectLens\ProjectLens\bin\Debug\net10.0\ja\Microsoft.CodeAnalysis.Workspaces.MSBuild.resources.dll
-D:\ProjectLens\ProjectLens\bin\Debug\net10.0\ko\Microsoft.CodeAnalysis.Workspaces.MSBuild.resources.dll
-D:\ProjectLens\ProjectLens\bin\Debug\net10.0\pl\Microsoft.CodeAnalysis.Workspaces.MSBuild.resources.dll
-D:\ProjectLens\ProjectLens\bin\Debug\net10.0\pt-BR\Microsoft.CodeAnalysis.Workspaces.MSBuild.resources.dll
-D:\ProjectLens\ProjectLens\bin\Debug\net10.0\ru\Microsoft.CodeAnalysis.Workspaces.MSBuild.resources.dll
-D:\ProjectLens\ProjectLens\bin\Debug\net10.0\tr\Microsoft.CodeAnalysis.Workspaces.MSBuild.resources.dll
-D:\ProjectLens\ProjectLens\bin\Debug\net10.0\zh-Hans\Microsoft.CodeAnalysis.Workspaces.MSBuild.resources.dll
-D:\ProjectLens\ProjectLens\bin\Debug\net10.0\zh-Hant\Microsoft.CodeAnalysis.Workspaces.MSBuild.resources.dll
-D:\ProjectLens\ProjectLens\bin\Debug\net10.0\cs\Microsoft.Data.SqlClient.resources.dll
-D:\ProjectLens\ProjectLens\bin\Debug\net10.0\de\Microsoft.Data.SqlClient.resources.dll
-D:\ProjectLens\ProjectLens\bin\Debug\net10.0\es\Microsoft.Data.SqlClient.resources.dll
-D:\ProjectLens\ProjectLens\bin\Debug\net10.0\fr\Microsoft.Data.SqlClient.resources.dll
-D:\ProjectLens\ProjectLens\bin\Debug\net10.0\it\Microsoft.Data.SqlClient.resources.dll
-D:\ProjectLens\ProjectLens\bin\Debug\net10.0\ja\Microsoft.Data.SqlClient.resources.dll
-D:\ProjectLens\ProjectLens\bin\Debug\net10.0\ko\Microsoft.Data.SqlClient.resources.dll
-D:\ProjectLens\ProjectLens\bin\Debug\net10.0\pl\Microsoft.Data.SqlClient.resources.dll
-D:\ProjectLens\ProjectLens\bin\Debug\net10.0\pt-BR\Microsoft.Data.SqlClient.resources.dll
-D:\ProjectLens\ProjectLens\bin\Debug\net10.0\ru\Microsoft.Data.SqlClient.resources.dll
-D:\ProjectLens\ProjectLens\bin\Debug\net10.0\tr\Microsoft.Data.SqlClient.resources.dll
-D:\ProjectLens\ProjectLens\bin\Debug\net10.0\zh-Hans\Microsoft.Data.SqlClient.resources.dll
-D:\ProjectLens\ProjectLens\bin\Debug\net10.0\zh-Hant\Microsoft.Data.SqlClient.resources.dll
-D:\ProjectLens\ProjectLens\bin\Debug\net10.0\runtimes\unix\lib\net9.0\Microsoft.Data.SqlClient.dll
-D:\ProjectLens\ProjectLens\bin\Debug\net10.0\runtimes\win\lib\net9.0\Microsoft.Data.SqlClient.dll
-D:\ProjectLens\ProjectLens\bin\Debug\net10.0\runtimes\win-arm64\native\Microsoft.Data.SqlClient.SNI.dll
-D:\ProjectLens\ProjectLens\bin\Debug\net10.0\runtimes\win-x64\native\Microsoft.Data.SqlClient.SNI.dll
-D:\ProjectLens\ProjectLens\bin\Debug\net10.0\runtimes\win-x86\native\Microsoft.Data.SqlClient.SNI.dll
-D:\ProjectLens\ProjectLens\bin\Debug\net10.0\ProjectLens.Application.dll
-D:\ProjectLens\ProjectLens\bin\Debug\net10.0\ProjectLens.Domain.dll
-D:\ProjectLens\ProjectLens\bin\Debug\net10.0\ProjectLens.Infrastructure.dll
-D:\ProjectLens\ProjectLens\bin\Debug\net10.0\ProjectLens.Shared.dll
-D:\ProjectLens\ProjectLens\bin\Debug\net10.0\ProjectLens.Application.pdb
-D:\ProjectLens\ProjectLens\bin\Debug\net10.0\ProjectLens.Domain.pdb
-D:\ProjectLens\ProjectLens\bin\Debug\net10.0\ProjectLens.Infrastructure.pdb
-D:\ProjectLens\ProjectLens\bin\Debug\net10.0\ProjectLens.Shared.pdb
-D:\ProjectLens\ProjectLens\obj\Debug\net10.0\rjimswa.dswa.cache.json
-D:\ProjectLens\ProjectLens\obj\Debug\net10.0\rjsmrazor.dswa.cache.json
-D:\ProjectLens\ProjectLens\obj\Debug\net10.0\rjsmcshtml.dswa.cache.json
-D:\ProjectLens\ProjectLens\obj\Debug\net10.0\scopedcss\Components\Layout\MainLayout.razor.rz.scp.css
-D:\ProjectLens\ProjectLens\obj\Debug\net10.0\scopedcss\Components\Layout\NavMenu.razor.rz.scp.css
-D:\ProjectLens\ProjectLens\obj\Debug\net10.0\scopedcss\Components\Layout\ReconnectModal.razor.rz.scp.css
-D:\ProjectLens\ProjectLens\obj\Debug\net10.0\scopedcss\bundle\ProjectLens.styles.css
-D:\ProjectLens\ProjectLens\obj\Debug\net10.0\scopedcss\projectbundle\ProjectLens.bundle.scp.css
-D:\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\3tl99w1hi2-{0}-khy4lop6wu-khy4lop6wu.gz
-D:\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\445abrfvkm-{0}-bqjiyaj88i-bqjiyaj88i.gz
-D:\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\xhhrpj2m51-{0}-c2jlpeoesf-c2jlpeoesf.gz
-D:\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\tqkcvtt9oq-{0}-erw9l3u2r3-erw9l3u2r3.gz
-D:\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\nzsboo5r02-{0}-aexeepp0ev-aexeepp0ev.gz
-D:\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\0yzf8rlom5-{0}-d7shbmvgxk-d7shbmvgxk.gz
-D:\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\ivq0jhwri8-{0}-ausgxo2sd3-ausgxo2sd3.gz
-D:\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\59v2fehaq8-{0}-k8d9w2qqmf-k8d9w2qqmf.gz
-D:\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\grmtr56tjn-{0}-cosvhxvwiu-cosvhxvwiu.gz
-D:\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\rtobwtih97-{0}-ub07r2b239-ub07r2b239.gz
-D:\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\ay6wd39jxb-{0}-fvhpjtyr6v-fvhpjtyr6v.gz
-D:\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\o38j8i1him-{0}-b7pk76d08c-b7pk76d08c.gz
-D:\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\6aiy3tb3mz-{0}-fsbi9cje9m-fsbi9cje9m.gz
-D:\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\nvsqabchys-{0}-rzd6atqjts-rzd6atqjts.gz
-D:\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\td4y8ve1vu-{0}-ee0r1s7dh0-ee0r1s7dh0.gz
-D:\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\zdkcs03xag-{0}-dxx9fxp4il-dxx9fxp4il.gz
-D:\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\nw5ptx39i8-{0}-jd9uben2k1-jd9uben2k1.gz
-D:\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\ir8at7r458-{0}-khv3u5hwcm-khv3u5hwcm.gz
-D:\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\l75rgwsa6v-{0}-r4e9w2rdcm-r4e9w2rdcm.gz
-D:\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\v51f1jqwvh-{0}-lcd1t2u6c8-lcd1t2u6c8.gz
-D:\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\wujkztcn5f-{0}-c2oey78nd0-c2oey78nd0.gz
-D:\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\az5v7f7u4x-{0}-tdbxkamptv-tdbxkamptv.gz
-D:\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\10e3bjjimt-{0}-j5mq2jizvt-j5mq2jizvt.gz
-D:\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\0o8gnkv57p-{0}-06098lyss8-06098lyss8.gz
-D:\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\gir4u0m27n-{0}-nvvlpmu67g-nvvlpmu67g.gz
-D:\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\eeag0g5cpm-{0}-s35ty4nyc5-s35ty4nyc5.gz
-D:\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\qzkoevld2j-{0}-pj5nd1wqec-pj5nd1wqec.gz
-D:\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\x2a5amhqtk-{0}-46ein0sx1k-46ein0sx1k.gz
-D:\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\vu7q6t8h0d-{0}-v0zj4ognzu-v0zj4ognzu.gz
-D:\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\rcdhnxx0s8-{0}-37tfw0ft22-37tfw0ft22.gz
-D:\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\eoau4r2zuk-{0}-hrwsygsryq-hrwsygsryq.gz
-D:\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\dgyo6yxpfi-{0}-pk9g2wxc8p-pk9g2wxc8p.gz
-D:\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\zuc0krjutn-{0}-ft3s53vfgj-ft3s53vfgj.gz
-D:\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\w8i7o1ffuf-{0}-6cfz1n2cew-6cfz1n2cew.gz
-D:\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\y9gndkfyme-{0}-6pdc2jztkx-6pdc2jztkx.gz
-D:\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\yi8gubzhv1-{0}-493y06b0oq-493y06b0oq.gz
-D:\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\x1lgzh27ej-{0}-iovd86k7lj-iovd86k7lj.gz
-D:\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\k5n560naxq-{0}-vr1egmr9el-vr1egmr9el.gz
-D:\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\p7uezz5i03-{0}-kbrnm935zg-kbrnm935zg.gz
-D:\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\tzjmpfjk3c-{0}-jj8uyg4cgr-jj8uyg4cgr.gz
-D:\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\k1oa67wr3s-{0}-y7v9cxd14o-y7v9cxd14o.gz
-D:\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\tlrp5cdenb-{0}-notf2xhcfb-notf2xhcfb.gz
-D:\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\c3m3h1n1zg-{0}-h1s4sie4z3-h1s4sie4z3.gz
-D:\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\xe5xd4zmfm-{0}-63fj8s7r0e-63fj8s7r0e.gz
-D:\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\cj9g4le3nn-{0}-0j3bgjxly4-0j3bgjxly4.gz
-D:\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\79os2djcx1-{0}-abdmv1u4y3-abdmv1u4y3.gz
-D:\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\qoyl9jkrao-{0}-ne14ti1q68-ne14ti1q68.gz
-D:\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\m41vekfq19-{0}-ig5xotzpx5-ig5xotzpx5.gz
-D:\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\1aekbtdvo6-{0}-aj5mgj51l4-aj5mgj51l4.gz
-D:\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\j1rcsrhyiu-{0}-aj5mgj51l4-aj5mgj51l4.gz
-D:\ProjectLens\ProjectLens\obj\Debug\net10.0\staticwebassets.build.json
-D:\ProjectLens\ProjectLens\obj\Debug\net10.0\staticwebassets.build.json.cache
-D:\ProjectLens\ProjectLens\obj\Debug\net10.0\staticwebassets.development.json
-D:\ProjectLens\ProjectLens\obj\Debug\net10.0\staticwebassets.build.endpoints.json
-D:\ProjectLens\ProjectLens\obj\Debug\net10.0\swae.build.ex.cache
-D:\ProjectLens\ProjectLens\obj\Debug\net10.0\staticwebassets.upToDateCheck.txt
-D:\ProjectLens\ProjectLens\obj\Debug\net10.0\ProjectL.5B1B2F41.Up2Date
-D:\ProjectLens\ProjectLens\obj\Debug\net10.0\ProjectLens.dll
-D:\ProjectLens\ProjectLens\obj\Debug\net10.0\refint\ProjectLens.dll
-D:\ProjectLens\ProjectLens\obj\Debug\net10.0\ProjectLens.pdb
-D:\ProjectLens\ProjectLens\obj\Debug\net10.0\ProjectLens.genruntimeconfig.cache
-D:\ProjectLens\ProjectLens\obj\Debug\net10.0\ref\ProjectLens.dll
-C:\Users\FOCUS\source\repos\QC\ProjectLens\ProjectLens\bin\Debug\net10.0\appsettings.Development.json
-C:\Users\FOCUS\source\repos\QC\ProjectLens\ProjectLens\bin\Debug\net10.0\appsettings.json
-C:\Users\FOCUS\source\repos\QC\ProjectLens\ProjectLens\bin\Debug\net10.0\ProjectLens.staticwebassets.runtime.json
-C:\Users\FOCUS\source\repos\QC\ProjectLens\ProjectLens\bin\Debug\net10.0\ProjectLens.staticwebassets.endpoints.json
-C:\Users\FOCUS\source\repos\QC\ProjectLens\ProjectLens\bin\Debug\net10.0\ProjectLens.exe
-C:\Users\FOCUS\source\repos\QC\ProjectLens\ProjectLens\bin\Debug\net10.0\ProjectLens.deps.json
-C:\Users\FOCUS\source\repos\QC\ProjectLens\ProjectLens\bin\Debug\net10.0\ProjectLens.runtimeconfig.json
-C:\Users\FOCUS\source\repos\QC\ProjectLens\ProjectLens\bin\Debug\net10.0\ProjectLens.dll
-C:\Users\FOCUS\source\repos\QC\ProjectLens\ProjectLens\bin\Debug\net10.0\ProjectLens.pdb
-C:\Users\FOCUS\source\repos\QC\ProjectLens\ProjectLens\bin\Debug\net10.0\Azure.Core.dll
-C:\Users\FOCUS\source\repos\QC\ProjectLens\ProjectLens\bin\Debug\net10.0\Azure.Identity.dll
-C:\Users\FOCUS\source\repos\QC\ProjectLens\ProjectLens\bin\Debug\net10.0\Humanizer.dll
-C:\Users\FOCUS\source\repos\QC\ProjectLens\ProjectLens\bin\Debug\net10.0\Microsoft.Bcl.AsyncInterfaces.dll
-C:\Users\FOCUS\source\repos\QC\ProjectLens\ProjectLens\bin\Debug\net10.0\Microsoft.Bcl.Cryptography.dll
-C:\Users\FOCUS\source\repos\QC\ProjectLens\ProjectLens\bin\Debug\net10.0\Microsoft.Build.Framework.dll
-C:\Users\FOCUS\source\repos\QC\ProjectLens\ProjectLens\bin\Debug\net10.0\Microsoft.CodeAnalysis.dll
-C:\Users\FOCUS\source\repos\QC\ProjectLens\ProjectLens\bin\Debug\net10.0\Microsoft.CodeAnalysis.CSharp.dll
-C:\Users\FOCUS\source\repos\QC\ProjectLens\ProjectLens\bin\Debug\net10.0\Microsoft.CodeAnalysis.CSharp.Workspaces.dll
-C:\Users\FOCUS\source\repos\QC\ProjectLens\ProjectLens\bin\Debug\net10.0\Microsoft.CodeAnalysis.Workspaces.dll
-C:\Users\FOCUS\source\repos\QC\ProjectLens\ProjectLens\bin\Debug\net10.0\Microsoft.CodeAnalysis.ExternalAccess.RazorCompiler.dll
-C:\Users\FOCUS\source\repos\QC\ProjectLens\ProjectLens\bin\Debug\net10.0\Microsoft.CodeAnalysis.Workspaces.MSBuild.dll
-C:\Users\FOCUS\source\repos\QC\ProjectLens\ProjectLens\bin\Debug\net10.0\Microsoft.Data.SqlClient.dll
-C:\Users\FOCUS\source\repos\QC\ProjectLens\ProjectLens\bin\Debug\net10.0\Microsoft.EntityFrameworkCore.dll
-C:\Users\FOCUS\source\repos\QC\ProjectLens\ProjectLens\bin\Debug\net10.0\Microsoft.EntityFrameworkCore.Abstractions.dll
-C:\Users\FOCUS\source\repos\QC\ProjectLens\ProjectLens\bin\Debug\net10.0\Microsoft.EntityFrameworkCore.Design.dll
-C:\Users\FOCUS\source\repos\QC\ProjectLens\ProjectLens\bin\Debug\net10.0\Microsoft.EntityFrameworkCore.Relational.dll
-C:\Users\FOCUS\source\repos\QC\ProjectLens\ProjectLens\bin\Debug\net10.0\Microsoft.EntityFrameworkCore.SqlServer.dll
-C:\Users\FOCUS\source\repos\QC\ProjectLens\ProjectLens\bin\Debug\net10.0\Microsoft.Extensions.DependencyModel.dll
-C:\Users\FOCUS\source\repos\QC\ProjectLens\ProjectLens\bin\Debug\net10.0\Microsoft.Identity.Client.dll
-C:\Users\FOCUS\source\repos\QC\ProjectLens\ProjectLens\bin\Debug\net10.0\Microsoft.Identity.Client.Extensions.Msal.dll
-C:\Users\FOCUS\source\repos\QC\ProjectLens\ProjectLens\bin\Debug\net10.0\Microsoft.IdentityModel.Abstractions.dll
-C:\Users\FOCUS\source\repos\QC\ProjectLens\ProjectLens\bin\Debug\net10.0\Microsoft.IdentityModel.JsonWebTokens.dll
-C:\Users\FOCUS\source\repos\QC\ProjectLens\ProjectLens\bin\Debug\net10.0\Microsoft.IdentityModel.Logging.dll
-C:\Users\FOCUS\source\repos\QC\ProjectLens\ProjectLens\bin\Debug\net10.0\Microsoft.IdentityModel.Protocols.dll
-C:\Users\FOCUS\source\repos\QC\ProjectLens\ProjectLens\bin\Debug\net10.0\Microsoft.IdentityModel.Protocols.OpenIdConnect.dll
-C:\Users\FOCUS\source\repos\QC\ProjectLens\ProjectLens\bin\Debug\net10.0\Microsoft.IdentityModel.Tokens.dll
-C:\Users\FOCUS\source\repos\QC\ProjectLens\ProjectLens\bin\Debug\net10.0\Microsoft.SqlServer.Server.dll
-C:\Users\FOCUS\source\repos\QC\ProjectLens\ProjectLens\bin\Debug\net10.0\Microsoft.VisualStudio.SolutionPersistence.dll
-C:\Users\FOCUS\source\repos\QC\ProjectLens\ProjectLens\bin\Debug\net10.0\Mono.TextTemplating.dll
-C:\Users\FOCUS\source\repos\QC\ProjectLens\ProjectLens\bin\Debug\net10.0\Newtonsoft.Json.dll
-C:\Users\FOCUS\source\repos\QC\ProjectLens\ProjectLens\bin\Debug\net10.0\Radzen.Blazor.dll
-C:\Users\FOCUS\source\repos\QC\ProjectLens\ProjectLens\bin\Debug\net10.0\System.ClientModel.dll
-C:\Users\FOCUS\source\repos\QC\ProjectLens\ProjectLens\bin\Debug\net10.0\System.CodeDom.dll
-C:\Users\FOCUS\source\repos\QC\ProjectLens\ProjectLens\bin\Debug\net10.0\System.Composition.AttributedModel.dll
-C:\Users\FOCUS\source\repos\QC\ProjectLens\ProjectLens\bin\Debug\net10.0\System.Composition.Convention.dll
-C:\Users\FOCUS\source\repos\QC\ProjectLens\ProjectLens\bin\Debug\net10.0\System.Composition.Hosting.dll
-C:\Users\FOCUS\source\repos\QC\ProjectLens\ProjectLens\bin\Debug\net10.0\System.Composition.Runtime.dll
-C:\Users\FOCUS\source\repos\QC\ProjectLens\ProjectLens\bin\Debug\net10.0\System.Composition.TypedParts.dll
-C:\Users\FOCUS\source\repos\QC\ProjectLens\ProjectLens\bin\Debug\net10.0\System.Configuration.ConfigurationManager.dll
-C:\Users\FOCUS\source\repos\QC\ProjectLens\ProjectLens\bin\Debug\net10.0\System.IdentityModel.Tokens.Jwt.dll
-C:\Users\FOCUS\source\repos\QC\ProjectLens\ProjectLens\bin\Debug\net10.0\System.Memory.Data.dll
-C:\Users\FOCUS\source\repos\QC\ProjectLens\ProjectLens\bin\Debug\net10.0\System.Security.Cryptography.ProtectedData.dll
-C:\Users\FOCUS\source\repos\QC\ProjectLens\ProjectLens\bin\Debug\net10.0\cs\Microsoft.CodeAnalysis.resources.dll
-C:\Users\FOCUS\source\repos\QC\ProjectLens\ProjectLens\bin\Debug\net10.0\de\Microsoft.CodeAnalysis.resources.dll
-C:\Users\FOCUS\source\repos\QC\ProjectLens\ProjectLens\bin\Debug\net10.0\es\Microsoft.CodeAnalysis.resources.dll
-C:\Users\FOCUS\source\repos\QC\ProjectLens\ProjectLens\bin\Debug\net10.0\fr\Microsoft.CodeAnalysis.resources.dll
-C:\Users\FOCUS\source\repos\QC\ProjectLens\ProjectLens\bin\Debug\net10.0\it\Microsoft.CodeAnalysis.resources.dll
-C:\Users\FOCUS\source\repos\QC\ProjectLens\ProjectLens\bin\Debug\net10.0\ja\Microsoft.CodeAnalysis.resources.dll
-C:\Users\FOCUS\source\repos\QC\ProjectLens\ProjectLens\bin\Debug\net10.0\ko\Microsoft.CodeAnalysis.resources.dll
-C:\Users\FOCUS\source\repos\QC\ProjectLens\ProjectLens\bin\Debug\net10.0\pl\Microsoft.CodeAnalysis.resources.dll
-C:\Users\FOCUS\source\repos\QC\ProjectLens\ProjectLens\bin\Debug\net10.0\pt-BR\Microsoft.CodeAnalysis.resources.dll
-C:\Users\FOCUS\source\repos\QC\ProjectLens\ProjectLens\bin\Debug\net10.0\ru\Microsoft.CodeAnalysis.resources.dll
-C:\Users\FOCUS\source\repos\QC\ProjectLens\ProjectLens\bin\Debug\net10.0\tr\Microsoft.CodeAnalysis.resources.dll
-C:\Users\FOCUS\source\repos\QC\ProjectLens\ProjectLens\bin\Debug\net10.0\zh-Hans\Microsoft.CodeAnalysis.resources.dll
-C:\Users\FOCUS\source\repos\QC\ProjectLens\ProjectLens\bin\Debug\net10.0\zh-Hant\Microsoft.CodeAnalysis.resources.dll
-C:\Users\FOCUS\source\repos\QC\ProjectLens\ProjectLens\bin\Debug\net10.0\cs\Microsoft.CodeAnalysis.CSharp.resources.dll
-C:\Users\FOCUS\source\repos\QC\ProjectLens\ProjectLens\bin\Debug\net10.0\de\Microsoft.CodeAnalysis.CSharp.resources.dll
-C:\Users\FOCUS\source\repos\QC\ProjectLens\ProjectLens\bin\Debug\net10.0\es\Microsoft.CodeAnalysis.CSharp.resources.dll
-C:\Users\FOCUS\source\repos\QC\ProjectLens\ProjectLens\bin\Debug\net10.0\fr\Microsoft.CodeAnalysis.CSharp.resources.dll
-C:\Users\FOCUS\source\repos\QC\ProjectLens\ProjectLens\bin\Debug\net10.0\it\Microsoft.CodeAnalysis.CSharp.resources.dll
-C:\Users\FOCUS\source\repos\QC\ProjectLens\ProjectLens\bin\Debug\net10.0\ja\Microsoft.CodeAnalysis.CSharp.resources.dll
-C:\Users\FOCUS\source\repos\QC\ProjectLens\ProjectLens\bin\Debug\net10.0\ko\Microsoft.CodeAnalysis.CSharp.resources.dll
-C:\Users\FOCUS\source\repos\QC\ProjectLens\ProjectLens\bin\Debug\net10.0\pl\Microsoft.CodeAnalysis.CSharp.resources.dll
-C:\Users\FOCUS\source\repos\QC\ProjectLens\ProjectLens\bin\Debug\net10.0\pt-BR\Microsoft.CodeAnalysis.CSharp.resources.dll
-C:\Users\FOCUS\source\repos\QC\ProjectLens\ProjectLens\bin\Debug\net10.0\ru\Microsoft.CodeAnalysis.CSharp.resources.dll
-C:\Users\FOCUS\source\repos\QC\ProjectLens\ProjectLens\bin\Debug\net10.0\tr\Microsoft.CodeAnalysis.CSharp.resources.dll
-C:\Users\FOCUS\source\repos\QC\ProjectLens\ProjectLens\bin\Debug\net10.0\zh-Hans\Microsoft.CodeAnalysis.CSharp.resources.dll
-C:\Users\FOCUS\source\repos\QC\ProjectLens\ProjectLens\bin\Debug\net10.0\zh-Hant\Microsoft.CodeAnalysis.CSharp.resources.dll
-C:\Users\FOCUS\source\repos\QC\ProjectLens\ProjectLens\bin\Debug\net10.0\cs\Microsoft.CodeAnalysis.CSharp.Workspaces.resources.dll
-C:\Users\FOCUS\source\repos\QC\ProjectLens\ProjectLens\bin\Debug\net10.0\de\Microsoft.CodeAnalysis.CSharp.Workspaces.resources.dll
-C:\Users\FOCUS\source\repos\QC\ProjectLens\ProjectLens\bin\Debug\net10.0\es\Microsoft.CodeAnalysis.CSharp.Workspaces.resources.dll
-C:\Users\FOCUS\source\repos\QC\ProjectLens\ProjectLens\bin\Debug\net10.0\fr\Microsoft.CodeAnalysis.CSharp.Workspaces.resources.dll
-C:\Users\FOCUS\source\repos\QC\ProjectLens\ProjectLens\bin\Debug\net10.0\it\Microsoft.CodeAnalysis.CSharp.Workspaces.resources.dll
-C:\Users\FOCUS\source\repos\QC\ProjectLens\ProjectLens\bin\Debug\net10.0\ja\Microsoft.CodeAnalysis.CSharp.Workspaces.resources.dll
-C:\Users\FOCUS\source\repos\QC\ProjectLens\ProjectLens\bin\Debug\net10.0\ko\Microsoft.CodeAnalysis.CSharp.Workspaces.resources.dll
-C:\Users\FOCUS\source\repos\QC\ProjectLens\ProjectLens\bin\Debug\net10.0\pl\Microsoft.CodeAnalysis.CSharp.Workspaces.resources.dll
-C:\Users\FOCUS\source\repos\QC\ProjectLens\ProjectLens\bin\Debug\net10.0\pt-BR\Microsoft.CodeAnalysis.CSharp.Workspaces.resources.dll
-C:\Users\FOCUS\source\repos\QC\ProjectLens\ProjectLens\bin\Debug\net10.0\ru\Microsoft.CodeAnalysis.CSharp.Workspaces.resources.dll
-C:\Users\FOCUS\source\repos\QC\ProjectLens\ProjectLens\bin\Debug\net10.0\tr\Microsoft.CodeAnalysis.CSharp.Workspaces.resources.dll
-C:\Users\FOCUS\source\repos\QC\ProjectLens\ProjectLens\bin\Debug\net10.0\zh-Hans\Microsoft.CodeAnalysis.CSharp.Workspaces.resources.dll
-C:\Users\FOCUS\source\repos\QC\ProjectLens\ProjectLens\bin\Debug\net10.0\zh-Hant\Microsoft.CodeAnalysis.CSharp.Workspaces.resources.dll
-C:\Users\FOCUS\source\repos\QC\ProjectLens\ProjectLens\bin\Debug\net10.0\cs\Microsoft.CodeAnalysis.Workspaces.resources.dll
-C:\Users\FOCUS\source\repos\QC\ProjectLens\ProjectLens\bin\Debug\net10.0\de\Microsoft.CodeAnalysis.Workspaces.resources.dll
-C:\Users\FOCUS\source\repos\QC\ProjectLens\ProjectLens\bin\Debug\net10.0\es\Microsoft.CodeAnalysis.Workspaces.resources.dll
-C:\Users\FOCUS\source\repos\QC\ProjectLens\ProjectLens\bin\Debug\net10.0\fr\Microsoft.CodeAnalysis.Workspaces.resources.dll
-C:\Users\FOCUS\source\repos\QC\ProjectLens\ProjectLens\bin\Debug\net10.0\it\Microsoft.CodeAnalysis.Workspaces.resources.dll
-C:\Users\FOCUS\source\repos\QC\ProjectLens\ProjectLens\bin\Debug\net10.0\ja\Microsoft.CodeAnalysis.Workspaces.resources.dll
-C:\Users\FOCUS\source\repos\QC\ProjectLens\ProjectLens\bin\Debug\net10.0\ko\Microsoft.CodeAnalysis.Workspaces.resources.dll
-C:\Users\FOCUS\source\repos\QC\ProjectLens\ProjectLens\bin\Debug\net10.0\pl\Microsoft.CodeAnalysis.Workspaces.resources.dll
-C:\Users\FOCUS\source\repos\QC\ProjectLens\ProjectLens\bin\Debug\net10.0\pt-BR\Microsoft.CodeAnalysis.Workspaces.resources.dll
-C:\Users\FOCUS\source\repos\QC\ProjectLens\ProjectLens\bin\Debug\net10.0\ru\Microsoft.CodeAnalysis.Workspaces.resources.dll
-C:\Users\FOCUS\source\repos\QC\ProjectLens\ProjectLens\bin\Debug\net10.0\tr\Microsoft.CodeAnalysis.Workspaces.resources.dll
-C:\Users\FOCUS\source\repos\QC\ProjectLens\ProjectLens\bin\Debug\net10.0\zh-Hans\Microsoft.CodeAnalysis.Workspaces.resources.dll
-C:\Users\FOCUS\source\repos\QC\ProjectLens\ProjectLens\bin\Debug\net10.0\zh-Hant\Microsoft.CodeAnalysis.Workspaces.resources.dll
-C:\Users\FOCUS\source\repos\QC\ProjectLens\ProjectLens\bin\Debug\net10.0\cs\Microsoft.CodeAnalysis.Workspaces.MSBuild.resources.dll
-C:\Users\FOCUS\source\repos\QC\ProjectLens\ProjectLens\bin\Debug\net10.0\de\Microsoft.CodeAnalysis.Workspaces.MSBuild.resources.dll
-C:\Users\FOCUS\source\repos\QC\ProjectLens\ProjectLens\bin\Debug\net10.0\es\Microsoft.CodeAnalysis.Workspaces.MSBuild.resources.dll
-C:\Users\FOCUS\source\repos\QC\ProjectLens\ProjectLens\bin\Debug\net10.0\fr\Microsoft.CodeAnalysis.Workspaces.MSBuild.resources.dll
-C:\Users\FOCUS\source\repos\QC\ProjectLens\ProjectLens\bin\Debug\net10.0\it\Microsoft.CodeAnalysis.Workspaces.MSBuild.resources.dll
-C:\Users\FOCUS\source\repos\QC\ProjectLens\ProjectLens\bin\Debug\net10.0\ja\Microsoft.CodeAnalysis.Workspaces.MSBuild.resources.dll
-C:\Users\FOCUS\source\repos\QC\ProjectLens\ProjectLens\bin\Debug\net10.0\ko\Microsoft.CodeAnalysis.Workspaces.MSBuild.resources.dll
-C:\Users\FOCUS\source\repos\QC\ProjectLens\ProjectLens\bin\Debug\net10.0\pl\Microsoft.CodeAnalysis.Workspaces.MSBuild.resources.dll
-C:\Users\FOCUS\source\repos\QC\ProjectLens\ProjectLens\bin\Debug\net10.0\pt-BR\Microsoft.CodeAnalysis.Workspaces.MSBuild.resources.dll
-C:\Users\FOCUS\source\repos\QC\ProjectLens\ProjectLens\bin\Debug\net10.0\ru\Microsoft.CodeAnalysis.Workspaces.MSBuild.resources.dll
-C:\Users\FOCUS\source\repos\QC\ProjectLens\ProjectLens\bin\Debug\net10.0\tr\Microsoft.CodeAnalysis.Workspaces.MSBuild.resources.dll
-C:\Users\FOCUS\source\repos\QC\ProjectLens\ProjectLens\bin\Debug\net10.0\zh-Hans\Microsoft.CodeAnalysis.Workspaces.MSBuild.resources.dll
-C:\Users\FOCUS\source\repos\QC\ProjectLens\ProjectLens\bin\Debug\net10.0\zh-Hant\Microsoft.CodeAnalysis.Workspaces.MSBuild.resources.dll
-C:\Users\FOCUS\source\repos\QC\ProjectLens\ProjectLens\bin\Debug\net10.0\cs\Microsoft.Data.SqlClient.resources.dll
-C:\Users\FOCUS\source\repos\QC\ProjectLens\ProjectLens\bin\Debug\net10.0\de\Microsoft.Data.SqlClient.resources.dll
-C:\Users\FOCUS\source\repos\QC\ProjectLens\ProjectLens\bin\Debug\net10.0\es\Microsoft.Data.SqlClient.resources.dll
-C:\Users\FOCUS\source\repos\QC\ProjectLens\ProjectLens\bin\Debug\net10.0\fr\Microsoft.Data.SqlClient.resources.dll
-C:\Users\FOCUS\source\repos\QC\ProjectLens\ProjectLens\bin\Debug\net10.0\it\Microsoft.Data.SqlClient.resources.dll
-C:\Users\FOCUS\source\repos\QC\ProjectLens\ProjectLens\bin\Debug\net10.0\ja\Microsoft.Data.SqlClient.resources.dll
-C:\Users\FOCUS\source\repos\QC\ProjectLens\ProjectLens\bin\Debug\net10.0\ko\Microsoft.Data.SqlClient.resources.dll
-C:\Users\FOCUS\source\repos\QC\ProjectLens\ProjectLens\bin\Debug\net10.0\pl\Microsoft.Data.SqlClient.resources.dll
-C:\Users\FOCUS\source\repos\QC\ProjectLens\ProjectLens\bin\Debug\net10.0\pt-BR\Microsoft.Data.SqlClient.resources.dll
-C:\Users\FOCUS\source\repos\QC\ProjectLens\ProjectLens\bin\Debug\net10.0\ru\Microsoft.Data.SqlClient.resources.dll
-C:\Users\FOCUS\source\repos\QC\ProjectLens\ProjectLens\bin\Debug\net10.0\tr\Microsoft.Data.SqlClient.resources.dll
-C:\Users\FOCUS\source\repos\QC\ProjectLens\ProjectLens\bin\Debug\net10.0\zh-Hans\Microsoft.Data.SqlClient.resources.dll
-C:\Users\FOCUS\source\repos\QC\ProjectLens\ProjectLens\bin\Debug\net10.0\zh-Hant\Microsoft.Data.SqlClient.resources.dll
-C:\Users\FOCUS\source\repos\QC\ProjectLens\ProjectLens\bin\Debug\net10.0\de\Radzen.Blazor.resources.dll
-C:\Users\FOCUS\source\repos\QC\ProjectLens\ProjectLens\bin\Debug\net10.0\es\Radzen.Blazor.resources.dll
-C:\Users\FOCUS\source\repos\QC\ProjectLens\ProjectLens\bin\Debug\net10.0\fr\Radzen.Blazor.resources.dll
-C:\Users\FOCUS\source\repos\QC\ProjectLens\ProjectLens\bin\Debug\net10.0\it\Radzen.Blazor.resources.dll
-C:\Users\FOCUS\source\repos\QC\ProjectLens\ProjectLens\bin\Debug\net10.0\ja\Radzen.Blazor.resources.dll
-C:\Users\FOCUS\source\repos\QC\ProjectLens\ProjectLens\bin\Debug\net10.0\runtimes\unix\lib\net9.0\Microsoft.Data.SqlClient.dll
-C:\Users\FOCUS\source\repos\QC\ProjectLens\ProjectLens\bin\Debug\net10.0\runtimes\win\lib\net9.0\Microsoft.Data.SqlClient.dll
-C:\Users\FOCUS\source\repos\QC\ProjectLens\ProjectLens\bin\Debug\net10.0\runtimes\win-arm64\native\Microsoft.Data.SqlClient.SNI.dll
-C:\Users\FOCUS\source\repos\QC\ProjectLens\ProjectLens\bin\Debug\net10.0\runtimes\win-x64\native\Microsoft.Data.SqlClient.SNI.dll
-C:\Users\FOCUS\source\repos\QC\ProjectLens\ProjectLens\bin\Debug\net10.0\runtimes\win-x86\native\Microsoft.Data.SqlClient.SNI.dll
-C:\Users\FOCUS\source\repos\QC\ProjectLens\ProjectLens\bin\Debug\net10.0\ProjectLens.Application.dll
-C:\Users\FOCUS\source\repos\QC\ProjectLens\ProjectLens\bin\Debug\net10.0\ProjectLens.Domain.dll
-C:\Users\FOCUS\source\repos\QC\ProjectLens\ProjectLens\bin\Debug\net10.0\ProjectLens.Infrastructure.dll
-C:\Users\FOCUS\source\repos\QC\ProjectLens\ProjectLens\bin\Debug\net10.0\ProjectLens.Shared.dll
-C:\Users\FOCUS\source\repos\QC\ProjectLens\ProjectLens\bin\Debug\net10.0\ProjectLens.Application.pdb
-C:\Users\FOCUS\source\repos\QC\ProjectLens\ProjectLens\bin\Debug\net10.0\ProjectLens.Domain.pdb
-C:\Users\FOCUS\source\repos\QC\ProjectLens\ProjectLens\bin\Debug\net10.0\ProjectLens.Infrastructure.pdb
-C:\Users\FOCUS\source\repos\QC\ProjectLens\ProjectLens\bin\Debug\net10.0\ProjectLens.Shared.pdb
-C:\Users\FOCUS\source\repos\QC\ProjectLens\ProjectLens\obj\Debug\net10.0\EmbeddedAttribute.cs
-C:\Users\FOCUS\source\repos\QC\ProjectLens\ProjectLens\obj\Debug\net10.0\ValidatableTypeAttribute.cs
-C:\Users\FOCUS\source\repos\QC\ProjectLens\ProjectLens\obj\Debug\net10.0\ProjectLens.csproj.AssemblyReference.cache
-C:\Users\FOCUS\source\repos\QC\ProjectLens\ProjectLens\obj\Debug\net10.0\rpswa.dswa.cache.json
-C:\Users\FOCUS\source\repos\QC\ProjectLens\ProjectLens\obj\Debug\net10.0\ProjectLens.GeneratedMSBuildEditorConfig.editorconfig
-C:\Users\FOCUS\source\repos\QC\ProjectLens\ProjectLens\obj\Debug\net10.0\ProjectLens.AssemblyInfoInputs.cache
-C:\Users\FOCUS\source\repos\QC\ProjectLens\ProjectLens\obj\Debug\net10.0\ProjectLens.AssemblyInfo.cs
-C:\Users\FOCUS\source\repos\QC\ProjectLens\ProjectLens\obj\Debug\net10.0\ProjectLens.csproj.CoreCompileInputs.cache
-C:\Users\FOCUS\source\repos\QC\ProjectLens\ProjectLens\obj\Debug\net10.0\ProjectLens.MvcApplicationPartsAssemblyInfo.cache
-C:\Users\FOCUS\source\repos\QC\ProjectLens\ProjectLens\obj\Debug\net10.0\ProjectLens.sourcelink.json
-C:\Users\FOCUS\source\repos\QC\ProjectLens\ProjectLens\obj\Debug\net10.0\rjimswa.dswa.cache.json
-C:\Users\FOCUS\source\repos\QC\ProjectLens\ProjectLens\obj\Debug\net10.0\rjsmrazor.dswa.cache.json
-C:\Users\FOCUS\source\repos\QC\ProjectLens\ProjectLens\obj\Debug\net10.0\rjsmcshtml.dswa.cache.json
-C:\Users\FOCUS\source\repos\QC\ProjectLens\ProjectLens\obj\Debug\net10.0\scopedcss\Components\Layout\MainLayout.razor.rz.scp.css
-C:\Users\FOCUS\source\repos\QC\ProjectLens\ProjectLens\obj\Debug\net10.0\scopedcss\Components\Layout\NavMenu.razor.rz.scp.css
-C:\Users\FOCUS\source\repos\QC\ProjectLens\ProjectLens\obj\Debug\net10.0\scopedcss\Components\Layout\ReconnectModal.razor.rz.scp.css
-C:\Users\FOCUS\source\repos\QC\ProjectLens\ProjectLens\obj\Debug\net10.0\scopedcss\bundle\ProjectLens.styles.css
-C:\Users\FOCUS\source\repos\QC\ProjectLens\ProjectLens\obj\Debug\net10.0\scopedcss\projectbundle\ProjectLens.bundle.scp.css
-C:\Users\FOCUS\source\repos\QC\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\c1kki6wrpy-{0}-tx6uzn86n4-tx6uzn86n4.gz
-C:\Users\FOCUS\source\repos\QC\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\13w5d5gf1p-{0}-mi1pxtfh7v-mi1pxtfh7v.gz
-C:\Users\FOCUS\source\repos\QC\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\t8kfz0jwhf-{0}-38fu9w4dua-38fu9w4dua.gz
-C:\Users\FOCUS\source\repos\QC\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\e8lwkmfe8l-{0}-jev6fpx6a9-jev6fpx6a9.gz
-C:\Users\FOCUS\source\repos\QC\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\o7ej72sj20-{0}-8cp28e876k-8cp28e876k.gz
-C:\Users\FOCUS\source\repos\QC\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\puhzzxxpds-{0}-4owp47ww22-4owp47ww22.gz
-C:\Users\FOCUS\source\repos\QC\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\vp43n8brm6-{0}-7tw4cor9yq-7tw4cor9yq.gz
-C:\Users\FOCUS\source\repos\QC\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\3mkt4spddn-{0}-aqep9waeui-aqep9waeui.gz
-C:\Users\FOCUS\source\repos\QC\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\6o9s175gvo-{0}-b2wy821mjl-b2wy821mjl.gz
-C:\Users\FOCUS\source\repos\QC\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\1i7dq2ynh3-{0}-d9s0vns4e7-d9s0vns4e7.gz
-C:\Users\FOCUS\source\repos\QC\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\tpbz3kwmi1-{0}-i3e4j215l4-i3e4j215l4.gz
-C:\Users\FOCUS\source\repos\QC\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\lajis6h9q2-{0}-b9puhc56nt-b9puhc56nt.gz
-C:\Users\FOCUS\source\repos\QC\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\ljz8shcmxy-{0}-zbjko5ajfd-zbjko5ajfd.gz
-C:\Users\FOCUS\source\repos\QC\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\hhff85vxhh-{0}-fvzfyhxfsi-fvzfyhxfsi.gz
-C:\Users\FOCUS\source\repos\QC\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\umq7d7hlv3-{0}-m5jr00zazn-m5jr00zazn.gz
-C:\Users\FOCUS\source\repos\QC\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\tk49g4xv5u-{0}-c365xkciyf-c365xkciyf.gz
-C:\Users\FOCUS\source\repos\QC\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\s9otf05z8q-{0}-h7er6lhgnt-h7er6lhgnt.gz
-C:\Users\FOCUS\source\repos\QC\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\fp7uetamp1-{0}-2iaqigxizv-2iaqigxizv.gz
-C:\Users\FOCUS\source\repos\QC\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\4d1o7blez5-{0}-1umhm4tvj3-1umhm4tvj3.gz
-C:\Users\FOCUS\source\repos\QC\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\iziymon70z-{0}-3en2otz9qq-3en2otz9qq.gz
-C:\Users\FOCUS\source\repos\QC\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\gkqy78lw9w-{0}-hr14pj0n6q-hr14pj0n6q.gz
-C:\Users\FOCUS\source\repos\QC\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\63oc1n27oy-{0}-y8in3mf80s-y8in3mf80s.gz
-C:\Users\FOCUS\source\repos\QC\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\hzxay3wjwu-{0}-ju2iwv8des-ju2iwv8des.gz
-C:\Users\FOCUS\source\repos\QC\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\4tfzvf9qks-{0}-egy13jlyl1-egy13jlyl1.gz
-C:\Users\FOCUS\source\repos\QC\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\pzoc9euazt-{0}-142chbsok0-142chbsok0.gz
-C:\Users\FOCUS\source\repos\QC\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\a9qr3lfjcz-{0}-h4j53374l8-h4j53374l8.gz
-C:\Users\FOCUS\source\repos\QC\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\6crp8u0vy1-{0}-dcavblzoh1-dcavblzoh1.gz
-C:\Users\FOCUS\source\repos\QC\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\tyl999z8ld-{0}-610w360qwc-610w360qwc.gz
-C:\Users\FOCUS\source\repos\QC\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\r9w1mufl9l-{0}-4vyp0a2xjt-4vyp0a2xjt.gz
-C:\Users\FOCUS\source\repos\QC\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\i1901ftr2x-{0}-cjvtifvnlk-cjvtifvnlk.gz
-C:\Users\FOCUS\source\repos\QC\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\6xb9o06z95-{0}-n7fbzi30r0-n7fbzi30r0.gz
-C:\Users\FOCUS\source\repos\QC\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\t2tvocn0z4-{0}-1arwrprtj6-1arwrprtj6.gz
-C:\Users\FOCUS\source\repos\QC\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\3tl99w1hi2-{0}-u7f3ftrjw5-u7f3ftrjw5.gz
-C:\Users\FOCUS\source\repos\QC\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\445abrfvkm-{0}-t1cqhe9u97-t1cqhe9u97.gz
-C:\Users\FOCUS\source\repos\QC\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\xhhrpj2m51-{0}-c2jlpeoesf-c2jlpeoesf.gz
-C:\Users\FOCUS\source\repos\QC\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\tqkcvtt9oq-{0}-sejl45xvog-sejl45xvog.gz
-C:\Users\FOCUS\source\repos\QC\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\nzsboo5r02-{0}-aexeepp0ev-aexeepp0ev.gz
-C:\Users\FOCUS\source\repos\QC\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\0yzf8rlom5-{0}-xvp3kq03qx-xvp3kq03qx.gz
-C:\Users\FOCUS\source\repos\QC\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\ivq0jhwri8-{0}-ausgxo2sd3-ausgxo2sd3.gz
-C:\Users\FOCUS\source\repos\QC\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\59v2fehaq8-{0}-22vffe00uq-22vffe00uq.gz
-C:\Users\FOCUS\source\repos\QC\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\grmtr56tjn-{0}-cosvhxvwiu-cosvhxvwiu.gz
-C:\Users\FOCUS\source\repos\QC\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\rtobwtih97-{0}-qesaa3a1fm-qesaa3a1fm.gz
-C:\Users\FOCUS\source\repos\QC\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\ay6wd39jxb-{0}-fvhpjtyr6v-fvhpjtyr6v.gz
-C:\Users\FOCUS\source\repos\QC\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\o38j8i1him-{0}-tmc1g35s3z-tmc1g35s3z.gz
-C:\Users\FOCUS\source\repos\QC\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\6aiy3tb3mz-{0}-fsbi9cje9m-fsbi9cje9m.gz
-C:\Users\FOCUS\source\repos\QC\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\nvsqabchys-{0}-rxsg74s51o-rxsg74s51o.gz
-C:\Users\FOCUS\source\repos\QC\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\td4y8ve1vu-{0}-ee0r1s7dh0-ee0r1s7dh0.gz
-C:\Users\FOCUS\source\repos\QC\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\zdkcs03xag-{0}-q9ht133ko3-q9ht133ko3.gz
-C:\Users\FOCUS\source\repos\QC\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\nw5ptx39i8-{0}-jd9uben2k1-jd9uben2k1.gz
-C:\Users\FOCUS\source\repos\QC\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\ir8at7r458-{0}-gye83jo8yx-gye83jo8yx.gz
-C:\Users\FOCUS\source\repos\QC\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\l75rgwsa6v-{0}-r4e9w2rdcm-r4e9w2rdcm.gz
-C:\Users\FOCUS\source\repos\QC\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\v51f1jqwvh-{0}-wl58j5mj3v-wl58j5mj3v.gz
-C:\Users\FOCUS\source\repos\QC\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\wujkztcn5f-{0}-c2oey78nd0-c2oey78nd0.gz
-C:\Users\FOCUS\source\repos\QC\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\az5v7f7u4x-{0}-d4r6k3f320-d4r6k3f320.gz
-C:\Users\FOCUS\source\repos\QC\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\10e3bjjimt-{0}-j5mq2jizvt-j5mq2jizvt.gz
-C:\Users\FOCUS\source\repos\QC\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\0o8gnkv57p-{0}-keugtjm085-keugtjm085.gz
-C:\Users\FOCUS\source\repos\QC\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\gir4u0m27n-{0}-nvvlpmu67g-nvvlpmu67g.gz
-C:\Users\FOCUS\source\repos\QC\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\eeag0g5cpm-{0}-zub09dkrxp-zub09dkrxp.gz
-C:\Users\FOCUS\source\repos\QC\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\qzkoevld2j-{0}-pj5nd1wqec-pj5nd1wqec.gz
-C:\Users\FOCUS\source\repos\QC\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\x2a5amhqtk-{0}-43atpzeawx-43atpzeawx.gz
-C:\Users\FOCUS\source\repos\QC\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\vu7q6t8h0d-{0}-v0zj4ognzu-v0zj4ognzu.gz
-C:\Users\FOCUS\source\repos\QC\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\rcdhnxx0s8-{0}-ynyaa8k90p-ynyaa8k90p.gz
-C:\Users\FOCUS\source\repos\QC\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\eoau4r2zuk-{0}-hrwsygsryq-hrwsygsryq.gz
-C:\Users\FOCUS\source\repos\QC\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\dgyo6yxpfi-{0}-c63t5i9ira-c63t5i9ira.gz
-C:\Users\FOCUS\source\repos\QC\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\zuc0krjutn-{0}-ft3s53vfgj-ft3s53vfgj.gz
-C:\Users\FOCUS\source\repos\QC\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\w8i7o1ffuf-{0}-4094rpi4f9-4094rpi4f9.gz
-C:\Users\FOCUS\source\repos\QC\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\y9gndkfyme-{0}-6pdc2jztkx-6pdc2jztkx.gz
-C:\Users\FOCUS\source\repos\QC\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\yi8gubzhv1-{0}-hd3gran6i8-hd3gran6i8.gz
-C:\Users\FOCUS\source\repos\QC\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\x1lgzh27ej-{0}-iovd86k7lj-iovd86k7lj.gz
-C:\Users\FOCUS\source\repos\QC\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\k5n560naxq-{0}-ltid2c489k-ltid2c489k.gz
-C:\Users\FOCUS\source\repos\QC\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\p7uezz5i03-{0}-kbrnm935zg-kbrnm935zg.gz
-C:\Users\FOCUS\source\repos\QC\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\tzjmpfjk3c-{0}-8vyfqsqgz1-8vyfqsqgz1.gz
-C:\Users\FOCUS\source\repos\QC\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\k1oa67wr3s-{0}-y7v9cxd14o-y7v9cxd14o.gz
-C:\Users\FOCUS\source\repos\QC\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\tlrp5cdenb-{0}-u9q1upor1n-u9q1upor1n.gz
-C:\Users\FOCUS\source\repos\QC\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\c3m3h1n1zg-{0}-h1s4sie4z3-h1s4sie4z3.gz
-C:\Users\FOCUS\source\repos\QC\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\xe5xd4zmfm-{0}-4d85u1mtcx-4d85u1mtcx.gz
-C:\Users\FOCUS\source\repos\QC\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\cj9g4le3nn-{0}-0j3bgjxly4-0j3bgjxly4.gz
-C:\Users\FOCUS\source\repos\QC\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\79os2djcx1-{0}-abdmv1u4y3-abdmv1u4y3.gz
-C:\Users\FOCUS\source\repos\QC\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\qoyl9jkrao-{0}-ne14ti1q68-ne14ti1q68.gz
-C:\Users\FOCUS\source\repos\QC\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\m41vekfq19-{0}-ig5xotzpx5-ig5xotzpx5.gz
-C:\Users\FOCUS\source\repos\QC\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\1aekbtdvo6-{0}-12ohc9ydhw-12ohc9ydhw.gz
-C:\Users\FOCUS\source\repos\QC\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\j1rcsrhyiu-{0}-12ohc9ydhw-12ohc9ydhw.gz
-C:\Users\FOCUS\source\repos\QC\ProjectLens\ProjectLens\obj\Debug\net10.0\staticwebassets.build.json
-C:\Users\FOCUS\source\repos\QC\ProjectLens\ProjectLens\obj\Debug\net10.0\staticwebassets.build.json.cache
-C:\Users\FOCUS\source\repos\QC\ProjectLens\ProjectLens\obj\Debug\net10.0\staticwebassets.development.json
-C:\Users\FOCUS\source\repos\QC\ProjectLens\ProjectLens\obj\Debug\net10.0\staticwebassets.build.endpoints.json
-C:\Users\FOCUS\source\repos\QC\ProjectLens\ProjectLens\obj\Debug\net10.0\swae.build.ex.cache
-C:\Users\FOCUS\source\repos\QC\ProjectLens\ProjectLens\obj\Debug\net10.0\staticwebassets.upToDateCheck.txt
-C:\Users\FOCUS\source\repos\QC\ProjectLens\ProjectLens\obj\Debug\net10.0\ProjectL.5B1B2F41.Up2Date
-C:\Users\FOCUS\source\repos\QC\ProjectLens\ProjectLens\obj\Debug\net10.0\ProjectLens.dll
-C:\Users\FOCUS\source\repos\QC\ProjectLens\ProjectLens\obj\Debug\net10.0\refint\ProjectLens.dll
-C:\Users\FOCUS\source\repos\QC\ProjectLens\ProjectLens\obj\Debug\net10.0\ProjectLens.pdb
-C:\Users\FOCUS\source\repos\QC\ProjectLens\ProjectLens\obj\Debug\net10.0\ProjectLens.genruntimeconfig.cache
-C:\Users\FOCUS\source\repos\QC\ProjectLens\ProjectLens\obj\Debug\net10.0\ref\ProjectLens.dll
+C:\THS\ProjectLens\ProjectLens\bin\Debug\net10.0\appsettings.Development.json
+C:\THS\ProjectLens\ProjectLens\bin\Debug\net10.0\appsettings.json
+C:\THS\ProjectLens\ProjectLens\bin\Debug\net10.0\ProjectLens.staticwebassets.runtime.json
+C:\THS\ProjectLens\ProjectLens\bin\Debug\net10.0\ProjectLens.staticwebassets.endpoints.json
+C:\THS\ProjectLens\ProjectLens\bin\Debug\net10.0\ProjectLens.exe
+C:\THS\ProjectLens\ProjectLens\bin\Debug\net10.0\ProjectLens.deps.json
+C:\THS\ProjectLens\ProjectLens\bin\Debug\net10.0\ProjectLens.runtimeconfig.json
+C:\THS\ProjectLens\ProjectLens\bin\Debug\net10.0\ProjectLens.dll
+C:\THS\ProjectLens\ProjectLens\bin\Debug\net10.0\ProjectLens.pdb
+C:\THS\ProjectLens\ProjectLens\bin\Debug\net10.0\Azure.Core.dll
+C:\THS\ProjectLens\ProjectLens\bin\Debug\net10.0\Azure.Identity.dll
+C:\THS\ProjectLens\ProjectLens\bin\Debug\net10.0\DocumentFormat.OpenXml.dll
+C:\THS\ProjectLens\ProjectLens\bin\Debug\net10.0\DocumentFormat.OpenXml.Framework.dll
+C:\THS\ProjectLens\ProjectLens\bin\Debug\net10.0\Humanizer.dll
+C:\THS\ProjectLens\ProjectLens\bin\Debug\net10.0\Microsoft.Bcl.AsyncInterfaces.dll
+C:\THS\ProjectLens\ProjectLens\bin\Debug\net10.0\Microsoft.Bcl.Cryptography.dll
+C:\THS\ProjectLens\ProjectLens\bin\Debug\net10.0\Microsoft.Build.Framework.dll
+C:\THS\ProjectLens\ProjectLens\bin\Debug\net10.0\Microsoft.CodeAnalysis.dll
+C:\THS\ProjectLens\ProjectLens\bin\Debug\net10.0\Microsoft.CodeAnalysis.CSharp.dll
+C:\THS\ProjectLens\ProjectLens\bin\Debug\net10.0\Microsoft.CodeAnalysis.CSharp.Workspaces.dll
+C:\THS\ProjectLens\ProjectLens\bin\Debug\net10.0\Microsoft.CodeAnalysis.Workspaces.dll
+C:\THS\ProjectLens\ProjectLens\bin\Debug\net10.0\Microsoft.CodeAnalysis.ExternalAccess.RazorCompiler.dll
+C:\THS\ProjectLens\ProjectLens\bin\Debug\net10.0\Microsoft.CodeAnalysis.Workspaces.MSBuild.dll
+C:\THS\ProjectLens\ProjectLens\bin\Debug\net10.0\Microsoft.Data.SqlClient.dll
+C:\THS\ProjectLens\ProjectLens\bin\Debug\net10.0\Microsoft.EntityFrameworkCore.dll
+C:\THS\ProjectLens\ProjectLens\bin\Debug\net10.0\Microsoft.EntityFrameworkCore.Abstractions.dll
+C:\THS\ProjectLens\ProjectLens\bin\Debug\net10.0\Microsoft.EntityFrameworkCore.Design.dll
+C:\THS\ProjectLens\ProjectLens\bin\Debug\net10.0\Microsoft.EntityFrameworkCore.Relational.dll
+C:\THS\ProjectLens\ProjectLens\bin\Debug\net10.0\Microsoft.EntityFrameworkCore.SqlServer.dll
+C:\THS\ProjectLens\ProjectLens\bin\Debug\net10.0\Microsoft.Extensions.DependencyModel.dll
+C:\THS\ProjectLens\ProjectLens\bin\Debug\net10.0\Microsoft.Identity.Client.dll
+C:\THS\ProjectLens\ProjectLens\bin\Debug\net10.0\Microsoft.Identity.Client.Extensions.Msal.dll
+C:\THS\ProjectLens\ProjectLens\bin\Debug\net10.0\Microsoft.IdentityModel.Abstractions.dll
+C:\THS\ProjectLens\ProjectLens\bin\Debug\net10.0\Microsoft.IdentityModel.JsonWebTokens.dll
+C:\THS\ProjectLens\ProjectLens\bin\Debug\net10.0\Microsoft.IdentityModel.Logging.dll
+C:\THS\ProjectLens\ProjectLens\bin\Debug\net10.0\Microsoft.IdentityModel.Protocols.dll
+C:\THS\ProjectLens\ProjectLens\bin\Debug\net10.0\Microsoft.IdentityModel.Protocols.OpenIdConnect.dll
+C:\THS\ProjectLens\ProjectLens\bin\Debug\net10.0\Microsoft.IdentityModel.Tokens.dll
+C:\THS\ProjectLens\ProjectLens\bin\Debug\net10.0\Microsoft.SqlServer.Server.dll
+C:\THS\ProjectLens\ProjectLens\bin\Debug\net10.0\Microsoft.VisualStudio.SolutionPersistence.dll
+C:\THS\ProjectLens\ProjectLens\bin\Debug\net10.0\Mono.TextTemplating.dll
+C:\THS\ProjectLens\ProjectLens\bin\Debug\net10.0\Newtonsoft.Json.dll
+C:\THS\ProjectLens\ProjectLens\bin\Debug\net10.0\Radzen.Blazor.dll
+C:\THS\ProjectLens\ProjectLens\bin\Debug\net10.0\System.ClientModel.dll
+C:\THS\ProjectLens\ProjectLens\bin\Debug\net10.0\System.CodeDom.dll
+C:\THS\ProjectLens\ProjectLens\bin\Debug\net10.0\System.Composition.AttributedModel.dll
+C:\THS\ProjectLens\ProjectLens\bin\Debug\net10.0\System.Composition.Convention.dll
+C:\THS\ProjectLens\ProjectLens\bin\Debug\net10.0\System.Composition.Hosting.dll
+C:\THS\ProjectLens\ProjectLens\bin\Debug\net10.0\System.Composition.Runtime.dll
+C:\THS\ProjectLens\ProjectLens\bin\Debug\net10.0\System.Composition.TypedParts.dll
+C:\THS\ProjectLens\ProjectLens\bin\Debug\net10.0\System.Configuration.ConfigurationManager.dll
+C:\THS\ProjectLens\ProjectLens\bin\Debug\net10.0\System.IdentityModel.Tokens.Jwt.dll
+C:\THS\ProjectLens\ProjectLens\bin\Debug\net10.0\System.IO.Packaging.dll
+C:\THS\ProjectLens\ProjectLens\bin\Debug\net10.0\System.Memory.Data.dll
+C:\THS\ProjectLens\ProjectLens\bin\Debug\net10.0\System.Security.Cryptography.ProtectedData.dll
+C:\THS\ProjectLens\ProjectLens\bin\Debug\net10.0\cs\Microsoft.CodeAnalysis.resources.dll
+C:\THS\ProjectLens\ProjectLens\bin\Debug\net10.0\de\Microsoft.CodeAnalysis.resources.dll
+C:\THS\ProjectLens\ProjectLens\bin\Debug\net10.0\es\Microsoft.CodeAnalysis.resources.dll
+C:\THS\ProjectLens\ProjectLens\bin\Debug\net10.0\fr\Microsoft.CodeAnalysis.resources.dll
+C:\THS\ProjectLens\ProjectLens\bin\Debug\net10.0\it\Microsoft.CodeAnalysis.resources.dll
+C:\THS\ProjectLens\ProjectLens\bin\Debug\net10.0\ja\Microsoft.CodeAnalysis.resources.dll
+C:\THS\ProjectLens\ProjectLens\bin\Debug\net10.0\ko\Microsoft.CodeAnalysis.resources.dll
+C:\THS\ProjectLens\ProjectLens\bin\Debug\net10.0\pl\Microsoft.CodeAnalysis.resources.dll
+C:\THS\ProjectLens\ProjectLens\bin\Debug\net10.0\pt-BR\Microsoft.CodeAnalysis.resources.dll
+C:\THS\ProjectLens\ProjectLens\bin\Debug\net10.0\ru\Microsoft.CodeAnalysis.resources.dll
+C:\THS\ProjectLens\ProjectLens\bin\Debug\net10.0\tr\Microsoft.CodeAnalysis.resources.dll
+C:\THS\ProjectLens\ProjectLens\bin\Debug\net10.0\zh-Hans\Microsoft.CodeAnalysis.resources.dll
+C:\THS\ProjectLens\ProjectLens\bin\Debug\net10.0\zh-Hant\Microsoft.CodeAnalysis.resources.dll
+C:\THS\ProjectLens\ProjectLens\bin\Debug\net10.0\cs\Microsoft.CodeAnalysis.CSharp.resources.dll
+C:\THS\ProjectLens\ProjectLens\bin\Debug\net10.0\de\Microsoft.CodeAnalysis.CSharp.resources.dll
+C:\THS\ProjectLens\ProjectLens\bin\Debug\net10.0\es\Microsoft.CodeAnalysis.CSharp.resources.dll
+C:\THS\ProjectLens\ProjectLens\bin\Debug\net10.0\fr\Microsoft.CodeAnalysis.CSharp.resources.dll
+C:\THS\ProjectLens\ProjectLens\bin\Debug\net10.0\it\Microsoft.CodeAnalysis.CSharp.resources.dll
+C:\THS\ProjectLens\ProjectLens\bin\Debug\net10.0\ja\Microsoft.CodeAnalysis.CSharp.resources.dll
+C:\THS\ProjectLens\ProjectLens\bin\Debug\net10.0\ko\Microsoft.CodeAnalysis.CSharp.resources.dll
+C:\THS\ProjectLens\ProjectLens\bin\Debug\net10.0\pl\Microsoft.CodeAnalysis.CSharp.resources.dll
+C:\THS\ProjectLens\ProjectLens\bin\Debug\net10.0\pt-BR\Microsoft.CodeAnalysis.CSharp.resources.dll
+C:\THS\ProjectLens\ProjectLens\bin\Debug\net10.0\ru\Microsoft.CodeAnalysis.CSharp.resources.dll
+C:\THS\ProjectLens\ProjectLens\bin\Debug\net10.0\tr\Microsoft.CodeAnalysis.CSharp.resources.dll
+C:\THS\ProjectLens\ProjectLens\bin\Debug\net10.0\zh-Hans\Microsoft.CodeAnalysis.CSharp.resources.dll
+C:\THS\ProjectLens\ProjectLens\bin\Debug\net10.0\zh-Hant\Microsoft.CodeAnalysis.CSharp.resources.dll
+C:\THS\ProjectLens\ProjectLens\bin\Debug\net10.0\cs\Microsoft.CodeAnalysis.CSharp.Workspaces.resources.dll
+C:\THS\ProjectLens\ProjectLens\bin\Debug\net10.0\de\Microsoft.CodeAnalysis.CSharp.Workspaces.resources.dll
+C:\THS\ProjectLens\ProjectLens\bin\Debug\net10.0\es\Microsoft.CodeAnalysis.CSharp.Workspaces.resources.dll
+C:\THS\ProjectLens\ProjectLens\bin\Debug\net10.0\fr\Microsoft.CodeAnalysis.CSharp.Workspaces.resources.dll
+C:\THS\ProjectLens\ProjectLens\bin\Debug\net10.0\it\Microsoft.CodeAnalysis.CSharp.Workspaces.resources.dll
+C:\THS\ProjectLens\ProjectLens\bin\Debug\net10.0\ja\Microsoft.CodeAnalysis.CSharp.Workspaces.resources.dll
+C:\THS\ProjectLens\ProjectLens\bin\Debug\net10.0\ko\Microsoft.CodeAnalysis.CSharp.Workspaces.resources.dll
+C:\THS\ProjectLens\ProjectLens\bin\Debug\net10.0\pl\Microsoft.CodeAnalysis.CSharp.Workspaces.resources.dll
+C:\THS\ProjectLens\ProjectLens\bin\Debug\net10.0\pt-BR\Microsoft.CodeAnalysis.CSharp.Workspaces.resources.dll
+C:\THS\ProjectLens\ProjectLens\bin\Debug\net10.0\ru\Microsoft.CodeAnalysis.CSharp.Workspaces.resources.dll
+C:\THS\ProjectLens\ProjectLens\bin\Debug\net10.0\tr\Microsoft.CodeAnalysis.CSharp.Workspaces.resources.dll
+C:\THS\ProjectLens\ProjectLens\bin\Debug\net10.0\zh-Hans\Microsoft.CodeAnalysis.CSharp.Workspaces.resources.dll
+C:\THS\ProjectLens\ProjectLens\bin\Debug\net10.0\zh-Hant\Microsoft.CodeAnalysis.CSharp.Workspaces.resources.dll
+C:\THS\ProjectLens\ProjectLens\bin\Debug\net10.0\cs\Microsoft.CodeAnalysis.Workspaces.resources.dll
+C:\THS\ProjectLens\ProjectLens\bin\Debug\net10.0\de\Microsoft.CodeAnalysis.Workspaces.resources.dll
+C:\THS\ProjectLens\ProjectLens\bin\Debug\net10.0\es\Microsoft.CodeAnalysis.Workspaces.resources.dll
+C:\THS\ProjectLens\ProjectLens\bin\Debug\net10.0\fr\Microsoft.CodeAnalysis.Workspaces.resources.dll
+C:\THS\ProjectLens\ProjectLens\bin\Debug\net10.0\it\Microsoft.CodeAnalysis.Workspaces.resources.dll
+C:\THS\ProjectLens\ProjectLens\bin\Debug\net10.0\ja\Microsoft.CodeAnalysis.Workspaces.resources.dll
+C:\THS\ProjectLens\ProjectLens\bin\Debug\net10.0\ko\Microsoft.CodeAnalysis.Workspaces.resources.dll
+C:\THS\ProjectLens\ProjectLens\bin\Debug\net10.0\pl\Microsoft.CodeAnalysis.Workspaces.resources.dll
+C:\THS\ProjectLens\ProjectLens\bin\Debug\net10.0\pt-BR\Microsoft.CodeAnalysis.Workspaces.resources.dll
+C:\THS\ProjectLens\ProjectLens\bin\Debug\net10.0\ru\Microsoft.CodeAnalysis.Workspaces.resources.dll
+C:\THS\ProjectLens\ProjectLens\bin\Debug\net10.0\tr\Microsoft.CodeAnalysis.Workspaces.resources.dll
+C:\THS\ProjectLens\ProjectLens\bin\Debug\net10.0\zh-Hans\Microsoft.CodeAnalysis.Workspaces.resources.dll
+C:\THS\ProjectLens\ProjectLens\bin\Debug\net10.0\zh-Hant\Microsoft.CodeAnalysis.Workspaces.resources.dll
+C:\THS\ProjectLens\ProjectLens\bin\Debug\net10.0\cs\Microsoft.CodeAnalysis.Workspaces.MSBuild.resources.dll
+C:\THS\ProjectLens\ProjectLens\bin\Debug\net10.0\de\Microsoft.CodeAnalysis.Workspaces.MSBuild.resources.dll
+C:\THS\ProjectLens\ProjectLens\bin\Debug\net10.0\es\Microsoft.CodeAnalysis.Workspaces.MSBuild.resources.dll
+C:\THS\ProjectLens\ProjectLens\bin\Debug\net10.0\fr\Microsoft.CodeAnalysis.Workspaces.MSBuild.resources.dll
+C:\THS\ProjectLens\ProjectLens\bin\Debug\net10.0\it\Microsoft.CodeAnalysis.Workspaces.MSBuild.resources.dll
+C:\THS\ProjectLens\ProjectLens\bin\Debug\net10.0\ja\Microsoft.CodeAnalysis.Workspaces.MSBuild.resources.dll
+C:\THS\ProjectLens\ProjectLens\bin\Debug\net10.0\ko\Microsoft.CodeAnalysis.Workspaces.MSBuild.resources.dll
+C:\THS\ProjectLens\ProjectLens\bin\Debug\net10.0\pl\Microsoft.CodeAnalysis.Workspaces.MSBuild.resources.dll
+C:\THS\ProjectLens\ProjectLens\bin\Debug\net10.0\pt-BR\Microsoft.CodeAnalysis.Workspaces.MSBuild.resources.dll
+C:\THS\ProjectLens\ProjectLens\bin\Debug\net10.0\ru\Microsoft.CodeAnalysis.Workspaces.MSBuild.resources.dll
+C:\THS\ProjectLens\ProjectLens\bin\Debug\net10.0\tr\Microsoft.CodeAnalysis.Workspaces.MSBuild.resources.dll
+C:\THS\ProjectLens\ProjectLens\bin\Debug\net10.0\zh-Hans\Microsoft.CodeAnalysis.Workspaces.MSBuild.resources.dll
+C:\THS\ProjectLens\ProjectLens\bin\Debug\net10.0\zh-Hant\Microsoft.CodeAnalysis.Workspaces.MSBuild.resources.dll
+C:\THS\ProjectLens\ProjectLens\bin\Debug\net10.0\cs\Microsoft.Data.SqlClient.resources.dll
+C:\THS\ProjectLens\ProjectLens\bin\Debug\net10.0\de\Microsoft.Data.SqlClient.resources.dll
+C:\THS\ProjectLens\ProjectLens\bin\Debug\net10.0\es\Microsoft.Data.SqlClient.resources.dll
+C:\THS\ProjectLens\ProjectLens\bin\Debug\net10.0\fr\Microsoft.Data.SqlClient.resources.dll
+C:\THS\ProjectLens\ProjectLens\bin\Debug\net10.0\it\Microsoft.Data.SqlClient.resources.dll
+C:\THS\ProjectLens\ProjectLens\bin\Debug\net10.0\ja\Microsoft.Data.SqlClient.resources.dll
+C:\THS\ProjectLens\ProjectLens\bin\Debug\net10.0\ko\Microsoft.Data.SqlClient.resources.dll
+C:\THS\ProjectLens\ProjectLens\bin\Debug\net10.0\pl\Microsoft.Data.SqlClient.resources.dll
+C:\THS\ProjectLens\ProjectLens\bin\Debug\net10.0\pt-BR\Microsoft.Data.SqlClient.resources.dll
+C:\THS\ProjectLens\ProjectLens\bin\Debug\net10.0\ru\Microsoft.Data.SqlClient.resources.dll
+C:\THS\ProjectLens\ProjectLens\bin\Debug\net10.0\tr\Microsoft.Data.SqlClient.resources.dll
+C:\THS\ProjectLens\ProjectLens\bin\Debug\net10.0\zh-Hans\Microsoft.Data.SqlClient.resources.dll
+C:\THS\ProjectLens\ProjectLens\bin\Debug\net10.0\zh-Hant\Microsoft.Data.SqlClient.resources.dll
+C:\THS\ProjectLens\ProjectLens\bin\Debug\net10.0\de\Radzen.Blazor.resources.dll
+C:\THS\ProjectLens\ProjectLens\bin\Debug\net10.0\es\Radzen.Blazor.resources.dll
+C:\THS\ProjectLens\ProjectLens\bin\Debug\net10.0\fr\Radzen.Blazor.resources.dll
+C:\THS\ProjectLens\ProjectLens\bin\Debug\net10.0\it\Radzen.Blazor.resources.dll
+C:\THS\ProjectLens\ProjectLens\bin\Debug\net10.0\ja\Radzen.Blazor.resources.dll
+C:\THS\ProjectLens\ProjectLens\bin\Debug\net10.0\runtimes\unix\lib\net9.0\Microsoft.Data.SqlClient.dll
+C:\THS\ProjectLens\ProjectLens\bin\Debug\net10.0\runtimes\win\lib\net9.0\Microsoft.Data.SqlClient.dll
+C:\THS\ProjectLens\ProjectLens\bin\Debug\net10.0\runtimes\win-arm64\native\Microsoft.Data.SqlClient.SNI.dll
+C:\THS\ProjectLens\ProjectLens\bin\Debug\net10.0\runtimes\win-x64\native\Microsoft.Data.SqlClient.SNI.dll
+C:\THS\ProjectLens\ProjectLens\bin\Debug\net10.0\runtimes\win-x86\native\Microsoft.Data.SqlClient.SNI.dll
+C:\THS\ProjectLens\ProjectLens\bin\Debug\net10.0\ProjectLens.Application.dll
+C:\THS\ProjectLens\ProjectLens\bin\Debug\net10.0\ProjectLens.Domain.dll
+C:\THS\ProjectLens\ProjectLens\bin\Debug\net10.0\ProjectLens.Infrastructure.dll
+C:\THS\ProjectLens\ProjectLens\bin\Debug\net10.0\ProjectLens.Shared.dll
+C:\THS\ProjectLens\ProjectLens\bin\Debug\net10.0\ProjectLens.Application.pdb
+C:\THS\ProjectLens\ProjectLens\bin\Debug\net10.0\ProjectLens.Domain.pdb
+C:\THS\ProjectLens\ProjectLens\bin\Debug\net10.0\ProjectLens.Infrastructure.pdb
+C:\THS\ProjectLens\ProjectLens\bin\Debug\net10.0\ProjectLens.Shared.pdb
+C:\THS\ProjectLens\ProjectLens\obj\Debug\net10.0\EmbeddedAttribute.cs
+C:\THS\ProjectLens\ProjectLens\obj\Debug\net10.0\ValidatableTypeAttribute.cs
+C:\THS\ProjectLens\ProjectLens\obj\Debug\net10.0\ProjectLens.csproj.AssemblyReference.cache
+C:\THS\ProjectLens\ProjectLens\obj\Debug\net10.0\rpswa.dswa.cache.json
+C:\THS\ProjectLens\ProjectLens\obj\Debug\net10.0\ProjectLens.GeneratedMSBuildEditorConfig.editorconfig
+C:\THS\ProjectLens\ProjectLens\obj\Debug\net10.0\ProjectLens.AssemblyInfoInputs.cache
+C:\THS\ProjectLens\ProjectLens\obj\Debug\net10.0\ProjectLens.AssemblyInfo.cs
+C:\THS\ProjectLens\ProjectLens\obj\Debug\net10.0\ProjectLens.csproj.CoreCompileInputs.cache
+C:\THS\ProjectLens\ProjectLens\obj\Debug\net10.0\ProjectLens.MvcApplicationPartsAssemblyInfo.cache
+C:\THS\ProjectLens\ProjectLens\obj\Debug\net10.0\ProjectLens.sourcelink.json
+C:\THS\ProjectLens\ProjectLens\obj\Debug\net10.0\rjimswa.dswa.cache.json
+C:\THS\ProjectLens\ProjectLens\obj\Debug\net10.0\rjsmrazor.dswa.cache.json
+C:\THS\ProjectLens\ProjectLens\obj\Debug\net10.0\rjsmcshtml.dswa.cache.json
+C:\THS\ProjectLens\ProjectLens\obj\Debug\net10.0\scopedcss\Components\Features\Projects\Components\MemberPickerDialog.razor.rz.scp.css
+C:\THS\ProjectLens\ProjectLens\obj\Debug\net10.0\scopedcss\Components\Features\Projects\Components\PhasePickerDialog.razor.rz.scp.css
+C:\THS\ProjectLens\ProjectLens\obj\Debug\net10.0\scopedcss\Components\Features\Projects\Components\ProjectForm.razor.rz.scp.css
+C:\THS\ProjectLens\ProjectLens\obj\Debug\net10.0\scopedcss\Components\Features\Projects\Components\ProjectPhaseCustomFieldForm.razor.rz.scp.css
+C:\THS\ProjectLens\ProjectLens\obj\Debug\net10.0\scopedcss\Components\Features\Projects\Components\ProjectPhaseList.razor.rz.scp.css
+C:\THS\ProjectLens\ProjectLens\obj\Debug\net10.0\scopedcss\Components\Features\Projects\Components\ProjectPhases.razor.rz.scp.css
+C:\THS\ProjectLens\ProjectLens\obj\Debug\net10.0\scopedcss\Components\Features\Projects\Pages\PhaseConfiguration.razor.rz.scp.css
+C:\THS\ProjectLens\ProjectLens\obj\Debug\net10.0\scopedcss\Components\Features\Projects\Pages\ProjectDetails.razor.rz.scp.css
+C:\THS\ProjectLens\ProjectLens\obj\Debug\net10.0\scopedcss\Components\Features\Projects\Pages\ProjectList.razor.rz.scp.css
+C:\THS\ProjectLens\ProjectLens\obj\Debug\net10.0\scopedcss\Components\Features\Projects\Pages\TaskCreate.razor.rz.scp.css
+C:\THS\ProjectLens\ProjectLens\obj\Debug\net10.0\scopedcss\Components\Features\Staff\Pages\StaffList.razor.rz.scp.css
+C:\THS\ProjectLens\ProjectLens\obj\Debug\net10.0\scopedcss\Components\Features\Staff\Pages\StaffRegister.razor.rz.scp.css
+C:\THS\ProjectLens\ProjectLens\obj\Debug\net10.0\scopedcss\Components\Layout\Header.razor.rz.scp.css
+C:\THS\ProjectLens\ProjectLens\obj\Debug\net10.0\scopedcss\Components\Layout\LoginLayout.razor.rz.scp.css
+C:\THS\ProjectLens\ProjectLens\obj\Debug\net10.0\scopedcss\Components\Layout\MainLayout.razor.rz.scp.css
+C:\THS\ProjectLens\ProjectLens\obj\Debug\net10.0\scopedcss\Components\Layout\NavMenu.razor.rz.scp.css
+C:\THS\ProjectLens\ProjectLens\obj\Debug\net10.0\scopedcss\Components\Layout\ReconnectModal.razor.rz.scp.css
+C:\THS\ProjectLens\ProjectLens\obj\Debug\net10.0\scopedcss\Components\Layout\Sidebar.razor.rz.scp.css
+C:\THS\ProjectLens\ProjectLens\obj\Debug\net10.0\scopedcss\Components\Pages\Login.razor.rz.scp.css
+C:\THS\ProjectLens\ProjectLens\obj\Debug\net10.0\scopedcss\bundle\ProjectLens.styles.css
+C:\THS\ProjectLens\ProjectLens\obj\Debug\net10.0\scopedcss\projectbundle\ProjectLens.bundle.scp.css
+C:\THS\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\c1kki6wrpy-{0}-tx6uzn86n4-tx6uzn86n4.gz
+C:\THS\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\13w5d5gf1p-{0}-mi1pxtfh7v-mi1pxtfh7v.gz
+C:\THS\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\t8kfz0jwhf-{0}-38fu9w4dua-38fu9w4dua.gz
+C:\THS\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\e8lwkmfe8l-{0}-jev6fpx6a9-jev6fpx6a9.gz
+C:\THS\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\o7ej72sj20-{0}-8cp28e876k-8cp28e876k.gz
+C:\THS\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\puhzzxxpds-{0}-4owp47ww22-4owp47ww22.gz
+C:\THS\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\vp43n8brm6-{0}-7tw4cor9yq-7tw4cor9yq.gz
+C:\THS\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\3mkt4spddn-{0}-aqep9waeui-aqep9waeui.gz
+C:\THS\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\6o9s175gvo-{0}-b2wy821mjl-b2wy821mjl.gz
+C:\THS\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\1i7dq2ynh3-{0}-d9s0vns4e7-d9s0vns4e7.gz
+C:\THS\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\tpbz3kwmi1-{0}-i3e4j215l4-i3e4j215l4.gz
+C:\THS\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\lajis6h9q2-{0}-b9puhc56nt-b9puhc56nt.gz
+C:\THS\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\ljz8shcmxy-{0}-zbjko5ajfd-zbjko5ajfd.gz
+C:\THS\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\hhff85vxhh-{0}-fvzfyhxfsi-fvzfyhxfsi.gz
+C:\THS\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\umq7d7hlv3-{0}-m5jr00zazn-m5jr00zazn.gz
+C:\THS\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\tk49g4xv5u-{0}-c365xkciyf-c365xkciyf.gz
+C:\THS\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\s9otf05z8q-{0}-h7er6lhgnt-h7er6lhgnt.gz
+C:\THS\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\fp7uetamp1-{0}-2iaqigxizv-2iaqigxizv.gz
+C:\THS\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\4d1o7blez5-{0}-1umhm4tvj3-1umhm4tvj3.gz
+C:\THS\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\iziymon70z-{0}-3en2otz9qq-3en2otz9qq.gz
+C:\THS\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\gkqy78lw9w-{0}-hr14pj0n6q-hr14pj0n6q.gz
+C:\THS\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\63oc1n27oy-{0}-y8in3mf80s-y8in3mf80s.gz
+C:\THS\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\hzxay3wjwu-{0}-ju2iwv8des-ju2iwv8des.gz
+C:\THS\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\4tfzvf9qks-{0}-egy13jlyl1-egy13jlyl1.gz
+C:\THS\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\pzoc9euazt-{0}-142chbsok0-142chbsok0.gz
+C:\THS\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\a9qr3lfjcz-{0}-h4j53374l8-h4j53374l8.gz
+C:\THS\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\6crp8u0vy1-{0}-dcavblzoh1-dcavblzoh1.gz
+C:\THS\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\tyl999z8ld-{0}-610w360qwc-610w360qwc.gz
+C:\THS\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\r9w1mufl9l-{0}-4vyp0a2xjt-4vyp0a2xjt.gz
+C:\THS\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\i1901ftr2x-{0}-cjvtifvnlk-cjvtifvnlk.gz
+C:\THS\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\6xb9o06z95-{0}-n7fbzi30r0-n7fbzi30r0.gz
+C:\THS\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\t2tvocn0z4-{0}-1arwrprtj6-1arwrprtj6.gz
+C:\THS\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\3tl99w1hi2-{0}-u7f3ftrjw5-u7f3ftrjw5.gz
+C:\THS\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\2qfpfi3w6i-{0}-pd4is260ri-pd4is260ri.gz
+C:\THS\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\huexlrx53r-{0}-g392alafyq-g392alafyq.gz
+C:\THS\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\445abrfvkm-{0}-t1cqhe9u97-t1cqhe9u97.gz
+C:\THS\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\xhhrpj2m51-{0}-c2jlpeoesf-c2jlpeoesf.gz
+C:\THS\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\tqkcvtt9oq-{0}-sejl45xvog-sejl45xvog.gz
+C:\THS\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\nzsboo5r02-{0}-aexeepp0ev-aexeepp0ev.gz
+C:\THS\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\0yzf8rlom5-{0}-xvp3kq03qx-xvp3kq03qx.gz
+C:\THS\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\ivq0jhwri8-{0}-ausgxo2sd3-ausgxo2sd3.gz
+C:\THS\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\59v2fehaq8-{0}-22vffe00uq-22vffe00uq.gz
+C:\THS\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\grmtr56tjn-{0}-cosvhxvwiu-cosvhxvwiu.gz
+C:\THS\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\rtobwtih97-{0}-qesaa3a1fm-qesaa3a1fm.gz
+C:\THS\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\ay6wd39jxb-{0}-fvhpjtyr6v-fvhpjtyr6v.gz
+C:\THS\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\o38j8i1him-{0}-tmc1g35s3z-tmc1g35s3z.gz
+C:\THS\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\6aiy3tb3mz-{0}-fsbi9cje9m-fsbi9cje9m.gz
+C:\THS\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\nvsqabchys-{0}-rxsg74s51o-rxsg74s51o.gz
+C:\THS\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\td4y8ve1vu-{0}-ee0r1s7dh0-ee0r1s7dh0.gz
+C:\THS\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\zdkcs03xag-{0}-q9ht133ko3-q9ht133ko3.gz
+C:\THS\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\nw5ptx39i8-{0}-jd9uben2k1-jd9uben2k1.gz
+C:\THS\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\ir8at7r458-{0}-gye83jo8yx-gye83jo8yx.gz
+C:\THS\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\l75rgwsa6v-{0}-r4e9w2rdcm-r4e9w2rdcm.gz
+C:\THS\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\v51f1jqwvh-{0}-wl58j5mj3v-wl58j5mj3v.gz
+C:\THS\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\wujkztcn5f-{0}-c2oey78nd0-c2oey78nd0.gz
+C:\THS\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\az5v7f7u4x-{0}-d4r6k3f320-d4r6k3f320.gz
+C:\THS\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\10e3bjjimt-{0}-j5mq2jizvt-j5mq2jizvt.gz
+C:\THS\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\0o8gnkv57p-{0}-keugtjm085-keugtjm085.gz
+C:\THS\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\gir4u0m27n-{0}-nvvlpmu67g-nvvlpmu67g.gz
+C:\THS\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\eeag0g5cpm-{0}-zub09dkrxp-zub09dkrxp.gz
+C:\THS\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\qzkoevld2j-{0}-pj5nd1wqec-pj5nd1wqec.gz
+C:\THS\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\x2a5amhqtk-{0}-43atpzeawx-43atpzeawx.gz
+C:\THS\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\vu7q6t8h0d-{0}-v0zj4ognzu-v0zj4ognzu.gz
+C:\THS\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\rcdhnxx0s8-{0}-ynyaa8k90p-ynyaa8k90p.gz
+C:\THS\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\eoau4r2zuk-{0}-hrwsygsryq-hrwsygsryq.gz
+C:\THS\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\dgyo6yxpfi-{0}-c63t5i9ira-c63t5i9ira.gz
+C:\THS\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\zuc0krjutn-{0}-ft3s53vfgj-ft3s53vfgj.gz
+C:\THS\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\w8i7o1ffuf-{0}-4094rpi4f9-4094rpi4f9.gz
+C:\THS\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\y9gndkfyme-{0}-6pdc2jztkx-6pdc2jztkx.gz
+C:\THS\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\yi8gubzhv1-{0}-hd3gran6i8-hd3gran6i8.gz
+C:\THS\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\x1lgzh27ej-{0}-iovd86k7lj-iovd86k7lj.gz
+C:\THS\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\k5n560naxq-{0}-ltid2c489k-ltid2c489k.gz
+C:\THS\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\p7uezz5i03-{0}-kbrnm935zg-kbrnm935zg.gz
+C:\THS\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\tzjmpfjk3c-{0}-8vyfqsqgz1-8vyfqsqgz1.gz
+C:\THS\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\k1oa67wr3s-{0}-y7v9cxd14o-y7v9cxd14o.gz
+C:\THS\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\tlrp5cdenb-{0}-u9q1upor1n-u9q1upor1n.gz
+C:\THS\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\c3m3h1n1zg-{0}-h1s4sie4z3-h1s4sie4z3.gz
+C:\THS\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\xe5xd4zmfm-{0}-4d85u1mtcx-4d85u1mtcx.gz
+C:\THS\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\cj9g4le3nn-{0}-0j3bgjxly4-0j3bgjxly4.gz
+C:\THS\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\ni6j6gp2te-{0}-6qm9sesmzm-6qm9sesmzm.gz
+C:\THS\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\my6ama9sse-{0}-rchdgavfy5-rchdgavfy5.gz
+C:\THS\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\vldzjq45ek-{0}-h2qbzv0ai6-h2qbzv0ai6.gz
+C:\THS\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\o33rry2b5x-{0}-qay2tm43fc-qay2tm43fc.gz
+C:\THS\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\79os2djcx1-{0}-abdmv1u4y3-abdmv1u4y3.gz
+C:\THS\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\8tykd3lmfk-{0}-vmgwn8won9-vmgwn8won9.gz
+C:\THS\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\qoyl9jkrao-{0}-9hsif5t8mt-9hsif5t8mt.gz
+C:\THS\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\m41vekfq19-{0}-dwu72t6gfx-dwu72t6gfx.gz
+C:\THS\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\1aekbtdvo6-{0}-s9yxz2y33k-s9yxz2y33k.gz
+C:\THS\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\j1rcsrhyiu-{0}-s9yxz2y33k-s9yxz2y33k.gz
+C:\THS\ProjectLens\ProjectLens\obj\Debug\net10.0\staticwebassets.build.json
+C:\THS\ProjectLens\ProjectLens\obj\Debug\net10.0\staticwebassets.build.json.cache
+C:\THS\ProjectLens\ProjectLens\obj\Debug\net10.0\staticwebassets.development.json
+C:\THS\ProjectLens\ProjectLens\obj\Debug\net10.0\staticwebassets.build.endpoints.json
+C:\THS\ProjectLens\ProjectLens\obj\Debug\net10.0\swae.build.ex.cache
+C:\THS\ProjectLens\ProjectLens\obj\Debug\net10.0\staticwebassets.upToDateCheck.txt
+C:\THS\ProjectLens\ProjectLens\obj\Debug\net10.0\ProjectL.5B1B2F41.Up2Date
+C:\THS\ProjectLens\ProjectLens\obj\Debug\net10.0\ProjectLens.dll
+C:\THS\ProjectLens\ProjectLens\obj\Debug\net10.0\refint\ProjectLens.dll
+C:\THS\ProjectLens\ProjectLens\obj\Debug\net10.0\ProjectLens.pdb
+C:\THS\ProjectLens\ProjectLens\obj\Debug\net10.0\ProjectLens.genruntimeconfig.cache
+C:\THS\ProjectLens\ProjectLens\obj\Debug\net10.0\ref\ProjectLens.dll
+C:\backup_ths\ProjectLens\ProjectLens\bin\Debug\net10.0\appsettings.Development.json
+C:\backup_ths\ProjectLens\ProjectLens\bin\Debug\net10.0\appsettings.json
+C:\backup_ths\ProjectLens\ProjectLens\bin\Debug\net10.0\ProjectLens.staticwebassets.runtime.json
+C:\backup_ths\ProjectLens\ProjectLens\bin\Debug\net10.0\ProjectLens.staticwebassets.endpoints.json
+C:\backup_ths\ProjectLens\ProjectLens\bin\Debug\net10.0\ProjectLens.exe
+C:\backup_ths\ProjectLens\ProjectLens\bin\Debug\net10.0\ProjectLens.deps.json
+C:\backup_ths\ProjectLens\ProjectLens\bin\Debug\net10.0\ProjectLens.runtimeconfig.json
+C:\backup_ths\ProjectLens\ProjectLens\bin\Debug\net10.0\ProjectLens.dll
+C:\backup_ths\ProjectLens\ProjectLens\bin\Debug\net10.0\ProjectLens.pdb
+C:\backup_ths\ProjectLens\ProjectLens\bin\Debug\net10.0\Azure.Core.dll
+C:\backup_ths\ProjectLens\ProjectLens\bin\Debug\net10.0\Azure.Identity.dll
+C:\backup_ths\ProjectLens\ProjectLens\bin\Debug\net10.0\DocumentFormat.OpenXml.dll
+C:\backup_ths\ProjectLens\ProjectLens\bin\Debug\net10.0\DocumentFormat.OpenXml.Framework.dll
+C:\backup_ths\ProjectLens\ProjectLens\bin\Debug\net10.0\Humanizer.dll
+C:\backup_ths\ProjectLens\ProjectLens\bin\Debug\net10.0\Microsoft.Bcl.AsyncInterfaces.dll
+C:\backup_ths\ProjectLens\ProjectLens\bin\Debug\net10.0\Microsoft.Bcl.Cryptography.dll
+C:\backup_ths\ProjectLens\ProjectLens\bin\Debug\net10.0\Microsoft.Build.Framework.dll
+C:\backup_ths\ProjectLens\ProjectLens\bin\Debug\net10.0\Microsoft.CodeAnalysis.dll
+C:\backup_ths\ProjectLens\ProjectLens\bin\Debug\net10.0\Microsoft.CodeAnalysis.CSharp.dll
+C:\backup_ths\ProjectLens\ProjectLens\bin\Debug\net10.0\Microsoft.CodeAnalysis.CSharp.Workspaces.dll
+C:\backup_ths\ProjectLens\ProjectLens\bin\Debug\net10.0\Microsoft.CodeAnalysis.Workspaces.dll
+C:\backup_ths\ProjectLens\ProjectLens\bin\Debug\net10.0\Microsoft.CodeAnalysis.ExternalAccess.RazorCompiler.dll
+C:\backup_ths\ProjectLens\ProjectLens\bin\Debug\net10.0\Microsoft.CodeAnalysis.Workspaces.MSBuild.dll
+C:\backup_ths\ProjectLens\ProjectLens\bin\Debug\net10.0\Microsoft.Data.SqlClient.dll
+C:\backup_ths\ProjectLens\ProjectLens\bin\Debug\net10.0\Microsoft.EntityFrameworkCore.dll
+C:\backup_ths\ProjectLens\ProjectLens\bin\Debug\net10.0\Microsoft.EntityFrameworkCore.Abstractions.dll
+C:\backup_ths\ProjectLens\ProjectLens\bin\Debug\net10.0\Microsoft.EntityFrameworkCore.Design.dll
+C:\backup_ths\ProjectLens\ProjectLens\bin\Debug\net10.0\Microsoft.EntityFrameworkCore.Relational.dll
+C:\backup_ths\ProjectLens\ProjectLens\bin\Debug\net10.0\Microsoft.EntityFrameworkCore.SqlServer.dll
+C:\backup_ths\ProjectLens\ProjectLens\bin\Debug\net10.0\Microsoft.Extensions.DependencyModel.dll
+C:\backup_ths\ProjectLens\ProjectLens\bin\Debug\net10.0\Microsoft.Identity.Client.dll
+C:\backup_ths\ProjectLens\ProjectLens\bin\Debug\net10.0\Microsoft.Identity.Client.Extensions.Msal.dll
+C:\backup_ths\ProjectLens\ProjectLens\bin\Debug\net10.0\Microsoft.IdentityModel.Abstractions.dll
+C:\backup_ths\ProjectLens\ProjectLens\bin\Debug\net10.0\Microsoft.IdentityModel.JsonWebTokens.dll
+C:\backup_ths\ProjectLens\ProjectLens\bin\Debug\net10.0\Microsoft.IdentityModel.Logging.dll
+C:\backup_ths\ProjectLens\ProjectLens\bin\Debug\net10.0\Microsoft.IdentityModel.Protocols.dll
+C:\backup_ths\ProjectLens\ProjectLens\bin\Debug\net10.0\Microsoft.IdentityModel.Protocols.OpenIdConnect.dll
+C:\backup_ths\ProjectLens\ProjectLens\bin\Debug\net10.0\Microsoft.IdentityModel.Tokens.dll
+C:\backup_ths\ProjectLens\ProjectLens\bin\Debug\net10.0\Microsoft.SqlServer.Server.dll
+C:\backup_ths\ProjectLens\ProjectLens\bin\Debug\net10.0\Microsoft.VisualStudio.SolutionPersistence.dll
+C:\backup_ths\ProjectLens\ProjectLens\bin\Debug\net10.0\Mono.TextTemplating.dll
+C:\backup_ths\ProjectLens\ProjectLens\bin\Debug\net10.0\Newtonsoft.Json.dll
+C:\backup_ths\ProjectLens\ProjectLens\bin\Debug\net10.0\Radzen.Blazor.dll
+C:\backup_ths\ProjectLens\ProjectLens\bin\Debug\net10.0\System.ClientModel.dll
+C:\backup_ths\ProjectLens\ProjectLens\bin\Debug\net10.0\System.CodeDom.dll
+C:\backup_ths\ProjectLens\ProjectLens\bin\Debug\net10.0\System.Composition.AttributedModel.dll
+C:\backup_ths\ProjectLens\ProjectLens\bin\Debug\net10.0\System.Composition.Convention.dll
+C:\backup_ths\ProjectLens\ProjectLens\bin\Debug\net10.0\System.Composition.Hosting.dll
+C:\backup_ths\ProjectLens\ProjectLens\bin\Debug\net10.0\System.Composition.Runtime.dll
+C:\backup_ths\ProjectLens\ProjectLens\bin\Debug\net10.0\System.Composition.TypedParts.dll
+C:\backup_ths\ProjectLens\ProjectLens\bin\Debug\net10.0\System.Configuration.ConfigurationManager.dll
+C:\backup_ths\ProjectLens\ProjectLens\bin\Debug\net10.0\System.IdentityModel.Tokens.Jwt.dll
+C:\backup_ths\ProjectLens\ProjectLens\bin\Debug\net10.0\System.IO.Packaging.dll
+C:\backup_ths\ProjectLens\ProjectLens\bin\Debug\net10.0\System.Memory.Data.dll
+C:\backup_ths\ProjectLens\ProjectLens\bin\Debug\net10.0\System.Security.Cryptography.ProtectedData.dll
+C:\backup_ths\ProjectLens\ProjectLens\bin\Debug\net10.0\cs\Microsoft.CodeAnalysis.resources.dll
+C:\backup_ths\ProjectLens\ProjectLens\bin\Debug\net10.0\de\Microsoft.CodeAnalysis.resources.dll
+C:\backup_ths\ProjectLens\ProjectLens\bin\Debug\net10.0\es\Microsoft.CodeAnalysis.resources.dll
+C:\backup_ths\ProjectLens\ProjectLens\bin\Debug\net10.0\fr\Microsoft.CodeAnalysis.resources.dll
+C:\backup_ths\ProjectLens\ProjectLens\bin\Debug\net10.0\it\Microsoft.CodeAnalysis.resources.dll
+C:\backup_ths\ProjectLens\ProjectLens\bin\Debug\net10.0\ja\Microsoft.CodeAnalysis.resources.dll
+C:\backup_ths\ProjectLens\ProjectLens\bin\Debug\net10.0\ko\Microsoft.CodeAnalysis.resources.dll
+C:\backup_ths\ProjectLens\ProjectLens\bin\Debug\net10.0\pl\Microsoft.CodeAnalysis.resources.dll
+C:\backup_ths\ProjectLens\ProjectLens\bin\Debug\net10.0\pt-BR\Microsoft.CodeAnalysis.resources.dll
+C:\backup_ths\ProjectLens\ProjectLens\bin\Debug\net10.0\ru\Microsoft.CodeAnalysis.resources.dll
+C:\backup_ths\ProjectLens\ProjectLens\bin\Debug\net10.0\tr\Microsoft.CodeAnalysis.resources.dll
+C:\backup_ths\ProjectLens\ProjectLens\bin\Debug\net10.0\zh-Hans\Microsoft.CodeAnalysis.resources.dll
+C:\backup_ths\ProjectLens\ProjectLens\bin\Debug\net10.0\zh-Hant\Microsoft.CodeAnalysis.resources.dll
+C:\backup_ths\ProjectLens\ProjectLens\bin\Debug\net10.0\cs\Microsoft.CodeAnalysis.CSharp.resources.dll
+C:\backup_ths\ProjectLens\ProjectLens\bin\Debug\net10.0\de\Microsoft.CodeAnalysis.CSharp.resources.dll
+C:\backup_ths\ProjectLens\ProjectLens\bin\Debug\net10.0\es\Microsoft.CodeAnalysis.CSharp.resources.dll
+C:\backup_ths\ProjectLens\ProjectLens\bin\Debug\net10.0\fr\Microsoft.CodeAnalysis.CSharp.resources.dll
+C:\backup_ths\ProjectLens\ProjectLens\bin\Debug\net10.0\it\Microsoft.CodeAnalysis.CSharp.resources.dll
+C:\backup_ths\ProjectLens\ProjectLens\bin\Debug\net10.0\ja\Microsoft.CodeAnalysis.CSharp.resources.dll
+C:\backup_ths\ProjectLens\ProjectLens\bin\Debug\net10.0\ko\Microsoft.CodeAnalysis.CSharp.resources.dll
+C:\backup_ths\ProjectLens\ProjectLens\bin\Debug\net10.0\pl\Microsoft.CodeAnalysis.CSharp.resources.dll
+C:\backup_ths\ProjectLens\ProjectLens\bin\Debug\net10.0\pt-BR\Microsoft.CodeAnalysis.CSharp.resources.dll
+C:\backup_ths\ProjectLens\ProjectLens\bin\Debug\net10.0\ru\Microsoft.CodeAnalysis.CSharp.resources.dll
+C:\backup_ths\ProjectLens\ProjectLens\bin\Debug\net10.0\tr\Microsoft.CodeAnalysis.CSharp.resources.dll
+C:\backup_ths\ProjectLens\ProjectLens\bin\Debug\net10.0\zh-Hans\Microsoft.CodeAnalysis.CSharp.resources.dll
+C:\backup_ths\ProjectLens\ProjectLens\bin\Debug\net10.0\zh-Hant\Microsoft.CodeAnalysis.CSharp.resources.dll
+C:\backup_ths\ProjectLens\ProjectLens\bin\Debug\net10.0\cs\Microsoft.CodeAnalysis.CSharp.Workspaces.resources.dll
+C:\backup_ths\ProjectLens\ProjectLens\bin\Debug\net10.0\de\Microsoft.CodeAnalysis.CSharp.Workspaces.resources.dll
+C:\backup_ths\ProjectLens\ProjectLens\bin\Debug\net10.0\es\Microsoft.CodeAnalysis.CSharp.Workspaces.resources.dll
+C:\backup_ths\ProjectLens\ProjectLens\bin\Debug\net10.0\fr\Microsoft.CodeAnalysis.CSharp.Workspaces.resources.dll
+C:\backup_ths\ProjectLens\ProjectLens\bin\Debug\net10.0\it\Microsoft.CodeAnalysis.CSharp.Workspaces.resources.dll
+C:\backup_ths\ProjectLens\ProjectLens\bin\Debug\net10.0\ja\Microsoft.CodeAnalysis.CSharp.Workspaces.resources.dll
+C:\backup_ths\ProjectLens\ProjectLens\bin\Debug\net10.0\ko\Microsoft.CodeAnalysis.CSharp.Workspaces.resources.dll
+C:\backup_ths\ProjectLens\ProjectLens\bin\Debug\net10.0\pl\Microsoft.CodeAnalysis.CSharp.Workspaces.resources.dll
+C:\backup_ths\ProjectLens\ProjectLens\bin\Debug\net10.0\pt-BR\Microsoft.CodeAnalysis.CSharp.Workspaces.resources.dll
+C:\backup_ths\ProjectLens\ProjectLens\bin\Debug\net10.0\ru\Microsoft.CodeAnalysis.CSharp.Workspaces.resources.dll
+C:\backup_ths\ProjectLens\ProjectLens\bin\Debug\net10.0\tr\Microsoft.CodeAnalysis.CSharp.Workspaces.resources.dll
+C:\backup_ths\ProjectLens\ProjectLens\bin\Debug\net10.0\zh-Hans\Microsoft.CodeAnalysis.CSharp.Workspaces.resources.dll
+C:\backup_ths\ProjectLens\ProjectLens\bin\Debug\net10.0\zh-Hant\Microsoft.CodeAnalysis.CSharp.Workspaces.resources.dll
+C:\backup_ths\ProjectLens\ProjectLens\bin\Debug\net10.0\cs\Microsoft.CodeAnalysis.Workspaces.resources.dll
+C:\backup_ths\ProjectLens\ProjectLens\bin\Debug\net10.0\de\Microsoft.CodeAnalysis.Workspaces.resources.dll
+C:\backup_ths\ProjectLens\ProjectLens\bin\Debug\net10.0\es\Microsoft.CodeAnalysis.Workspaces.resources.dll
+C:\backup_ths\ProjectLens\ProjectLens\bin\Debug\net10.0\fr\Microsoft.CodeAnalysis.Workspaces.resources.dll
+C:\backup_ths\ProjectLens\ProjectLens\bin\Debug\net10.0\it\Microsoft.CodeAnalysis.Workspaces.resources.dll
+C:\backup_ths\ProjectLens\ProjectLens\bin\Debug\net10.0\ja\Microsoft.CodeAnalysis.Workspaces.resources.dll
+C:\backup_ths\ProjectLens\ProjectLens\bin\Debug\net10.0\ko\Microsoft.CodeAnalysis.Workspaces.resources.dll
+C:\backup_ths\ProjectLens\ProjectLens\bin\Debug\net10.0\pl\Microsoft.CodeAnalysis.Workspaces.resources.dll
+C:\backup_ths\ProjectLens\ProjectLens\bin\Debug\net10.0\pt-BR\Microsoft.CodeAnalysis.Workspaces.resources.dll
+C:\backup_ths\ProjectLens\ProjectLens\bin\Debug\net10.0\ru\Microsoft.CodeAnalysis.Workspaces.resources.dll
+C:\backup_ths\ProjectLens\ProjectLens\bin\Debug\net10.0\tr\Microsoft.CodeAnalysis.Workspaces.resources.dll
+C:\backup_ths\ProjectLens\ProjectLens\bin\Debug\net10.0\zh-Hans\Microsoft.CodeAnalysis.Workspaces.resources.dll
+C:\backup_ths\ProjectLens\ProjectLens\bin\Debug\net10.0\zh-Hant\Microsoft.CodeAnalysis.Workspaces.resources.dll
+C:\backup_ths\ProjectLens\ProjectLens\bin\Debug\net10.0\cs\Microsoft.CodeAnalysis.Workspaces.MSBuild.resources.dll
+C:\backup_ths\ProjectLens\ProjectLens\bin\Debug\net10.0\de\Microsoft.CodeAnalysis.Workspaces.MSBuild.resources.dll
+C:\backup_ths\ProjectLens\ProjectLens\bin\Debug\net10.0\es\Microsoft.CodeAnalysis.Workspaces.MSBuild.resources.dll
+C:\backup_ths\ProjectLens\ProjectLens\bin\Debug\net10.0\fr\Microsoft.CodeAnalysis.Workspaces.MSBuild.resources.dll
+C:\backup_ths\ProjectLens\ProjectLens\bin\Debug\net10.0\it\Microsoft.CodeAnalysis.Workspaces.MSBuild.resources.dll
+C:\backup_ths\ProjectLens\ProjectLens\bin\Debug\net10.0\ja\Microsoft.CodeAnalysis.Workspaces.MSBuild.resources.dll
+C:\backup_ths\ProjectLens\ProjectLens\bin\Debug\net10.0\ko\Microsoft.CodeAnalysis.Workspaces.MSBuild.resources.dll
+C:\backup_ths\ProjectLens\ProjectLens\bin\Debug\net10.0\pl\Microsoft.CodeAnalysis.Workspaces.MSBuild.resources.dll
+C:\backup_ths\ProjectLens\ProjectLens\bin\Debug\net10.0\pt-BR\Microsoft.CodeAnalysis.Workspaces.MSBuild.resources.dll
+C:\backup_ths\ProjectLens\ProjectLens\bin\Debug\net10.0\ru\Microsoft.CodeAnalysis.Workspaces.MSBuild.resources.dll
+C:\backup_ths\ProjectLens\ProjectLens\bin\Debug\net10.0\tr\Microsoft.CodeAnalysis.Workspaces.MSBuild.resources.dll
+C:\backup_ths\ProjectLens\ProjectLens\bin\Debug\net10.0\zh-Hans\Microsoft.CodeAnalysis.Workspaces.MSBuild.resources.dll
+C:\backup_ths\ProjectLens\ProjectLens\bin\Debug\net10.0\zh-Hant\Microsoft.CodeAnalysis.Workspaces.MSBuild.resources.dll
+C:\backup_ths\ProjectLens\ProjectLens\bin\Debug\net10.0\cs\Microsoft.Data.SqlClient.resources.dll
+C:\backup_ths\ProjectLens\ProjectLens\bin\Debug\net10.0\de\Microsoft.Data.SqlClient.resources.dll
+C:\backup_ths\ProjectLens\ProjectLens\bin\Debug\net10.0\es\Microsoft.Data.SqlClient.resources.dll
+C:\backup_ths\ProjectLens\ProjectLens\bin\Debug\net10.0\fr\Microsoft.Data.SqlClient.resources.dll
+C:\backup_ths\ProjectLens\ProjectLens\bin\Debug\net10.0\it\Microsoft.Data.SqlClient.resources.dll
+C:\backup_ths\ProjectLens\ProjectLens\bin\Debug\net10.0\ja\Microsoft.Data.SqlClient.resources.dll
+C:\backup_ths\ProjectLens\ProjectLens\bin\Debug\net10.0\ko\Microsoft.Data.SqlClient.resources.dll
+C:\backup_ths\ProjectLens\ProjectLens\bin\Debug\net10.0\pl\Microsoft.Data.SqlClient.resources.dll
+C:\backup_ths\ProjectLens\ProjectLens\bin\Debug\net10.0\pt-BR\Microsoft.Data.SqlClient.resources.dll
+C:\backup_ths\ProjectLens\ProjectLens\bin\Debug\net10.0\ru\Microsoft.Data.SqlClient.resources.dll
+C:\backup_ths\ProjectLens\ProjectLens\bin\Debug\net10.0\tr\Microsoft.Data.SqlClient.resources.dll
+C:\backup_ths\ProjectLens\ProjectLens\bin\Debug\net10.0\zh-Hans\Microsoft.Data.SqlClient.resources.dll
+C:\backup_ths\ProjectLens\ProjectLens\bin\Debug\net10.0\zh-Hant\Microsoft.Data.SqlClient.resources.dll
+C:\backup_ths\ProjectLens\ProjectLens\bin\Debug\net10.0\de\Radzen.Blazor.resources.dll
+C:\backup_ths\ProjectLens\ProjectLens\bin\Debug\net10.0\es\Radzen.Blazor.resources.dll
+C:\backup_ths\ProjectLens\ProjectLens\bin\Debug\net10.0\fr\Radzen.Blazor.resources.dll
+C:\backup_ths\ProjectLens\ProjectLens\bin\Debug\net10.0\it\Radzen.Blazor.resources.dll
+C:\backup_ths\ProjectLens\ProjectLens\bin\Debug\net10.0\ja\Radzen.Blazor.resources.dll
+C:\backup_ths\ProjectLens\ProjectLens\bin\Debug\net10.0\runtimes\unix\lib\net9.0\Microsoft.Data.SqlClient.dll
+C:\backup_ths\ProjectLens\ProjectLens\bin\Debug\net10.0\runtimes\win\lib\net9.0\Microsoft.Data.SqlClient.dll
+C:\backup_ths\ProjectLens\ProjectLens\bin\Debug\net10.0\runtimes\win-arm64\native\Microsoft.Data.SqlClient.SNI.dll
+C:\backup_ths\ProjectLens\ProjectLens\bin\Debug\net10.0\runtimes\win-x64\native\Microsoft.Data.SqlClient.SNI.dll
+C:\backup_ths\ProjectLens\ProjectLens\bin\Debug\net10.0\runtimes\win-x86\native\Microsoft.Data.SqlClient.SNI.dll
+C:\backup_ths\ProjectLens\ProjectLens\bin\Debug\net10.0\ProjectLens.Application.dll
+C:\backup_ths\ProjectLens\ProjectLens\bin\Debug\net10.0\ProjectLens.Domain.dll
+C:\backup_ths\ProjectLens\ProjectLens\bin\Debug\net10.0\ProjectLens.Infrastructure.dll
+C:\backup_ths\ProjectLens\ProjectLens\bin\Debug\net10.0\ProjectLens.Shared.dll
+C:\backup_ths\ProjectLens\ProjectLens\bin\Debug\net10.0\ProjectLens.Application.pdb
+C:\backup_ths\ProjectLens\ProjectLens\bin\Debug\net10.0\ProjectLens.Domain.pdb
+C:\backup_ths\ProjectLens\ProjectLens\bin\Debug\net10.0\ProjectLens.Infrastructure.pdb
+C:\backup_ths\ProjectLens\ProjectLens\bin\Debug\net10.0\ProjectLens.Shared.pdb
+C:\backup_ths\ProjectLens\ProjectLens\obj\Debug\net10.0\EmbeddedAttribute.cs
+C:\backup_ths\ProjectLens\ProjectLens\obj\Debug\net10.0\ValidatableTypeAttribute.cs
+C:\backup_ths\ProjectLens\ProjectLens\obj\Debug\net10.0\ProjectLens.csproj.AssemblyReference.cache
+C:\backup_ths\ProjectLens\ProjectLens\obj\Debug\net10.0\rpswa.dswa.cache.json
+C:\backup_ths\ProjectLens\ProjectLens\obj\Debug\net10.0\ProjectLens.GeneratedMSBuildEditorConfig.editorconfig
+C:\backup_ths\ProjectLens\ProjectLens\obj\Debug\net10.0\ProjectLens.AssemblyInfoInputs.cache
+C:\backup_ths\ProjectLens\ProjectLens\obj\Debug\net10.0\ProjectLens.AssemblyInfo.cs
+C:\backup_ths\ProjectLens\ProjectLens\obj\Debug\net10.0\ProjectLens.csproj.CoreCompileInputs.cache
+C:\backup_ths\ProjectLens\ProjectLens\obj\Debug\net10.0\ProjectLens.MvcApplicationPartsAssemblyInfo.cache
+C:\backup_ths\ProjectLens\ProjectLens\obj\Debug\net10.0\ProjectLens.sourcelink.json
+C:\backup_ths\ProjectLens\ProjectLens\obj\Debug\net10.0\rjimswa.dswa.cache.json
+C:\backup_ths\ProjectLens\ProjectLens\obj\Debug\net10.0\rjsmrazor.dswa.cache.json
+C:\backup_ths\ProjectLens\ProjectLens\obj\Debug\net10.0\rjsmcshtml.dswa.cache.json
+C:\backup_ths\ProjectLens\ProjectLens\obj\Debug\net10.0\scopedcss\Components\Features\Projects\Components\MemberPickerDialog.razor.rz.scp.css
+C:\backup_ths\ProjectLens\ProjectLens\obj\Debug\net10.0\scopedcss\Components\Features\Projects\Components\PhasePickerDialog.razor.rz.scp.css
+C:\backup_ths\ProjectLens\ProjectLens\obj\Debug\net10.0\scopedcss\Components\Features\Projects\Components\ProjectForm.razor.rz.scp.css
+C:\backup_ths\ProjectLens\ProjectLens\obj\Debug\net10.0\scopedcss\Components\Features\Projects\Components\ProjectPhaseCustomFieldForm.razor.rz.scp.css
+C:\backup_ths\ProjectLens\ProjectLens\obj\Debug\net10.0\scopedcss\Components\Features\Projects\Components\ProjectPhaseList.razor.rz.scp.css
+C:\backup_ths\ProjectLens\ProjectLens\obj\Debug\net10.0\scopedcss\Components\Features\Projects\Components\ProjectPhases.razor.rz.scp.css
+C:\backup_ths\ProjectLens\ProjectLens\obj\Debug\net10.0\scopedcss\Components\Features\Projects\Pages\PhaseConfiguration.razor.rz.scp.css
+C:\backup_ths\ProjectLens\ProjectLens\obj\Debug\net10.0\scopedcss\Components\Features\Projects\Pages\ProjectDetails.razor.rz.scp.css
+C:\backup_ths\ProjectLens\ProjectLens\obj\Debug\net10.0\scopedcss\Components\Features\Projects\Pages\ProjectList.razor.rz.scp.css
+C:\backup_ths\ProjectLens\ProjectLens\obj\Debug\net10.0\scopedcss\Components\Features\Projects\Pages\TaskCreate.razor.rz.scp.css
+C:\backup_ths\ProjectLens\ProjectLens\obj\Debug\net10.0\scopedcss\Components\Features\Staff\Pages\StaffList.razor.rz.scp.css
+C:\backup_ths\ProjectLens\ProjectLens\obj\Debug\net10.0\scopedcss\Components\Features\Staff\Pages\StaffRegister.razor.rz.scp.css
+C:\backup_ths\ProjectLens\ProjectLens\obj\Debug\net10.0\scopedcss\Components\Layout\Header.razor.rz.scp.css
+C:\backup_ths\ProjectLens\ProjectLens\obj\Debug\net10.0\scopedcss\Components\Layout\LoginLayout.razor.rz.scp.css
+C:\backup_ths\ProjectLens\ProjectLens\obj\Debug\net10.0\scopedcss\Components\Layout\MainLayout.razor.rz.scp.css
+C:\backup_ths\ProjectLens\ProjectLens\obj\Debug\net10.0\scopedcss\Components\Layout\NavMenu.razor.rz.scp.css
+C:\backup_ths\ProjectLens\ProjectLens\obj\Debug\net10.0\scopedcss\Components\Layout\ReconnectModal.razor.rz.scp.css
+C:\backup_ths\ProjectLens\ProjectLens\obj\Debug\net10.0\scopedcss\Components\Layout\Sidebar.razor.rz.scp.css
+C:\backup_ths\ProjectLens\ProjectLens\obj\Debug\net10.0\scopedcss\Components\Pages\Login.razor.rz.scp.css
+C:\backup_ths\ProjectLens\ProjectLens\obj\Debug\net10.0\scopedcss\bundle\ProjectLens.styles.css
+C:\backup_ths\ProjectLens\ProjectLens\obj\Debug\net10.0\scopedcss\projectbundle\ProjectLens.bundle.scp.css
+C:\backup_ths\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\c1kki6wrpy-{0}-tx6uzn86n4-tx6uzn86n4.gz
+C:\backup_ths\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\13w5d5gf1p-{0}-mi1pxtfh7v-mi1pxtfh7v.gz
+C:\backup_ths\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\t8kfz0jwhf-{0}-38fu9w4dua-38fu9w4dua.gz
+C:\backup_ths\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\e8lwkmfe8l-{0}-jev6fpx6a9-jev6fpx6a9.gz
+C:\backup_ths\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\o7ej72sj20-{0}-8cp28e876k-8cp28e876k.gz
+C:\backup_ths\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\puhzzxxpds-{0}-4owp47ww22-4owp47ww22.gz
+C:\backup_ths\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\vp43n8brm6-{0}-7tw4cor9yq-7tw4cor9yq.gz
+C:\backup_ths\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\3mkt4spddn-{0}-aqep9waeui-aqep9waeui.gz
+C:\backup_ths\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\6o9s175gvo-{0}-b2wy821mjl-b2wy821mjl.gz
+C:\backup_ths\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\1i7dq2ynh3-{0}-d9s0vns4e7-d9s0vns4e7.gz
+C:\backup_ths\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\tpbz3kwmi1-{0}-i3e4j215l4-i3e4j215l4.gz
+C:\backup_ths\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\lajis6h9q2-{0}-b9puhc56nt-b9puhc56nt.gz
+C:\backup_ths\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\ljz8shcmxy-{0}-zbjko5ajfd-zbjko5ajfd.gz
+C:\backup_ths\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\hhff85vxhh-{0}-fvzfyhxfsi-fvzfyhxfsi.gz
+C:\backup_ths\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\umq7d7hlv3-{0}-m5jr00zazn-m5jr00zazn.gz
+C:\backup_ths\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\tk49g4xv5u-{0}-c365xkciyf-c365xkciyf.gz
+C:\backup_ths\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\s9otf05z8q-{0}-h7er6lhgnt-h7er6lhgnt.gz
+C:\backup_ths\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\fp7uetamp1-{0}-2iaqigxizv-2iaqigxizv.gz
+C:\backup_ths\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\4d1o7blez5-{0}-1umhm4tvj3-1umhm4tvj3.gz
+C:\backup_ths\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\iziymon70z-{0}-3en2otz9qq-3en2otz9qq.gz
+C:\backup_ths\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\gkqy78lw9w-{0}-hr14pj0n6q-hr14pj0n6q.gz
+C:\backup_ths\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\63oc1n27oy-{0}-y8in3mf80s-y8in3mf80s.gz
+C:\backup_ths\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\hzxay3wjwu-{0}-ju2iwv8des-ju2iwv8des.gz
+C:\backup_ths\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\4tfzvf9qks-{0}-egy13jlyl1-egy13jlyl1.gz
+C:\backup_ths\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\pzoc9euazt-{0}-142chbsok0-142chbsok0.gz
+C:\backup_ths\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\a9qr3lfjcz-{0}-h4j53374l8-h4j53374l8.gz
+C:\backup_ths\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\6crp8u0vy1-{0}-dcavblzoh1-dcavblzoh1.gz
+C:\backup_ths\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\tyl999z8ld-{0}-610w360qwc-610w360qwc.gz
+C:\backup_ths\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\r9w1mufl9l-{0}-4vyp0a2xjt-4vyp0a2xjt.gz
+C:\backup_ths\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\i1901ftr2x-{0}-cjvtifvnlk-cjvtifvnlk.gz
+C:\backup_ths\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\6xb9o06z95-{0}-n7fbzi30r0-n7fbzi30r0.gz
+C:\backup_ths\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\t2tvocn0z4-{0}-1arwrprtj6-1arwrprtj6.gz
+C:\backup_ths\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\3tl99w1hi2-{0}-u7f3ftrjw5-u7f3ftrjw5.gz
+C:\backup_ths\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\2qfpfi3w6i-{0}-pd4is260ri-pd4is260ri.gz
+C:\backup_ths\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\huexlrx53r-{0}-g392alafyq-g392alafyq.gz
+C:\backup_ths\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\445abrfvkm-{0}-t1cqhe9u97-t1cqhe9u97.gz
+C:\backup_ths\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\xhhrpj2m51-{0}-c2jlpeoesf-c2jlpeoesf.gz
+C:\backup_ths\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\tqkcvtt9oq-{0}-sejl45xvog-sejl45xvog.gz
+C:\backup_ths\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\nzsboo5r02-{0}-aexeepp0ev-aexeepp0ev.gz
+C:\backup_ths\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\0yzf8rlom5-{0}-xvp3kq03qx-xvp3kq03qx.gz
+C:\backup_ths\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\ivq0jhwri8-{0}-ausgxo2sd3-ausgxo2sd3.gz
+C:\backup_ths\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\59v2fehaq8-{0}-22vffe00uq-22vffe00uq.gz
+C:\backup_ths\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\grmtr56tjn-{0}-cosvhxvwiu-cosvhxvwiu.gz
+C:\backup_ths\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\rtobwtih97-{0}-qesaa3a1fm-qesaa3a1fm.gz
+C:\backup_ths\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\ay6wd39jxb-{0}-fvhpjtyr6v-fvhpjtyr6v.gz
+C:\backup_ths\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\o38j8i1him-{0}-tmc1g35s3z-tmc1g35s3z.gz
+C:\backup_ths\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\6aiy3tb3mz-{0}-fsbi9cje9m-fsbi9cje9m.gz
+C:\backup_ths\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\nvsqabchys-{0}-rxsg74s51o-rxsg74s51o.gz
+C:\backup_ths\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\td4y8ve1vu-{0}-ee0r1s7dh0-ee0r1s7dh0.gz
+C:\backup_ths\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\zdkcs03xag-{0}-q9ht133ko3-q9ht133ko3.gz
+C:\backup_ths\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\nw5ptx39i8-{0}-jd9uben2k1-jd9uben2k1.gz
+C:\backup_ths\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\ir8at7r458-{0}-gye83jo8yx-gye83jo8yx.gz
+C:\backup_ths\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\l75rgwsa6v-{0}-r4e9w2rdcm-r4e9w2rdcm.gz
+C:\backup_ths\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\v51f1jqwvh-{0}-wl58j5mj3v-wl58j5mj3v.gz
+C:\backup_ths\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\wujkztcn5f-{0}-c2oey78nd0-c2oey78nd0.gz
+C:\backup_ths\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\az5v7f7u4x-{0}-d4r6k3f320-d4r6k3f320.gz
+C:\backup_ths\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\10e3bjjimt-{0}-j5mq2jizvt-j5mq2jizvt.gz
+C:\backup_ths\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\0o8gnkv57p-{0}-keugtjm085-keugtjm085.gz
+C:\backup_ths\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\gir4u0m27n-{0}-nvvlpmu67g-nvvlpmu67g.gz
+C:\backup_ths\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\eeag0g5cpm-{0}-zub09dkrxp-zub09dkrxp.gz
+C:\backup_ths\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\qzkoevld2j-{0}-pj5nd1wqec-pj5nd1wqec.gz
+C:\backup_ths\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\x2a5amhqtk-{0}-43atpzeawx-43atpzeawx.gz
+C:\backup_ths\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\vu7q6t8h0d-{0}-v0zj4ognzu-v0zj4ognzu.gz
+C:\backup_ths\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\rcdhnxx0s8-{0}-ynyaa8k90p-ynyaa8k90p.gz
+C:\backup_ths\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\eoau4r2zuk-{0}-hrwsygsryq-hrwsygsryq.gz
+C:\backup_ths\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\dgyo6yxpfi-{0}-c63t5i9ira-c63t5i9ira.gz
+C:\backup_ths\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\zuc0krjutn-{0}-ft3s53vfgj-ft3s53vfgj.gz
+C:\backup_ths\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\w8i7o1ffuf-{0}-4094rpi4f9-4094rpi4f9.gz
+C:\backup_ths\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\y9gndkfyme-{0}-6pdc2jztkx-6pdc2jztkx.gz
+C:\backup_ths\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\yi8gubzhv1-{0}-hd3gran6i8-hd3gran6i8.gz
+C:\backup_ths\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\x1lgzh27ej-{0}-iovd86k7lj-iovd86k7lj.gz
+C:\backup_ths\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\k5n560naxq-{0}-ltid2c489k-ltid2c489k.gz
+C:\backup_ths\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\p7uezz5i03-{0}-kbrnm935zg-kbrnm935zg.gz
+C:\backup_ths\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\tzjmpfjk3c-{0}-8vyfqsqgz1-8vyfqsqgz1.gz
+C:\backup_ths\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\k1oa67wr3s-{0}-y7v9cxd14o-y7v9cxd14o.gz
+C:\backup_ths\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\tlrp5cdenb-{0}-u9q1upor1n-u9q1upor1n.gz
+C:\backup_ths\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\c3m3h1n1zg-{0}-h1s4sie4z3-h1s4sie4z3.gz
+C:\backup_ths\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\xe5xd4zmfm-{0}-4d85u1mtcx-4d85u1mtcx.gz
+C:\backup_ths\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\cj9g4le3nn-{0}-0j3bgjxly4-0j3bgjxly4.gz
+C:\backup_ths\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\ni6j6gp2te-{0}-6qm9sesmzm-6qm9sesmzm.gz
+C:\backup_ths\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\my6ama9sse-{0}-rchdgavfy5-rchdgavfy5.gz
+C:\backup_ths\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\vldzjq45ek-{0}-h2qbzv0ai6-h2qbzv0ai6.gz
+C:\backup_ths\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\o33rry2b5x-{0}-qay2tm43fc-qay2tm43fc.gz
+C:\backup_ths\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\79os2djcx1-{0}-abdmv1u4y3-abdmv1u4y3.gz
+C:\backup_ths\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\8tykd3lmfk-{0}-vmgwn8won9-vmgwn8won9.gz
+C:\backup_ths\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\qoyl9jkrao-{0}-9hsif5t8mt-9hsif5t8mt.gz
+C:\backup_ths\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\m41vekfq19-{0}-dwu72t6gfx-dwu72t6gfx.gz
+C:\backup_ths\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\1aekbtdvo6-{0}-s9yxz2y33k-s9yxz2y33k.gz
+C:\backup_ths\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\j1rcsrhyiu-{0}-s9yxz2y33k-s9yxz2y33k.gz
+C:\backup_ths\ProjectLens\ProjectLens\obj\Debug\net10.0\staticwebassets.build.json
+C:\backup_ths\ProjectLens\ProjectLens\obj\Debug\net10.0\staticwebassets.build.json.cache
+C:\backup_ths\ProjectLens\ProjectLens\obj\Debug\net10.0\staticwebassets.development.json
+C:\backup_ths\ProjectLens\ProjectLens\obj\Debug\net10.0\staticwebassets.build.endpoints.json
+C:\backup_ths\ProjectLens\ProjectLens\obj\Debug\net10.0\swae.build.ex.cache
+C:\backup_ths\ProjectLens\ProjectLens\obj\Debug\net10.0\staticwebassets.upToDateCheck.txt
+C:\backup_ths\ProjectLens\ProjectLens\obj\Debug\net10.0\ProjectL.5B1B2F41.Up2Date
+C:\backup_ths\ProjectLens\ProjectLens\obj\Debug\net10.0\ProjectLens.dll
+C:\backup_ths\ProjectLens\ProjectLens\obj\Debug\net10.0\refint\ProjectLens.dll
+C:\backup_ths\ProjectLens\ProjectLens\obj\Debug\net10.0\ProjectLens.pdb
+C:\backup_ths\ProjectLens\ProjectLens\obj\Debug\net10.0\ProjectLens.genruntimeconfig.cache
+C:\backup_ths\ProjectLens\ProjectLens\obj\Debug\net10.0\ref\ProjectLens.dll
+C:\Users\FOCUS\source\repos\QC Project\ProjectLens\tests\ProjectLens.FilterChecks\bin\taskdetails-transfer\actual-build\appsettings.Development.json
+C:\Users\FOCUS\source\repos\QC Project\ProjectLens\tests\ProjectLens.FilterChecks\bin\taskdetails-transfer\actual-build\appsettings.json
+C:\Users\FOCUS\source\repos\QC Project\ProjectLens\tests\ProjectLens.FilterChecks\bin\taskdetails-transfer\actual-build\ProjectLens.staticwebassets.runtime.json
+C:\Users\FOCUS\source\repos\QC Project\ProjectLens\tests\ProjectLens.FilterChecks\bin\taskdetails-transfer\actual-build\ProjectLens.staticwebassets.endpoints.json
+C:\Users\FOCUS\source\repos\QC Project\ProjectLens\tests\ProjectLens.FilterChecks\bin\taskdetails-transfer\actual-build\ProjectLens.deps.json
+C:\Users\FOCUS\source\repos\QC Project\ProjectLens\tests\ProjectLens.FilterChecks\bin\taskdetails-transfer\actual-build\ProjectLens.runtimeconfig.json
+C:\Users\FOCUS\source\repos\QC Project\ProjectLens\tests\ProjectLens.FilterChecks\bin\taskdetails-transfer\actual-build\ProjectLens.dll
+C:\Users\FOCUS\source\repos\QC Project\ProjectLens\tests\ProjectLens.FilterChecks\bin\taskdetails-transfer\actual-build\ProjectLens.pdb
+C:\Users\FOCUS\Downloads\AKOW\ProjectLens\ProjectLens\bin\Debug\net10.0\appsettings.Development.json
+C:\Users\FOCUS\Downloads\AKOW\ProjectLens\ProjectLens\bin\Debug\net10.0\appsettings.json
+C:\Users\FOCUS\Downloads\AKOW\ProjectLens\ProjectLens\bin\Debug\net10.0\ProjectLens.staticwebassets.runtime.json
+C:\Users\FOCUS\Downloads\AKOW\ProjectLens\ProjectLens\bin\Debug\net10.0\ProjectLens.staticwebassets.endpoints.json
+C:\Users\FOCUS\Downloads\AKOW\ProjectLens\ProjectLens\bin\Debug\net10.0\ProjectLens.exe
+C:\Users\FOCUS\Downloads\AKOW\ProjectLens\ProjectLens\bin\Debug\net10.0\ProjectLens.deps.json
+C:\Users\FOCUS\Downloads\AKOW\ProjectLens\ProjectLens\bin\Debug\net10.0\ProjectLens.runtimeconfig.json
+C:\Users\FOCUS\Downloads\AKOW\ProjectLens\ProjectLens\bin\Debug\net10.0\ProjectLens.dll
+C:\Users\FOCUS\Downloads\AKOW\ProjectLens\ProjectLens\bin\Debug\net10.0\ProjectLens.pdb
+C:\Users\FOCUS\Downloads\AKOW\ProjectLens\ProjectLens\bin\Debug\net10.0\Azure.Core.dll
+C:\Users\FOCUS\Downloads\AKOW\ProjectLens\ProjectLens\bin\Debug\net10.0\Azure.Identity.dll
+C:\Users\FOCUS\Downloads\AKOW\ProjectLens\ProjectLens\bin\Debug\net10.0\ClosedXML.dll
+C:\Users\FOCUS\Downloads\AKOW\ProjectLens\ProjectLens\bin\Debug\net10.0\ClosedXML.Parser.dll
+C:\Users\FOCUS\Downloads\AKOW\ProjectLens\ProjectLens\bin\Debug\net10.0\CurrieTechnologies.Razor.SweetAlert2.dll
+C:\Users\FOCUS\Downloads\AKOW\ProjectLens\ProjectLens\bin\Debug\net10.0\DocumentFormat.OpenXml.dll
+C:\Users\FOCUS\Downloads\AKOW\ProjectLens\ProjectLens\bin\Debug\net10.0\DocumentFormat.OpenXml.Framework.dll
+C:\Users\FOCUS\Downloads\AKOW\ProjectLens\ProjectLens\bin\Debug\net10.0\ExcelNumberFormat.dll
+C:\Users\FOCUS\Downloads\AKOW\ProjectLens\ProjectLens\bin\Debug\net10.0\Humanizer.dll
+C:\Users\FOCUS\Downloads\AKOW\ProjectLens\ProjectLens\bin\Debug\net10.0\Microsoft.Bcl.AsyncInterfaces.dll
+C:\Users\FOCUS\Downloads\AKOW\ProjectLens\ProjectLens\bin\Debug\net10.0\Microsoft.Bcl.Cryptography.dll
+C:\Users\FOCUS\Downloads\AKOW\ProjectLens\ProjectLens\bin\Debug\net10.0\Microsoft.Build.Framework.dll
+C:\Users\FOCUS\Downloads\AKOW\ProjectLens\ProjectLens\bin\Debug\net10.0\Microsoft.CodeAnalysis.dll
+C:\Users\FOCUS\Downloads\AKOW\ProjectLens\ProjectLens\bin\Debug\net10.0\Microsoft.CodeAnalysis.CSharp.dll
+C:\Users\FOCUS\Downloads\AKOW\ProjectLens\ProjectLens\bin\Debug\net10.0\Microsoft.CodeAnalysis.CSharp.Workspaces.dll
+C:\Users\FOCUS\Downloads\AKOW\ProjectLens\ProjectLens\bin\Debug\net10.0\Microsoft.CodeAnalysis.Workspaces.dll
+C:\Users\FOCUS\Downloads\AKOW\ProjectLens\ProjectLens\bin\Debug\net10.0\Microsoft.CodeAnalysis.ExternalAccess.RazorCompiler.dll
+C:\Users\FOCUS\Downloads\AKOW\ProjectLens\ProjectLens\bin\Debug\net10.0\Microsoft.CodeAnalysis.Workspaces.MSBuild.dll
+C:\Users\FOCUS\Downloads\AKOW\ProjectLens\ProjectLens\bin\Debug\net10.0\Microsoft.Data.SqlClient.dll
+C:\Users\FOCUS\Downloads\AKOW\ProjectLens\ProjectLens\bin\Debug\net10.0\Microsoft.EntityFrameworkCore.dll
+C:\Users\FOCUS\Downloads\AKOW\ProjectLens\ProjectLens\bin\Debug\net10.0\Microsoft.EntityFrameworkCore.Abstractions.dll
+C:\Users\FOCUS\Downloads\AKOW\ProjectLens\ProjectLens\bin\Debug\net10.0\Microsoft.EntityFrameworkCore.Design.dll
+C:\Users\FOCUS\Downloads\AKOW\ProjectLens\ProjectLens\bin\Debug\net10.0\Microsoft.EntityFrameworkCore.Relational.dll
+C:\Users\FOCUS\Downloads\AKOW\ProjectLens\ProjectLens\bin\Debug\net10.0\Microsoft.EntityFrameworkCore.SqlServer.dll
+C:\Users\FOCUS\Downloads\AKOW\ProjectLens\ProjectLens\bin\Debug\net10.0\Microsoft.Extensions.DependencyModel.dll
+C:\Users\FOCUS\Downloads\AKOW\ProjectLens\ProjectLens\bin\Debug\net10.0\Microsoft.Identity.Client.dll
+C:\Users\FOCUS\Downloads\AKOW\ProjectLens\ProjectLens\bin\Debug\net10.0\Microsoft.Identity.Client.Extensions.Msal.dll
+C:\Users\FOCUS\Downloads\AKOW\ProjectLens\ProjectLens\bin\Debug\net10.0\Microsoft.IdentityModel.Abstractions.dll
+C:\Users\FOCUS\Downloads\AKOW\ProjectLens\ProjectLens\bin\Debug\net10.0\Microsoft.IdentityModel.JsonWebTokens.dll
+C:\Users\FOCUS\Downloads\AKOW\ProjectLens\ProjectLens\bin\Debug\net10.0\Microsoft.IdentityModel.Logging.dll
+C:\Users\FOCUS\Downloads\AKOW\ProjectLens\ProjectLens\bin\Debug\net10.0\Microsoft.IdentityModel.Protocols.dll
+C:\Users\FOCUS\Downloads\AKOW\ProjectLens\ProjectLens\bin\Debug\net10.0\Microsoft.IdentityModel.Protocols.OpenIdConnect.dll
+C:\Users\FOCUS\Downloads\AKOW\ProjectLens\ProjectLens\bin\Debug\net10.0\Microsoft.IdentityModel.Tokens.dll
+C:\Users\FOCUS\Downloads\AKOW\ProjectLens\ProjectLens\bin\Debug\net10.0\Microsoft.SqlServer.Server.dll
+C:\Users\FOCUS\Downloads\AKOW\ProjectLens\ProjectLens\bin\Debug\net10.0\Microsoft.VisualStudio.SolutionPersistence.dll
+C:\Users\FOCUS\Downloads\AKOW\ProjectLens\ProjectLens\bin\Debug\net10.0\Mono.TextTemplating.dll
+C:\Users\FOCUS\Downloads\AKOW\ProjectLens\ProjectLens\bin\Debug\net10.0\Newtonsoft.Json.dll
+C:\Users\FOCUS\Downloads\AKOW\ProjectLens\ProjectLens\bin\Debug\net10.0\Radzen.Blazor.dll
+C:\Users\FOCUS\Downloads\AKOW\ProjectLens\ProjectLens\bin\Debug\net10.0\RBush.dll
+C:\Users\FOCUS\Downloads\AKOW\ProjectLens\ProjectLens\bin\Debug\net10.0\SixLabors.Fonts.dll
+C:\Users\FOCUS\Downloads\AKOW\ProjectLens\ProjectLens\bin\Debug\net10.0\System.ClientModel.dll
+C:\Users\FOCUS\Downloads\AKOW\ProjectLens\ProjectLens\bin\Debug\net10.0\System.CodeDom.dll
+C:\Users\FOCUS\Downloads\AKOW\ProjectLens\ProjectLens\bin\Debug\net10.0\System.Composition.AttributedModel.dll
+C:\Users\FOCUS\Downloads\AKOW\ProjectLens\ProjectLens\bin\Debug\net10.0\System.Composition.Convention.dll
+C:\Users\FOCUS\Downloads\AKOW\ProjectLens\ProjectLens\bin\Debug\net10.0\System.Composition.Hosting.dll
+C:\Users\FOCUS\Downloads\AKOW\ProjectLens\ProjectLens\bin\Debug\net10.0\System.Composition.Runtime.dll
+C:\Users\FOCUS\Downloads\AKOW\ProjectLens\ProjectLens\bin\Debug\net10.0\System.Composition.TypedParts.dll
+C:\Users\FOCUS\Downloads\AKOW\ProjectLens\ProjectLens\bin\Debug\net10.0\System.Configuration.ConfigurationManager.dll
+C:\Users\FOCUS\Downloads\AKOW\ProjectLens\ProjectLens\bin\Debug\net10.0\System.IdentityModel.Tokens.Jwt.dll
+C:\Users\FOCUS\Downloads\AKOW\ProjectLens\ProjectLens\bin\Debug\net10.0\System.IO.Packaging.dll
+C:\Users\FOCUS\Downloads\AKOW\ProjectLens\ProjectLens\bin\Debug\net10.0\System.Memory.Data.dll
+C:\Users\FOCUS\Downloads\AKOW\ProjectLens\ProjectLens\bin\Debug\net10.0\System.Security.Cryptography.ProtectedData.dll
+C:\Users\FOCUS\Downloads\AKOW\ProjectLens\ProjectLens\bin\Debug\net10.0\cs\Microsoft.CodeAnalysis.resources.dll
+C:\Users\FOCUS\Downloads\AKOW\ProjectLens\ProjectLens\bin\Debug\net10.0\de\Microsoft.CodeAnalysis.resources.dll
+C:\Users\FOCUS\Downloads\AKOW\ProjectLens\ProjectLens\bin\Debug\net10.0\es\Microsoft.CodeAnalysis.resources.dll
+C:\Users\FOCUS\Downloads\AKOW\ProjectLens\ProjectLens\bin\Debug\net10.0\fr\Microsoft.CodeAnalysis.resources.dll
+C:\Users\FOCUS\Downloads\AKOW\ProjectLens\ProjectLens\bin\Debug\net10.0\it\Microsoft.CodeAnalysis.resources.dll
+C:\Users\FOCUS\Downloads\AKOW\ProjectLens\ProjectLens\bin\Debug\net10.0\ja\Microsoft.CodeAnalysis.resources.dll
+C:\Users\FOCUS\Downloads\AKOW\ProjectLens\ProjectLens\bin\Debug\net10.0\ko\Microsoft.CodeAnalysis.resources.dll
+C:\Users\FOCUS\Downloads\AKOW\ProjectLens\ProjectLens\bin\Debug\net10.0\pl\Microsoft.CodeAnalysis.resources.dll
+C:\Users\FOCUS\Downloads\AKOW\ProjectLens\ProjectLens\bin\Debug\net10.0\pt-BR\Microsoft.CodeAnalysis.resources.dll
+C:\Users\FOCUS\Downloads\AKOW\ProjectLens\ProjectLens\bin\Debug\net10.0\ru\Microsoft.CodeAnalysis.resources.dll
+C:\Users\FOCUS\Downloads\AKOW\ProjectLens\ProjectLens\bin\Debug\net10.0\tr\Microsoft.CodeAnalysis.resources.dll
+C:\Users\FOCUS\Downloads\AKOW\ProjectLens\ProjectLens\bin\Debug\net10.0\zh-Hans\Microsoft.CodeAnalysis.resources.dll
+C:\Users\FOCUS\Downloads\AKOW\ProjectLens\ProjectLens\bin\Debug\net10.0\zh-Hant\Microsoft.CodeAnalysis.resources.dll
+C:\Users\FOCUS\Downloads\AKOW\ProjectLens\ProjectLens\bin\Debug\net10.0\cs\Microsoft.CodeAnalysis.CSharp.resources.dll
+C:\Users\FOCUS\Downloads\AKOW\ProjectLens\ProjectLens\bin\Debug\net10.0\de\Microsoft.CodeAnalysis.CSharp.resources.dll
+C:\Users\FOCUS\Downloads\AKOW\ProjectLens\ProjectLens\bin\Debug\net10.0\es\Microsoft.CodeAnalysis.CSharp.resources.dll
+C:\Users\FOCUS\Downloads\AKOW\ProjectLens\ProjectLens\bin\Debug\net10.0\fr\Microsoft.CodeAnalysis.CSharp.resources.dll
+C:\Users\FOCUS\Downloads\AKOW\ProjectLens\ProjectLens\bin\Debug\net10.0\it\Microsoft.CodeAnalysis.CSharp.resources.dll
+C:\Users\FOCUS\Downloads\AKOW\ProjectLens\ProjectLens\bin\Debug\net10.0\ja\Microsoft.CodeAnalysis.CSharp.resources.dll
+C:\Users\FOCUS\Downloads\AKOW\ProjectLens\ProjectLens\bin\Debug\net10.0\ko\Microsoft.CodeAnalysis.CSharp.resources.dll
+C:\Users\FOCUS\Downloads\AKOW\ProjectLens\ProjectLens\bin\Debug\net10.0\pl\Microsoft.CodeAnalysis.CSharp.resources.dll
+C:\Users\FOCUS\Downloads\AKOW\ProjectLens\ProjectLens\bin\Debug\net10.0\pt-BR\Microsoft.CodeAnalysis.CSharp.resources.dll
+C:\Users\FOCUS\Downloads\AKOW\ProjectLens\ProjectLens\bin\Debug\net10.0\ru\Microsoft.CodeAnalysis.CSharp.resources.dll
+C:\Users\FOCUS\Downloads\AKOW\ProjectLens\ProjectLens\bin\Debug\net10.0\tr\Microsoft.CodeAnalysis.CSharp.resources.dll
+C:\Users\FOCUS\Downloads\AKOW\ProjectLens\ProjectLens\bin\Debug\net10.0\zh-Hans\Microsoft.CodeAnalysis.CSharp.resources.dll
+C:\Users\FOCUS\Downloads\AKOW\ProjectLens\ProjectLens\bin\Debug\net10.0\zh-Hant\Microsoft.CodeAnalysis.CSharp.resources.dll
+C:\Users\FOCUS\Downloads\AKOW\ProjectLens\ProjectLens\bin\Debug\net10.0\cs\Microsoft.CodeAnalysis.CSharp.Workspaces.resources.dll
+C:\Users\FOCUS\Downloads\AKOW\ProjectLens\ProjectLens\bin\Debug\net10.0\de\Microsoft.CodeAnalysis.CSharp.Workspaces.resources.dll
+C:\Users\FOCUS\Downloads\AKOW\ProjectLens\ProjectLens\bin\Debug\net10.0\es\Microsoft.CodeAnalysis.CSharp.Workspaces.resources.dll
+C:\Users\FOCUS\Downloads\AKOW\ProjectLens\ProjectLens\bin\Debug\net10.0\fr\Microsoft.CodeAnalysis.CSharp.Workspaces.resources.dll
+C:\Users\FOCUS\Downloads\AKOW\ProjectLens\ProjectLens\bin\Debug\net10.0\it\Microsoft.CodeAnalysis.CSharp.Workspaces.resources.dll
+C:\Users\FOCUS\Downloads\AKOW\ProjectLens\ProjectLens\bin\Debug\net10.0\ja\Microsoft.CodeAnalysis.CSharp.Workspaces.resources.dll
+C:\Users\FOCUS\Downloads\AKOW\ProjectLens\ProjectLens\bin\Debug\net10.0\ko\Microsoft.CodeAnalysis.CSharp.Workspaces.resources.dll
+C:\Users\FOCUS\Downloads\AKOW\ProjectLens\ProjectLens\bin\Debug\net10.0\pl\Microsoft.CodeAnalysis.CSharp.Workspaces.resources.dll
+C:\Users\FOCUS\Downloads\AKOW\ProjectLens\ProjectLens\bin\Debug\net10.0\pt-BR\Microsoft.CodeAnalysis.CSharp.Workspaces.resources.dll
+C:\Users\FOCUS\Downloads\AKOW\ProjectLens\ProjectLens\bin\Debug\net10.0\ru\Microsoft.CodeAnalysis.CSharp.Workspaces.resources.dll
+C:\Users\FOCUS\Downloads\AKOW\ProjectLens\ProjectLens\bin\Debug\net10.0\tr\Microsoft.CodeAnalysis.CSharp.Workspaces.resources.dll
+C:\Users\FOCUS\Downloads\AKOW\ProjectLens\ProjectLens\bin\Debug\net10.0\zh-Hans\Microsoft.CodeAnalysis.CSharp.Workspaces.resources.dll
+C:\Users\FOCUS\Downloads\AKOW\ProjectLens\ProjectLens\bin\Debug\net10.0\zh-Hant\Microsoft.CodeAnalysis.CSharp.Workspaces.resources.dll
+C:\Users\FOCUS\Downloads\AKOW\ProjectLens\ProjectLens\bin\Debug\net10.0\cs\Microsoft.CodeAnalysis.Workspaces.resources.dll
+C:\Users\FOCUS\Downloads\AKOW\ProjectLens\ProjectLens\bin\Debug\net10.0\de\Microsoft.CodeAnalysis.Workspaces.resources.dll
+C:\Users\FOCUS\Downloads\AKOW\ProjectLens\ProjectLens\bin\Debug\net10.0\es\Microsoft.CodeAnalysis.Workspaces.resources.dll
+C:\Users\FOCUS\Downloads\AKOW\ProjectLens\ProjectLens\bin\Debug\net10.0\fr\Microsoft.CodeAnalysis.Workspaces.resources.dll
+C:\Users\FOCUS\Downloads\AKOW\ProjectLens\ProjectLens\bin\Debug\net10.0\it\Microsoft.CodeAnalysis.Workspaces.resources.dll
+C:\Users\FOCUS\Downloads\AKOW\ProjectLens\ProjectLens\bin\Debug\net10.0\ja\Microsoft.CodeAnalysis.Workspaces.resources.dll
+C:\Users\FOCUS\Downloads\AKOW\ProjectLens\ProjectLens\bin\Debug\net10.0\ko\Microsoft.CodeAnalysis.Workspaces.resources.dll
+C:\Users\FOCUS\Downloads\AKOW\ProjectLens\ProjectLens\bin\Debug\net10.0\pl\Microsoft.CodeAnalysis.Workspaces.resources.dll
+C:\Users\FOCUS\Downloads\AKOW\ProjectLens\ProjectLens\bin\Debug\net10.0\pt-BR\Microsoft.CodeAnalysis.Workspaces.resources.dll
+C:\Users\FOCUS\Downloads\AKOW\ProjectLens\ProjectLens\bin\Debug\net10.0\ru\Microsoft.CodeAnalysis.Workspaces.resources.dll
+C:\Users\FOCUS\Downloads\AKOW\ProjectLens\ProjectLens\bin\Debug\net10.0\tr\Microsoft.CodeAnalysis.Workspaces.resources.dll
+C:\Users\FOCUS\Downloads\AKOW\ProjectLens\ProjectLens\bin\Debug\net10.0\zh-Hans\Microsoft.CodeAnalysis.Workspaces.resources.dll
+C:\Users\FOCUS\Downloads\AKOW\ProjectLens\ProjectLens\bin\Debug\net10.0\zh-Hant\Microsoft.CodeAnalysis.Workspaces.resources.dll
+C:\Users\FOCUS\Downloads\AKOW\ProjectLens\ProjectLens\bin\Debug\net10.0\cs\Microsoft.CodeAnalysis.Workspaces.MSBuild.resources.dll
+C:\Users\FOCUS\Downloads\AKOW\ProjectLens\ProjectLens\bin\Debug\net10.0\de\Microsoft.CodeAnalysis.Workspaces.MSBuild.resources.dll
+C:\Users\FOCUS\Downloads\AKOW\ProjectLens\ProjectLens\bin\Debug\net10.0\es\Microsoft.CodeAnalysis.Workspaces.MSBuild.resources.dll
+C:\Users\FOCUS\Downloads\AKOW\ProjectLens\ProjectLens\bin\Debug\net10.0\fr\Microsoft.CodeAnalysis.Workspaces.MSBuild.resources.dll
+C:\Users\FOCUS\Downloads\AKOW\ProjectLens\ProjectLens\bin\Debug\net10.0\it\Microsoft.CodeAnalysis.Workspaces.MSBuild.resources.dll
+C:\Users\FOCUS\Downloads\AKOW\ProjectLens\ProjectLens\bin\Debug\net10.0\ja\Microsoft.CodeAnalysis.Workspaces.MSBuild.resources.dll
+C:\Users\FOCUS\Downloads\AKOW\ProjectLens\ProjectLens\bin\Debug\net10.0\ko\Microsoft.CodeAnalysis.Workspaces.MSBuild.resources.dll
+C:\Users\FOCUS\Downloads\AKOW\ProjectLens\ProjectLens\bin\Debug\net10.0\pl\Microsoft.CodeAnalysis.Workspaces.MSBuild.resources.dll
+C:\Users\FOCUS\Downloads\AKOW\ProjectLens\ProjectLens\bin\Debug\net10.0\pt-BR\Microsoft.CodeAnalysis.Workspaces.MSBuild.resources.dll
+C:\Users\FOCUS\Downloads\AKOW\ProjectLens\ProjectLens\bin\Debug\net10.0\ru\Microsoft.CodeAnalysis.Workspaces.MSBuild.resources.dll
+C:\Users\FOCUS\Downloads\AKOW\ProjectLens\ProjectLens\bin\Debug\net10.0\tr\Microsoft.CodeAnalysis.Workspaces.MSBuild.resources.dll
+C:\Users\FOCUS\Downloads\AKOW\ProjectLens\ProjectLens\bin\Debug\net10.0\zh-Hans\Microsoft.CodeAnalysis.Workspaces.MSBuild.resources.dll
+C:\Users\FOCUS\Downloads\AKOW\ProjectLens\ProjectLens\bin\Debug\net10.0\zh-Hant\Microsoft.CodeAnalysis.Workspaces.MSBuild.resources.dll
+C:\Users\FOCUS\Downloads\AKOW\ProjectLens\ProjectLens\bin\Debug\net10.0\cs\Microsoft.Data.SqlClient.resources.dll
+C:\Users\FOCUS\Downloads\AKOW\ProjectLens\ProjectLens\bin\Debug\net10.0\de\Microsoft.Data.SqlClient.resources.dll
+C:\Users\FOCUS\Downloads\AKOW\ProjectLens\ProjectLens\bin\Debug\net10.0\es\Microsoft.Data.SqlClient.resources.dll
+C:\Users\FOCUS\Downloads\AKOW\ProjectLens\ProjectLens\bin\Debug\net10.0\fr\Microsoft.Data.SqlClient.resources.dll
+C:\Users\FOCUS\Downloads\AKOW\ProjectLens\ProjectLens\bin\Debug\net10.0\it\Microsoft.Data.SqlClient.resources.dll
+C:\Users\FOCUS\Downloads\AKOW\ProjectLens\ProjectLens\bin\Debug\net10.0\ja\Microsoft.Data.SqlClient.resources.dll
+C:\Users\FOCUS\Downloads\AKOW\ProjectLens\ProjectLens\bin\Debug\net10.0\ko\Microsoft.Data.SqlClient.resources.dll
+C:\Users\FOCUS\Downloads\AKOW\ProjectLens\ProjectLens\bin\Debug\net10.0\pl\Microsoft.Data.SqlClient.resources.dll
+C:\Users\FOCUS\Downloads\AKOW\ProjectLens\ProjectLens\bin\Debug\net10.0\pt-BR\Microsoft.Data.SqlClient.resources.dll
+C:\Users\FOCUS\Downloads\AKOW\ProjectLens\ProjectLens\bin\Debug\net10.0\ru\Microsoft.Data.SqlClient.resources.dll
+C:\Users\FOCUS\Downloads\AKOW\ProjectLens\ProjectLens\bin\Debug\net10.0\tr\Microsoft.Data.SqlClient.resources.dll
+C:\Users\FOCUS\Downloads\AKOW\ProjectLens\ProjectLens\bin\Debug\net10.0\zh-Hans\Microsoft.Data.SqlClient.resources.dll
+C:\Users\FOCUS\Downloads\AKOW\ProjectLens\ProjectLens\bin\Debug\net10.0\zh-Hant\Microsoft.Data.SqlClient.resources.dll
+C:\Users\FOCUS\Downloads\AKOW\ProjectLens\ProjectLens\bin\Debug\net10.0\de\Radzen.Blazor.resources.dll
+C:\Users\FOCUS\Downloads\AKOW\ProjectLens\ProjectLens\bin\Debug\net10.0\es\Radzen.Blazor.resources.dll
+C:\Users\FOCUS\Downloads\AKOW\ProjectLens\ProjectLens\bin\Debug\net10.0\fr\Radzen.Blazor.resources.dll
+C:\Users\FOCUS\Downloads\AKOW\ProjectLens\ProjectLens\bin\Debug\net10.0\it\Radzen.Blazor.resources.dll
+C:\Users\FOCUS\Downloads\AKOW\ProjectLens\ProjectLens\bin\Debug\net10.0\ja\Radzen.Blazor.resources.dll
+C:\Users\FOCUS\Downloads\AKOW\ProjectLens\ProjectLens\bin\Debug\net10.0\runtimes\unix\lib\net9.0\Microsoft.Data.SqlClient.dll
+C:\Users\FOCUS\Downloads\AKOW\ProjectLens\ProjectLens\bin\Debug\net10.0\runtimes\win\lib\net9.0\Microsoft.Data.SqlClient.dll
+C:\Users\FOCUS\Downloads\AKOW\ProjectLens\ProjectLens\bin\Debug\net10.0\runtimes\win-arm64\native\Microsoft.Data.SqlClient.SNI.dll
+C:\Users\FOCUS\Downloads\AKOW\ProjectLens\ProjectLens\bin\Debug\net10.0\runtimes\win-x64\native\Microsoft.Data.SqlClient.SNI.dll
+C:\Users\FOCUS\Downloads\AKOW\ProjectLens\ProjectLens\bin\Debug\net10.0\runtimes\win-x86\native\Microsoft.Data.SqlClient.SNI.dll
+C:\Users\FOCUS\Downloads\AKOW\ProjectLens\ProjectLens\bin\Debug\net10.0\ProjectLens.Application.dll
+C:\Users\FOCUS\Downloads\AKOW\ProjectLens\ProjectLens\bin\Debug\net10.0\ProjectLens.Domain.dll
+C:\Users\FOCUS\Downloads\AKOW\ProjectLens\ProjectLens\bin\Debug\net10.0\ProjectLens.Infrastructure.dll
+C:\Users\FOCUS\Downloads\AKOW\ProjectLens\ProjectLens\bin\Debug\net10.0\ProjectLens.Shared.dll
+C:\Users\FOCUS\Downloads\AKOW\ProjectLens\ProjectLens\bin\Debug\net10.0\ProjectLens.Application.pdb
+C:\Users\FOCUS\Downloads\AKOW\ProjectLens\ProjectLens\bin\Debug\net10.0\ProjectLens.Domain.pdb
+C:\Users\FOCUS\Downloads\AKOW\ProjectLens\ProjectLens\bin\Debug\net10.0\ProjectLens.Infrastructure.pdb
+C:\Users\FOCUS\Downloads\AKOW\ProjectLens\ProjectLens\bin\Debug\net10.0\ProjectLens.Shared.pdb
+C:\Users\FOCUS\Downloads\AKOW\ProjectLens\ProjectLens\obj\Debug\net10.0\EmbeddedAttribute.cs
+C:\Users\FOCUS\Downloads\AKOW\ProjectLens\ProjectLens\obj\Debug\net10.0\ValidatableTypeAttribute.cs
+C:\Users\FOCUS\Downloads\AKOW\ProjectLens\ProjectLens\obj\Debug\net10.0\ProjectLens.csproj.AssemblyReference.cache
+C:\Users\FOCUS\Downloads\AKOW\ProjectLens\ProjectLens\obj\Debug\net10.0\rpswa.dswa.cache.json
+C:\Users\FOCUS\Downloads\AKOW\ProjectLens\ProjectLens\obj\Debug\net10.0\ProjectLens.GeneratedMSBuildEditorConfig.editorconfig
+C:\Users\FOCUS\Downloads\AKOW\ProjectLens\ProjectLens\obj\Debug\net10.0\ProjectLens.AssemblyInfoInputs.cache
+C:\Users\FOCUS\Downloads\AKOW\ProjectLens\ProjectLens\obj\Debug\net10.0\ProjectLens.AssemblyInfo.cs
+C:\Users\FOCUS\Downloads\AKOW\ProjectLens\ProjectLens\obj\Debug\net10.0\ProjectLens.csproj.CoreCompileInputs.cache
+C:\Users\FOCUS\Downloads\AKOW\ProjectLens\ProjectLens\obj\Debug\net10.0\ProjectLens.MvcApplicationPartsAssemblyInfo.cache
+C:\Users\FOCUS\Downloads\AKOW\ProjectLens\ProjectLens\obj\Debug\net10.0\ProjectLens.sourcelink.json
+C:\Users\FOCUS\Downloads\AKOW\ProjectLens\ProjectLens\obj\Debug\net10.0\rjimswa.dswa.cache.json
+C:\Users\FOCUS\Downloads\AKOW\ProjectLens\ProjectLens\obj\Debug\net10.0\rjsmrazor.dswa.cache.json
+C:\Users\FOCUS\Downloads\AKOW\ProjectLens\ProjectLens\obj\Debug\net10.0\rjsmcshtml.dswa.cache.json
+C:\Users\FOCUS\Downloads\AKOW\ProjectLens\ProjectLens\obj\Debug\net10.0\scopedcss\Components\Features\Projects\Components\MemberPickerDialog.razor.rz.scp.css
+C:\Users\FOCUS\Downloads\AKOW\ProjectLens\ProjectLens\obj\Debug\net10.0\scopedcss\Components\Features\Projects\Components\PhasePickerDialog.razor.rz.scp.css
+C:\Users\FOCUS\Downloads\AKOW\ProjectLens\ProjectLens\obj\Debug\net10.0\scopedcss\Components\Features\Projects\Components\ProjectForm.razor.rz.scp.css
+C:\Users\FOCUS\Downloads\AKOW\ProjectLens\ProjectLens\obj\Debug\net10.0\scopedcss\Components\Features\Projects\Components\ProjectPhaseCustomFieldForm.razor.rz.scp.css
+C:\Users\FOCUS\Downloads\AKOW\ProjectLens\ProjectLens\obj\Debug\net10.0\scopedcss\Components\Features\Projects\Components\ProjectPhaseList.razor.rz.scp.css
+C:\Users\FOCUS\Downloads\AKOW\ProjectLens\ProjectLens\obj\Debug\net10.0\scopedcss\Components\Features\Projects\Components\ProjectPhases.razor.rz.scp.css
+C:\Users\FOCUS\Downloads\AKOW\ProjectLens\ProjectLens\obj\Debug\net10.0\scopedcss\Components\Features\Projects\Pages\PhaseConfiguration.razor.rz.scp.css
+C:\Users\FOCUS\Downloads\AKOW\ProjectLens\ProjectLens\obj\Debug\net10.0\scopedcss\Components\Features\Projects\Pages\ProjectDetails.razor.rz.scp.css
+C:\Users\FOCUS\Downloads\AKOW\ProjectLens\ProjectLens\obj\Debug\net10.0\scopedcss\Components\Features\Projects\Pages\ProjectList.razor.rz.scp.css
+C:\Users\FOCUS\Downloads\AKOW\ProjectLens\ProjectLens\obj\Debug\net10.0\scopedcss\Components\Features\Projects\Pages\TaskCreate.razor.rz.scp.css
+C:\Users\FOCUS\Downloads\AKOW\ProjectLens\ProjectLens\obj\Debug\net10.0\scopedcss\Components\Features\Staff\Pages\StaffList.razor.rz.scp.css
+C:\Users\FOCUS\Downloads\AKOW\ProjectLens\ProjectLens\obj\Debug\net10.0\scopedcss\Components\Features\Staff\Pages\StaffRegister.razor.rz.scp.css
+C:\Users\FOCUS\Downloads\AKOW\ProjectLens\ProjectLens\obj\Debug\net10.0\scopedcss\Components\Features\Tasks\Components\DateRangeFilter.razor.rz.scp.css
+C:\Users\FOCUS\Downloads\AKOW\ProjectLens\ProjectLens\obj\Debug\net10.0\scopedcss\Components\Features\Tasks\Components\NumberRangeFilter.razor.rz.scp.css
+C:\Users\FOCUS\Downloads\AKOW\ProjectLens\ProjectLens\obj\Debug\net10.0\scopedcss\Components\Features\Tasks\Components\TaskStatusFilter.razor.rz.scp.css
+C:\Users\FOCUS\Downloads\AKOW\ProjectLens\ProjectLens\obj\Debug\net10.0\scopedcss\Components\Features\Tasks\Components\TextAvatar.razor.rz.scp.css
+C:\Users\FOCUS\Downloads\AKOW\ProjectLens\ProjectLens\obj\Debug\net10.0\scopedcss\Components\Features\Tasks\Components\TextColumnFilter.razor.rz.scp.css
+C:\Users\FOCUS\Downloads\AKOW\ProjectLens\ProjectLens\obj\Debug\net10.0\scopedcss\Components\Features\Tasks\Components\WBSCellEditor.razor.rz.scp.css
+C:\Users\FOCUS\Downloads\AKOW\ProjectLens\ProjectLens\obj\Debug\net10.0\scopedcss\Components\Features\Tasks\Components\WBSEmptyTemplate.razor.rz.scp.css
+C:\Users\FOCUS\Downloads\AKOW\ProjectLens\ProjectLens\obj\Debug\net10.0\scopedcss\Components\Features\Tasks\Components\WBSHeaderTemplate.razor.rz.scp.css
+C:\Users\FOCUS\Downloads\AKOW\ProjectLens\ProjectLens\obj\Debug\net10.0\scopedcss\Components\Features\Tasks\Components\WBSLoadingPage.razor.rz.scp.css
+C:\Users\FOCUS\Downloads\AKOW\ProjectLens\ProjectLens\obj\Debug\net10.0\scopedcss\Components\Features\Tasks\Components\WBSPageTitle.razor.rz.scp.css
+C:\Users\FOCUS\Downloads\AKOW\ProjectLens\ProjectLens\obj\Debug\net10.0\scopedcss\Components\Features\Tasks\Components\WBSProgressCounts.razor.rz.scp.css
+C:\Users\FOCUS\Downloads\AKOW\ProjectLens\ProjectLens\obj\Debug\net10.0\scopedcss\Components\Features\Tasks\Components\WBSProgressStatusInfo.razor.rz.scp.css
+C:\Users\FOCUS\Downloads\AKOW\ProjectLens\ProjectLens\obj\Debug\net10.0\scopedcss\Components\Features\Tasks\Components\WBSProgressSummary.razor.rz.scp.css
+C:\Users\FOCUS\Downloads\AKOW\ProjectLens\ProjectLens\obj\Debug\net10.0\scopedcss\Components\Features\Tasks\Pages\TaskDetails.razor.rz.scp.css
+C:\Users\FOCUS\Downloads\AKOW\ProjectLens\ProjectLens\obj\Debug\net10.0\scopedcss\Components\Layout\Footer.razor.rz.scp.css
+C:\Users\FOCUS\Downloads\AKOW\ProjectLens\ProjectLens\obj\Debug\net10.0\scopedcss\Components\Layout\Header.razor.rz.scp.css
+C:\Users\FOCUS\Downloads\AKOW\ProjectLens\ProjectLens\obj\Debug\net10.0\scopedcss\Components\Layout\LoginLayout.razor.rz.scp.css
+C:\Users\FOCUS\Downloads\AKOW\ProjectLens\ProjectLens\obj\Debug\net10.0\scopedcss\Components\Layout\MainLayout.razor.rz.scp.css
+C:\Users\FOCUS\Downloads\AKOW\ProjectLens\ProjectLens\obj\Debug\net10.0\scopedcss\Components\Layout\NavMenu.razor.rz.scp.css
+C:\Users\FOCUS\Downloads\AKOW\ProjectLens\ProjectLens\obj\Debug\net10.0\scopedcss\Components\Layout\ReconnectModal.razor.rz.scp.css
+C:\Users\FOCUS\Downloads\AKOW\ProjectLens\ProjectLens\obj\Debug\net10.0\scopedcss\Components\Layout\Sidebar.razor.rz.scp.css
+C:\Users\FOCUS\Downloads\AKOW\ProjectLens\ProjectLens\obj\Debug\net10.0\scopedcss\Components\Pages\Login.razor.rz.scp.css
+C:\Users\FOCUS\Downloads\AKOW\ProjectLens\ProjectLens\obj\Debug\net10.0\scopedcss\bundle\ProjectLens.styles.css
+C:\Users\FOCUS\Downloads\AKOW\ProjectLens\ProjectLens\obj\Debug\net10.0\scopedcss\projectbundle\ProjectLens.bundle.scp.css
+C:\Users\FOCUS\Downloads\AKOW\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\c1kki6wrpy-{0}-tx6uzn86n4-tx6uzn86n4.gz
+C:\Users\FOCUS\Downloads\AKOW\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\13w5d5gf1p-{0}-mi1pxtfh7v-mi1pxtfh7v.gz
+C:\Users\FOCUS\Downloads\AKOW\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\t8kfz0jwhf-{0}-38fu9w4dua-38fu9w4dua.gz
+C:\Users\FOCUS\Downloads\AKOW\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\e8lwkmfe8l-{0}-jev6fpx6a9-jev6fpx6a9.gz
+C:\Users\FOCUS\Downloads\AKOW\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\o7ej72sj20-{0}-8cp28e876k-8cp28e876k.gz
+C:\Users\FOCUS\Downloads\AKOW\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\puhzzxxpds-{0}-4owp47ww22-4owp47ww22.gz
+C:\Users\FOCUS\Downloads\AKOW\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\vp43n8brm6-{0}-7tw4cor9yq-7tw4cor9yq.gz
+C:\Users\FOCUS\Downloads\AKOW\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\3mkt4spddn-{0}-aqep9waeui-aqep9waeui.gz
+C:\Users\FOCUS\Downloads\AKOW\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\6o9s175gvo-{0}-b2wy821mjl-b2wy821mjl.gz
+C:\Users\FOCUS\Downloads\AKOW\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\1i7dq2ynh3-{0}-d9s0vns4e7-d9s0vns4e7.gz
+C:\Users\FOCUS\Downloads\AKOW\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\tpbz3kwmi1-{0}-i3e4j215l4-i3e4j215l4.gz
+C:\Users\FOCUS\Downloads\AKOW\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\lajis6h9q2-{0}-b9puhc56nt-b9puhc56nt.gz
+C:\Users\FOCUS\Downloads\AKOW\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\ljz8shcmxy-{0}-zbjko5ajfd-zbjko5ajfd.gz
+C:\Users\FOCUS\Downloads\AKOW\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\hhff85vxhh-{0}-fvzfyhxfsi-fvzfyhxfsi.gz
+C:\Users\FOCUS\Downloads\AKOW\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\umq7d7hlv3-{0}-m5jr00zazn-m5jr00zazn.gz
+C:\Users\FOCUS\Downloads\AKOW\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\tk49g4xv5u-{0}-c365xkciyf-c365xkciyf.gz
+C:\Users\FOCUS\Downloads\AKOW\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\s9otf05z8q-{0}-h7er6lhgnt-h7er6lhgnt.gz
+C:\Users\FOCUS\Downloads\AKOW\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\fp7uetamp1-{0}-2iaqigxizv-2iaqigxizv.gz
+C:\Users\FOCUS\Downloads\AKOW\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\4d1o7blez5-{0}-1umhm4tvj3-1umhm4tvj3.gz
+C:\Users\FOCUS\Downloads\AKOW\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\iziymon70z-{0}-3en2otz9qq-3en2otz9qq.gz
+C:\Users\FOCUS\Downloads\AKOW\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\gkqy78lw9w-{0}-hr14pj0n6q-hr14pj0n6q.gz
+C:\Users\FOCUS\Downloads\AKOW\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\63oc1n27oy-{0}-y8in3mf80s-y8in3mf80s.gz
+C:\Users\FOCUS\Downloads\AKOW\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\hzxay3wjwu-{0}-ju2iwv8des-ju2iwv8des.gz
+C:\Users\FOCUS\Downloads\AKOW\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\4tfzvf9qks-{0}-egy13jlyl1-egy13jlyl1.gz
+C:\Users\FOCUS\Downloads\AKOW\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\pzoc9euazt-{0}-142chbsok0-142chbsok0.gz
+C:\Users\FOCUS\Downloads\AKOW\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\a9qr3lfjcz-{0}-h4j53374l8-h4j53374l8.gz
+C:\Users\FOCUS\Downloads\AKOW\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\6crp8u0vy1-{0}-dcavblzoh1-dcavblzoh1.gz
+C:\Users\FOCUS\Downloads\AKOW\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\tyl999z8ld-{0}-610w360qwc-610w360qwc.gz
+C:\Users\FOCUS\Downloads\AKOW\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\r9w1mufl9l-{0}-4vyp0a2xjt-4vyp0a2xjt.gz
+C:\Users\FOCUS\Downloads\AKOW\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\i1901ftr2x-{0}-cjvtifvnlk-cjvtifvnlk.gz
+C:\Users\FOCUS\Downloads\AKOW\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\6xb9o06z95-{0}-n7fbzi30r0-n7fbzi30r0.gz
+C:\Users\FOCUS\Downloads\AKOW\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\t2tvocn0z4-{0}-1arwrprtj6-1arwrprtj6.gz
+C:\Users\FOCUS\Downloads\AKOW\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\3p8y91pafw-{0}-wglsu5gdgd-wglsu5gdgd.gz
+C:\Users\FOCUS\Downloads\AKOW\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\wbwfxu7ffu-{0}-53if3c78bp-53if3c78bp.gz
+C:\Users\FOCUS\Downloads\AKOW\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\72xhae3v1v-{0}-wglsu5gdgd-wglsu5gdgd.gz
+C:\Users\FOCUS\Downloads\AKOW\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\vthiwqczuv-{0}-5ipweew5fc-5ipweew5fc.gz
+C:\Users\FOCUS\Downloads\AKOW\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\5o64xexybk-{0}-rlzb9fkd8v-rlzb9fkd8v.gz
+C:\Users\FOCUS\Downloads\AKOW\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\gfqjntwgdc-{0}-53if3c78bp-53if3c78bp.gz
+C:\Users\FOCUS\Downloads\AKOW\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\odtu228l8n-{0}-rlzb9fkd8v-rlzb9fkd8v.gz
+C:\Users\FOCUS\Downloads\AKOW\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\gfevhd4uhw-{0}-5ipweew5fc-5ipweew5fc.gz
+C:\Users\FOCUS\Downloads\AKOW\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\zi7z4zdxxx-{0}-fuf7g2i1lz-fuf7g2i1lz.gz
+C:\Users\FOCUS\Downloads\AKOW\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\2psfhr2beb-{0}-53if3c78bp-53if3c78bp.gz
+C:\Users\FOCUS\Downloads\AKOW\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\5c3qa5h4t5-{0}-fuf7g2i1lz-fuf7g2i1lz.gz
+C:\Users\FOCUS\Downloads\AKOW\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\cqkyrwx06o-{0}-5ipweew5fc-5ipweew5fc.gz
+C:\Users\FOCUS\Downloads\AKOW\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\zcve0ovnbu-{0}-lx35ag3eyp-lx35ag3eyp.gz
+C:\Users\FOCUS\Downloads\AKOW\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\6ivyqkypxy-{0}-53if3c78bp-53if3c78bp.gz
+C:\Users\FOCUS\Downloads\AKOW\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\4q1136oj01-{0}-lx35ag3eyp-lx35ag3eyp.gz
+C:\Users\FOCUS\Downloads\AKOW\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\9i1tgo2k6j-{0}-5ipweew5fc-5ipweew5fc.gz
+C:\Users\FOCUS\Downloads\AKOW\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\2ek46bpfk8-{0}-4hb0dzl28l-4hb0dzl28l.gz
+C:\Users\FOCUS\Downloads\AKOW\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\a86fvz94od-{0}-53if3c78bp-53if3c78bp.gz
+C:\Users\FOCUS\Downloads\AKOW\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\i29yfy3p4g-{0}-4hb0dzl28l-4hb0dzl28l.gz
+C:\Users\FOCUS\Downloads\AKOW\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\77cn7b656a-{0}-5ipweew5fc-5ipweew5fc.gz
+C:\Users\FOCUS\Downloads\AKOW\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\3byftqw39c-{0}-64ik1l342z-64ik1l342z.gz
+C:\Users\FOCUS\Downloads\AKOW\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\y7vcb4hypl-{0}-53if3c78bp-53if3c78bp.gz
+C:\Users\FOCUS\Downloads\AKOW\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\tvjv4ty3kc-{0}-64ik1l342z-64ik1l342z.gz
+C:\Users\FOCUS\Downloads\AKOW\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\raxifwtonn-{0}-5ipweew5fc-5ipweew5fc.gz
+C:\Users\FOCUS\Downloads\AKOW\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\a6on9diif4-{0}-w5grgduy2t-w5grgduy2t.gz
+C:\Users\FOCUS\Downloads\AKOW\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\vj3oa02m9i-{0}-53if3c78bp-53if3c78bp.gz
+C:\Users\FOCUS\Downloads\AKOW\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\s31i7wiu7r-{0}-w5grgduy2t-w5grgduy2t.gz
+C:\Users\FOCUS\Downloads\AKOW\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\zsut8mpmia-{0}-5ipweew5fc-5ipweew5fc.gz
+C:\Users\FOCUS\Downloads\AKOW\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\v31fl3qfq6-{0}-ver9y70yre-ver9y70yre.gz
+C:\Users\FOCUS\Downloads\AKOW\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\8a7bhw2ctx-{0}-39zuidm6ll-39zuidm6ll.gz
+C:\Users\FOCUS\Downloads\AKOW\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\w4r1dv9z1j-{0}-q5egrc137l-q5egrc137l.gz
+C:\Users\FOCUS\Downloads\AKOW\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\00tjcn6f1g-{0}-53if3c78bp-53if3c78bp.gz
+C:\Users\FOCUS\Downloads\AKOW\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\wwcxh2now0-{0}-q5egrc137l-q5egrc137l.gz
+C:\Users\FOCUS\Downloads\AKOW\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\jbwl3dbi3o-{0}-5ipweew5fc-5ipweew5fc.gz
+C:\Users\FOCUS\Downloads\AKOW\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\3tl99w1hi2-{0}-u7f3ftrjw5-u7f3ftrjw5.gz
+C:\Users\FOCUS\Downloads\AKOW\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\iatjupid8p-{0}-etv6ov6l4d-etv6ov6l4d.gz
+C:\Users\FOCUS\Downloads\AKOW\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\2qfpfi3w6i-{0}-pd4is260ri-pd4is260ri.gz
+C:\Users\FOCUS\Downloads\AKOW\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\huexlrx53r-{0}-mjvclia494-mjvclia494.gz
+C:\Users\FOCUS\Downloads\AKOW\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\445abrfvkm-{0}-t1cqhe9u97-t1cqhe9u97.gz
+C:\Users\FOCUS\Downloads\AKOW\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\xhhrpj2m51-{0}-c2jlpeoesf-c2jlpeoesf.gz
+C:\Users\FOCUS\Downloads\AKOW\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\tqkcvtt9oq-{0}-sejl45xvog-sejl45xvog.gz
+C:\Users\FOCUS\Downloads\AKOW\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\nzsboo5r02-{0}-aexeepp0ev-aexeepp0ev.gz
+C:\Users\FOCUS\Downloads\AKOW\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\0yzf8rlom5-{0}-xvp3kq03qx-xvp3kq03qx.gz
+C:\Users\FOCUS\Downloads\AKOW\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\ivq0jhwri8-{0}-ausgxo2sd3-ausgxo2sd3.gz
+C:\Users\FOCUS\Downloads\AKOW\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\59v2fehaq8-{0}-22vffe00uq-22vffe00uq.gz
+C:\Users\FOCUS\Downloads\AKOW\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\grmtr56tjn-{0}-cosvhxvwiu-cosvhxvwiu.gz
+C:\Users\FOCUS\Downloads\AKOW\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\rtobwtih97-{0}-qesaa3a1fm-qesaa3a1fm.gz
+C:\Users\FOCUS\Downloads\AKOW\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\ay6wd39jxb-{0}-fvhpjtyr6v-fvhpjtyr6v.gz
+C:\Users\FOCUS\Downloads\AKOW\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\o38j8i1him-{0}-tmc1g35s3z-tmc1g35s3z.gz
+C:\Users\FOCUS\Downloads\AKOW\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\6aiy3tb3mz-{0}-fsbi9cje9m-fsbi9cje9m.gz
+C:\Users\FOCUS\Downloads\AKOW\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\nvsqabchys-{0}-rxsg74s51o-rxsg74s51o.gz
+C:\Users\FOCUS\Downloads\AKOW\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\td4y8ve1vu-{0}-ee0r1s7dh0-ee0r1s7dh0.gz
+C:\Users\FOCUS\Downloads\AKOW\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\zdkcs03xag-{0}-q9ht133ko3-q9ht133ko3.gz
+C:\Users\FOCUS\Downloads\AKOW\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\nw5ptx39i8-{0}-jd9uben2k1-jd9uben2k1.gz
+C:\Users\FOCUS\Downloads\AKOW\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\ir8at7r458-{0}-gye83jo8yx-gye83jo8yx.gz
+C:\Users\FOCUS\Downloads\AKOW\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\l75rgwsa6v-{0}-r4e9w2rdcm-r4e9w2rdcm.gz
+C:\Users\FOCUS\Downloads\AKOW\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\v51f1jqwvh-{0}-wl58j5mj3v-wl58j5mj3v.gz
+C:\Users\FOCUS\Downloads\AKOW\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\wujkztcn5f-{0}-c2oey78nd0-c2oey78nd0.gz
+C:\Users\FOCUS\Downloads\AKOW\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\az5v7f7u4x-{0}-d4r6k3f320-d4r6k3f320.gz
+C:\Users\FOCUS\Downloads\AKOW\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\10e3bjjimt-{0}-j5mq2jizvt-j5mq2jizvt.gz
+C:\Users\FOCUS\Downloads\AKOW\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\0o8gnkv57p-{0}-keugtjm085-keugtjm085.gz
+C:\Users\FOCUS\Downloads\AKOW\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\gir4u0m27n-{0}-nvvlpmu67g-nvvlpmu67g.gz
+C:\Users\FOCUS\Downloads\AKOW\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\eeag0g5cpm-{0}-zub09dkrxp-zub09dkrxp.gz
+C:\Users\FOCUS\Downloads\AKOW\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\qzkoevld2j-{0}-pj5nd1wqec-pj5nd1wqec.gz
+C:\Users\FOCUS\Downloads\AKOW\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\x2a5amhqtk-{0}-43atpzeawx-43atpzeawx.gz
+C:\Users\FOCUS\Downloads\AKOW\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\vu7q6t8h0d-{0}-v0zj4ognzu-v0zj4ognzu.gz
+C:\Users\FOCUS\Downloads\AKOW\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\rcdhnxx0s8-{0}-ynyaa8k90p-ynyaa8k90p.gz
+C:\Users\FOCUS\Downloads\AKOW\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\eoau4r2zuk-{0}-hrwsygsryq-hrwsygsryq.gz
+C:\Users\FOCUS\Downloads\AKOW\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\dgyo6yxpfi-{0}-c63t5i9ira-c63t5i9ira.gz
+C:\Users\FOCUS\Downloads\AKOW\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\zuc0krjutn-{0}-ft3s53vfgj-ft3s53vfgj.gz
+C:\Users\FOCUS\Downloads\AKOW\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\w8i7o1ffuf-{0}-4094rpi4f9-4094rpi4f9.gz
+C:\Users\FOCUS\Downloads\AKOW\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\y9gndkfyme-{0}-6pdc2jztkx-6pdc2jztkx.gz
+C:\Users\FOCUS\Downloads\AKOW\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\yi8gubzhv1-{0}-hd3gran6i8-hd3gran6i8.gz
+C:\Users\FOCUS\Downloads\AKOW\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\x1lgzh27ej-{0}-iovd86k7lj-iovd86k7lj.gz
+C:\Users\FOCUS\Downloads\AKOW\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\k5n560naxq-{0}-ltid2c489k-ltid2c489k.gz
+C:\Users\FOCUS\Downloads\AKOW\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\p7uezz5i03-{0}-kbrnm935zg-kbrnm935zg.gz
+C:\Users\FOCUS\Downloads\AKOW\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\tzjmpfjk3c-{0}-8vyfqsqgz1-8vyfqsqgz1.gz
+C:\Users\FOCUS\Downloads\AKOW\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\k1oa67wr3s-{0}-y7v9cxd14o-y7v9cxd14o.gz
+C:\Users\FOCUS\Downloads\AKOW\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\tlrp5cdenb-{0}-u9q1upor1n-u9q1upor1n.gz
+C:\Users\FOCUS\Downloads\AKOW\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\c3m3h1n1zg-{0}-h1s4sie4z3-h1s4sie4z3.gz
+C:\Users\FOCUS\Downloads\AKOW\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\xe5xd4zmfm-{0}-4d85u1mtcx-4d85u1mtcx.gz
+C:\Users\FOCUS\Downloads\AKOW\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\cj9g4le3nn-{0}-0j3bgjxly4-0j3bgjxly4.gz
+C:\Users\FOCUS\Downloads\AKOW\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\ni6j6gp2te-{0}-6qm9sesmzm-6qm9sesmzm.gz
+C:\Users\FOCUS\Downloads\AKOW\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\my6ama9sse-{0}-rchdgavfy5-rchdgavfy5.gz
+C:\Users\FOCUS\Downloads\AKOW\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\81fhi18ucw-{0}-om4j4uiyqb-om4j4uiyqb.gz
+C:\Users\FOCUS\Downloads\AKOW\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\vldzjq45ek-{0}-h2qbzv0ai6-h2qbzv0ai6.gz
+C:\Users\FOCUS\Downloads\AKOW\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\occ1oftmn7-{0}-h707jd5g3o-h707jd5g3o.gz
+C:\Users\FOCUS\Downloads\AKOW\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\o33rry2b5x-{0}-qay2tm43fc-qay2tm43fc.gz
+C:\Users\FOCUS\Downloads\AKOW\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\79os2djcx1-{0}-abdmv1u4y3-abdmv1u4y3.gz
+C:\Users\FOCUS\Downloads\AKOW\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\8tykd3lmfk-{0}-vmgwn8won9-vmgwn8won9.gz
+C:\Users\FOCUS\Downloads\AKOW\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\qoyl9jkrao-{0}-9hsif5t8mt-9hsif5t8mt.gz
+C:\Users\FOCUS\Downloads\AKOW\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\m41vekfq19-{0}-dwu72t6gfx-dwu72t6gfx.gz
+C:\Users\FOCUS\Downloads\AKOW\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\1aekbtdvo6-{0}-xjlssw9738-xjlssw9738.gz
+C:\Users\FOCUS\Downloads\AKOW\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\j1rcsrhyiu-{0}-xjlssw9738-xjlssw9738.gz
+C:\Users\FOCUS\Downloads\AKOW\ProjectLens\ProjectLens\obj\Debug\net10.0\staticwebassets.build.json
+C:\Users\FOCUS\Downloads\AKOW\ProjectLens\ProjectLens\obj\Debug\net10.0\staticwebassets.build.json.cache
+C:\Users\FOCUS\Downloads\AKOW\ProjectLens\ProjectLens\obj\Debug\net10.0\staticwebassets.development.json
+C:\Users\FOCUS\Downloads\AKOW\ProjectLens\ProjectLens\obj\Debug\net10.0\staticwebassets.build.endpoints.json
+C:\Users\FOCUS\Downloads\AKOW\ProjectLens\ProjectLens\obj\Debug\net10.0\swae.build.ex.cache
+C:\Users\FOCUS\Downloads\AKOW\ProjectLens\ProjectLens\obj\Debug\net10.0\staticwebassets.upToDateCheck.txt
+C:\Users\FOCUS\Downloads\AKOW\ProjectLens\ProjectLens\obj\Debug\net10.0\ProjectL.5B1B2F41.Up2Date
+C:\Users\FOCUS\Downloads\AKOW\ProjectLens\ProjectLens\obj\Debug\net10.0\ProjectLens.dll
+C:\Users\FOCUS\Downloads\AKOW\ProjectLens\ProjectLens\obj\Debug\net10.0\refint\ProjectLens.dll
+C:\Users\FOCUS\Downloads\AKOW\ProjectLens\ProjectLens\obj\Debug\net10.0\ProjectLens.pdb
+C:\Users\FOCUS\Downloads\AKOW\ProjectLens\ProjectLens\obj\Debug\net10.0\ProjectLens.genruntimeconfig.cache
+C:\Users\FOCUS\Downloads\AKOW\ProjectLens\ProjectLens\obj\Debug\net10.0\ref\ProjectLens.dll
+C:\Users\FOCUS\source\repos\QC Project\ProjectLens\ProjectLens\bin\Debug\net10.0\appsettings.Development.json
+C:\Users\FOCUS\source\repos\QC Project\ProjectLens\ProjectLens\bin\Debug\net10.0\appsettings.json
+C:\Users\FOCUS\source\repos\QC Project\ProjectLens\ProjectLens\bin\Debug\net10.0\ProjectLens.staticwebassets.endpoints.json
+C:\Users\FOCUS\source\repos\QC Project\ProjectLens\ProjectLens\bin\Debug\net10.0\ProjectLens.staticwebassets.runtime.json
+C:\Users\FOCUS\source\repos\QC Project\ProjectLens\ProjectLens\bin\Debug\net10.0\ProjectLens.exe
+C:\Users\FOCUS\source\repos\QC Project\ProjectLens\ProjectLens\bin\Debug\net10.0\ProjectLens.deps.json
+C:\Users\FOCUS\source\repos\QC Project\ProjectLens\ProjectLens\bin\Debug\net10.0\ProjectLens.runtimeconfig.json
+C:\Users\FOCUS\source\repos\QC Project\ProjectLens\ProjectLens\bin\Debug\net10.0\ProjectLens.dll
+C:\Users\FOCUS\source\repos\QC Project\ProjectLens\ProjectLens\bin\Debug\net10.0\ProjectLens.pdb
+C:\Users\FOCUS\source\repos\QC Project\ProjectLens\ProjectLens\bin\Debug\net10.0\Azure.Core.dll
+C:\Users\FOCUS\source\repos\QC Project\ProjectLens\ProjectLens\bin\Debug\net10.0\Azure.Identity.dll
+C:\Users\FOCUS\source\repos\QC Project\ProjectLens\ProjectLens\bin\Debug\net10.0\ClosedXML.dll
+C:\Users\FOCUS\source\repos\QC Project\ProjectLens\ProjectLens\bin\Debug\net10.0\ClosedXML.Parser.dll
+C:\Users\FOCUS\source\repos\QC Project\ProjectLens\ProjectLens\bin\Debug\net10.0\CurrieTechnologies.Razor.SweetAlert2.dll
+C:\Users\FOCUS\source\repos\QC Project\ProjectLens\ProjectLens\bin\Debug\net10.0\DocumentFormat.OpenXml.dll
+C:\Users\FOCUS\source\repos\QC Project\ProjectLens\ProjectLens\bin\Debug\net10.0\DocumentFormat.OpenXml.Framework.dll
+C:\Users\FOCUS\source\repos\QC Project\ProjectLens\ProjectLens\bin\Debug\net10.0\ExcelNumberFormat.dll
+C:\Users\FOCUS\source\repos\QC Project\ProjectLens\ProjectLens\bin\Debug\net10.0\Humanizer.dll
+C:\Users\FOCUS\source\repos\QC Project\ProjectLens\ProjectLens\bin\Debug\net10.0\Microsoft.Bcl.AsyncInterfaces.dll
+C:\Users\FOCUS\source\repos\QC Project\ProjectLens\ProjectLens\bin\Debug\net10.0\Microsoft.Bcl.Cryptography.dll
+C:\Users\FOCUS\source\repos\QC Project\ProjectLens\ProjectLens\bin\Debug\net10.0\Microsoft.Build.Framework.dll
+C:\Users\FOCUS\source\repos\QC Project\ProjectLens\ProjectLens\bin\Debug\net10.0\Microsoft.CodeAnalysis.dll
+C:\Users\FOCUS\source\repos\QC Project\ProjectLens\ProjectLens\bin\Debug\net10.0\Microsoft.CodeAnalysis.CSharp.dll
+C:\Users\FOCUS\source\repos\QC Project\ProjectLens\ProjectLens\bin\Debug\net10.0\Microsoft.CodeAnalysis.CSharp.Workspaces.dll
+C:\Users\FOCUS\source\repos\QC Project\ProjectLens\ProjectLens\bin\Debug\net10.0\Microsoft.CodeAnalysis.Workspaces.dll
+C:\Users\FOCUS\source\repos\QC Project\ProjectLens\ProjectLens\bin\Debug\net10.0\Microsoft.CodeAnalysis.ExternalAccess.RazorCompiler.dll
+C:\Users\FOCUS\source\repos\QC Project\ProjectLens\ProjectLens\bin\Debug\net10.0\Microsoft.CodeAnalysis.Workspaces.MSBuild.dll
+C:\Users\FOCUS\source\repos\QC Project\ProjectLens\ProjectLens\bin\Debug\net10.0\Microsoft.Data.SqlClient.dll
+C:\Users\FOCUS\source\repos\QC Project\ProjectLens\ProjectLens\bin\Debug\net10.0\Microsoft.EntityFrameworkCore.dll
+C:\Users\FOCUS\source\repos\QC Project\ProjectLens\ProjectLens\bin\Debug\net10.0\Microsoft.EntityFrameworkCore.Abstractions.dll
+C:\Users\FOCUS\source\repos\QC Project\ProjectLens\ProjectLens\bin\Debug\net10.0\Microsoft.EntityFrameworkCore.Design.dll
+C:\Users\FOCUS\source\repos\QC Project\ProjectLens\ProjectLens\bin\Debug\net10.0\Microsoft.EntityFrameworkCore.Relational.dll
+C:\Users\FOCUS\source\repos\QC Project\ProjectLens\ProjectLens\bin\Debug\net10.0\Microsoft.EntityFrameworkCore.SqlServer.dll
+C:\Users\FOCUS\source\repos\QC Project\ProjectLens\ProjectLens\bin\Debug\net10.0\Microsoft.Extensions.DependencyModel.dll
+C:\Users\FOCUS\source\repos\QC Project\ProjectLens\ProjectLens\bin\Debug\net10.0\Microsoft.Identity.Client.dll
+C:\Users\FOCUS\source\repos\QC Project\ProjectLens\ProjectLens\bin\Debug\net10.0\Microsoft.Identity.Client.Extensions.Msal.dll
+C:\Users\FOCUS\source\repos\QC Project\ProjectLens\ProjectLens\bin\Debug\net10.0\Microsoft.IdentityModel.Abstractions.dll
+C:\Users\FOCUS\source\repos\QC Project\ProjectLens\ProjectLens\bin\Debug\net10.0\Microsoft.IdentityModel.JsonWebTokens.dll
+C:\Users\FOCUS\source\repos\QC Project\ProjectLens\ProjectLens\bin\Debug\net10.0\Microsoft.IdentityModel.Logging.dll
+C:\Users\FOCUS\source\repos\QC Project\ProjectLens\ProjectLens\bin\Debug\net10.0\Microsoft.IdentityModel.Protocols.dll
+C:\Users\FOCUS\source\repos\QC Project\ProjectLens\ProjectLens\bin\Debug\net10.0\Microsoft.IdentityModel.Protocols.OpenIdConnect.dll
+C:\Users\FOCUS\source\repos\QC Project\ProjectLens\ProjectLens\bin\Debug\net10.0\Microsoft.IdentityModel.Tokens.dll
+C:\Users\FOCUS\source\repos\QC Project\ProjectLens\ProjectLens\bin\Debug\net10.0\Microsoft.SqlServer.Server.dll
+C:\Users\FOCUS\source\repos\QC Project\ProjectLens\ProjectLens\bin\Debug\net10.0\Microsoft.VisualStudio.SolutionPersistence.dll
+C:\Users\FOCUS\source\repos\QC Project\ProjectLens\ProjectLens\bin\Debug\net10.0\Mono.TextTemplating.dll
+C:\Users\FOCUS\source\repos\QC Project\ProjectLens\ProjectLens\bin\Debug\net10.0\Newtonsoft.Json.dll
+C:\Users\FOCUS\source\repos\QC Project\ProjectLens\ProjectLens\bin\Debug\net10.0\Radzen.Blazor.dll
+C:\Users\FOCUS\source\repos\QC Project\ProjectLens\ProjectLens\bin\Debug\net10.0\RBush.dll
+C:\Users\FOCUS\source\repos\QC Project\ProjectLens\ProjectLens\bin\Debug\net10.0\SixLabors.Fonts.dll
+C:\Users\FOCUS\source\repos\QC Project\ProjectLens\ProjectLens\bin\Debug\net10.0\System.ClientModel.dll
+C:\Users\FOCUS\source\repos\QC Project\ProjectLens\ProjectLens\bin\Debug\net10.0\System.CodeDom.dll
+C:\Users\FOCUS\source\repos\QC Project\ProjectLens\ProjectLens\bin\Debug\net10.0\System.Composition.AttributedModel.dll
+C:\Users\FOCUS\source\repos\QC Project\ProjectLens\ProjectLens\bin\Debug\net10.0\System.Composition.Convention.dll
+C:\Users\FOCUS\source\repos\QC Project\ProjectLens\ProjectLens\bin\Debug\net10.0\System.Composition.Hosting.dll
+C:\Users\FOCUS\source\repos\QC Project\ProjectLens\ProjectLens\bin\Debug\net10.0\System.Composition.Runtime.dll
+C:\Users\FOCUS\source\repos\QC Project\ProjectLens\ProjectLens\bin\Debug\net10.0\System.Composition.TypedParts.dll
+C:\Users\FOCUS\source\repos\QC Project\ProjectLens\ProjectLens\bin\Debug\net10.0\System.Configuration.ConfigurationManager.dll
+C:\Users\FOCUS\source\repos\QC Project\ProjectLens\ProjectLens\bin\Debug\net10.0\System.IdentityModel.Tokens.Jwt.dll
+C:\Users\FOCUS\source\repos\QC Project\ProjectLens\ProjectLens\bin\Debug\net10.0\System.IO.Packaging.dll
+C:\Users\FOCUS\source\repos\QC Project\ProjectLens\ProjectLens\bin\Debug\net10.0\System.Memory.Data.dll
+C:\Users\FOCUS\source\repos\QC Project\ProjectLens\ProjectLens\bin\Debug\net10.0\System.Security.Cryptography.ProtectedData.dll
+C:\Users\FOCUS\source\repos\QC Project\ProjectLens\ProjectLens\bin\Debug\net10.0\cs\Microsoft.CodeAnalysis.resources.dll
+C:\Users\FOCUS\source\repos\QC Project\ProjectLens\ProjectLens\bin\Debug\net10.0\de\Microsoft.CodeAnalysis.resources.dll
+C:\Users\FOCUS\source\repos\QC Project\ProjectLens\ProjectLens\bin\Debug\net10.0\es\Microsoft.CodeAnalysis.resources.dll
+C:\Users\FOCUS\source\repos\QC Project\ProjectLens\ProjectLens\bin\Debug\net10.0\fr\Microsoft.CodeAnalysis.resources.dll
+C:\Users\FOCUS\source\repos\QC Project\ProjectLens\ProjectLens\bin\Debug\net10.0\it\Microsoft.CodeAnalysis.resources.dll
+C:\Users\FOCUS\source\repos\QC Project\ProjectLens\ProjectLens\bin\Debug\net10.0\ja\Microsoft.CodeAnalysis.resources.dll
+C:\Users\FOCUS\source\repos\QC Project\ProjectLens\ProjectLens\bin\Debug\net10.0\ko\Microsoft.CodeAnalysis.resources.dll
+C:\Users\FOCUS\source\repos\QC Project\ProjectLens\ProjectLens\bin\Debug\net10.0\pl\Microsoft.CodeAnalysis.resources.dll
+C:\Users\FOCUS\source\repos\QC Project\ProjectLens\ProjectLens\bin\Debug\net10.0\pt-BR\Microsoft.CodeAnalysis.resources.dll
+C:\Users\FOCUS\source\repos\QC Project\ProjectLens\ProjectLens\bin\Debug\net10.0\ru\Microsoft.CodeAnalysis.resources.dll
+C:\Users\FOCUS\source\repos\QC Project\ProjectLens\ProjectLens\bin\Debug\net10.0\tr\Microsoft.CodeAnalysis.resources.dll
+C:\Users\FOCUS\source\repos\QC Project\ProjectLens\ProjectLens\bin\Debug\net10.0\zh-Hans\Microsoft.CodeAnalysis.resources.dll
+C:\Users\FOCUS\source\repos\QC Project\ProjectLens\ProjectLens\bin\Debug\net10.0\zh-Hant\Microsoft.CodeAnalysis.resources.dll
+C:\Users\FOCUS\source\repos\QC Project\ProjectLens\ProjectLens\bin\Debug\net10.0\cs\Microsoft.CodeAnalysis.CSharp.resources.dll
+C:\Users\FOCUS\source\repos\QC Project\ProjectLens\ProjectLens\bin\Debug\net10.0\de\Microsoft.CodeAnalysis.CSharp.resources.dll
+C:\Users\FOCUS\source\repos\QC Project\ProjectLens\ProjectLens\bin\Debug\net10.0\es\Microsoft.CodeAnalysis.CSharp.resources.dll
+C:\Users\FOCUS\source\repos\QC Project\ProjectLens\ProjectLens\bin\Debug\net10.0\fr\Microsoft.CodeAnalysis.CSharp.resources.dll
+C:\Users\FOCUS\source\repos\QC Project\ProjectLens\ProjectLens\bin\Debug\net10.0\it\Microsoft.CodeAnalysis.CSharp.resources.dll
+C:\Users\FOCUS\source\repos\QC Project\ProjectLens\ProjectLens\bin\Debug\net10.0\ja\Microsoft.CodeAnalysis.CSharp.resources.dll
+C:\Users\FOCUS\source\repos\QC Project\ProjectLens\ProjectLens\bin\Debug\net10.0\ko\Microsoft.CodeAnalysis.CSharp.resources.dll
+C:\Users\FOCUS\source\repos\QC Project\ProjectLens\ProjectLens\bin\Debug\net10.0\pl\Microsoft.CodeAnalysis.CSharp.resources.dll
+C:\Users\FOCUS\source\repos\QC Project\ProjectLens\ProjectLens\bin\Debug\net10.0\pt-BR\Microsoft.CodeAnalysis.CSharp.resources.dll
+C:\Users\FOCUS\source\repos\QC Project\ProjectLens\ProjectLens\bin\Debug\net10.0\ru\Microsoft.CodeAnalysis.CSharp.resources.dll
+C:\Users\FOCUS\source\repos\QC Project\ProjectLens\ProjectLens\bin\Debug\net10.0\tr\Microsoft.CodeAnalysis.CSharp.resources.dll
+C:\Users\FOCUS\source\repos\QC Project\ProjectLens\ProjectLens\bin\Debug\net10.0\zh-Hans\Microsoft.CodeAnalysis.CSharp.resources.dll
+C:\Users\FOCUS\source\repos\QC Project\ProjectLens\ProjectLens\bin\Debug\net10.0\zh-Hant\Microsoft.CodeAnalysis.CSharp.resources.dll
+C:\Users\FOCUS\source\repos\QC Project\ProjectLens\ProjectLens\bin\Debug\net10.0\cs\Microsoft.CodeAnalysis.CSharp.Workspaces.resources.dll
+C:\Users\FOCUS\source\repos\QC Project\ProjectLens\ProjectLens\bin\Debug\net10.0\de\Microsoft.CodeAnalysis.CSharp.Workspaces.resources.dll
+C:\Users\FOCUS\source\repos\QC Project\ProjectLens\ProjectLens\bin\Debug\net10.0\es\Microsoft.CodeAnalysis.CSharp.Workspaces.resources.dll
+C:\Users\FOCUS\source\repos\QC Project\ProjectLens\ProjectLens\bin\Debug\net10.0\fr\Microsoft.CodeAnalysis.CSharp.Workspaces.resources.dll
+C:\Users\FOCUS\source\repos\QC Project\ProjectLens\ProjectLens\bin\Debug\net10.0\it\Microsoft.CodeAnalysis.CSharp.Workspaces.resources.dll
+C:\Users\FOCUS\source\repos\QC Project\ProjectLens\ProjectLens\bin\Debug\net10.0\ja\Microsoft.CodeAnalysis.CSharp.Workspaces.resources.dll
+C:\Users\FOCUS\source\repos\QC Project\ProjectLens\ProjectLens\bin\Debug\net10.0\ko\Microsoft.CodeAnalysis.CSharp.Workspaces.resources.dll
+C:\Users\FOCUS\source\repos\QC Project\ProjectLens\ProjectLens\bin\Debug\net10.0\pl\Microsoft.CodeAnalysis.CSharp.Workspaces.resources.dll
+C:\Users\FOCUS\source\repos\QC Project\ProjectLens\ProjectLens\bin\Debug\net10.0\pt-BR\Microsoft.CodeAnalysis.CSharp.Workspaces.resources.dll
+C:\Users\FOCUS\source\repos\QC Project\ProjectLens\ProjectLens\bin\Debug\net10.0\ru\Microsoft.CodeAnalysis.CSharp.Workspaces.resources.dll
+C:\Users\FOCUS\source\repos\QC Project\ProjectLens\ProjectLens\bin\Debug\net10.0\tr\Microsoft.CodeAnalysis.CSharp.Workspaces.resources.dll
+C:\Users\FOCUS\source\repos\QC Project\ProjectLens\ProjectLens\bin\Debug\net10.0\zh-Hans\Microsoft.CodeAnalysis.CSharp.Workspaces.resources.dll
+C:\Users\FOCUS\source\repos\QC Project\ProjectLens\ProjectLens\bin\Debug\net10.0\zh-Hant\Microsoft.CodeAnalysis.CSharp.Workspaces.resources.dll
+C:\Users\FOCUS\source\repos\QC Project\ProjectLens\ProjectLens\bin\Debug\net10.0\cs\Microsoft.CodeAnalysis.Workspaces.resources.dll
+C:\Users\FOCUS\source\repos\QC Project\ProjectLens\ProjectLens\bin\Debug\net10.0\de\Microsoft.CodeAnalysis.Workspaces.resources.dll
+C:\Users\FOCUS\source\repos\QC Project\ProjectLens\ProjectLens\bin\Debug\net10.0\es\Microsoft.CodeAnalysis.Workspaces.resources.dll
+C:\Users\FOCUS\source\repos\QC Project\ProjectLens\ProjectLens\bin\Debug\net10.0\fr\Microsoft.CodeAnalysis.Workspaces.resources.dll
+C:\Users\FOCUS\source\repos\QC Project\ProjectLens\ProjectLens\bin\Debug\net10.0\it\Microsoft.CodeAnalysis.Workspaces.resources.dll
+C:\Users\FOCUS\source\repos\QC Project\ProjectLens\ProjectLens\bin\Debug\net10.0\ja\Microsoft.CodeAnalysis.Workspaces.resources.dll
+C:\Users\FOCUS\source\repos\QC Project\ProjectLens\ProjectLens\bin\Debug\net10.0\ko\Microsoft.CodeAnalysis.Workspaces.resources.dll
+C:\Users\FOCUS\source\repos\QC Project\ProjectLens\ProjectLens\bin\Debug\net10.0\pl\Microsoft.CodeAnalysis.Workspaces.resources.dll
+C:\Users\FOCUS\source\repos\QC Project\ProjectLens\ProjectLens\bin\Debug\net10.0\pt-BR\Microsoft.CodeAnalysis.Workspaces.resources.dll
+C:\Users\FOCUS\source\repos\QC Project\ProjectLens\ProjectLens\bin\Debug\net10.0\ru\Microsoft.CodeAnalysis.Workspaces.resources.dll
+C:\Users\FOCUS\source\repos\QC Project\ProjectLens\ProjectLens\bin\Debug\net10.0\tr\Microsoft.CodeAnalysis.Workspaces.resources.dll
+C:\Users\FOCUS\source\repos\QC Project\ProjectLens\ProjectLens\bin\Debug\net10.0\zh-Hans\Microsoft.CodeAnalysis.Workspaces.resources.dll
+C:\Users\FOCUS\source\repos\QC Project\ProjectLens\ProjectLens\bin\Debug\net10.0\zh-Hant\Microsoft.CodeAnalysis.Workspaces.resources.dll
+C:\Users\FOCUS\source\repos\QC Project\ProjectLens\ProjectLens\bin\Debug\net10.0\cs\Microsoft.CodeAnalysis.Workspaces.MSBuild.resources.dll
+C:\Users\FOCUS\source\repos\QC Project\ProjectLens\ProjectLens\bin\Debug\net10.0\de\Microsoft.CodeAnalysis.Workspaces.MSBuild.resources.dll
+C:\Users\FOCUS\source\repos\QC Project\ProjectLens\ProjectLens\bin\Debug\net10.0\es\Microsoft.CodeAnalysis.Workspaces.MSBuild.resources.dll
+C:\Users\FOCUS\source\repos\QC Project\ProjectLens\ProjectLens\bin\Debug\net10.0\fr\Microsoft.CodeAnalysis.Workspaces.MSBuild.resources.dll
+C:\Users\FOCUS\source\repos\QC Project\ProjectLens\ProjectLens\bin\Debug\net10.0\it\Microsoft.CodeAnalysis.Workspaces.MSBuild.resources.dll
+C:\Users\FOCUS\source\repos\QC Project\ProjectLens\ProjectLens\bin\Debug\net10.0\ja\Microsoft.CodeAnalysis.Workspaces.MSBuild.resources.dll
+C:\Users\FOCUS\source\repos\QC Project\ProjectLens\ProjectLens\bin\Debug\net10.0\ko\Microsoft.CodeAnalysis.Workspaces.MSBuild.resources.dll
+C:\Users\FOCUS\source\repos\QC Project\ProjectLens\ProjectLens\bin\Debug\net10.0\pl\Microsoft.CodeAnalysis.Workspaces.MSBuild.resources.dll
+C:\Users\FOCUS\source\repos\QC Project\ProjectLens\ProjectLens\bin\Debug\net10.0\pt-BR\Microsoft.CodeAnalysis.Workspaces.MSBuild.resources.dll
+C:\Users\FOCUS\source\repos\QC Project\ProjectLens\ProjectLens\bin\Debug\net10.0\ru\Microsoft.CodeAnalysis.Workspaces.MSBuild.resources.dll
+C:\Users\FOCUS\source\repos\QC Project\ProjectLens\ProjectLens\bin\Debug\net10.0\tr\Microsoft.CodeAnalysis.Workspaces.MSBuild.resources.dll
+C:\Users\FOCUS\source\repos\QC Project\ProjectLens\ProjectLens\bin\Debug\net10.0\zh-Hans\Microsoft.CodeAnalysis.Workspaces.MSBuild.resources.dll
+C:\Users\FOCUS\source\repos\QC Project\ProjectLens\ProjectLens\bin\Debug\net10.0\zh-Hant\Microsoft.CodeAnalysis.Workspaces.MSBuild.resources.dll
+C:\Users\FOCUS\source\repos\QC Project\ProjectLens\ProjectLens\bin\Debug\net10.0\cs\Microsoft.Data.SqlClient.resources.dll
+C:\Users\FOCUS\source\repos\QC Project\ProjectLens\ProjectLens\bin\Debug\net10.0\de\Microsoft.Data.SqlClient.resources.dll
+C:\Users\FOCUS\source\repos\QC Project\ProjectLens\ProjectLens\bin\Debug\net10.0\es\Microsoft.Data.SqlClient.resources.dll
+C:\Users\FOCUS\source\repos\QC Project\ProjectLens\ProjectLens\bin\Debug\net10.0\fr\Microsoft.Data.SqlClient.resources.dll
+C:\Users\FOCUS\source\repos\QC Project\ProjectLens\ProjectLens\bin\Debug\net10.0\it\Microsoft.Data.SqlClient.resources.dll
+C:\Users\FOCUS\source\repos\QC Project\ProjectLens\ProjectLens\bin\Debug\net10.0\ja\Microsoft.Data.SqlClient.resources.dll
+C:\Users\FOCUS\source\repos\QC Project\ProjectLens\ProjectLens\bin\Debug\net10.0\ko\Microsoft.Data.SqlClient.resources.dll
+C:\Users\FOCUS\source\repos\QC Project\ProjectLens\ProjectLens\bin\Debug\net10.0\pl\Microsoft.Data.SqlClient.resources.dll
+C:\Users\FOCUS\source\repos\QC Project\ProjectLens\ProjectLens\bin\Debug\net10.0\pt-BR\Microsoft.Data.SqlClient.resources.dll
+C:\Users\FOCUS\source\repos\QC Project\ProjectLens\ProjectLens\bin\Debug\net10.0\ru\Microsoft.Data.SqlClient.resources.dll
+C:\Users\FOCUS\source\repos\QC Project\ProjectLens\ProjectLens\bin\Debug\net10.0\tr\Microsoft.Data.SqlClient.resources.dll
+C:\Users\FOCUS\source\repos\QC Project\ProjectLens\ProjectLens\bin\Debug\net10.0\zh-Hans\Microsoft.Data.SqlClient.resources.dll
+C:\Users\FOCUS\source\repos\QC Project\ProjectLens\ProjectLens\bin\Debug\net10.0\zh-Hant\Microsoft.Data.SqlClient.resources.dll
+C:\Users\FOCUS\source\repos\QC Project\ProjectLens\ProjectLens\bin\Debug\net10.0\de\Radzen.Blazor.resources.dll
+C:\Users\FOCUS\source\repos\QC Project\ProjectLens\ProjectLens\bin\Debug\net10.0\es\Radzen.Blazor.resources.dll
+C:\Users\FOCUS\source\repos\QC Project\ProjectLens\ProjectLens\bin\Debug\net10.0\fr\Radzen.Blazor.resources.dll
+C:\Users\FOCUS\source\repos\QC Project\ProjectLens\ProjectLens\bin\Debug\net10.0\it\Radzen.Blazor.resources.dll
+C:\Users\FOCUS\source\repos\QC Project\ProjectLens\ProjectLens\bin\Debug\net10.0\ja\Radzen.Blazor.resources.dll
+C:\Users\FOCUS\source\repos\QC Project\ProjectLens\ProjectLens\bin\Debug\net10.0\runtimes\unix\lib\net9.0\Microsoft.Data.SqlClient.dll
+C:\Users\FOCUS\source\repos\QC Project\ProjectLens\ProjectLens\bin\Debug\net10.0\runtimes\win\lib\net9.0\Microsoft.Data.SqlClient.dll
+C:\Users\FOCUS\source\repos\QC Project\ProjectLens\ProjectLens\bin\Debug\net10.0\runtimes\win-arm64\native\Microsoft.Data.SqlClient.SNI.dll
+C:\Users\FOCUS\source\repos\QC Project\ProjectLens\ProjectLens\bin\Debug\net10.0\runtimes\win-x64\native\Microsoft.Data.SqlClient.SNI.dll
+C:\Users\FOCUS\source\repos\QC Project\ProjectLens\ProjectLens\bin\Debug\net10.0\runtimes\win-x86\native\Microsoft.Data.SqlClient.SNI.dll
+C:\Users\FOCUS\source\repos\QC Project\ProjectLens\ProjectLens\bin\Debug\net10.0\ProjectLens.Application.dll
+C:\Users\FOCUS\source\repos\QC Project\ProjectLens\ProjectLens\bin\Debug\net10.0\ProjectLens.Domain.dll
+C:\Users\FOCUS\source\repos\QC Project\ProjectLens\ProjectLens\bin\Debug\net10.0\ProjectLens.Infrastructure.dll
+C:\Users\FOCUS\source\repos\QC Project\ProjectLens\ProjectLens\bin\Debug\net10.0\ProjectLens.Shared.dll
+C:\Users\FOCUS\source\repos\QC Project\ProjectLens\ProjectLens\bin\Debug\net10.0\ProjectLens.Application.pdb
+C:\Users\FOCUS\source\repos\QC Project\ProjectLens\ProjectLens\bin\Debug\net10.0\ProjectLens.Domain.pdb
+C:\Users\FOCUS\source\repos\QC Project\ProjectLens\ProjectLens\bin\Debug\net10.0\ProjectLens.Infrastructure.pdb
+C:\Users\FOCUS\source\repos\QC Project\ProjectLens\ProjectLens\bin\Debug\net10.0\ProjectLens.Shared.pdb
+C:\Users\FOCUS\source\repos\QC Project\ProjectLens\ProjectLens\obj\Debug\net10.0\EmbeddedAttribute.cs
+C:\Users\FOCUS\source\repos\QC Project\ProjectLens\ProjectLens\obj\Debug\net10.0\ValidatableTypeAttribute.cs
+C:\Users\FOCUS\source\repos\QC Project\ProjectLens\ProjectLens\obj\Debug\net10.0\ProjectLens.csproj.AssemblyReference.cache
+C:\Users\FOCUS\source\repos\QC Project\ProjectLens\ProjectLens\obj\Debug\net10.0\rpswa.dswa.cache.json
+C:\Users\FOCUS\source\repos\QC Project\ProjectLens\ProjectLens\obj\Debug\net10.0\ProjectLens.GeneratedMSBuildEditorConfig.editorconfig
+C:\Users\FOCUS\source\repos\QC Project\ProjectLens\ProjectLens\obj\Debug\net10.0\ProjectLens.AssemblyInfoInputs.cache
+C:\Users\FOCUS\source\repos\QC Project\ProjectLens\ProjectLens\obj\Debug\net10.0\ProjectLens.AssemblyInfo.cs
+C:\Users\FOCUS\source\repos\QC Project\ProjectLens\ProjectLens\obj\Debug\net10.0\ProjectLens.csproj.CoreCompileInputs.cache
+C:\Users\FOCUS\source\repos\QC Project\ProjectLens\ProjectLens\obj\Debug\net10.0\ProjectLens.MvcApplicationPartsAssemblyInfo.cache
+C:\Users\FOCUS\source\repos\QC Project\ProjectLens\ProjectLens\obj\Debug\net10.0\rjimswa.dswa.cache.json
+C:\Users\FOCUS\source\repos\QC Project\ProjectLens\ProjectLens\obj\Debug\net10.0\rjsmrazor.dswa.cache.json
+C:\Users\FOCUS\source\repos\QC Project\ProjectLens\ProjectLens\obj\Debug\net10.0\rjsmcshtml.dswa.cache.json
+C:\Users\FOCUS\source\repos\QC Project\ProjectLens\ProjectLens\obj\Debug\net10.0\scopedcss\Components\Features\Projects\Components\MemberPickerDialog.razor.rz.scp.css
+C:\Users\FOCUS\source\repos\QC Project\ProjectLens\ProjectLens\obj\Debug\net10.0\scopedcss\Components\Features\Projects\Components\PhasePickerDialog.razor.rz.scp.css
+C:\Users\FOCUS\source\repos\QC Project\ProjectLens\ProjectLens\obj\Debug\net10.0\scopedcss\Components\Features\Projects\Components\ProjectForm.razor.rz.scp.css
+C:\Users\FOCUS\source\repos\QC Project\ProjectLens\ProjectLens\obj\Debug\net10.0\scopedcss\Components\Features\Projects\Components\ProjectPhaseCustomFieldForm.razor.rz.scp.css
+C:\Users\FOCUS\source\repos\QC Project\ProjectLens\ProjectLens\obj\Debug\net10.0\scopedcss\Components\Features\Projects\Components\ProjectPhaseList.razor.rz.scp.css
+C:\Users\FOCUS\source\repos\QC Project\ProjectLens\ProjectLens\obj\Debug\net10.0\scopedcss\Components\Features\Projects\Components\ProjectPhases.razor.rz.scp.css
+C:\Users\FOCUS\source\repos\QC Project\ProjectLens\ProjectLens\obj\Debug\net10.0\scopedcss\Components\Features\Projects\Pages\PhaseConfiguration.razor.rz.scp.css
+C:\Users\FOCUS\source\repos\QC Project\ProjectLens\ProjectLens\obj\Debug\net10.0\scopedcss\Components\Features\Projects\Pages\ProjectDetails.razor.rz.scp.css
+C:\Users\FOCUS\source\repos\QC Project\ProjectLens\ProjectLens\obj\Debug\net10.0\scopedcss\Components\Features\Projects\Pages\ProjectList.razor.rz.scp.css
+C:\Users\FOCUS\source\repos\QC Project\ProjectLens\ProjectLens\obj\Debug\net10.0\scopedcss\Components\Features\Projects\Pages\TaskCreate.razor.rz.scp.css
+C:\Users\FOCUS\source\repos\QC Project\ProjectLens\ProjectLens\obj\Debug\net10.0\scopedcss\Components\Features\Staff\Pages\StaffList.razor.rz.scp.css
+C:\Users\FOCUS\source\repos\QC Project\ProjectLens\ProjectLens\obj\Debug\net10.0\scopedcss\Components\Features\Staff\Pages\StaffRegister.razor.rz.scp.css
+C:\Users\FOCUS\source\repos\QC Project\ProjectLens\ProjectLens\obj\Debug\net10.0\scopedcss\Components\Features\Tasks\Components\DateRangeFilter.razor.rz.scp.css
+C:\Users\FOCUS\source\repos\QC Project\ProjectLens\ProjectLens\obj\Debug\net10.0\scopedcss\Components\Features\Tasks\Components\NumberRangeFilter.razor.rz.scp.css
+C:\Users\FOCUS\source\repos\QC Project\ProjectLens\ProjectLens\obj\Debug\net10.0\scopedcss\Components\Features\Tasks\Components\TaskStatusFilter.razor.rz.scp.css
+C:\Users\FOCUS\source\repos\QC Project\ProjectLens\ProjectLens\obj\Debug\net10.0\scopedcss\Components\Features\Tasks\Components\TextAvatar.razor.rz.scp.css
+C:\Users\FOCUS\source\repos\QC Project\ProjectLens\ProjectLens\obj\Debug\net10.0\scopedcss\Components\Features\Tasks\Components\TextColumnFilter.razor.rz.scp.css
+C:\Users\FOCUS\source\repos\QC Project\ProjectLens\ProjectLens\obj\Debug\net10.0\scopedcss\Components\Features\Tasks\Components\WBSCellEditor.razor.rz.scp.css
+C:\Users\FOCUS\source\repos\QC Project\ProjectLens\ProjectLens\obj\Debug\net10.0\scopedcss\Components\Features\Tasks\Components\WBSEmptyTemplate.razor.rz.scp.css
+C:\Users\FOCUS\source\repos\QC Project\ProjectLens\ProjectLens\obj\Debug\net10.0\scopedcss\Components\Features\Tasks\Components\WBSHeaderTemplate.razor.rz.scp.css
+C:\Users\FOCUS\source\repos\QC Project\ProjectLens\ProjectLens\obj\Debug\net10.0\scopedcss\Components\Features\Tasks\Components\WBSLoadingPage.razor.rz.scp.css
+C:\Users\FOCUS\source\repos\QC Project\ProjectLens\ProjectLens\obj\Debug\net10.0\scopedcss\Components\Features\Tasks\Components\WBSPageTitle.razor.rz.scp.css
+C:\Users\FOCUS\source\repos\QC Project\ProjectLens\ProjectLens\obj\Debug\net10.0\scopedcss\Components\Features\Tasks\Components\WBSProgressCounts.razor.rz.scp.css
+C:\Users\FOCUS\source\repos\QC Project\ProjectLens\ProjectLens\obj\Debug\net10.0\scopedcss\Components\Features\Tasks\Components\WBSProgressStatusInfo.razor.rz.scp.css
+C:\Users\FOCUS\source\repos\QC Project\ProjectLens\ProjectLens\obj\Debug\net10.0\scopedcss\Components\Features\Tasks\Components\WBSProgressSummary.razor.rz.scp.css
+C:\Users\FOCUS\source\repos\QC Project\ProjectLens\ProjectLens\obj\Debug\net10.0\scopedcss\Components\Features\Tasks\Pages\TaskDetails.razor.rz.scp.css
+C:\Users\FOCUS\source\repos\QC Project\ProjectLens\ProjectLens\obj\Debug\net10.0\scopedcss\Components\Layout\Footer.razor.rz.scp.css
+C:\Users\FOCUS\source\repos\QC Project\ProjectLens\ProjectLens\obj\Debug\net10.0\scopedcss\Components\Layout\Header.razor.rz.scp.css
+C:\Users\FOCUS\source\repos\QC Project\ProjectLens\ProjectLens\obj\Debug\net10.0\scopedcss\Components\Layout\LoginLayout.razor.rz.scp.css
+C:\Users\FOCUS\source\repos\QC Project\ProjectLens\ProjectLens\obj\Debug\net10.0\scopedcss\Components\Layout\MainLayout.razor.rz.scp.css
+C:\Users\FOCUS\source\repos\QC Project\ProjectLens\ProjectLens\obj\Debug\net10.0\scopedcss\Components\Layout\NavMenu.razor.rz.scp.css
+C:\Users\FOCUS\source\repos\QC Project\ProjectLens\ProjectLens\obj\Debug\net10.0\scopedcss\Components\Layout\ReconnectModal.razor.rz.scp.css
+C:\Users\FOCUS\source\repos\QC Project\ProjectLens\ProjectLens\obj\Debug\net10.0\scopedcss\Components\Layout\Sidebar.razor.rz.scp.css
+C:\Users\FOCUS\source\repos\QC Project\ProjectLens\ProjectLens\obj\Debug\net10.0\scopedcss\Components\Pages\Login.razor.rz.scp.css
+C:\Users\FOCUS\source\repos\QC Project\ProjectLens\ProjectLens\obj\Debug\net10.0\scopedcss\bundle\ProjectLens.styles.css
+C:\Users\FOCUS\source\repos\QC Project\ProjectLens\ProjectLens\obj\Debug\net10.0\scopedcss\projectbundle\ProjectLens.bundle.scp.css
+C:\Users\FOCUS\source\repos\QC Project\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\c1kki6wrpy-{0}-tx6uzn86n4-tx6uzn86n4.gz
+C:\Users\FOCUS\source\repos\QC Project\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\13w5d5gf1p-{0}-mi1pxtfh7v-mi1pxtfh7v.gz
+C:\Users\FOCUS\source\repos\QC Project\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\t8kfz0jwhf-{0}-38fu9w4dua-38fu9w4dua.gz
+C:\Users\FOCUS\source\repos\QC Project\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\e8lwkmfe8l-{0}-jev6fpx6a9-jev6fpx6a9.gz
+C:\Users\FOCUS\source\repos\QC Project\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\o7ej72sj20-{0}-8cp28e876k-8cp28e876k.gz
+C:\Users\FOCUS\source\repos\QC Project\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\puhzzxxpds-{0}-4owp47ww22-4owp47ww22.gz
+C:\Users\FOCUS\source\repos\QC Project\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\vp43n8brm6-{0}-7tw4cor9yq-7tw4cor9yq.gz
+C:\Users\FOCUS\source\repos\QC Project\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\3mkt4spddn-{0}-aqep9waeui-aqep9waeui.gz
+C:\Users\FOCUS\source\repos\QC Project\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\6o9s175gvo-{0}-b2wy821mjl-b2wy821mjl.gz
+C:\Users\FOCUS\source\repos\QC Project\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\1i7dq2ynh3-{0}-d9s0vns4e7-d9s0vns4e7.gz
+C:\Users\FOCUS\source\repos\QC Project\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\tpbz3kwmi1-{0}-i3e4j215l4-i3e4j215l4.gz
+C:\Users\FOCUS\source\repos\QC Project\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\lajis6h9q2-{0}-b9puhc56nt-b9puhc56nt.gz
+C:\Users\FOCUS\source\repos\QC Project\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\ljz8shcmxy-{0}-zbjko5ajfd-zbjko5ajfd.gz
+C:\Users\FOCUS\source\repos\QC Project\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\hhff85vxhh-{0}-fvzfyhxfsi-fvzfyhxfsi.gz
+C:\Users\FOCUS\source\repos\QC Project\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\umq7d7hlv3-{0}-m5jr00zazn-m5jr00zazn.gz
+C:\Users\FOCUS\source\repos\QC Project\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\tk49g4xv5u-{0}-c365xkciyf-c365xkciyf.gz
+C:\Users\FOCUS\source\repos\QC Project\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\s9otf05z8q-{0}-h7er6lhgnt-h7er6lhgnt.gz
+C:\Users\FOCUS\source\repos\QC Project\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\fp7uetamp1-{0}-2iaqigxizv-2iaqigxizv.gz
+C:\Users\FOCUS\source\repos\QC Project\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\4d1o7blez5-{0}-1umhm4tvj3-1umhm4tvj3.gz
+C:\Users\FOCUS\source\repos\QC Project\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\iziymon70z-{0}-3en2otz9qq-3en2otz9qq.gz
+C:\Users\FOCUS\source\repos\QC Project\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\gkqy78lw9w-{0}-hr14pj0n6q-hr14pj0n6q.gz
+C:\Users\FOCUS\source\repos\QC Project\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\63oc1n27oy-{0}-y8in3mf80s-y8in3mf80s.gz
+C:\Users\FOCUS\source\repos\QC Project\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\hzxay3wjwu-{0}-ju2iwv8des-ju2iwv8des.gz
+C:\Users\FOCUS\source\repos\QC Project\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\4tfzvf9qks-{0}-egy13jlyl1-egy13jlyl1.gz
+C:\Users\FOCUS\source\repos\QC Project\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\pzoc9euazt-{0}-142chbsok0-142chbsok0.gz
+C:\Users\FOCUS\source\repos\QC Project\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\a9qr3lfjcz-{0}-h4j53374l8-h4j53374l8.gz
+C:\Users\FOCUS\source\repos\QC Project\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\6crp8u0vy1-{0}-dcavblzoh1-dcavblzoh1.gz
+C:\Users\FOCUS\source\repos\QC Project\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\tyl999z8ld-{0}-610w360qwc-610w360qwc.gz
+C:\Users\FOCUS\source\repos\QC Project\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\r9w1mufl9l-{0}-4vyp0a2xjt-4vyp0a2xjt.gz
+C:\Users\FOCUS\source\repos\QC Project\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\i1901ftr2x-{0}-cjvtifvnlk-cjvtifvnlk.gz
+C:\Users\FOCUS\source\repos\QC Project\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\6xb9o06z95-{0}-n7fbzi30r0-n7fbzi30r0.gz
+C:\Users\FOCUS\source\repos\QC Project\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\t2tvocn0z4-{0}-1arwrprtj6-1arwrprtj6.gz
+C:\Users\FOCUS\source\repos\QC Project\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\3p8y91pafw-{0}-wglsu5gdgd-wglsu5gdgd.gz
+C:\Users\FOCUS\source\repos\QC Project\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\wbwfxu7ffu-{0}-53if3c78bp-53if3c78bp.gz
+C:\Users\FOCUS\source\repos\QC Project\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\72xhae3v1v-{0}-wglsu5gdgd-wglsu5gdgd.gz
+C:\Users\FOCUS\source\repos\QC Project\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\vthiwqczuv-{0}-5ipweew5fc-5ipweew5fc.gz
+C:\Users\FOCUS\source\repos\QC Project\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\5o64xexybk-{0}-rlzb9fkd8v-rlzb9fkd8v.gz
+C:\Users\FOCUS\source\repos\QC Project\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\gfqjntwgdc-{0}-53if3c78bp-53if3c78bp.gz
+C:\Users\FOCUS\source\repos\QC Project\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\odtu228l8n-{0}-rlzb9fkd8v-rlzb9fkd8v.gz
+C:\Users\FOCUS\source\repos\QC Project\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\gfevhd4uhw-{0}-5ipweew5fc-5ipweew5fc.gz
+C:\Users\FOCUS\source\repos\QC Project\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\zi7z4zdxxx-{0}-fuf7g2i1lz-fuf7g2i1lz.gz
+C:\Users\FOCUS\source\repos\QC Project\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\2psfhr2beb-{0}-53if3c78bp-53if3c78bp.gz
+C:\Users\FOCUS\source\repos\QC Project\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\5c3qa5h4t5-{0}-fuf7g2i1lz-fuf7g2i1lz.gz
+C:\Users\FOCUS\source\repos\QC Project\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\cqkyrwx06o-{0}-5ipweew5fc-5ipweew5fc.gz
+C:\Users\FOCUS\source\repos\QC Project\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\zcve0ovnbu-{0}-lx35ag3eyp-lx35ag3eyp.gz
+C:\Users\FOCUS\source\repos\QC Project\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\6ivyqkypxy-{0}-53if3c78bp-53if3c78bp.gz
+C:\Users\FOCUS\source\repos\QC Project\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\4q1136oj01-{0}-lx35ag3eyp-lx35ag3eyp.gz
+C:\Users\FOCUS\source\repos\QC Project\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\9i1tgo2k6j-{0}-5ipweew5fc-5ipweew5fc.gz
+C:\Users\FOCUS\source\repos\QC Project\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\2ek46bpfk8-{0}-4hb0dzl28l-4hb0dzl28l.gz
+C:\Users\FOCUS\source\repos\QC Project\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\a86fvz94od-{0}-53if3c78bp-53if3c78bp.gz
+C:\Users\FOCUS\source\repos\QC Project\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\i29yfy3p4g-{0}-4hb0dzl28l-4hb0dzl28l.gz
+C:\Users\FOCUS\source\repos\QC Project\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\77cn7b656a-{0}-5ipweew5fc-5ipweew5fc.gz
+C:\Users\FOCUS\source\repos\QC Project\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\3byftqw39c-{0}-64ik1l342z-64ik1l342z.gz
+C:\Users\FOCUS\source\repos\QC Project\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\y7vcb4hypl-{0}-53if3c78bp-53if3c78bp.gz
+C:\Users\FOCUS\source\repos\QC Project\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\tvjv4ty3kc-{0}-64ik1l342z-64ik1l342z.gz
+C:\Users\FOCUS\source\repos\QC Project\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\raxifwtonn-{0}-5ipweew5fc-5ipweew5fc.gz
+C:\Users\FOCUS\source\repos\QC Project\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\a6on9diif4-{0}-w5grgduy2t-w5grgduy2t.gz
+C:\Users\FOCUS\source\repos\QC Project\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\vj3oa02m9i-{0}-53if3c78bp-53if3c78bp.gz
+C:\Users\FOCUS\source\repos\QC Project\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\s31i7wiu7r-{0}-w5grgduy2t-w5grgduy2t.gz
+C:\Users\FOCUS\source\repos\QC Project\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\zsut8mpmia-{0}-5ipweew5fc-5ipweew5fc.gz
+C:\Users\FOCUS\source\repos\QC Project\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\v31fl3qfq6-{0}-ver9y70yre-ver9y70yre.gz
+C:\Users\FOCUS\source\repos\QC Project\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\8a7bhw2ctx-{0}-39zuidm6ll-39zuidm6ll.gz
+C:\Users\FOCUS\source\repos\QC Project\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\w4r1dv9z1j-{0}-q5egrc137l-q5egrc137l.gz
+C:\Users\FOCUS\source\repos\QC Project\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\00tjcn6f1g-{0}-53if3c78bp-53if3c78bp.gz
+C:\Users\FOCUS\source\repos\QC Project\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\wwcxh2now0-{0}-q5egrc137l-q5egrc137l.gz
+C:\Users\FOCUS\source\repos\QC Project\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\jbwl3dbi3o-{0}-5ipweew5fc-5ipweew5fc.gz
+C:\Users\FOCUS\source\repos\QC Project\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\3tl99w1hi2-{0}-u7f3ftrjw5-u7f3ftrjw5.gz
+C:\Users\FOCUS\source\repos\QC Project\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\iatjupid8p-{0}-etv6ov6l4d-etv6ov6l4d.gz
+C:\Users\FOCUS\source\repos\QC Project\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\2qfpfi3w6i-{0}-pd4is260ri-pd4is260ri.gz
+C:\Users\FOCUS\source\repos\QC Project\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\huexlrx53r-{0}-mjvclia494-mjvclia494.gz
+C:\Users\FOCUS\source\repos\QC Project\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\445abrfvkm-{0}-t1cqhe9u97-t1cqhe9u97.gz
+C:\Users\FOCUS\source\repos\QC Project\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\xhhrpj2m51-{0}-c2jlpeoesf-c2jlpeoesf.gz
+C:\Users\FOCUS\source\repos\QC Project\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\tqkcvtt9oq-{0}-sejl45xvog-sejl45xvog.gz
+C:\Users\FOCUS\source\repos\QC Project\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\nzsboo5r02-{0}-aexeepp0ev-aexeepp0ev.gz
+C:\Users\FOCUS\source\repos\QC Project\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\0yzf8rlom5-{0}-xvp3kq03qx-xvp3kq03qx.gz
+C:\Users\FOCUS\source\repos\QC Project\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\ivq0jhwri8-{0}-ausgxo2sd3-ausgxo2sd3.gz
+C:\Users\FOCUS\source\repos\QC Project\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\59v2fehaq8-{0}-22vffe00uq-22vffe00uq.gz
+C:\Users\FOCUS\source\repos\QC Project\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\grmtr56tjn-{0}-cosvhxvwiu-cosvhxvwiu.gz
+C:\Users\FOCUS\source\repos\QC Project\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\rtobwtih97-{0}-qesaa3a1fm-qesaa3a1fm.gz
+C:\Users\FOCUS\source\repos\QC Project\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\ay6wd39jxb-{0}-fvhpjtyr6v-fvhpjtyr6v.gz
+C:\Users\FOCUS\source\repos\QC Project\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\o38j8i1him-{0}-tmc1g35s3z-tmc1g35s3z.gz
+C:\Users\FOCUS\source\repos\QC Project\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\6aiy3tb3mz-{0}-fsbi9cje9m-fsbi9cje9m.gz
+C:\Users\FOCUS\source\repos\QC Project\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\nvsqabchys-{0}-rxsg74s51o-rxsg74s51o.gz
+C:\Users\FOCUS\source\repos\QC Project\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\td4y8ve1vu-{0}-ee0r1s7dh0-ee0r1s7dh0.gz
+C:\Users\FOCUS\source\repos\QC Project\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\zdkcs03xag-{0}-q9ht133ko3-q9ht133ko3.gz
+C:\Users\FOCUS\source\repos\QC Project\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\nw5ptx39i8-{0}-jd9uben2k1-jd9uben2k1.gz
+C:\Users\FOCUS\source\repos\QC Project\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\ir8at7r458-{0}-gye83jo8yx-gye83jo8yx.gz
+C:\Users\FOCUS\source\repos\QC Project\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\l75rgwsa6v-{0}-r4e9w2rdcm-r4e9w2rdcm.gz
+C:\Users\FOCUS\source\repos\QC Project\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\v51f1jqwvh-{0}-wl58j5mj3v-wl58j5mj3v.gz
+C:\Users\FOCUS\source\repos\QC Project\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\wujkztcn5f-{0}-c2oey78nd0-c2oey78nd0.gz
+C:\Users\FOCUS\source\repos\QC Project\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\az5v7f7u4x-{0}-d4r6k3f320-d4r6k3f320.gz
+C:\Users\FOCUS\source\repos\QC Project\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\10e3bjjimt-{0}-j5mq2jizvt-j5mq2jizvt.gz
+C:\Users\FOCUS\source\repos\QC Project\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\0o8gnkv57p-{0}-keugtjm085-keugtjm085.gz
+C:\Users\FOCUS\source\repos\QC Project\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\gir4u0m27n-{0}-nvvlpmu67g-nvvlpmu67g.gz
+C:\Users\FOCUS\source\repos\QC Project\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\eeag0g5cpm-{0}-zub09dkrxp-zub09dkrxp.gz
+C:\Users\FOCUS\source\repos\QC Project\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\qzkoevld2j-{0}-pj5nd1wqec-pj5nd1wqec.gz
+C:\Users\FOCUS\source\repos\QC Project\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\x2a5amhqtk-{0}-43atpzeawx-43atpzeawx.gz
+C:\Users\FOCUS\source\repos\QC Project\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\vu7q6t8h0d-{0}-v0zj4ognzu-v0zj4ognzu.gz
+C:\Users\FOCUS\source\repos\QC Project\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\rcdhnxx0s8-{0}-ynyaa8k90p-ynyaa8k90p.gz
+C:\Users\FOCUS\source\repos\QC Project\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\eoau4r2zuk-{0}-hrwsygsryq-hrwsygsryq.gz
+C:\Users\FOCUS\source\repos\QC Project\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\dgyo6yxpfi-{0}-c63t5i9ira-c63t5i9ira.gz
+C:\Users\FOCUS\source\repos\QC Project\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\zuc0krjutn-{0}-ft3s53vfgj-ft3s53vfgj.gz
+C:\Users\FOCUS\source\repos\QC Project\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\w8i7o1ffuf-{0}-4094rpi4f9-4094rpi4f9.gz
+C:\Users\FOCUS\source\repos\QC Project\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\y9gndkfyme-{0}-6pdc2jztkx-6pdc2jztkx.gz
+C:\Users\FOCUS\source\repos\QC Project\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\yi8gubzhv1-{0}-hd3gran6i8-hd3gran6i8.gz
+C:\Users\FOCUS\source\repos\QC Project\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\x1lgzh27ej-{0}-iovd86k7lj-iovd86k7lj.gz
+C:\Users\FOCUS\source\repos\QC Project\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\k5n560naxq-{0}-ltid2c489k-ltid2c489k.gz
+C:\Users\FOCUS\source\repos\QC Project\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\p7uezz5i03-{0}-kbrnm935zg-kbrnm935zg.gz
+C:\Users\FOCUS\source\repos\QC Project\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\tzjmpfjk3c-{0}-8vyfqsqgz1-8vyfqsqgz1.gz
+C:\Users\FOCUS\source\repos\QC Project\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\k1oa67wr3s-{0}-y7v9cxd14o-y7v9cxd14o.gz
+C:\Users\FOCUS\source\repos\QC Project\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\tlrp5cdenb-{0}-u9q1upor1n-u9q1upor1n.gz
+C:\Users\FOCUS\source\repos\QC Project\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\c3m3h1n1zg-{0}-h1s4sie4z3-h1s4sie4z3.gz
+C:\Users\FOCUS\source\repos\QC Project\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\xe5xd4zmfm-{0}-4d85u1mtcx-4d85u1mtcx.gz
+C:\Users\FOCUS\source\repos\QC Project\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\cj9g4le3nn-{0}-0j3bgjxly4-0j3bgjxly4.gz
+C:\Users\FOCUS\source\repos\QC Project\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\ni6j6gp2te-{0}-6qm9sesmzm-6qm9sesmzm.gz
+C:\Users\FOCUS\source\repos\QC Project\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\my6ama9sse-{0}-rchdgavfy5-rchdgavfy5.gz
+C:\Users\FOCUS\source\repos\QC Project\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\81fhi18ucw-{0}-om4j4uiyqb-om4j4uiyqb.gz
+C:\Users\FOCUS\source\repos\QC Project\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\vldzjq45ek-{0}-h2qbzv0ai6-h2qbzv0ai6.gz
+C:\Users\FOCUS\source\repos\QC Project\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\occ1oftmn7-{0}-h707jd5g3o-h707jd5g3o.gz
+C:\Users\FOCUS\source\repos\QC Project\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\o33rry2b5x-{0}-qay2tm43fc-qay2tm43fc.gz
+C:\Users\FOCUS\source\repos\QC Project\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\79os2djcx1-{0}-abdmv1u4y3-abdmv1u4y3.gz
+C:\Users\FOCUS\source\repos\QC Project\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\8tykd3lmfk-{0}-vmgwn8won9-vmgwn8won9.gz
+C:\Users\FOCUS\source\repos\QC Project\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\qoyl9jkrao-{0}-9hsif5t8mt-9hsif5t8mt.gz
+C:\Users\FOCUS\source\repos\QC Project\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\m41vekfq19-{0}-dwu72t6gfx-dwu72t6gfx.gz
+C:\Users\FOCUS\source\repos\QC Project\ProjectLens\ProjectLens\obj\Debug\net10.0\staticwebassets.build.json
+C:\Users\FOCUS\source\repos\QC Project\ProjectLens\ProjectLens\obj\Debug\net10.0\staticwebassets.build.json.cache
+C:\Users\FOCUS\source\repos\QC Project\ProjectLens\ProjectLens\obj\Debug\net10.0\staticwebassets.development.json
+C:\Users\FOCUS\source\repos\QC Project\ProjectLens\ProjectLens\obj\Debug\net10.0\staticwebassets.build.endpoints.json
+C:\Users\FOCUS\source\repos\QC Project\ProjectLens\ProjectLens\obj\Debug\net10.0\swae.build.ex.cache
+C:\Users\FOCUS\source\repos\QC Project\ProjectLens\ProjectLens\obj\Debug\net10.0\ProjectL.5B1B2F41.Up2Date
+C:\Users\FOCUS\source\repos\QC Project\ProjectLens\ProjectLens\obj\Debug\net10.0\ProjectLens.dll
+C:\Users\FOCUS\source\repos\QC Project\ProjectLens\ProjectLens\obj\Debug\net10.0\refint\ProjectLens.dll
+C:\Users\FOCUS\source\repos\QC Project\ProjectLens\ProjectLens\obj\Debug\net10.0\ProjectLens.pdb
+C:\Users\FOCUS\source\repos\QC Project\ProjectLens\ProjectLens\obj\Debug\net10.0\ProjectLens.genruntimeconfig.cache
+C:\Users\FOCUS\source\repos\QC Project\ProjectLens\ProjectLens\obj\Debug\net10.0\ref\ProjectLens.dll
+C:\Users\FOCUS\source\repos\QC Project\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\1aekbtdvo6-{0}-pept85f1l7-pept85f1l7.gz
+C:\Users\FOCUS\source\repos\QC Project\ProjectLens\ProjectLens\obj\Debug\net10.0\compressed\j1rcsrhyiu-{0}-pept85f1l7-pept85f1l7.gz
+C:\Users\FOCUS\source\repos\QC Project\ProjectLens\ProjectLens\obj\Debug\net10.0\staticwebassets.upToDateCheck.txt
+C:\Users\FOCUS\source\repos\QC Project\ProjectLens\ProjectLens\obj\Debug\net10.0\ProjectLens.sourcelink.json

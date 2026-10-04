@@ -1,0 +1,63 @@
+.wbs-progress-card-info {
+    position: absolute;
+    z-index: 2;
+    top: 6px;
+    right: 6px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 22px;
+    height: 22px;
+    padding: 0;
+    border: 1px solid var(--wbs-summary-count-line, var(--wbs-summary-line));
+    border-radius: 50%;
+    background: color-mix(in srgb, var(--wbs-frost-surface) 92%, var(--wbs-summary-count-ink));
+    color: var(--wbs-summary-muted);
+    cursor: pointer;
+}
+.wbs-progress-card-info ::deep .rzi { width: 14px; height: 14px; font-size: 14px; line-height: 14px; }
+.wbs-progress-card-info:hover, .wbs-progress-card-info[aria-expanded="true"] {
+    color: var(--wbs-summary-accent);
+    border-color: var(--wbs-summary-accent);
+    background: color-mix(in srgb, var(--wbs-summary-accent) 10%, var(--wbs-frost-surface));
+}
+.wbs-progress-card-info:focus-visible, .wbs-status-help-close:focus-visible {
+    outline: 2px solid var(--wbs-summary-accent, var(--wbs-status-in-progress));
+    outline-offset: 2px;
+}
+.wbs-status-help-content { padding: 14px; font-size: 13px; line-height: 1.5; }
+.wbs-status-help-heading { display: flex; align-items: center; gap: 8px; margin-bottom: 11px; }
+.wbs-status-help-heading ::deep .wbs-status-help-icon { font-size: 19px; }
+.wbs-status-help-heading h4 { margin: 0; color: inherit; font-size: 14px; font-weight: 600; }
+.wbs-status-help-close {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    width: 24px;
+    height: 24px;
+    margin-left: auto;
+    padding: 0;
+    border: 1px solid var(--wbs-status-help-line);
+    border-radius: 50%;
+    background: var(--wbs-status-help-surface);
+    color: var(--wbs-status-help-muted);
+    cursor: pointer;
+}
+.wbs-status-help-close ::deep .rzi { font-size: 15px; width: 15px; height: 15px; line-height: 15px; }
+.wbs-status-help-close:hover { color: var(--wbs-status-in-progress); border-color: var(--wbs-status-in-progress); }
+.wbs-status-help-section + .wbs-status-help-section { margin-top: 10px; }
+.wbs-status-help-section strong { display: block; margin-bottom: 3px; color: var(--wbs-status-in-progress); font-size: 12px; font-weight: 600; }
+.wbs-status-help-section p { margin: 0; }
+.wbs-status-help-example {
+    margin-top: 11px;
+    padding: 9px 10px;
+    border-radius: 8px;
+    background: color-mix(in srgb, var(--wbs-status-in-progress) 7%, var(--wbs-status-help-surface));
+    color: var(--wbs-status-help-muted);
+    font-size: 12px;
+}
+@media (pointer: coarse) {
+    .wbs-progress-card-info::after, .wbs-status-help-close::after { content: ""; position: absolute; width: 44px; height: 44px; }
+}

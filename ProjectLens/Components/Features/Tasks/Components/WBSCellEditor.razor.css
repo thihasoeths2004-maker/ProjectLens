@@ -1,0 +1,47 @@
+.wbs-custom-editor {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    width: 100%;
+    min-width: 0;
+}
+
+.wbs-custom-editor-control {
+    flex: 1 1 auto;
+    min-width: 0;
+}
+
+.wbs-required-badge {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    box-sizing: border-box;
+    width: 20px;
+    height: 20px;
+    padding-top: 4px;
+    border: 1px solid color-mix(in srgb, var(--rz-danger) 25%, transparent);
+    border-radius: 50%;
+    background: color-mix(in srgb, var(--rz-danger) 10%, var(--rz-base-background-color));
+    color: color-mix(in srgb, var(--rz-danger) 75%, var(--rz-text-title-color));
+    font-size: 20px;
+    font-weight: 700;
+    line-height: 1;
+    cursor: help;
+}
+
+.wbs-required-badge:focus-visible {
+    outline: 2px solid var(--rz-danger);
+    outline-offset: 2px;
+}
+.wbs-cell-editor {
+    min-width: 0;
+    border-radius: 6px;
+    scroll-margin: 12px;
+}
+
+.wbs-cell-editor:focus-within {
+    outline: 2px solid color-mix(in srgb, var(--rz-primary) 65%, transparent);
+    outline-offset: 3px;
+    box-shadow: 0 0 0 5px color-mix(in srgb, var(--rz-primary) 10%, transparent);
+}

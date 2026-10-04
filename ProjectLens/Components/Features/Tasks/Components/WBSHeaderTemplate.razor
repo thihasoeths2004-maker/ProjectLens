@@ -1,0 +1,147 @@
+﻿@inject TooltipService tooltipService
+    
+<RadzenStack Orientation="Orientation.Vertical" AlignItems="AlignItems.Start" Style="overflow: visible;">
+
+    <div class="phase-metadata">
+        <RadzenStack Orientation="Orientation.Vertical" class="phase-badge"
+                     AlignItems="AlignItems.Center"
+                     Style="@($"padding:3px 7px;border-radius:12px;background-color:{PhaseColor};box-shadow:0 2px 6px rgba(0, 0, 0, 0.18);backdrop-filter: blur(3px);")"
+                     MouseEnter="@(args => ShowTooltip(args, new TooltipOptions() { Position = TooltipPosition.Bottom , Style = "background-color: #1F2937; color: #ffffff; font-size: 11px;", Duration=null, Text=Phase}))">
+            <RadzenText Text="@GenerateShortName(Phase)" TextStyle="TextStyle.Subtitle2" TextAlign="TextAlign.Center"
+                        Style="color: var(--rz-text-contrast-color);font-size: 12px;font-weight: 600;letter-spacing:0.5px;" />
+        </RadzenStack>
+        @if (IsCustomField)
+        {
+            <span class="custom-field-indicator" role="img" aria-label="Custom field" title="Custom field">
+                <RadzenIcon Icon="tune" aria-hidden="true" />
+            </span>
+        }
+    </div>
+    
+    <RadzenStack Orientation="Orientation.Horizontal"
+                 AlignItems="AlignItems.Center"
+                 JustifyContent="JustifyContent.Center"
+                 Gap="0.35rem">
+        <RadzenText Text="@Title" TextStyle="TextStyle.Subtitle2" TextAlign="TextAlign.Left" Style="font-size: 14px;font-weight: 800;" />
+        @if(ColType != GridColumnType.Image)
+        {
+            <RadzenIcon Icon="@(IsColumnFiltered(ColKey) ? "filter_alt" : "filter_alt_off")"
+                        IconColor="@(IsColumnFiltered(ColKey)? "var(--rz-primary)": "var(--rz-text-secondary-color)")"
+                        MouseEnter="@(args => ShowTooltip(args, new TooltipOptions() { Position = TooltipPosition.Bottom , Style = "background-color: #1F2937; color: #ffffff; font-size: 11px;", Duration=null, Text=IsColumnFiltered(ColKey) ? "Filtered" : "Not filtered"}))"
+                        Style="@($"font-size:15px; transition:color 0.2s ease;")" />
+        }
+    </RadzenStack>
+</RadzenStack>
+
+
+@code {
+    [Parameter]
+    public string Phase { get; set; } = "-";
+
+    [Parameter]
+    public string Title { get; set; } = "-";
+
+    [Parameter]
+    public string ColKey { get; set; } = "";
+
+    [Parameter]
+    public GridColumnType ColType { get; set; } = GridColumnType.Text;
+
+    [Parameter]
+    public bool IsCustomField { get; set; }
+
+    [Parameter]
+    public Dictionary<string, string> ColumnFilters { get; set; } = new Dictionary<string, string>();
+
+    private static readonly string[] Colors =
+    {
+        "#2563EB", // Blue     
+        "#059669", // Emerald  
+        "#7C3AED", // Violet   
+        "#DC2626", // Red      
+        "#D97706", // Amber    
+        "#0891B2", // Cyan     
+        "#4F46E5", // Indigo   
+        "#DB2777", // Pink     
+        "#65A30D", // Lime     
+        "#9333EA", // Purple   
+        "#0F766E", // Teal     
+        "#475569"  // Slate    
+    };
+    private string PhaseColor = "#2563EB";
+
+    // Avoid repeatedly resolving the phase color during rendering.
+    protected override void OnParametersSet()
+    {
+        PhaseColor = GetPhaseColor(Phase);
+    }
+
+    private void ShowTooltip(ElementReference elementReference, TooltipOptions options = null) => tooltipService.Open(elementReference, options.Text, options);
+
+    public static string GetPhaseColor(string? phase)
+    {
+        if (string.IsNullOrWhiteSpace(phase))
+            return Colors[0];
+
+        // Use unsigned cast to ensure a non-negative value even if GetHashCode() returns int.MinValue
+        var hash = phase.GetHashCode();
+        var index = (int)((uint)hash % (uint)Colors.Length);
+        return Colors[index];
+    }
+
+    public static string GenerateShortName(string? phaseName)
+    {
+        if (string.IsNullOrWhiteSpace(phaseName))
+            return string.Empty;
+
+        var words = phaseName
+            .Split(' ', StringSplitOptions.RemoveEmptyEntries);
+
+        if (words.Length == 1)
+        {
+            return words[0]
+                .Substring(0, Math.Min(4, words[0].Length))
+                .ToUpper();
+        }
+
+        return string.Concat(
+            words
+                .Take(4)
+                .Select(word => char.ToUpper(word[0]))
+        );
+    }
+
+    private bool IsColumnFiltered(string colKey)
+    {
+        if (string.IsNullOrWhiteSpace(colKey))
+            return false;
+
+
+        // Direct filter check
+        if (ColumnFilters.TryGetValue(colKey, out var value))
+        {
+            return value != null &&
+                   !string.IsNullOrWhiteSpace(value.ToString());
+        }
+
+
+        // Range filter check (_from / _to)
+        var fromKey = $"{colKey}_from";
+        var toKey = $"{colKey}_to";
+
+
+        bool hasFrom =
+            ColumnFilters.TryGetValue(fromKey, out var fromValue) &&
+            fromValue != null &&
+            !string.IsNullOrWhiteSpace(fromValue.ToString());
+
+
+        bool hasTo =
+            ColumnFilters.TryGetValue(toKey, out var toValue) &&
+            toValue != null &&
+            !string.IsNullOrWhiteSpace(toValue.ToString());
+
+
+        return hasFrom || hasTo;
+    }
+}

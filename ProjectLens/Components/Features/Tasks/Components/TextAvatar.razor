@@ -1,0 +1,70 @@
+﻿
+<div class="text-avatar rounded-circle text-white d-inline-flex align-items-center justify-content-center"
+     style="@CombinedStyle">
+    @GetInitials(Text)
+</div>
+
+@code {
+    [Parameter]
+    public string Text { get; set; } = "?";
+
+    [Parameter]
+    public string AdditionalStyle { get; set; } = "";
+
+    private string CombinedStyle
+    {
+        get
+        {
+            // Use explicit background-color instead of relying on a CSS variable to ensure
+            // the avatar background renders consistently in all scopes.
+            var bg = $"background-color: {GetBackgroundColor()};";
+            if (string.IsNullOrWhiteSpace(AdditionalStyle))
+                return bg;
+            // Ensure AdditionalStyle does not accidentally start or end with a semicolon duplication.
+            var trimmed = AdditionalStyle.Trim().TrimStart(';').TrimEnd(';');
+            return $"{bg} {trimmed};";
+        }
+    }
+
+    private static readonly string[] Colors =
+    {
+        "#F44336", // Red
+        "#E91E63", // Pink
+        "#9C27B0", // Purple
+        "#673AB7", // Deep Purple
+        "#3F51B5", // Indigo
+        "#2196F3", // Blue
+        "#03A9F4", // Light Blue
+        "#009688", // Teal
+        "#4CAF50", // Green
+        "#8BC34A", // Light Green
+        "#FFC107", // Amber
+        "#FF9800", // Orange
+        "#795548", // Brown
+        "#607D8B"  // Blue Grey
+    };
+
+    private string GetBackgroundColor()
+    {
+        if (string.IsNullOrWhiteSpace(Text))
+            return Colors[Colors.Length - 1];
+
+        // Use unsigned cast to ensure a non-negative value even if GetHashCode() returns int.MinValue
+        var hash = Text.GetHashCode();
+        var index = (int)((uint)hash % (uint)Colors.Length);
+        return Colors[index];
+    }
+
+    private string GetInitials(string? name)
+    {
+        if (string.IsNullOrWhiteSpace(name))
+            return "?";
+
+        var parts = name.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+
+        if (parts.Length == 1)
+            return parts[0][0].ToString();
+
+        return $"{parts[0][0]}{parts[1][0]}";
+    }
+}

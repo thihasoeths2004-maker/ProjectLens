@@ -1,0 +1,32 @@
+﻿using System;
+using System.Collections.Generic;
+using System.Text;
+
+namespace ProjectLens.Shared.DTOs
+{
+    // Used when Creating or Updating a project via the Dialog form
+    public class ProjectSaveRequestDto
+    {
+        public int Id { get; set; }
+
+        public string Name { get; set; } = string.Empty;
+
+        public int TeamId { get; set; }
+
+        public DateOnly PlanStartDate { get; set; }
+
+        public DateOnly PlanEndDate { get; set; }
+
+        public bool IsActive { get; set; }
+
+        public List<int> SelectedMemberIds { get; set; } = new();
+
+        public List<int> SelectedPhaseIds { get; set; } = new();
+    }
+
+    public class TeamMemberLookupDto
+    {
+        public int Id { get; set; }
+        public string FullName { get; set; } = string.Empty;
+    }
+}

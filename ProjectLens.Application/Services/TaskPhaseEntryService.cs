@@ -1,0 +1,197 @@
+﻿using Microsoft.EntityFrameworkCore;
+using ProjectLens.Application.Interfaces.Repositories;
+using ProjectLens.Application.Interfaces.Services;
+using ProjectLens.Domain.Entities;
+using ProjectLens.Shared.DTOs;
+using ProjectLens.Infrastructure;
+
+namespace ProjectLens.Application.Services
+{
+    public class TaskPhaseEntryService : ITaskPhaseEntryService
+    {
+        private readonly ITaskPhaseEntryRepository _repository;
+        private readonly IDbContextFactory<ApplicationDbContext> _factory;
+
+        public TaskPhaseEntryService(
+            ITaskPhaseEntryRepository repository,
+            IDbContextFactory<ApplicationDbContext> factory)
+        {
+            _repository = repository;
+            _factory = factory;
+        }
+
+        public async Task<int> CreateAsync(TaskCreateDto dto)
+        {
+            await using var context =
+                await _factory.CreateDbContextAsync();
+
+            var strategy =
+                context.Database.CreateExecutionStrategy();
+
+            return await strategy.ExecuteAsync(async () =>
+            {
+                await using var transaction =
+                    await context.Database.BeginTransactionAsync();
+
+                try
+                {
+                    // 1. CREATE TASK
+
+                    var task = new Tasks
+                    {
+                        Name = dto.Name
+                    };
+
+                    context.Tasks.Add(task);
+
+                    await context.SaveChangesAsync();
+
+                    var taskId = task.Id;
+
+
+                    // 2. CREATE TASK DETAILS
+
+                    foreach (var phase in dto.Phases)
+                    {
+                        var taskDetail = new TaskDetail
+                        {
+                            TaskId =
+                                taskId,
+
+                            ProjectPhaseId =
+                                phase.ProjectPhaseId,
+
+                            PlanStartDate =
+                                phase.PlanStartDate!.Value,
+
+                            PlanEndDate =
+                                phase.PlanEndDate!.Value,
+
+                            ActualStartDate =
+                                phase.ActualStartDate,
+
+                            ActualEndDate =
+                                phase.ActualEndDate,
+
+                            StaffId =
+                                phase.StaffId,
+
+                            Remark =
+                                phase.Remark,
+
+                            InternalReviewerId =
+                                phase.InternalReviewerId,
+
+                            ManHours =
+                                phase.ManHours,
+
+                            ActualManHours = phase.ActualManHours
+                        };
+
+                        context.TaskDetails.Add(taskDetail);
+                    }
+
+                    await context.SaveChangesAsync();
+
+
+                    // 3. COMMIT
+
+                    await transaction.CommitAsync();
+
+                    return taskId;
+                }
+                catch
+                {
+                    await transaction.RollbackAsync();
+
+                    throw;
+                }
+            });
+        }
+
+
+
+
+        public async Task<TaskDetailSaveDto?> GetByIdAsync(int id)
+        {
+            var entity =
+                await _repository.GetByIdAsync(id);
+
+            if (entity is null)
+                return null;
+
+            return new TaskDetailSaveDto
+            {
+                ProjectPhaseId =
+                    entity.ProjectPhaseId,
+
+                TaskId =
+                    entity.TaskId,
+
+                PlanStartDate =
+                    entity.PlanStartDate,
+
+                PlanEndDate =
+                    entity.PlanEndDate,
+
+                ActualStartDate =
+                    entity.ActualStartDate,
+
+                ActualEndDate =
+                    entity.ActualEndDate,
+
+                StaffId =
+                    entity.StaffId,
+
+                Remark =
+                    entity.Remark,
+
+                InternalReviewerId =
+    entity.InternalReviewerId,
+
+                ManHours =
+                    entity.ManHours
+            };
+        }
+
+
+        public async Task<IEnumerable<TaskDetailSaveDto>> GetAllAsync()
+        {
+            var entities =
+                await _repository.GetAllAsync();
+
+            return entities.Select(entity =>
+                new TaskDetailSaveDto
+                {
+                    ProjectPhaseId =
+                        entity.ProjectPhaseId,
+
+                    TaskId =
+                        entity.TaskId,
+
+                    PlanStartDate =
+                        entity.PlanStartDate,
+
+                    PlanEndDate =
+                        entity.PlanEndDate,
+
+                    ActualStartDate =
+                        entity.ActualStartDate,
+
+                    ActualEndDate =
+                        entity.ActualEndDate,
+
+                    StaffId =
+                        entity.StaffId,
+
+                    Remark =
+                        entity.Remark,
+                    InternalReviewerId =
+    entity.InternalReviewerId,
+
+                    ManHours =
+                        entity.ManHours
+                });
+        }
+    }
+}

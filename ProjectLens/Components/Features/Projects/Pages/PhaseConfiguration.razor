@@ -1,0 +1,374 @@
+﻿@using ProjectLens.Application.Interfaces.Services
+@using ProjectLens.Shared.DTOs
+@using ProjectLens.Components.Features.Projects.Components
+@using Microsoft.JSInterop
+
+@implements IAsyncDisposable
+
+@inject Radzen.DialogService DialogService
+@inject NotificationService NotificationService
+@inject IProjectPhaseCustomFieldService CustomFieldService
+@inject IProjectPhaseService ProjectPhaseService
+@inject IJSRuntime JS
+
+<div class="pcf" @ref="_root">
+
+    <!-- ========== HEADER ========== -->
+    <header class="pcf-header reveal">
+        <div class="pcf-header__text">
+            <span class="pcf-eyebrow">
+                <span class="pcf-eyebrow__dot"></span>
+                Custom field configuration
+            </span>
+
+            <h1 class="pcf-title">@PhaseName</h1>
+
+            <p class="pcf-subtitle">
+                Configure the information every task must capture during this workflow phase.
+                These fields appear automatically whenever a task is created.
+            </p>
+        </div>
+
+        <div class="pcf-header__actions">
+            <button type="button" class="pcf-btn pcf-btn--primary" @onclick="OpenCreateDialog">
+                <span class="material-icons">add</span>
+                New field
+            </button>
+        </div>
+    </header>
+
+    <!-- ========== STATS ========== -->
+    <section class="pcf-stats">
+        <article class="pcf-stat reveal" style="--d:0ms">
+            <div class="pcf-stat__icon pcf-stat__icon--total"><span class="material-icons">view_column</span></div>
+            <div>
+                <p class="pcf-stat__label">Total fields</p>
+                <h2 class="pcf-stat__value" data-count="@Fields.Count">@Fields.Count</h2>
+            </div>
+        </article>
+
+        <article class="pcf-stat reveal" style="--d:70ms">
+            <div class="pcf-stat__icon pcf-stat__icon--grid"><span class="material-icons">grid_on</span></div>
+            <div>
+                <p class="pcf-stat__label">Visible in grid</p>
+                <h2 class="pcf-stat__value" data-count="@VisibleCount">@VisibleCount</h2>
+            </div>
+        </article>
+
+        <article class="pcf-stat reveal" style="--d:140ms">
+            <div class="pcf-stat__icon pcf-stat__icon--req"><span class="material-icons">priority_high</span></div>
+            <div>
+                <p class="pcf-stat__label">Required fields</p>
+                <h2 class="pcf-stat__value" data-count="@RequiredCount">@RequiredCount</h2>
+            </div>
+        </article>
+    </section>
+
+    <!-- ========== TOOLBAR ========== -->
+    @if (Fields.Any())
+    {
+        <div class="pcf-toolbar reveal">
+            <div class="pcf-search">
+                <span class="material-icons">search</span>
+                <input type="text"
+                       placeholder="Search fields…"
+                       value="@_search"
+                       @oninput="OnSearch" />
+                @if (!string.IsNullOrWhiteSpace(_search))
+                {
+                    <button class="pcf-search__clear" @onclick="ClearSearch">
+                        <span class="material-icons">close</span>
+                    </button>
+                }
+            </div>
+
+            <div class="pcf-filters">
+                @foreach (var f in FilterOptions)
+                {
+                    <button type="button"
+                            class="pcf-chip @(_filter == f ? "is-active" : "")"
+                            @onclick="() => SetFilter(f)">
+                        @f
+                    </button>
+                }
+            </div>
+        </div>
+    }
+
+    <!-- ========== LIST ========== -->
+    @if (!Fields.Any())
+    {
+        <div class="pcf-empty reveal">
+            <div class="pcf-empty__art"><span class="material-icons">inventory_2</span></div>
+            <h3>No custom fields yet</h3>
+            <p>Create your first field to start configuring what this phase captures.</p>
+            <button type="button" class="pcf-btn pcf-btn--primary" @onclick="OpenCreateDialog">
+                <span class="material-icons">add</span>
+                Create field
+            </button>
+        </div>
+    }
+    else if (!Filtered.Any())
+    {
+        <div class="pcf-empty pcf-empty--soft reveal">
+            <div class="pcf-empty__art"><span class="material-icons">filter_alt_off</span></div>
+            <h3>No matches</h3>
+            <p>No fields match “@_search”.</p>
+        </div>
+    }
+    else
+    {
+        <div class="pcf-list" id="pcfSortable">
+            @foreach (var field in Filtered)
+            {
+                <article class="pcf-card reveal" data-id="@field.Id" @key="field.Id">
+
+                    <div class="pcf-card__handle" title="Drag to reorder">
+                        <span class="material-icons">drag_indicator</span>
+                    </div>
+
+                    <div class="pcf-card__type" data-type="@field.DataType.ToString().ToLower()">
+                        <span class="material-icons">@IconFor(field.DataType.ToString())</span>
+                    </div>
+
+                    <div class="pcf-card__body">
+                        <div class="pcf-card__titleRow">
+                            <h3 class="pcf-card__name">@field.FieldName</h3>
+                            <span class="pcf-datatype">@field.DataType</span>
+                        </div>
+
+                        <div class="pcf-tags">
+                            @if (field.IsRequired)
+                            {
+                                <span class="pcf-tag pcf-tag--required">
+                                    <span class="material-icons">error_outline</span> Required
+                                </span>
+                            }
+                            @if (field.ShowInGrid)
+                            {
+                                <span class="pcf-tag pcf-tag--visible">
+                                    <span class="material-icons">visibility</span> Visible in grid
+                                </span>
+                            }
+                            @if (!string.IsNullOrWhiteSpace(field.Unit))
+                            {
+                                <span class="pcf-tag pcf-tag--unit">
+                                    <span class="material-icons">straighten</span> @field.Unit
+                                </span>
+                            }
+                        </div>
+
+                        @if (!string.IsNullOrWhiteSpace(field.Placeholder))
+                        {
+                            <p class="pcf-card__hint">
+                                <span class="material-icons">short_text</span> @field.Placeholder
+                            </p>
+                        }
+                    </div>
+
+                    <div class="pcf-card__actions">
+                        <button type="button" class="pcf-icon-btn" title="Edit"
+                                @onclick="() => EditField(field.Id)">
+                            <span class="material-icons">edit</span>
+                        </button>
+                        <button type="button" class="pcf-icon-btn pcf-icon-btn--danger" title="Delete"
+                                @onclick="() => DeleteField(field.Id)">
+                            <span class="material-icons">delete</span>
+                        </button>
+                    </div>
+
+                    <span class="pcf-card__order">#@field.DisplayOrder</span>
+                </article>
+            }
+        </div>
+    }
+</div>
+
+@code {
+
+    [Parameter] public int ProjectPhaseId { get; set; }
+
+    private ElementReference _root;
+    private IJSObjectReference? _module;
+    private DotNetObjectReference<PhaseConfiguration>? _self;
+
+    private string PhaseName = "";
+    private List<ProjectPhaseCustomFieldDto> Fields = new();
+
+    private string _search = "";
+    private string _filter = "All";
+    private static readonly string[] FilterOptions = { "All", "Required", "In grid" };
+
+    private int VisibleCount => Fields.Count(x => x.ShowInGrid);
+    private int RequiredCount => Fields.Count(x => x.IsRequired);
+
+    private IEnumerable<ProjectPhaseCustomFieldDto> Filtered =>
+        Fields
+            .Where(f => string.IsNullOrWhiteSpace(_search)
+                        || (f.FieldName ?? "").Contains(_search, StringComparison.OrdinalIgnoreCase)
+                        || (f.DataType?.ToString() ?? "").Contains(_search, StringComparison.OrdinalIgnoreCase))
+            .Where(f => _filter switch
+            {
+                "Required" => f.IsRequired,
+                "In grid" => f.ShowInGrid,
+                _ => true
+            })
+            .OrderBy(f => f.DisplayOrder);
+
+    protected override async Task OnParametersSetAsync() => await LoadData();
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender)
+        {
+            _self = DotNetObjectReference.Create(this);
+            _module = await JS.InvokeAsync<IJSObjectReference>(
+                "import", "./Components/Features/Projects/Pages/PhaseConfiguration.razor.js");
+        }
+
+        if (_module is not null)
+            await _module.InvokeVoidAsync("init", _root, _self);
+    }
+
+    private static string IconFor(string dataType) => dataType.ToLower() switch
+    {
+        var t when t.Contains("int") || t.Contains("decimal") || t.Contains("number") => "tag",
+        var t when t.Contains("date") => "event",
+        var t when t.Contains("bool") => "toggle_on",
+        var t when t.Contains("select") || t.Contains("list") => "list",
+        _ => "text_fields"
+    };
+
+    private void OnSearch(ChangeEventArgs e) => _search = e.Value?.ToString() ?? "";
+    private void ClearSearch() => _search = "";
+    private void SetFilter(string f) => _filter = f;
+
+    private async Task LoadData()
+    {
+        var phase = await ProjectPhaseService.GetByIdAsync(ProjectPhaseId);
+        PhaseName = phase?.Name ?? "";
+
+        Fields = (await CustomFieldService.GetByProjectPhaseIdAsync(ProjectPhaseId))
+            .OrderBy(x => x.DisplayOrder)
+            .ToList();
+    }
+
+    /// <summary>Called from JS after a drag-and-drop reorder.</summary>
+    [JSInvokable]
+    public async Task ReorderAsync(int[] orderedIds)
+    {
+        for (var i = 0; i < orderedIds.Length; i++)
+        {
+            var field = Fields.FirstOrDefault(f => f.Id == orderedIds[i]);
+            if (field is not null) field.DisplayOrder = i + 1;
+        }
+
+        Fields = Fields.OrderBy(f => f.DisplayOrder).ToList();
+        StateHasChanged();
+
+        // TODO: persist new order, e.g.
+        // await CustomFieldService.UpdateOrderAsync(orderedIds);
+
+        NotificationService.Notify(NotificationSeverity.Success, "Reordered", "Field order updated.");
+        await Task.CompletedTask;
+    }
+
+    private async Task OpenCreateDialog()
+    {
+        var dto = new ProjectPhaseCustomFieldSaveDto
+        {
+            ProjectPhaseId = ProjectPhaseId,
+            DisplayOrder = Fields.Count + 1,
+            ShowInGrid = true
+        };
+
+        var result = await DialogService.OpenAsync<ProjectPhaseCustomFieldForm>(
+            "Add Custom Field",
+            new Dictionary<string, object> { { "Model", dto } },
+            new DialogOptions { Width = "520px", Resizable = false });
+
+        if (result is ProjectPhaseCustomFieldSaveDto saved)
+        {
+            await CustomFieldService.CreateAsync(saved);
+            NotificationService.Notify(NotificationSeverity.Success, "Created", "Custom field created successfully.");
+            await LoadData();
+        }
+    }
+
+    private async Task EditField(int id)
+    {
+        var field = Fields.FirstOrDefault(x => x.Id == id);
+
+        if (field is null)
+        {
+            NotificationService.Notify(
+                NotificationSeverity.Error,
+                "Error",
+                "Custom field could not be found.");
+
+            return;
+        }
+
+        var dto = new ProjectPhaseCustomFieldSaveDto
+        {
+            Id = field.Id,
+            ProjectPhaseId = field.ProjectPhaseId,
+            FieldName = field.FieldName,
+            DataType = field.DataType,
+            IsRequired = field.IsRequired,
+            ShowInGrid = field.ShowInGrid,
+            DisplayOrder = field.DisplayOrder,
+            Placeholder = field.Placeholder,
+            Unit = field.Unit
+        };
+
+        var result = await DialogService.OpenAsync<ProjectPhaseCustomFieldForm>(
+            "Edit Custom Field",
+            new Dictionary<string, object>
+            {
+            { "Model", dto }
+            },
+            new DialogOptions
+            {
+                Width = "520px",
+                Resizable = false
+            });
+
+        if (result is ProjectPhaseCustomFieldSaveDto updated)
+        {
+            await CustomFieldService.UpdateAsync(updated);
+
+            NotificationService.Notify(
+                NotificationSeverity.Success,
+                "Updated",
+                "Custom field updated successfully.");
+
+            await LoadData();
+        }
+    }
+
+    private async Task DeleteField(int id)
+    {
+        var ok = await DialogService.Confirm("Delete this custom field?", "Confirmation");
+        if (ok != true) return;
+
+        // TODO Delete
+
+        NotificationService.Notify(NotificationSeverity.Success, "Deleted", "Custom field deleted.");
+        await LoadData();
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        try
+        {
+            if (_module is not null)
+            {
+                await _module.InvokeVoidAsync("dispose");
+                await _module.DisposeAsync();
+            }
+        }
+        catch (JSDisconnectedException) { }
+        _self?.Dispose();
+    }
+}

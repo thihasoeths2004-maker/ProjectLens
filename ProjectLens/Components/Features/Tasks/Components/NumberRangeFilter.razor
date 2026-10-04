@@ -1,0 +1,65 @@
+@using Radzen
+@using Radzen.Blazor
+
+@inherits Microsoft.AspNetCore.Components.ComponentBase
+
+<div class="soft-filter">
+    <div class="soft-heading">
+        <span class="soft-icon" aria-hidden="true"><RadzenIcon Icon="calculate" /></span>
+        <span class="soft-label">@Label</span>
+        @if (HasAnyValue)
+        {
+            <RadzenButton class="soft-clear" Icon="close" ButtonStyle="ButtonStyle.Base" Variant="Variant.Text" Size="ButtonSize.Small" Click="ClearAll" Title="Clear number range" aria-label="Clear number range" />
+        }
+    </div>
+    <div class="soft-fields">
+        <div class="soft-field">
+            <RadzenLabel Text="Min" Component="@(inputId + "-min")" class="soft-range-label" />
+            <RadzenNumeric Name="@(inputId + "-min")" class="soft-input" TValue="decimal?" Immediate="true" Value="@FromValue" ValueChanged="FromChanged" Placeholder="Min" />
+        </div>
+        <div class="soft-field">
+            <RadzenLabel Text="Max" Component="@(inputId + "-max")" class="soft-range-label" />
+            <RadzenNumeric Name="@(inputId + "-max")" class="soft-input" TValue="decimal?" Immediate="true" Value="@ToValue" ValueChanged="ToChanged" Placeholder="Max" />
+        </div>
+    </div>
+</div>
+
+@code {
+    private readonly string inputId = $"number-filter-{Guid.NewGuid():N}";
+
+    [Parameter]
+    public string Label { get; set; } = "Number range";
+
+    [Parameter]
+    public decimal? FromValue { get; set; }
+
+    [Parameter]
+    public EventCallback<decimal?> FromChanged { get; set; }
+
+    [Parameter]
+    public decimal? ToValue { get; set; }
+
+    [Parameter]
+    public EventCallback<decimal?> ToChanged { get; set; }
+
+    [Parameter]
+    public EventCallback OnClear { get; set; }
+
+    private bool HasAnyValue => FromValue.HasValue || ToValue.HasValue;
+
+    private async Task ClearAll()
+    {
+        // Prefer invoking the parent OnClear handler so the parent can clear
+        // any stored filter state and perform a single grid reload.
+        if (OnClear.HasDelegate)
+        {
+            await OnClear.InvokeAsync();
+        }
+        else
+        {
+            // Fallback when no OnClear provided: notify individual value changes.
+            await FromChanged.InvokeAsync(null);
+            await ToChanged.InvokeAsync(null);
+        }
+    }
+}

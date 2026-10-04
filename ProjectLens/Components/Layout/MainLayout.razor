@@ -1,69 +1,35 @@
 ﻿@inherits LayoutComponentBase
 @inject CookieThemeService CookieThemeService
 @inject ThemeService ThemeService
-
+@* @attribute [Authorize] *@
+@inject AuthenticationStateProvider AuthenticationStateProvider
 <RadzenComponents @rendermode="InteractiveAuto" />
 
-<RadzenLayout>
-    <RadzenHeader Style="visiblity: visible; text-align: left; display: flex; min-height: 60px; height: 70px">
-        <RadzenStack Style="width: 250px; text-align: left; visiblity: visible; vertical-align: baseline; display: flex; position: relative; float: none; text-transform: none; min-width: 250px; padding-left: 5px" Orientation="Radzen.Orientation.Horizontal" Reverse="false" AlignItems="Radzen.AlignItems.Center" JustifyContent="Radzen.JustifyContent.Start">
-            <ChildContent>
-                <RadzenSidebarToggle Click="SideBarExpand" />
-                <RadzenLabel Text="Dashboard" Style="font-style: italic; font-size: 22px" />
-            </ChildContent>
-        </RadzenStack>
-        <RadzenStack Style="margin-right: 0; display: flex; position: static; float: none; visiblity: visible; width: 100%" Orientation="Radzen.Orientation.Horizontal" AlignItems="Radzen.AlignItems.Center" JustifyContent="Radzen.JustifyContent.SpaceAround">
-            <ChildContent>
+<RadzenDialog />
+<RadzenNotification />
+<RadzenContextMenu />
+<RadzenTooltip />
 
-            </ChildContent>
-        </RadzenStack>
-        <RadzenStack Style="width: 300px; text-align: right; visiblity: visible; float: none; position: static; right: 0; min-width: 300px; display: flex; padding-right: 10px" Orientation="Radzen.Orientation.Horizontal" AlignItems="Radzen.AlignItems.Center" JustifyContent="Radzen.JustifyContent.Right" Gap="5px">
-            <RadzenAppearanceToggle LightTheme="material" DarkTheme="material-dark" ButtonStyle="Radzen.ButtonStyle.Base" ToggleShade="Radzen.Shade.Lighter" Variant="Radzen.Variant.Text" ToggleButtonStyle="Radzen.ButtonStyle.Light"></RadzenAppearanceToggle>
-            <RadzenProfileMenu ShowIcon="true" Style="width: 150px; min-width: 150px; display: flex; visiblity: visible" Visible="true">
+<!-- New Bootstrap-based layout (replaced Radzen layout) -->
+<div class="pl-main-layout">
+    <Header OnToggle="SideBarExpand" />
 
-                <Template>
-                    <RadzenGravatar Email="clandestine2002@gmail.com">
-                    </RadzenGravatar>
-                </Template>
+    <div class="d-flex" id="pl-shell">
+        <Sidebar Expanded="sidebarExpanded" />
 
-                <ChildContent>
-                    <RadzenProfileMenuItem Icon="account_circle" Text="Profile" Path="/counter"></RadzenProfileMenuItem>
-                    <RadzenProfileMenuItem Text="Sign Out" Icon="logout"></RadzenProfileMenuItem>
-                </ChildContent>
-            </RadzenProfileMenu>
-        </RadzenStack>
-    </RadzenHeader>
+        <div class="d-flex flex-column" id="pl-content">
+            <main class="flex-grow-1">
+                <div class="container-fluid p-4">
+                    @Body
+                </div>
+            </main>
 
-    <RadzenSidebar Responsive="false" Style="width: max-content" Expanded="true" FullHeight="true">
-        <RadzenPanelMenu DisplayStyle="@(sidebarExpanded ? MenuItemDisplayStyle.IconAndText : MenuItemDisplayStyle.Icon)" ShowArrow="true" Multiple="false">
-            <RadzenStack Style="height: 70px; width: 100%; padding-left: 10px; padding-right: 10px" Orientation="Radzen.Orientation.Horizontal" AlignItems="Radzen.AlignItems.Center" JustifyContent="Radzen.JustifyContent.Left">
-                <RadzenImage Style="width: 55px; min-width: 55px; margin: 0; background-repeat: no-repeat; height: auto" Path="https://www.radzen.com/images/logo.png"></RadzenImage>
-                <RadzenStack Visible="@(sidebarExpanded ? true : false)" Style="width: 140px; height: 100%; min-width: 140px" AlignItems="Radzen.AlignItems.Start" JustifyContent="Radzen.JustifyContent.Center" Wrap="Radzen.FlexWrap.NoWrap">
-                    <RadzenLabel Text="ProjectLens" Style="text-align: left; font-size: 23px; font-weight: bold; font-style: italic" />
-                </RadzenStack>
-            </RadzenStack>
-            <RadzenPanelMenuItem Text="Dashboard" Icon="dashboard" Style="" />
-            <RadzenPanelMenuItem Text="Projects" Icon="business_center">
-                <RadzenPanelMenuItem Text="Projects" Icon="color_lens" />
-                <RadzenPanelMenuItem Text="Tasks" Icon="task" Path="task-details"/>
-            </RadzenPanelMenuItem>
-            <RadzenPanelMenuItem Text="Members" Icon="groups">
-                <RadzenPanelMenuItem Text="Themes" Icon="color_lens" />
-                <RadzenPanelMenuItem Text="Colors" Icon="invert_colors" />
-            </RadzenPanelMenuItem>
-        </RadzenPanelMenu>
-    </RadzenSidebar>
-
-    <RadzenBody Style="margin-top: 10px; margin-right: 10px; margin-left: 10px; margin-bottom: 10px; border-radius: 20px;">
-        <div class="rz-p-4">
-            @Body
+            <footer class="border-top py-2 text-center">
+                <small>ProjectLens v1.0.0 Copyright Ⓒ 2026</small>
+            </footer>
         </div>
-    </RadzenBody>
-
-    <RadzenFooter>
-        <RadzenLabel Text="ProjectLens v1.0.0 Copyright Ⓒ 2026" Style="width: 125px; font-style: italic; font-size: 12px;" />
-    </RadzenFooter>
-</RadzenLayout>
+    </div>
+</div>
 
 @code {
     bool sidebarExpanded = true;

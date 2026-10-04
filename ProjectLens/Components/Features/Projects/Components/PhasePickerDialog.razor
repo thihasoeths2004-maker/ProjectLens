@@ -1,0 +1,273 @@
+﻿@using ProjectLens.Shared.DTOs
+
+@inject Radzen.DialogService DialogService
+
+
+<div class="phase-picker-dialog">
+
+
+    <!-- HEADER -->
+
+    <div class="phase-header">
+
+
+        <div>
+
+            <h3>
+                Select Workflow Phases
+            </h3>
+
+            <span class="phase-count">
+                @SelectedIds.Count selected
+            </span>
+
+        </div>
+
+
+    </div>
+
+
+
+
+
+    <!-- SEARCH -->
+
+
+    <RadzenTextBox @bind-Value="searchText"
+                   Placeholder="Search phases..."
+                   Class="phase-search" />
+
+
+
+
+
+
+
+    <!-- PHASE LIST -->
+
+
+    <div class="phase-list">
+
+
+        @foreach (var phase in FilteredPhases)
+        {
+
+
+            var selected =
+                SelectedIds.Contains(phase.Id);
+
+
+
+            <div class="phase-item @(selected ? "selected" : "")"
+                 @onclick="() => TogglePhase(phase.Id)">
+
+
+
+                <!-- NUMBER -->
+
+
+                <div class="phase-number">
+
+                    @phase.Id
+
+                </div>
+
+
+
+
+
+                <!-- INFORMATION -->
+
+
+                <div class="phase-info">
+
+
+                    <strong>
+                        @phase.Name
+                    </strong>
+
+
+                    <small>
+                        Workflow Phase
+                    </small>
+
+
+                </div>
+
+
+
+
+
+
+                <!-- CHECK -->
+
+
+                <div class="phase-check">
+
+
+                    @if (selected)
+                    {
+                        <span>
+                            ✓
+                        </span>
+                    }
+
+
+                </div>
+
+
+
+            </div>
+
+
+        }
+
+
+
+        @if (!FilteredPhases.Any())
+        {
+
+            <div class="phase-empty">
+
+                No phases found
+
+            </div>
+
+        }
+
+
+    </div>
+
+
+
+
+
+
+
+    <!-- FOOTER -->
+
+
+    <div class="phase-footer">
+
+
+        <RadzenButton Text="Cancel"
+                      Variant="Variant.Text"
+                      Click="@Cancel" />
+
+
+
+        <RadzenButton Text="Apply"
+                      ButtonStyle="ButtonStyle.Primary"
+                      Click="@Save" />
+
+
+    </div>
+
+
+
+</div>
+
+
+
+
+
+
+
+
+
+@code {
+
+
+    [Parameter]
+    public List<PhaseLookupDto> Phases { get; set; }
+        = new();
+
+
+
+
+    [Parameter]
+    public List<int> SelectedIds { get; set; }
+        = new();
+
+
+
+
+
+
+    private string searchText = "";
+
+
+
+
+
+
+
+    private IEnumerable<PhaseLookupDto> FilteredPhases =>
+        string.IsNullOrWhiteSpace(searchText)
+        ?
+        Phases
+        :
+        Phases.Where(x =>
+            x.Name.Contains(
+                searchText,
+                StringComparison.OrdinalIgnoreCase));
+
+
+
+
+
+
+
+
+
+    private void TogglePhase(int id)
+    {
+
+        if (SelectedIds.Contains(id))
+        {
+
+            SelectedIds.Remove(id);
+
+        }
+        else
+        {
+
+            SelectedIds.Add(id);
+
+        }
+
+    }
+
+
+
+
+
+
+
+
+    private void Save()
+    {
+
+        DialogService.Close(
+            SelectedIds
+        );
+
+    }
+
+
+
+
+
+
+
+
+    private void Cancel()
+    {
+
+        DialogService.Close(false);
+
+    }
+
+
+
+}

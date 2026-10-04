@@ -1,0 +1,96 @@
+﻿.pl-footer {
+    --pl-footer-bg: rgba(9, 17, 31, 0.85);
+    --pl-footer-line: rgba(255, 255, 255, .09);
+    --pl-footer-text: rgba(255, 255, 255, .55);
+    --pl-footer-strong: #f8fafc;
+    --pl-footer-success: #34d399;
+    --pl-footer-cyan: #22d3ee;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    min-height: 64px;
+    padding: 0 24px;
+    background: var(--pl-footer-bg);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    border-top: 1px solid var(--pl-footer-line);
+    font-family: Inter, "Segoe UI", system-ui, sans-serif;
+    color: var(--pl-footer-text);
+    font-size: .75rem;
+}
+
+.pl-footer__left,
+.pl-footer__center,
+.pl-footer__right {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.pl-footer__copy {
+    color: var(--pl-footer-text);
+}
+
+.pl-footer__status-indicator {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 4px 10px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, .035);
+    border: 1px solid var(--pl-footer-line);
+    color: var(--pl-footer-strong);
+    font-weight: 500;
+}
+
+.pl-footer__dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--pl-footer-success);
+    box-shadow: 0 0 0 3px rgba(52, 211, 153, .15);
+}
+
+.pl-footer__nav {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.pl-footer__link {
+    color: var(--pl-footer-text);
+    text-decoration: none;
+    transition: color .18s ease;
+}
+
+    .pl-footer__link:hover {
+        color: var(--pl-footer-cyan);
+    }
+
+.pl-footer__separator {
+    color: rgba(255, 255, 255, .2);
+}
+
+.pl-footer__version {
+    padding: 2px 6px;
+    background: rgba(255, 255, 255, .04);
+    border: 1px solid var(--pl-footer-line);
+    border-radius: 4px;
+    color: var(--pl-footer-text);
+    font-family: monospace;
+    font-size: .68rem;
+}
+
+@media (max-width: 768px) {
+    .pl-footer {
+        flex-direction: column;
+        justify-content: center;
+        gap: 12px;
+        padding: 16px;
+        text-align: center;
+    }
+
+    .pl-footer__center {
+        order: -1;
+    }
+}

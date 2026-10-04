@@ -1,0 +1,605 @@
+﻿/* ==========================================
+   PROJECT LENS
+   PROJECT FORM DESIGN SYSTEM
+   Nike / Apple Inspired
+========================================== */
+
+
+
+.pl-form {
+    font-family: "Inter", "Plus Jakarta Sans", Arial, sans-serif;
+    color: #111;
+}
+
+
+
+
+/* ==========================================
+   HEADER
+========================================== */
+
+
+
+.pl-form-header {
+    display: flex;
+    gap: 22px;
+    align-items: center;
+    padding: 28px 30px 20px;
+}
+
+
+
+
+.pl-form-icon {
+    width: 60px;
+    height: 60px;
+    border-radius: 20px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: #111;
+    color: white;
+}
+
+
+
+    .pl-form-icon span {
+        font-size: 32px;
+    }
+
+
+
+
+.pl-form-eyebrow {
+    display: block;
+    font-size: 11px;
+    letter-spacing: 2px;
+    color: #777;
+    font-weight: 700;
+    margin-bottom: 8px;
+}
+
+
+
+.pl-form-header h2 {
+    margin: 0;
+    font-size: 28px;
+    letter-spacing: -1px;
+    font-weight: 750;
+}
+
+
+
+.pl-form-header p {
+    margin: 8px 0 0;
+    color: #777;
+}
+
+
+
+
+
+
+
+/* ==========================================
+   BODY
+========================================== */
+
+
+
+.pl-form-body {
+    padding: 0 30px 20px;
+}
+
+
+
+
+.pl-form-section {
+    margin-bottom: 28px;
+}
+
+
+
+
+    .pl-form-section label,
+    .pl-status-section label {
+        display: block;
+        font-size: 14px;
+        font-weight: 650;
+        margin-bottom: 10px;
+    }
+
+
+
+
+
+/* ==========================================
+   INPUTS
+========================================== */
+
+
+
+.pl-input {
+    width: 100%;
+}
+
+
+
+:deep(.pl-input .rz-inputtext),
+:deep(.pl-input.rz-dropdown),
+:deep(.pl-input .rz-dropdown-label),
+:deep(.pl-input.rz-datepicker) {
+    border-radius: 16px !important;
+    min-height: 48px;
+    border: 1px solid #e5e5e5 !important;
+    background: #fafafa !important;
+    transition: .25s ease;
+}
+
+
+
+
+:deep(.pl-input input) {
+    padding: 0 16px;
+    font-size: 15px;
+}
+
+
+
+:deep(.pl-input:hover),
+:deep(.pl-input:focus-within) {
+    border-color: #111 !important;
+    background: white !important;
+}
+
+
+
+
+
+
+
+/* ==========================================
+   DROPDOWN
+========================================== */
+
+
+
+:deep(.rz-dropdown-panel) {
+    border-radius: 18px !important;
+    box-shadow: 0 20px 50px rgba(0,0,0,.12) !important;
+}
+
+
+
+:deep(.rz-dropdown-item) {
+    padding: 12px 16px !important;
+}
+
+
+
+:deep(.rz-dropdown-item:hover) {
+    background: #f4f4f4 !important;
+}
+
+
+
+:deep(.rz-chip) {
+    border-radius: 999px !important;
+    background: #111 !important;
+    color: white !important;
+}
+
+/* ==========================================
+   COMPACT SELECTOR CARDS
+========================================== */
+
+
+.pl-selector {
+    background: #fafafa;
+    border: 1px solid #e8e8e8;
+    border-radius: 20px;
+    padding: 20px;
+    transition: .25s ease;
+}
+
+
+
+    .pl-selector:hover {
+        border-color: #d0d0d0;
+        background: white;
+    }
+
+
+
+
+
+
+.pl-selector-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 18px;
+}
+
+
+
+    .pl-selector-header label {
+        display: block;
+        font-size: 15px;
+        font-weight: 700;
+        margin-bottom: 5px;
+    }
+
+
+
+    .pl-selector-header small {
+        color: #888;
+        font-size: 13px;
+    }
+
+
+
+
+
+
+
+/* Manage button */
+
+
+.pl-manage-btn {
+    border-radius: 999px !important;
+    padding: 8px 18px !important;
+    font-weight: 600 !important;
+    background: white !important;
+    border: 1px solid #ddd !important;
+    transition: .2s ease;
+}
+
+
+
+    .pl-manage-btn:hover {
+        background: #111 !important;
+        color: white !important;
+        border-color: #111 !important;
+    }
+
+
+
+
+
+
+/* Selected member preview */
+
+
+.pl-selected-preview {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+
+
+
+
+.pl-avatar {
+    width: 38px;
+    height: 38px;
+    border-radius: 50%;
+    background: #111;
+    color: white;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 700;
+}
+
+
+
+
+
+.pl-more {
+    width: 38px;
+    height: 38px;
+    border-radius: 50%;
+    background: #e5e5e5;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 13px;
+    font-weight: 600;
+}
+
+
+
+
+
+
+.pl-empty-text {
+    color: #999;
+    font-size: 14px;
+}
+
+
+
+
+
+
+
+
+/* Phase preview */
+
+
+.pl-phase-preview {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+
+
+.pl-phase-pill {
+    padding: 8px 16px;
+    border-radius: 999px;
+    background: #111;
+    color: white;
+    font-size: 13px;
+    font-weight: 600;
+}
+
+
+
+    .pl-phase-pill.more {
+        background: #e5e5e5;
+        color: #111;
+    }
+
+
+
+
+
+
+
+/* ==========================================
+   DATE SECTION
+========================================== */
+
+
+
+.pl-date-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 18px;
+}
+
+
+
+    .pl-date-grid span {
+        display: block;
+        margin-bottom: 8px;
+        font-size: 13px;
+        color: #777;
+    }
+
+
+
+
+
+/* ==========================================
+   STATUS
+========================================== */
+
+
+
+.pl-status-section {
+    margin-top: 10px;
+    padding: 22px;
+    background: #f7f7f7;
+    border-radius: 22px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+
+
+    .pl-status-section p {
+        margin: 5px 0 0;
+        color: #777;
+        font-size: 13px;
+    }
+
+
+
+
+
+.pl-status-toggle {
+    background: white;
+    border-radius: 999px;
+    padding: 4px;
+}
+
+
+
+
+
+:deep(.rz-selectbar-item) {
+    border-radius: 999px !important;
+    padding: 8px 18px !important;
+    font-weight: 600 !important;
+}
+
+
+
+
+:deep(.rz-selectbar-item.rz-state-active) {
+    background: #111 !important;
+    color: white !important;
+}
+
+
+
+
+
+
+
+
+
+/* ==========================================
+   VALIDATION
+========================================== */
+
+
+
+.pl-error {
+    color: #dc2626;
+    font-size: 12px;
+    margin-top: 8px;
+}
+
+
+
+
+
+
+
+/* ==========================================
+   FOOTER
+========================================== */
+
+
+
+.pl-form-footer {
+    display: flex;
+    justify-content: flex-end;
+    gap: 12px;
+    padding: 20px 30px 30px;
+    border-top: 1px solid #eeeeee;
+}
+
+
+
+
+.pl-cancel {
+    border-radius: 999px !important;
+    padding: 0 24px !important;
+}
+
+
+
+
+
+.pl-save {
+    height: 48px !important;
+    padding: 0 32px !important;
+    border-radius: 999px !important;
+    background: #111 !important;
+    border: none !important;
+    font-weight: 650 !important;
+    transition: .25s ease;
+}
+
+
+
+    .pl-save:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 12px 30px rgba(0,0,0,.18);
+    }
+
+
+
+
+
+
+
+/* ==========================================
+   RADZEN DIALOG OVERRIDE
+========================================== */
+
+
+
+:deep(.rz-dialog) {
+    border-radius: 28px !important;
+    overflow: hidden;
+    box-shadow: 0 40px 100px rgba(0,0,0,.18) !important;
+}
+
+
+
+:deep(.rz-dialog-titlebar) {
+    display: none !important;
+}
+
+
+
+:deep(.rz-dialog-content) {
+    padding: 0 !important;
+}
+
+
+
+
+
+
+
+/* ==========================================
+   ANIMATION
+========================================== */
+
+
+
+.pl-form {
+    animation: formAppear .35s ease;
+}
+
+
+
+@keyframes formAppear {
+
+
+    from {
+        opacity: 0;
+        transform: translateY(20px) scale(.98);
+    }
+
+
+
+    to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+    }
+}
+
+
+
+
+
+
+
+/* ==========================================
+   RESPONSIVE
+========================================== */
+
+
+@media(max-width:700px) {
+
+
+    .pl-form-header {
+        align-items: flex-start;
+    }
+
+
+
+    .pl-date-grid {
+        grid-template-columns: 1fr;
+    }
+
+
+
+    .pl-status-section {
+        flex-direction: column;
+        gap: 20px;
+        align-items: flex-start;
+    }
+}
+
+

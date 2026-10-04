@@ -1,0 +1,48 @@
+using Microsoft.EntityFrameworkCore;
+using ProjectLens.Infrastructure;
+using ProjectLens.Infrastructure.Security;
+
+namespace ProjectLens.Services;
+
+public sealed record AuthenticatedStaff(
+    int Id, string StaffId, string Name, string Role, int? TeamId);
+
+public sealed class StaffAuthenticationService(IDbContextFactory<ApplicationDbContext> contextFactory)
+{
+    public async Task<AuthenticatedStaff?> AuthenticateAsync(
+        string staffId, string password, CancellationToken cancellationToken = default)
+    {
+        var normalizedStaffId = staffId.Trim();
+        await using var db = await contextFactory.CreateDbContextAsync(cancellationToken);
+        var staff = await db.Staffs.AsNoTracking()
+            .Where(x => x.StaffId == normalizedStaffId)
+            .Select(x => new
+            {
+                x.Id,
+                x.StaffId,
+                x.Name,
+                x.Password,
+                Membership = x.TeamMemberships.Where(m => m.IsCurrent)
+                    .Select(m => new { m.TeamId, Role = m.Role.Name })
+                    .FirstOrDefault()
+            })
+            .SingleOrDefaultAsync(cancellationToken);
+
+        if (staff is null || !StaffPasswordHasher.Verify(password, staff.Password)) return null;
+
+        var isAdmin = staff.StaffId.Equals("Admin001", StringComparison.OrdinalIgnoreCase);
+        return new AuthenticatedStaff(
+            staff.Id,
+            staff.StaffId,
+            staff.Name,
+            isAdmin ? AuthorizationRoles.Administrator : staff.Membership?.Role ?? AuthorizationRoles.Staff,
+            staff.Membership?.TeamId);
+    }
+}
+
+public static class AuthorizationRoles
+{
+    public const string Administrator = "Administrator";
+    public const string ProjectManager = "Project Manager";
+    public const string Staff = "Staff";
+}

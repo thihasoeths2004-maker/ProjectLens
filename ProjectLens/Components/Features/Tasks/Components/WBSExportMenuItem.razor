@@ -1,0 +1,42 @@
+@using Microsoft.AspNetCore.Components.Web
+@inject TooltipService Tooltips
+
+<li class="wbs-export-option" role="none">
+    <ul class="wbs-export-option-action" role="none">
+        <RadzenSplitButtonItem Icon="@Icon" Text="@Text" Value="@Value" Disabled="@Disabled" />
+    </ul>
+    <button type="button" class="wbs-export-info" role="menuitem" aria-label="@($"About {Text}")"
+            @ref="infoElement" @onmouseenter="ShowInfo" @onmouseleave="CloseInfo"
+            @onfocus="ShowInfo" @onblur="CloseInfo" @onclick="ShowInfo" @onclick:stopPropagation="true"
+            @onkeydown="OnInfoKeyDown" @onkeydown:stopPropagation="true">
+        <RadzenIcon Icon="info" aria-hidden="true" />
+    </button>
+</li>
+
+@code {
+    [Parameter] public string Text { get; set; } = string.Empty;
+    [Parameter] public string Icon { get; set; } = string.Empty;
+    [Parameter] public string Value { get; set; } = string.Empty;
+    [Parameter] public bool Disabled { get; set; }
+    [Parameter] public string Summary { get; set; } = string.Empty;
+    [CascadingParameter] public RadzenSplitButton? SplitButton { get; set; }
+    private ElementReference infoElement;
+
+    private void ShowInfo() => Tooltips.Open(infoElement, Summary, new TooltipOptions
+    {
+        Position = TooltipPosition.Bottom,
+        Duration = null,
+        Style = "background-color: #1F2937; color: #ffffff; font-size: 12px; line-height: 1.5; max-width: min(320px, calc(100vw - 24px)); white-space: normal; padding: 10px 12px; border-radius: 10px;"
+    });
+
+    private void CloseInfo() => Tooltips.Close();
+
+    private void OnInfoKeyDown(KeyboardEventArgs args)
+    {
+        if (args.Key == "Escape")
+        {
+            CloseInfo();
+            SplitButton?.Close();
+        }
+    }
+}

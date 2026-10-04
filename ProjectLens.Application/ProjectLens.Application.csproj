@@ -22,8 +22,8 @@
 
   <ItemGroup>
     <ProjectReference Include="..\ProjectLens.Domain\ProjectLens.Domain.csproj" />
-    <ProjectReference Include="..\ProjectLens.Infrastructure\ProjectLens.Infrastructure.csproj" />
     <ProjectReference Include="..\ProjectLens.Shared\ProjectLens.Shared.csproj" />
+	<ProjectReference Include="..\ProjectLens.Infrastructure\ProjectLens.Infrastructure.csproj" />
   </ItemGroup>
 
 </Project>

@@ -1,0 +1,119 @@
+@using Microsoft.JSInterop
+@implements IAsyncDisposable
+@inject IJSRuntime JS
+
+<header class="pl-header">
+    <div class="pl-header__start">
+        <button class="pl-header__toggle" @onclick="OnToggleClicked" aria-label="Toggle sidebar" title="Toggle sidebar">
+            <span class="material-icons" aria-hidden="true">menu</span>
+        </button>
+        <div class="pl-header__breadcrumb">
+            <span class="material-icons pl-header__breadcrumb-icon" aria-hidden="true">space_dashboard</span>
+            <span class="pl-header__breadcrumb-text">Workspace Dashboard</span>
+        </div>
+    </div>
+
+    <div class="pl-header__end">
+        <div class="pl-header__search" role="search">
+            <span class="material-icons" aria-hidden="true">search</span>
+            <input type="text" placeholder="Search tasks, projects..." aria-label="Search" />
+            <kbd>⌘K</kbd>
+        </div>
+
+        <button class="pl-header__action-btn" title="Notifications" aria-label="Notifications">
+            <span class="material-icons" aria-hidden="true">notifications_none</span>
+            <span class="pl-header__badge" aria-hidden="true"></span>
+        </button>
+
+    @*     <div class="pl-header__profile" role="button" tabindex="0" aria-label="User profile menu">
+            <div class="pl-header__avatar">PL</div>
+            <div class="pl-header__profile-info">
+                <strong>Admin User</strong>
+                <small>workspace member</small>
+            </div>
+            <span class="material-icons" aria-hidden="true">expand_more</span>
+        </div>
+    </div> *@
+    <AuthorizeView>
+    <Authorized>
+    <div class="pl-header__profile-wrapper">
+    <button class="pl-header__profile"
+            type="button"
+            @onclick="ToggleProfileMenu"
+            aria-label="User profile menu">
+
+        <div class="pl-header__avatar">PL</div>
+        <div class="pl-header__profile-info">
+            <strong>@context.User.Identity?.Name</strong>
+            <small>workspace member</small>
+        </div>
+
+        <span class="material-icons" aria-hidden="true">
+            expand_more
+        </span>
+    </button>
+</div>
+
+
+    @if (showProfileMenu)
+    {
+        <div class="pl-header__dropdown">
+            <form method="post" action="/auth/logout">
+                <AntiforgeryToken />
+
+                <button type="submit" class="pl-header__logout">
+                    <span class="material-icons">logout</span>
+                    <span>Logout</span>
+                </button>
+            </form>
+        </div>
+    }
+    </Authorized>
+  </AuthorizeView>
+</div>
+
+</header>
+
+@code {
+    [Parameter]
+    public EventCallback OnToggle { get; set; }
+
+    private IJSObjectReference? module;
+
+    private bool showProfileMenu = false;
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender) return;
+
+        module ??= await JS.InvokeAsync<IJSObjectReference>("import", "./Components/Layout/Header.razor.js");
+        try
+        {
+            await module.InvokeVoidAsync("init");
+        }
+        catch (JSDisconnectedException) { }
+    }
+
+    private async Task OnToggleClicked()
+    {
+        await OnToggle.InvokeAsync();
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        if (module is not null)
+        {
+            try
+            {
+                await module.InvokeVoidAsync("dispose");
+                await module.DisposeAsync();
+            }
+            catch (JSDisconnectedException) { }
+        }
+    }
+
+    private void ToggleProfileMenu()
+    {
+        showProfileMenu = !showProfileMenu;
+    }
+}

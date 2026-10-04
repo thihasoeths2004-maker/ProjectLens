@@ -1,0 +1,776 @@
+﻿@page "/projects/{ProjectId:int}/tasks/create"
+
+@using ProjectLens.Application.Interfaces.Services
+@using ProjectLens.Shared.DTOs
+
+@inject IProjectService ProjectService
+@inject IProjectPhaseService PhaseService
+@inject IProjectPhaseCustomFieldService CustomFieldService
+@inject ITaskPhaseEntryService TaskPhaseEntryService
+@inject IWorkingCalendarService WorkingCalendarService
+@inject ISystemSettingService SystemSettingService
+@inject IUserService UserService
+@inject NavigationManager Navigation 
+@inject NotificationService NotificationService
+@inject IJSRuntime JS
+@implements IAsyncDisposable
+@inject Radzen.DialogService DialogService
+@inject SweetAlertService Swal
+@using CurrieTechnologies.Razor.SweetAlert2
+
+<PageTitle>Create Task</PageTitle>
+
+<div class="tc-shell" @ref="shellRef">
+    <header class="tc-header reveal">
+        <button type="button" class="tc-back" @onclick="Back" aria-label="Back to project">
+            <span class="material-icons">arrow_back</span>
+            <span>Back to project</span>
+        </button>
+
+        <div class="tc-heading">
+            <span class="tc-eyebrow">Task management</span>
+            <h1>Create task</h1>
+            <Component />
+        </div>
+
+        @if (!IsLoading)
+        {
+            <div class="tc-header__summary" aria-label="Configuration summary">
+                <span class="material-icons">account_tree</span>
+                <div>
+                    <strong>@Model.Phases.Count</strong>
+                    <small>workflow phases</small>
+                </div>
+            </div>
+        }
+    </header>
+
+    @if (IsLoading)
+    {
+        <section class="tc-loading" aria-live="polite">
+            <span class="material-icons tc-loading__icon">progress_activity</span>
+            <strong>Loading project configuration</strong>
+            <span>Preparing phases, members and working dates…</span>
+        </section>
+    }
+    else
+    {
+        <main class="tc-content">
+            <section class="tc-section reveal" style="--delay:.05s">
+                <div class="tc-section__head">
+                    <div class="tc-section__icon"><span class="material-icons">assignment</span></div>
+                    <div>
+                        <span class="tc-step">Step 01</span>
+                        <h2>Task information</h2>
+                        <p>Give this task a clear, recognizable name.</p>
+                    </div>
+                </div>
+
+                <div class="tc-name-field">
+                    <label for="task-name">Task name <span aria-hidden="true">*</span></label>
+                    <RadzenTextBox id="task-name"
+                                   @bind-Value="Model.Name"
+                                   Placeholder="Example: ADRE001"
+                                   class="tc-input"
+                                   Style="width:100%" />
+                    @if (Submitted && string.IsNullOrWhiteSpace(Model.Name))
+                    {
+                        <p class="tc-validation"><span class="material-icons">error_outline</span> Task name is required.</p>
+                    }
+                </div>
+            </section>
+
+            <section class="tc-section tc-workflow reveal" style="--delay:.1s">
+                <div class="tc-section__head tc-section__head--split">
+                    <div class="tc-section__title">
+                        <div class="tc-section__icon"><span class="material-icons">account_tree</span></div>
+                        <div>
+                            <span class="tc-step">Step 02</span>
+                            <h2>Workflow phases</h2>
+                            <p>Configure schedules, assignments and phase-specific information.</p>
+                        </div>
+                    </div>
+                    <div class="tc-phase-count">
+                        <strong>@Model.Phases.Count</strong>
+                        <span>phases</span>
+                    </div>
+                </div>
+
+                @if (!Model.Phases.Any())
+                {
+                    <div class="tc-empty">
+                        <span class="material-icons">layers_clear</span>
+                        <h3>No phases configured</h3>
+                        <p>Add workflow phases to the project before creating a task.</p>
+                    </div>
+                }
+                else
+                {
+                    <div class="tc-progress" aria-label="Workflow completion">
+                        @foreach (var phase in Model.Phases)
+                        {
+                            <div class="tc-progress__item @(IsPhaseComplete(phase) ? "is-ready" : "")">
+                                <span>@GetPhaseNumber(phase.ProjectPhaseId)</span>
+                                <small>@phase.PhaseName</small>
+                            </div>
+                        }
+                    </div>
+
+                    <div class="tc-phases">
+                        @foreach (var phase in Model.Phases)
+                        {
+                            <article class="tc-phase reveal" style="--delay:.08s">
+                                <header class="tc-phase__head">
+                                    <div class="tc-phase__identity">
+                                        <span class="tc-phase__number">@GetPhaseNumber(phase.ProjectPhaseId)</span>
+
+                                        <div>
+                                            <h3>@phase.PhaseName</h3>
+                                            <p>Phase configuration</p>
+                                        </div>
+                                    </div>
+
+                                    <div class="tc-phase__actions">
+
+                                        <button type="button"
+                                                class="tc-apply-all"
+                                                @onclick="() => ApplyPhaseToAll(phase)"
+                                                title="Copy this phase's values to all other phases">
+
+                                            <span class="material-icons">content_copy</span>
+                                            Apply to all
+
+                                        </button>
+
+                                        <span class="tc-status @(IsPhaseComplete(phase) ? "is-ready" : "")">
+
+                                            <span class="material-icons">
+                                                @(IsPhaseComplete(phase)
+                                                    ? "check_circle"
+                                                    : "radio_button_unchecked")
+                                            </span>
+
+                                            @(IsPhaseComplete(phase) ? "Ready" : "Pending")
+
+                                        </span>
+
+                                    </div>
+                                </header>
+
+                                <div class="tc-phase__body">
+                                    <section class="tc-field-group">
+                                        <div class="tc-field-group__title">
+                                            <span class="material-icons">event</span>
+                                            <h4>Plan schedule</h4>
+                                        </div>
+                                        <div class="tc-grid tc-grid--2">
+                                            <div class="tc-field">
+                                                <label>Plan start <span>*</span></label>
+                                                <RadzenDatePicker TValue="DateTime?"
+                                                                  Value="@phase.PlanStartDate"
+                                                                  Change="@(value => PlanStartChanged(phase, value))"
+                                                                  DateFormat="dd MMM yyyy"
+                                                                  Placeholder="Select start date"
+                                                                  Style="width:100%"
+                                                                  DateRender="@DateRender" />
+                                            </div>
+                                            <div class="tc-field">
+                                                <label>Plan end <span>*</span></label>
+                                                <RadzenDatePicker TValue="DateTime?"
+                                                                  Value="@phase.PlanEndDate"
+                                                                  Change="@(value => PlanEndChanged(phase, value))"
+                                                                  DateFormat="dd MMM yyyy"
+                                                                  Placeholder="Select end date"
+                                                                  Style="width:100%"
+                                                                  DateRender="@DateRender" />
+                                            </div>
+                                            <div class="tc-field">
+                                                <label>Plan man hours</label>
+                                                <RadzenNumeric TValue="decimal?" Value="@phase.ManHours"
+                                                               Change="@(value => ManHoursChanged(phase, value))"
+                                                               Min="0" Step="0.5" Placeholder="0.0" Style="width:100%" />
+                                            </div>
+                                        </div>
+                                    </section>
+
+                                    <section class="tc-field-group">
+                                        <div class="tc-field-group__title">
+                                            <span class="material-icons">fact_check</span>
+                                            <h4>Actual schedule</h4>
+                                        </div>
+                                        <div class="tc-grid tc-grid--2">
+                                            <div class="tc-field">
+                                                <label>Actual start</label>
+                                                <RadzenDatePicker TValue="DateTime?"
+                                                                  Value="@phase.ActualStartDate"
+                                                                  Change="@(value => ActualStartChanged(phase, value))"
+                                                                  DateFormat="dd MMM yyyy"
+                                                                  Placeholder="Not started"
+                                                                  Style="width:100%"
+                                                                  DateRender="@DateRender" />
+                                            </div>
+                                            <div class="tc-field">
+                                                <label>Actual end</label>
+                                                <RadzenDatePicker TValue="DateTime?"
+                                                                  Value="@phase.ActualEndDate"
+                                                                  Change="@(value => ActualEndChanged(phase, value))"
+                                                                  DateFormat="dd MMM yyyy"
+                                                                  Placeholder="Not completed"
+                                                                  Style="width:100%"
+                                                                  DateRender="@DateRender" />
+                                            </div>
+                                            <div class="tc-field">
+                                                <label>Actual man hours</label>
+                                                <RadzenNumeric TValue="decimal?"
+                                                               Value="@phase.ActualManHours"
+                                                               Change="@(value => ActualManHoursChanged(phase, value))"
+                                                               Min="0"
+                                                               Step="0.5"
+                                                               Placeholder="0.0"
+                                                               Style="width:100%" />
+                                            </div>
+                                        </div>
+                                    </section>
+
+                                    <section class="tc-field-group">
+                                        <div class="tc-field-group__title">
+                                            <span class="material-icons">group</span>
+                                            <h4>Assignment</h4>
+                                        </div>
+                                        <div class="tc-grid tc-grid--2">
+                                            <div class="tc-field">
+                                                <label>Staff</label>
+                                                <RadzenDropDown @bind-Value="phase.StaffId" Data="@ProjectMembers"
+                                                                TextProperty="FullName" ValueProperty="Id" AllowClear="true"
+                                                                Placeholder="Select staff" Style="width:100%" />
+                                            </div>
+                                            <div class="tc-field">
+                                                <label>Internal reviewer</label>
+                                                <RadzenDropDown @bind-Value="phase.InternalReviewerId" Data="@ProjectMembers"
+                                                                TextProperty="FullName" ValueProperty="Id" AllowClear="true"
+                                                                Placeholder="Select reviewer" Style="width:100%" />
+                                            </div>
+                                        </div>
+                                    </section>
+
+                                    <section class="tc-field-group">
+                                        <div class="tc-field-group__title">
+                                            <span class="material-icons">notes</span>
+                                            <h4>Additional information</h4>
+                                        </div>
+                                        <div class="tc-field">
+                                            <label>Remark</label>
+                                            <RadzenTextArea @bind-Value="phase.Remark" Rows="3"
+                                                            Placeholder="Add notes or delivery details…" Style="width:100%" />
+                                        </div>
+                                    </section>
+
+                                    @if (PhaseFields.TryGetValue(phase.ProjectPhaseId, out var fields) && fields.Any())
+                                    {
+                                        <section class="tc-field-group tc-custom-fields">
+                                            <div class="tc-custom-fields__head">
+                                                <div class="tc-field-group__title">
+                                                    <span class="material-icons">tune</span>
+                                                    <div>
+                                                        <h4>Phase information</h4>
+                                                        <p>Fields configured specifically for this phase.</p>
+                                                    </div>
+                                                </div>
+                                                <span class="tc-field-count">@fields.Count field@(fields.Count == 1 ? "" : "s")</span>
+                                            </div>
+
+                                            <div class="tc-grid tc-grid--2">
+                                                @foreach (var field in fields.OrderBy(x => x.DisplayOrder))
+                                                {
+                                                    var customValue = GetCustomValue(phase, field.Id);
+                                                    <div class="tc-field">
+                                                        <label>
+                                                            @field.FieldName
+                                                            @if (field.IsRequired)
+                                                            {
+                                                                <span>*</span>
+                                                            }
+                                                            @if (!string.IsNullOrWhiteSpace(field.Unit))
+                                                            {
+                                                                <small>@field.Unit</small>
+                                                            }
+                                                        </label>
+
+                                                        @if (field.DataType == "Number")
+                                                        {
+                                                            <RadzenNumeric TValue="double?" @bind-Value="customValue.NumberValue" Style="width:100%" />
+                                                        }
+                                                        else if (field.DataType == "Date")
+                                                        {
+                                                            <RadzenDatePicker TValue="DateTime?" @bind-Value="customValue.DateValue"
+                                                                              DateFormat="dd MMM yyyy" Style="width:100%" />
+                                                        }
+                                                        else if (field.DataType == "Boolean")
+                                                        {
+                                                            <label class="tc-switch-row">
+                                                                <RadzenSwitch @bind-Value="customValue.BooleanValue" />
+                                                                <span>Yes</span>
+                                                            </label>
+                                                        }
+                                                        else
+                                                        {
+                                                            <RadzenTextBox @bind-Value="customValue.TextValue"
+                                                                           Placeholder="@field.Placeholder" Style="width:100%" />
+                                                        }
+                                                    </div>
+                                                }
+                                            </div>
+                                        </section>
+                                    }
+                                </div>
+                            </article>
+                        }
+                    </div>
+                }
+            </section>
+        </main>
+
+        <footer class="tc-actions reveal">
+            <button type="button"
+                    class="tc-clear"
+                    @onclick="ClearAll"
+                    disabled="@IsSaving">
+                <span class="material-icons">restart_alt</span>
+                Clear all
+            </button>
+
+            <div class="tc-actions__right">
+                <button type="button"
+                        class="tc-cancel"
+                        @onclick="Back"
+                        disabled="@IsSaving">
+                    Cancel
+                </button>
+
+                <RadzenButton Text="@(IsSaving ? "Creating task…" : "Create task")"
+                              Icon="@(IsSaving ? "progress_activity" : "add_task")"
+                              ButtonStyle="ButtonStyle.Primary"
+                              Disabled="@IsSaving"
+                              Click="Save"
+                              class="tc-save" />
+            </div>
+        </footer>
+    }
+</div>
+
+@code {
+    [Parameter] public int ProjectId { get; set; }
+
+    private TaskCreateDto Model { get; set; } = new();
+    private List<ProjectPhaseDto> Phases { get; set; } = new();
+    private List<TeamMemberLookupDto> ProjectMembers { get; set; } = new();
+    private Dictionary<int, List<ProjectPhaseCustomFieldDto>> PhaseFields { get; set; } = new();
+    private Dictionary<string, CustomValueModel> CustomValues { get; set; } = new();
+    private HashSet<DateTime> NonWorkingDates { get; set; } = new();
+    private decimal WorkingHoursPerDay { get; set; } = 7.5m;
+    private bool IsLoading = true;
+    private bool IsSaving;
+    private bool Submitted;
+    private ElementReference shellRef;
+    private IJSObjectReference? module;
+
+    protected override async Task OnInitializedAsync()
+    {
+        IsLoading = true;
+        try
+        {
+            var project = await ProjectService.GetProjectByIdAsync(ProjectId);
+            if (project is null) { Navigation.NavigateTo("/projects"); return; }
+
+            Model.ProjectId = ProjectId;
+            WorkingHoursPerDay = await SystemSettingService.GetWorkingHoursPerDayAsync();
+
+            var calendarStart = new DateTime(DateTime.Today.Year, 1, 1);
+            var calendarEnd = new DateTime(DateTime.Today.Year, 12, 31);
+            var workingDays = await WorkingCalendarService.GetWorkingDaysAsync(calendarStart, calendarEnd);
+            var workingDaySet = workingDays.Select(x => x.Date).ToHashSet();
+            for (var date = calendarStart; date <= calendarEnd; date = date.AddDays(1))
+                if (!workingDaySet.Contains(date.Date)) NonWorkingDates.Add(date.Date);
+
+            var assignedMemberIds = await ProjectService.GetAssignedMemberIdsAsync(ProjectId);
+            var teamMembers = await UserService.GetMembersByTeamIdAsync(project.TeamId);
+            ProjectMembers = teamMembers.Where(x => assignedMemberIds.Contains(x.Id)).ToList();
+
+            Phases = (await PhaseService.GetByProjectIdAsync(ProjectId)).OrderBy(x => x.Id).ToList();
+            foreach (var projectPhase in Phases)
+            {
+                Model.Phases.Add(new TaskPhaseCreateDto { ProjectPhaseId = projectPhase.Id, PhaseName = projectPhase.Name });
+                var fields = (await CustomFieldService.GetByProjectPhaseIdAsync(projectPhase.Id))
+                    .OrderBy(x => x.DisplayOrder).ToList();
+                PhaseFields[projectPhase.Id] = fields;
+                foreach (var field in fields)
+                    CustomValues[GetValueKey(projectPhase.Id, field.Id)] = new CustomValueModel();
+            }
+        }
+        finally { IsLoading = false; }
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (IsLoading) return;
+        module ??= await JS.InvokeAsync<IJSObjectReference>("import", "./Components/Features/Projects/Pages/TaskCreate.razor.js");
+        await module.InvokeVoidAsync("init", shellRef);
+    }
+
+    private void DateRender(DateRenderEventArgs args)
+    {
+        var date = args.Date.Date;
+
+        if (NonWorkingDates.Contains(date))
+        {
+            args.Attributes["style"] =
+                "background-color:#fee2e2;" +
+                "color:#dc2626;" +
+                "font-weight:600;";
+        }
+    }
+
+    private int GetPhaseNumber(int phaseId) => Model.Phases.FindIndex(x => x.ProjectPhaseId == phaseId) + 1;
+    private bool IsPhaseComplete(TaskPhaseCreateDto phase) => phase.PlanStartDate.HasValue && phase.PlanEndDate.HasValue;
+
+    private async Task PlanStartChanged(TaskPhaseCreateDto phase, DateTime? value)
+    {
+        phase.PlanStartDate = value?.Date;
+        if (value.HasValue && phase.ManHours is > 0)
+            phase.PlanEndDate = await WorkingCalendarService.CalculateEndDateAsync(value.Value.Date, phase.ManHours.Value);
+    }
+
+    private async Task PlanEndChanged(TaskPhaseCreateDto phase, DateTime? value)
+    {
+        phase.PlanEndDate = value?.Date;
+        if (!phase.PlanStartDate.HasValue || !value.HasValue) return;
+        if (value.Value.Date < phase.PlanStartDate.Value.Date)
+        {
+            NotificationService.Notify(NotificationSeverity.Warning, "Invalid date", "Plan end cannot be before plan start.");
+            return;
+        }
+        phase.ManHours = await WorkingCalendarService.CalculateManHoursAsync(phase.PlanStartDate.Value, value.Value.Date);
+    }
+
+    private async Task ManHoursChanged(TaskPhaseCreateDto phase, decimal? value)
+    {
+        phase.ManHours = value;
+        if (value is not > 0 || !phase.PlanStartDate.HasValue) return;
+        phase.PlanEndDate = await WorkingCalendarService.CalculateEndDateAsync(phase.PlanStartDate.Value, value.Value);
+    }
+
+    private static string GetValueKey(int phaseId, int fieldId) => $"{phaseId}_{fieldId}";
+
+    private CustomValueModel GetCustomValue(TaskPhaseCreateDto phase, int fieldId)
+    {
+        var key = GetValueKey(phase.ProjectPhaseId, fieldId);
+        if (!CustomValues.TryGetValue(key, out var value))
+        {
+            value = new CustomValueModel();
+            CustomValues[key] = value;
+        }
+        return value;
+    }
+
+    private void ClearAllDates()
+    {
+        foreach (var phase in Model.Phases)
+        {
+            phase.PlanStartDate = null;
+            phase.PlanEndDate = null;
+            phase.ActualStartDate = null;
+            phase.ActualEndDate = null;
+        }
+    }
+
+    private async Task Save()
+    {
+        Submitted = true;
+        if (string.IsNullOrWhiteSpace(Model.Name))
+        {
+            NotificationService.Notify(NotificationSeverity.Warning, "Task name required", "Please enter a task name.");
+            return;
+        }
+        if (!Model.Phases.Any())
+        {
+            NotificationService.Notify(NotificationSeverity.Warning, "No phases", "This project does not have any configured phases.");
+            return;
+        }
+        foreach (var phase in Model.Phases)
+        {
+            if (!phase.PlanStartDate.HasValue || !phase.PlanEndDate.HasValue)
+            {
+                NotificationService.Notify(NotificationSeverity.Warning, "Incomplete schedule", $"Please configure the schedule for {phase.PhaseName}.");
+                return;
+            }
+            if (phase.PlanEndDate < phase.PlanStartDate)
+            {
+                NotificationService.Notify(NotificationSeverity.Warning, "Invalid schedule", $"{phase.PhaseName}: Plan end cannot be before plan start.");
+                return;
+            }
+            if (phase.ActualStartDate.HasValue && phase.ActualEndDate.HasValue && phase.ActualEndDate < phase.ActualStartDate)
+            {
+                NotificationService.Notify(NotificationSeverity.Warning, "Invalid actual schedule", $"{phase.PhaseName}: Actual end cannot be before actual start.");
+                return;
+            }
+        }
+
+        IsSaving = true;
+        try
+        {
+            await TaskPhaseEntryService.CreateAsync(Model);
+            NotificationService.Notify(NotificationSeverity.Success, "Task created", $"{Model.Name} was created successfully.");
+            Navigation.NavigateTo($"/projects/{ProjectId}");
+        }
+        catch (Exception ex) { NotificationService.Notify(NotificationSeverity.Error, "Creation failed", ex.Message); }
+        finally { IsSaving = false; }
+    }
+
+    private void Back() => Navigation.NavigateTo($"/projects/{ProjectId}");
+
+    public async ValueTask DisposeAsync()
+    {
+        if (module is null) return;
+        try { await module.InvokeVoidAsync("dispose"); await module.DisposeAsync(); }
+        catch (JSDisconnectedException) { }
+    }
+
+    private sealed class CustomValueModel
+    {
+        public string? TextValue { get; set; }
+        public double? NumberValue { get; set; }
+        public DateTime? DateValue { get; set; }
+        public bool BooleanValue { get; set; }
+    }
+
+    private async Task ActualStartChanged(
+    TaskPhaseCreateDto phase,
+    DateTime? value)
+    {
+        phase.ActualStartDate = value?.Date;
+
+        if (value.HasValue && phase.ActualManHours is > 0)
+        {
+            phase.ActualEndDate =
+                await WorkingCalendarService.CalculateEndDateAsync(
+                    value.Value.Date,
+                    phase.ActualManHours.Value);
+        }
+    }
+
+    private async Task ActualEndChanged(
+    TaskPhaseCreateDto phase,
+    DateTime? value)
+    {
+        phase.ActualEndDate = value?.Date;
+
+        if (!phase.ActualStartDate.HasValue || !value.HasValue)
+            return;
+
+        if (value.Value.Date < phase.ActualStartDate.Value.Date)
+        {
+            NotificationService.Notify(
+                NotificationSeverity.Warning,
+                "Invalid actual date",
+                "Actual end cannot be before actual start.");
+
+            phase.ActualEndDate = null;
+            return;
+        }
+
+        phase.ActualManHours =
+            await WorkingCalendarService.CalculateManHoursAsync(
+                phase.ActualStartDate.Value.Date,
+                value.Value.Date);
+    }
+
+    private async Task ActualManHoursChanged(
+    TaskPhaseCreateDto phase,
+    decimal? value)
+    {
+        phase.ActualManHours = value;
+
+        if (value is not > 0 || !phase.ActualStartDate.HasValue)
+            return;
+
+        phase.ActualEndDate =
+            await WorkingCalendarService.CalculateEndDateAsync(
+                phase.ActualStartDate.Value.Date,
+                value.Value);
+    }
+
+private async Task ApplyPhaseToAll(TaskPhaseCreateDto sourcePhase)
+    {
+        var result = await Swal.FireAsync(new SweetAlertOptions
+        {
+            Title = "Apply to All Phases?",
+            Text = $"This will overwrite dates, man-hours, and custom fields across all other phases using values from \"{sourcePhase.PhaseName}\".",
+            Icon = SweetAlertIcon.Warning,
+            ShowCancelButton = true,
+            ConfirmButtonText = "Yes, apply it!",
+            CancelButtonText = "Cancel",
+            ConfirmButtonColor = "#28a745",
+            CancelButtonColor = "#dc3545"
+        });
+
+        if (result.IsConfirmed != true)
+            return;
+
+        int updatedCount = 0;
+
+        foreach (var targetPhase in Model.Phases)
+        {
+            if (targetPhase.ProjectPhaseId == sourcePhase.ProjectPhaseId)
+                continue;
+
+            targetPhase.PlanStartDate = sourcePhase.PlanStartDate;
+            targetPhase.PlanEndDate = sourcePhase.PlanEndDate;
+            targetPhase.ManHours = sourcePhase.ManHours;
+
+            targetPhase.ActualStartDate = sourcePhase.ActualStartDate;
+            targetPhase.ActualEndDate = sourcePhase.ActualEndDate;
+            targetPhase.ActualManHours = sourcePhase.ActualManHours;
+
+            targetPhase.StaffId = sourcePhase.StaffId;
+            targetPhase.InternalReviewerId = sourcePhase.InternalReviewerId;
+
+            targetPhase.Remark = sourcePhase.Remark;
+
+            ApplyCustomFieldsToPhase(sourcePhase, targetPhase);
+            updatedCount++;
+        }
+
+        await Swal.FireAsync(new SweetAlertOptions
+        {
+            Position = SweetAlertPosition.TopEnd,
+            Icon = SweetAlertIcon.Success,
+            Title = $"Updated {updatedCount} phase(s) successfully!",
+            ShowConfirmButton = false,
+            Timer = 3000,
+            Toast = true
+        });
+    }
+
+
+    private void ApplyCustomFieldsToPhase(
+    TaskPhaseCreateDto sourcePhase,
+    TaskPhaseCreateDto targetPhase)
+    {
+        if (!PhaseFields.TryGetValue(
+                sourcePhase.ProjectPhaseId,
+                out var sourceFields))
+            return;
+
+        if (!PhaseFields.TryGetValue(
+                targetPhase.ProjectPhaseId,
+                out var targetFields))
+            return;
+
+        foreach (var sourceField in sourceFields)
+        {
+            var targetField = targetFields.FirstOrDefault(x =>
+                string.Equals(
+                    x.FieldName,
+                    sourceField.FieldName,
+                    StringComparison.OrdinalIgnoreCase)
+                &&
+                string.Equals(
+                    x.DataType,
+                    sourceField.DataType,
+                    StringComparison.OrdinalIgnoreCase));
+
+            if (targetField is null)
+                continue;
+
+            var sourceKey = GetValueKey(
+                sourcePhase.ProjectPhaseId,
+                sourceField.Id);
+
+            var targetKey = GetValueKey(
+                targetPhase.ProjectPhaseId,
+                targetField.Id);
+
+            if (!CustomValues.TryGetValue(
+                    sourceKey,
+                    out var sourceValue))
+                continue;
+
+            if (!CustomValues.TryGetValue(
+                    targetKey,
+                    out var targetValue))
+            {
+                targetValue = new CustomValueModel();
+                CustomValues[targetKey] = targetValue;
+            }
+
+            targetValue.TextValue = sourceValue.TextValue;
+            targetValue.NumberValue = sourceValue.NumberValue;
+            targetValue.DateValue = sourceValue.DateValue;
+            targetValue.BooleanValue = sourceValue.BooleanValue;
+        }
+    }
+
+    private async Task ClearAll()
+    {
+        var result = await Swal.FireAsync(new SweetAlertOptions
+        {
+            Title = "Clear all fields?",
+            Text = "This will clear all entered task information, phase schedules, assignments, remarks, and custom-field values. This action cannot be undone.",
+            Icon = SweetAlertIcon.Warning,
+            ShowCancelButton = true,
+            ConfirmButtonText = "Yes, clear all",
+            CancelButtonText = "Cancel",
+            ConfirmButtonColor = "#dc3545",
+            CancelButtonColor = "#6c757d"
+        });
+
+        if (result.IsConfirmed != true)
+            return;
+
+        // Clear task information
+        Model.Name = string.Empty;
+
+        // Clear all phase information
+        foreach (var phase in Model.Phases)
+        {
+            // Plan schedule
+            phase.PlanStartDate = null;
+            phase.PlanEndDate = null;
+            phase.ManHours = null;
+
+            // Actual schedule
+            phase.ActualStartDate = null;
+            phase.ActualEndDate = null;
+            phase.ActualManHours = null;
+
+            // Assignment
+            phase.StaffId = null;
+            phase.InternalReviewerId = null;
+
+            // Additional information
+            phase.Remark = null;
+        }
+
+        // Clear all custom-field values
+        foreach (var value in CustomValues.Values)
+        {
+            value.TextValue = null;
+            value.NumberValue = null;
+            value.DateValue = null;
+            value.BooleanValue = false;
+        }
+
+        // Reset validation state
+        Submitted = false;
+
+        await Swal.FireAsync(new SweetAlertOptions
+        {
+            Position = SweetAlertPosition.TopEnd,
+            Icon = SweetAlertIcon.Success,
+            Title = "All fields cleared",
+            ShowConfirmButton = false,
+            Timer = 2000,
+            Toast = true
+        });
+    }
+}

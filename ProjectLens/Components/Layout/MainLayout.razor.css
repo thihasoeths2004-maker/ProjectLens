@@ -377,3 +377,46 @@
         right: 0.75rem;
         top: 0.5rem;
     }
+
+.pl-main-layout {
+    display: flex;
+    flex-direction: column;
+    height: 100vh;
+    height: 100dvh;
+    min-width: 0;
+    overflow: hidden;
+}
+
+.pl-main-layout ::deep .pl-header {
+    flex: 0 0 auto;
+}
+
+#pl-shell {
+    flex: 1 1 0;
+    min-width: 0;
+    min-height: 0;
+}
+
+#pl-shell ::deep .pl-sidebar {
+    flex-shrink: 0;
+    height: 100%;
+    max-height: 100%;
+}
+
+/* Wide page content must shrink inside the shell rather than widen it. */
+#pl-content {
+    flex: 1 1 0;
+    min-width: 0;
+    min-height: 0;
+}
+
+/* Scroll pages here so portaled Radzen popups use the full document viewport. */
+#pl-content > main {
+    min-width: 0;
+    min-height: 0;
+    overflow: auto;
+}
+
+#pl-content > footer {
+    flex: 0 0 auto;
+}

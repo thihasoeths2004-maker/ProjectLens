@@ -2,55 +2,125 @@
 <html lang="en">
 
 <head>
+
     <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1.0" />
+
+
     <base href="/" />
+
     <ResourcePreloader />
-    <link rel="stylesheet" href="@Assets["lib/bootstrap/dist/css/bootstrap.min.css"]" />
-    <link rel="stylesheet" href="@Assets["app.css"]" />
-    <link rel="stylesheet" href="@Assets["ProjectLens.styles.css"]" />
-    <ImportMap />
-    <link rel="icon" type="image/png" href="favicon.png" />
-    <HeadOutlet />
+
+
+    <link rel="stylesheet"
+          href="@Assets["lib/bootstrap/dist/css/bootstrap.min.css"]" />
+
+
+    <link rel="stylesheet"
+          href="@Assets["app.css"]" />
+
+
+    <link rel="stylesheet"
+          href="@Assets["ProjectLens.styles.css"]" />
+
+
+    <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined"
+          rel="stylesheet" />
+
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Material+Icons&display=swap" rel="stylesheet" />
+
+
+
+    <link rel="icon"
+          type="image/png"
+          href="favicon.png" />
+
+
     <RadzenTheme Theme="material" />
+
+
+    <ImportMap />
+
+    <HeadOutlet />
+
 </head>
 
+
 <body>
+
+
     <Routes @rendermode="InteractiveServer" />
+
+
     <ReconnectModal />
+
+    <script src="js/projectLens.js"></script>
+
     <script src="@Assets["_framework/blazor.web.js"]"></script>
-    <script src="_content/Radzen.Blazor/Radzen.Blazor.js?v=@(typeof(Radzen.Colors).Assembly.GetName().Version)"></script>
+
+
+    <script src="_content/Radzen.Blazor/Radzen.Blazor.js"></script>
+    <script src="_content/CurrieTechnologies.Razor.SweetAlert2/sweetAlert2.min.js"></script>
+
+
+
 </body>
+
 
 </html>
 
+
 @code {
+
     [CascadingParameter]
-    private HttpContext HttpContext { get; set; }
+    private HttpContext? HttpContext { get; set; }
+
 
     [Inject]
-    private ThemeService ThemeService { get; set; }
+    private ThemeService ThemeService { get; set; } = default!;
+
 
     [Inject]
-    private IOptions<CookieThemeServiceOptions> Options { get; set; }
+    private IOptions<CookieThemeServiceOptions> Options { get; set; } = default!;
+
+
 
     protected override void OnInitialized()
     {
-        base.OnInitialized();
 
         if (HttpContext != null)
         {
-            var theme = HttpContext.Request.Cookies["MyApplicationTheme"];
+
+            var theme =
+                HttpContext.Request.Cookies["MyApplicationTheme"];
+
 
             if (!string.IsNullOrEmpty(theme))
             {
+
                 ThemeService.SetTheme(theme, false);
+
             }
             else
             {
-                HttpContext.Response.Cookies.Append("MyApplicationTheme", "material", new CookieOptions { Secure = Options.Value.IsSecure, Expires = DateTimeOffset.Now.Add(Options.Value.Duration) });
-            }
-        }
-    }
-}
 
+                HttpContext.Response.Cookies.Append(
+                    "MyApplicationTheme",
+                    "material",
+                    new CookieOptions
+                    {
+                        Secure = Options.Value.IsSecure,
+                        Expires =
+                            DateTimeOffset.Now.Add(
+                                Options.Value.Duration)
+                    });
+
+            }
+
+        }
+
+    }
+
+}

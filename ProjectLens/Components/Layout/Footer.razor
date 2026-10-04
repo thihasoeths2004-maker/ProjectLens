@@ -1,0 +1,56 @@
+﻿@using Microsoft.JSInterop
+@implements IAsyncDisposable
+@inject IJSRuntime JS
+
+<footer class="pl-footer">
+    <div class="pl-footer__left">
+        <span class="pl-footer__copy">&copy; 2026 ProjectLens Workspace. All rights reserved.</span>
+    </div>
+
+    <div class="pl-footer__center">
+        <div class="pl-footer__status-indicator" title="All systems operational">
+            <span class="pl-footer__dot" aria-hidden="true"></span>
+            <span>Systems operational</span>
+        </div>
+    </div>
+
+    <div class="pl-footer__right">
+        <nav class="pl-footer__nav" aria-label="Footer Navigation">
+            <a href="/privacy" class="pl-footer__link">Privacy</a>
+            <span class="pl-footer__separator" aria-hidden="true">&bull;</span>
+            <a href="/terms" class="pl-footer__link">Terms</a>
+            <span class="pl-footer__separator" aria-hidden="true">&bull;</span>
+            <a href="/support" class="pl-footer__link">Support</a>
+        </nav>
+        <span class="pl-footer__version">v1.4.2</span>
+    </div>
+</footer>
+
+@code {
+    private IJSObjectReference? module;
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender) return;
+
+        module ??= await JS.InvokeAsync<IJSObjectReference>("import", "./Components/Layout/Footer.razor.js");
+        try
+        {
+            await module.InvokeVoidAsync("init");
+        }
+        catch (JSDisconnectedException) { }
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        if (module is not null)
+        {
+            try
+            {
+                await module.InvokeVoidAsync("dispose");
+                await module.DisposeAsync();
+            }
+            catch (JSDisconnectedException) { }
+        }
+    }
+}

@@ -1,0 +1,38 @@
+﻿@if(designFlg == 0)
+{
+    <div class="empty-state">
+
+        <div class="empty-icon-container">
+            <span class="material-symbols-rounded empty-icon">
+                @* database_off *@
+                folder_open
+                @* folder_off *@
+            </span>
+        </div>
+
+        <div class="empty-title">
+            No Records Found
+        </div>
+
+        <div class="empty-message">
+            There is no data available for the current view.
+        </div>
+
+    </div>
+}
+else
+{
+    <div class="rz-datagrid-empty-message">
+
+        <div class="empty-notice" role="status">
+            <RadzenIcon Icon="info" IconColor="#64748B" />
+            <span>No data available</span>
+        </div>
+    </div>
+}
+
+@code
+{
+    [Parameter]
+    public int? designFlg { get; set; } = 0;
+}

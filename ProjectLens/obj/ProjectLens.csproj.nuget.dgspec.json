@@ -1,17 +1,17 @@
 {
   "format": 1,
   "restore": {
-    "C:\\Users\\FOCUS\\source\\repos\\QC\\ProjectLens\\ProjectLens\\ProjectLens.csproj": {}
+    "C:\\Users\\FOCUS\\source\\repos\\QC Project\\ProjectLens\\ProjectLens\\ProjectLens.csproj": {}
   },
   "projects": {
-    "C:\\Users\\FOCUS\\source\\repos\\QC\\ProjectLens\\ProjectLens.Application\\ProjectLens.Application.csproj": {
+    "C:\\Users\\FOCUS\\source\\repos\\QC Project\\ProjectLens\\ProjectLens.Application\\ProjectLens.Application.csproj": {
       "version": "1.0.0",
       "restore": {
-        "projectUniqueName": "C:\\Users\\FOCUS\\source\\repos\\QC\\ProjectLens\\ProjectLens.Application\\ProjectLens.Application.csproj",
+        "projectUniqueName": "C:\\Users\\FOCUS\\source\\repos\\QC Project\\ProjectLens\\ProjectLens.Application\\ProjectLens.Application.csproj",
         "projectName": "ProjectLens.Application",
-        "projectPath": "C:\\Users\\FOCUS\\source\\repos\\QC\\ProjectLens\\ProjectLens.Application\\ProjectLens.Application.csproj",
+        "projectPath": "C:\\Users\\FOCUS\\source\\repos\\QC Project\\ProjectLens\\ProjectLens.Application\\ProjectLens.Application.csproj",
         "packagesPath": "C:\\Users\\FOCUS\\.nuget\\packages\\",
-        "outputPath": "C:\\Users\\FOCUS\\source\\repos\\QC\\ProjectLens\\ProjectLens.Application\\obj\\",
+        "outputPath": "C:\\Users\\FOCUS\\source\\repos\\QC Project\\ProjectLens\\ProjectLens.Application\\obj\\",
         "projectStyle": "PackageReference",
         "fallbackFolders": [
           "C:\\Program Files (x86)\\Microsoft Visual Studio\\Shared\\NuGetPackages"
@@ -33,14 +33,14 @@
             "framework": "net10.0",
             "targetAlias": "net10.0",
             "projectReferences": {
-              "C:\\Users\\FOCUS\\source\\repos\\QC\\ProjectLens\\ProjectLens.Domain\\ProjectLens.Domain.csproj": {
-                "projectPath": "C:\\Users\\FOCUS\\source\\repos\\QC\\ProjectLens\\ProjectLens.Domain\\ProjectLens.Domain.csproj"
+              "C:\\Users\\FOCUS\\source\\repos\\QC Project\\ProjectLens\\ProjectLens.Domain\\ProjectLens.Domain.csproj": {
+                "projectPath": "C:\\Users\\FOCUS\\source\\repos\\QC Project\\ProjectLens\\ProjectLens.Domain\\ProjectLens.Domain.csproj"
               },
-              "C:\\Users\\FOCUS\\source\\repos\\QC\\ProjectLens\\ProjectLens.Infrastructure\\ProjectLens.Infrastructure.csproj": {
-                "projectPath": "C:\\Users\\FOCUS\\source\\repos\\QC\\ProjectLens\\ProjectLens.Infrastructure\\ProjectLens.Infrastructure.csproj"
+              "C:\\Users\\FOCUS\\source\\repos\\QC Project\\ProjectLens\\ProjectLens.Infrastructure\\ProjectLens.Infrastructure.csproj": {
+                "projectPath": "C:\\Users\\FOCUS\\source\\repos\\QC Project\\ProjectLens\\ProjectLens.Infrastructure\\ProjectLens.Infrastructure.csproj"
               },
-              "C:\\Users\\FOCUS\\source\\repos\\QC\\ProjectLens\\ProjectLens.Shared\\ProjectLens.Shared.csproj": {
-                "projectPath": "C:\\Users\\FOCUS\\source\\repos\\QC\\ProjectLens\\ProjectLens.Shared\\ProjectLens.Shared.csproj"
+              "C:\\Users\\FOCUS\\source\\repos\\QC Project\\ProjectLens\\ProjectLens.Shared\\ProjectLens.Shared.csproj": {
+                "projectPath": "C:\\Users\\FOCUS\\source\\repos\\QC Project\\ProjectLens\\ProjectLens.Shared\\ProjectLens.Shared.csproj"
               }
             }
           }
@@ -55,7 +55,7 @@
           "auditLevel": "low",
           "auditMode": "all"
         },
-        "SdkAnalysisLevel": "10.0.300"
+        "SdkAnalysisLevel": "10.0.400"
       },
       "frameworks": {
         "net10.0": {
@@ -93,7 +93,7 @@
               "privateAssets": "all"
             }
           },
-          "runtimeIdentifierGraphPath": "C:\\Program Files\\dotnet\\sdk\\10.0.301/PortableRuntimeIdentifierGraph.json",
+          "runtimeIdentifierGraphPath": "C:\\Program Files\\dotnet\\sdk\\10.0.401/PortableRuntimeIdentifierGraph.json",
           "packagesToPrune": {
             "Microsoft.CSharp": "(,4.7.32767]",
             "Microsoft.VisualBasic": "(,10.4.32767]",
@@ -371,14 +371,14 @@
         }
       }
     },
-    "C:\\Users\\FOCUS\\source\\repos\\QC\\ProjectLens\\ProjectLens.Domain\\ProjectLens.Domain.csproj": {
+    "C:\\Users\\FOCUS\\source\\repos\\QC Project\\ProjectLens\\ProjectLens.Domain\\ProjectLens.Domain.csproj": {
       "version": "1.0.0",
       "restore": {
-        "projectUniqueName": "C:\\Users\\FOCUS\\source\\repos\\QC\\ProjectLens\\ProjectLens.Domain\\ProjectLens.Domain.csproj",
+        "projectUniqueName": "C:\\Users\\FOCUS\\source\\repos\\QC Project\\ProjectLens\\ProjectLens.Domain\\ProjectLens.Domain.csproj",
         "projectName": "ProjectLens.Domain",
-        "projectPath": "C:\\Users\\FOCUS\\source\\repos\\QC\\ProjectLens\\ProjectLens.Domain\\ProjectLens.Domain.csproj",
+        "projectPath": "C:\\Users\\FOCUS\\source\\repos\\QC Project\\ProjectLens\\ProjectLens.Domain\\ProjectLens.Domain.csproj",
         "packagesPath": "C:\\Users\\FOCUS\\.nuget\\packages\\",
-        "outputPath": "C:\\Users\\FOCUS\\source\\repos\\QC\\ProjectLens\\ProjectLens.Domain\\obj\\",
+        "outputPath": "C:\\Users\\FOCUS\\source\\repos\\QC Project\\ProjectLens\\ProjectLens.Domain\\obj\\",
         "projectStyle": "PackageReference",
         "fallbackFolders": [
           "C:\\Program Files (x86)\\Microsoft Visual Studio\\Shared\\NuGetPackages"
@@ -412,7 +412,7 @@
           "auditLevel": "low",
           "auditMode": "all"
         },
-        "SdkAnalysisLevel": "10.0.300"
+        "SdkAnalysisLevel": "10.0.400"
       },
       "frameworks": {
         "net10.0": {
@@ -450,7 +450,7 @@
               "privateAssets": "all"
             }
           },
-          "runtimeIdentifierGraphPath": "C:\\Program Files\\dotnet\\sdk\\10.0.301/PortableRuntimeIdentifierGraph.json",
+          "runtimeIdentifierGraphPath": "C:\\Program Files\\dotnet\\sdk\\10.0.401/PortableRuntimeIdentifierGraph.json",
           "packagesToPrune": {
             "Microsoft.CSharp": "(,4.7.32767]",
             "Microsoft.VisualBasic": "(,10.4.32767]",
@@ -728,14 +728,14 @@
         }
       }
     },
-    "C:\\Users\\FOCUS\\source\\repos\\QC\\ProjectLens\\ProjectLens.Infrastructure\\ProjectLens.Infrastructure.csproj": {
+    "C:\\Users\\FOCUS\\source\\repos\\QC Project\\ProjectLens\\ProjectLens.Infrastructure\\ProjectLens.Infrastructure.csproj": {
       "version": "1.0.0",
       "restore": {
-        "projectUniqueName": "C:\\Users\\FOCUS\\source\\repos\\QC\\ProjectLens\\ProjectLens.Infrastructure\\ProjectLens.Infrastructure.csproj",
+        "projectUniqueName": "C:\\Users\\FOCUS\\source\\repos\\QC Project\\ProjectLens\\ProjectLens.Infrastructure\\ProjectLens.Infrastructure.csproj",
         "projectName": "ProjectLens.Infrastructure",
-        "projectPath": "C:\\Users\\FOCUS\\source\\repos\\QC\\ProjectLens\\ProjectLens.Infrastructure\\ProjectLens.Infrastructure.csproj",
+        "projectPath": "C:\\Users\\FOCUS\\source\\repos\\QC Project\\ProjectLens\\ProjectLens.Infrastructure\\ProjectLens.Infrastructure.csproj",
         "packagesPath": "C:\\Users\\FOCUS\\.nuget\\packages\\",
-        "outputPath": "C:\\Users\\FOCUS\\source\\repos\\QC\\ProjectLens\\ProjectLens.Infrastructure\\obj\\",
+        "outputPath": "C:\\Users\\FOCUS\\source\\repos\\QC Project\\ProjectLens\\ProjectLens.Infrastructure\\obj\\",
         "projectStyle": "PackageReference",
         "fallbackFolders": [
           "C:\\Program Files (x86)\\Microsoft Visual Studio\\Shared\\NuGetPackages"
@@ -757,11 +757,11 @@
             "framework": "net10.0",
             "targetAlias": "net10.0",
             "projectReferences": {
-              "C:\\Users\\FOCUS\\source\\repos\\QC\\ProjectLens\\ProjectLens.Domain\\ProjectLens.Domain.csproj": {
-                "projectPath": "C:\\Users\\FOCUS\\source\\repos\\QC\\ProjectLens\\ProjectLens.Domain\\ProjectLens.Domain.csproj"
+              "C:\\Users\\FOCUS\\source\\repos\\QC Project\\ProjectLens\\ProjectLens.Domain\\ProjectLens.Domain.csproj": {
+                "projectPath": "C:\\Users\\FOCUS\\source\\repos\\QC Project\\ProjectLens\\ProjectLens.Domain\\ProjectLens.Domain.csproj"
               },
-              "C:\\Users\\FOCUS\\source\\repos\\QC\\ProjectLens\\ProjectLens.Shared\\ProjectLens.Shared.csproj": {
-                "projectPath": "C:\\Users\\FOCUS\\source\\repos\\QC\\ProjectLens\\ProjectLens.Shared\\ProjectLens.Shared.csproj"
+              "C:\\Users\\FOCUS\\source\\repos\\QC Project\\ProjectLens\\ProjectLens.Shared\\ProjectLens.Shared.csproj": {
+                "projectPath": "C:\\Users\\FOCUS\\source\\repos\\QC Project\\ProjectLens\\ProjectLens.Shared\\ProjectLens.Shared.csproj"
               }
             }
           }
@@ -776,7 +776,7 @@
           "auditLevel": "low",
           "auditMode": "all"
         },
-        "SdkAnalysisLevel": "10.0.300"
+        "SdkAnalysisLevel": "10.0.400"
       },
       "frameworks": {
         "net10.0": {
@@ -814,7 +814,7 @@
               "privateAssets": "all"
             }
           },
-          "runtimeIdentifierGraphPath": "C:\\Program Files\\dotnet\\sdk\\10.0.301/PortableRuntimeIdentifierGraph.json",
+          "runtimeIdentifierGraphPath": "C:\\Program Files\\dotnet\\sdk\\10.0.401/PortableRuntimeIdentifierGraph.json",
           "packagesToPrune": {
             "Microsoft.CSharp": "(,4.7.32767]",
             "Microsoft.VisualBasic": "(,10.4.32767]",
@@ -1092,14 +1092,14 @@
         }
       }
     },
-    "C:\\Users\\FOCUS\\source\\repos\\QC\\ProjectLens\\ProjectLens.Shared\\ProjectLens.Shared.csproj": {
+    "C:\\Users\\FOCUS\\source\\repos\\QC Project\\ProjectLens\\ProjectLens.Shared\\ProjectLens.Shared.csproj": {
       "version": "1.0.0",
       "restore": {
-        "projectUniqueName": "C:\\Users\\FOCUS\\source\\repos\\QC\\ProjectLens\\ProjectLens.Shared\\ProjectLens.Shared.csproj",
+        "projectUniqueName": "C:\\Users\\FOCUS\\source\\repos\\QC Project\\ProjectLens\\ProjectLens.Shared\\ProjectLens.Shared.csproj",
         "projectName": "ProjectLens.Shared",
-        "projectPath": "C:\\Users\\FOCUS\\source\\repos\\QC\\ProjectLens\\ProjectLens.Shared\\ProjectLens.Shared.csproj",
+        "projectPath": "C:\\Users\\FOCUS\\source\\repos\\QC Project\\ProjectLens\\ProjectLens.Shared\\ProjectLens.Shared.csproj",
         "packagesPath": "C:\\Users\\FOCUS\\.nuget\\packages\\",
-        "outputPath": "C:\\Users\\FOCUS\\source\\repos\\QC\\ProjectLens\\ProjectLens.Shared\\obj\\",
+        "outputPath": "C:\\Users\\FOCUS\\source\\repos\\QC Project\\ProjectLens\\ProjectLens.Shared\\obj\\",
         "projectStyle": "PackageReference",
         "fallbackFolders": [
           "C:\\Program Files (x86)\\Microsoft Visual Studio\\Shared\\NuGetPackages"
@@ -1121,8 +1121,8 @@
             "framework": "net10.0",
             "targetAlias": "net10.0",
             "projectReferences": {
-              "C:\\Users\\FOCUS\\source\\repos\\QC\\ProjectLens\\ProjectLens.Domain\\ProjectLens.Domain.csproj": {
-                "projectPath": "C:\\Users\\FOCUS\\source\\repos\\QC\\ProjectLens\\ProjectLens.Domain\\ProjectLens.Domain.csproj"
+              "C:\\Users\\FOCUS\\source\\repos\\QC Project\\ProjectLens\\ProjectLens.Domain\\ProjectLens.Domain.csproj": {
+                "projectPath": "C:\\Users\\FOCUS\\source\\repos\\QC Project\\ProjectLens\\ProjectLens.Domain\\ProjectLens.Domain.csproj"
               }
             }
           }
@@ -1137,7 +1137,7 @@
           "auditLevel": "low",
           "auditMode": "all"
         },
-        "SdkAnalysisLevel": "10.0.300"
+        "SdkAnalysisLevel": "10.0.400"
       },
       "frameworks": {
         "net10.0": {
@@ -1175,7 +1175,7 @@
               "privateAssets": "all"
             }
           },
-          "runtimeIdentifierGraphPath": "C:\\Program Files\\dotnet\\sdk\\10.0.301/PortableRuntimeIdentifierGraph.json",
+          "runtimeIdentifierGraphPath": "C:\\Program Files\\dotnet\\sdk\\10.0.401/PortableRuntimeIdentifierGraph.json",
           "packagesToPrune": {
             "Microsoft.CSharp": "(,4.7.32767]",
             "Microsoft.VisualBasic": "(,10.4.32767]",
@@ -1453,14 +1453,14 @@
         }
       }
     },
-    "C:\\Users\\FOCUS\\source\\repos\\QC\\ProjectLens\\ProjectLens\\ProjectLens.csproj": {
+    "C:\\Users\\FOCUS\\source\\repos\\QC Project\\ProjectLens\\ProjectLens\\ProjectLens.csproj": {
       "version": "1.0.0",
       "restore": {
-        "projectUniqueName": "C:\\Users\\FOCUS\\source\\repos\\QC\\ProjectLens\\ProjectLens\\ProjectLens.csproj",
+        "projectUniqueName": "C:\\Users\\FOCUS\\source\\repos\\QC Project\\ProjectLens\\ProjectLens\\ProjectLens.csproj",
         "projectName": "ProjectLens",
-        "projectPath": "C:\\Users\\FOCUS\\source\\repos\\QC\\ProjectLens\\ProjectLens\\ProjectLens.csproj",
+        "projectPath": "C:\\Users\\FOCUS\\source\\repos\\QC Project\\ProjectLens\\ProjectLens\\ProjectLens.csproj",
         "packagesPath": "C:\\Users\\FOCUS\\.nuget\\packages\\",
-        "outputPath": "C:\\Users\\FOCUS\\source\\repos\\QC\\ProjectLens\\ProjectLens\\obj\\",
+        "outputPath": "C:\\Users\\FOCUS\\source\\repos\\QC Project\\ProjectLens\\ProjectLens\\obj\\",
         "projectStyle": "PackageReference",
         "fallbackFolders": [
           "C:\\Program Files (x86)\\Microsoft Visual Studio\\Shared\\NuGetPackages"
@@ -1482,17 +1482,17 @@
             "framework": "net10.0",
             "targetAlias": "net10.0",
             "projectReferences": {
-              "C:\\Users\\FOCUS\\source\\repos\\QC\\ProjectLens\\ProjectLens.Application\\ProjectLens.Application.csproj": {
-                "projectPath": "C:\\Users\\FOCUS\\source\\repos\\QC\\ProjectLens\\ProjectLens.Application\\ProjectLens.Application.csproj"
+              "C:\\Users\\FOCUS\\source\\repos\\QC Project\\ProjectLens\\ProjectLens.Application\\ProjectLens.Application.csproj": {
+                "projectPath": "C:\\Users\\FOCUS\\source\\repos\\QC Project\\ProjectLens\\ProjectLens.Application\\ProjectLens.Application.csproj"
               },
-              "C:\\Users\\FOCUS\\source\\repos\\QC\\ProjectLens\\ProjectLens.Domain\\ProjectLens.Domain.csproj": {
-                "projectPath": "C:\\Users\\FOCUS\\source\\repos\\QC\\ProjectLens\\ProjectLens.Domain\\ProjectLens.Domain.csproj"
+              "C:\\Users\\FOCUS\\source\\repos\\QC Project\\ProjectLens\\ProjectLens.Domain\\ProjectLens.Domain.csproj": {
+                "projectPath": "C:\\Users\\FOCUS\\source\\repos\\QC Project\\ProjectLens\\ProjectLens.Domain\\ProjectLens.Domain.csproj"
               },
-              "C:\\Users\\FOCUS\\source\\repos\\QC\\ProjectLens\\ProjectLens.Infrastructure\\ProjectLens.Infrastructure.csproj": {
-                "projectPath": "C:\\Users\\FOCUS\\source\\repos\\QC\\ProjectLens\\ProjectLens.Infrastructure\\ProjectLens.Infrastructure.csproj"
+              "C:\\Users\\FOCUS\\source\\repos\\QC Project\\ProjectLens\\ProjectLens.Infrastructure\\ProjectLens.Infrastructure.csproj": {
+                "projectPath": "C:\\Users\\FOCUS\\source\\repos\\QC Project\\ProjectLens\\ProjectLens.Infrastructure\\ProjectLens.Infrastructure.csproj"
               },
-              "C:\\Users\\FOCUS\\source\\repos\\QC\\ProjectLens\\ProjectLens.Shared\\ProjectLens.Shared.csproj": {
-                "projectPath": "C:\\Users\\FOCUS\\source\\repos\\QC\\ProjectLens\\ProjectLens.Shared\\ProjectLens.Shared.csproj"
+              "C:\\Users\\FOCUS\\source\\repos\\QC Project\\ProjectLens\\ProjectLens.Shared\\ProjectLens.Shared.csproj": {
+                "projectPath": "C:\\Users\\FOCUS\\source\\repos\\QC Project\\ProjectLens\\ProjectLens.Shared\\ProjectLens.Shared.csproj"
               }
             }
           }
@@ -1507,17 +1507,29 @@
           "auditLevel": "low",
           "auditMode": "all"
         },
-        "SdkAnalysisLevel": "10.0.300"
+        "SdkAnalysisLevel": "10.0.400"
       },
       "frameworks": {
         "net10.0": {
           "framework": "net10.0",
           "targetAlias": "net10.0",
           "dependencies": {
+            "ClosedXML": {
+              "target": "Package",
+              "version": "[0.105.1, )"
+            },
+            "CurrieTechnologies.Razor.SweetAlert2": {
+              "target": "Package",
+              "version": "[5.6.0, )"
+            },
+            "DocumentFormat.OpenXml": {
+              "target": "Package",
+              "version": "[3.5.1, )"
+            },
             "Microsoft.AspNetCore.App.Internal.Assets": {
               "suppressParent": "All",
               "target": "Package",
-              "version": "[10.0.9, )",
+              "version": "[10.0.12, )",
               "autoReferenced": true
             },
             "Microsoft.EntityFrameworkCore": {
@@ -1558,7 +1570,7 @@
               "privateAssets": "all"
             }
           },
-          "runtimeIdentifierGraphPath": "C:\\Program Files\\dotnet\\sdk\\10.0.301/PortableRuntimeIdentifierGraph.json",
+          "runtimeIdentifierGraphPath": "C:\\Program Files\\dotnet\\sdk\\10.0.401/PortableRuntimeIdentifierGraph.json",
           "packagesToPrune": {
             "Microsoft.AspNetCore": "(,10.0.32767]",
             "Microsoft.AspNetCore.Antiforgery": "(,10.0.32767]",

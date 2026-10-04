@@ -1,0 +1,9 @@
+@page "/access-denied"
+@attribute [Authorize]
+
+<PageTitle>Access denied</PageTitle>
+<div class="alert alert-warning">
+    <h1>Access denied</h1>
+    <p>Your role does not allow access to this page.</p>
+    <a class="btn btn-primary" href="/">Return home</a>
+</div>

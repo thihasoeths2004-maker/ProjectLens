@@ -1,0 +1,95 @@
+@using System.Globalization
+@inject TooltipService Tooltips
+
+<section class="wbs-progress-summary" aria-label="Project task progress" aria-busy="@(IsLoading ? "true" : "false")">
+    <div class="wbs-progress-heading">
+        <span class="wbs-progress-title"><RadzenIcon Icon="insights" aria-hidden="true" />Task progress</span>
+        <span class="wbs-progress-scope">All project tasks and phases</span>
+    </div>
+    @if (Summary == null)
+    {
+        <div class="wbs-progress-state" role="status">@(IsLoading ? "Loading project progress…" : HasLoadError ? "Progress unavailable. Refresh to try again." : HasProject ? "Loading project progress…" : "Select a project to see its progress.")</div>
+    }
+    else
+    {
+        <RadzenTabs class="wbs-progress-tabs" @bind-SelectedIndex="selectedTab" Change="@(_ => CloseInfo())">
+            <Tabs>
+                <RadzenTabsItem Text="Overall tasks" Icon="fact_check">
+                    <div class="wbs-progress-hero">
+                        <span class="wbs-progress-total">@Summary.Overall.Total</span>
+                        <div class="wbs-progress-hero-content">
+                            <strong>Tasks in this project</strong>
+                            <span>@Summary.Overall.Completed fully completed · @Summary.Overall.CompletionPercent.ToString("0.#", CultureInfo.CurrentCulture)% complete</span>
+                            <div class="wbs-progress-track" role="progressbar" aria-label="Completed project tasks"
+                                 aria-valuemin="0" aria-valuemax="@Math.Max(1, Summary.Overall.Total)" aria-valuenow="@Summary.Overall.Completed">
+                                <span style="@ProgressWidth(Summary.Overall)"></span>
+                            </div>
+                        </div>
+                        <button type="button" class="wbs-progress-info" aria-label="About overall task status" @ref="statusInfo"
+                                @onmouseenter="ShowStatusInfo" @onmouseleave="CloseInfo" @onfocus="ShowStatusInfo" @onblur="CloseInfo">
+                            <RadzenIcon Icon="info" aria-hidden="true" />
+                        </button>
+                    </div>
+                    <WBSProgressCounts Counts="@Summary.Overall" />
+                </RadzenTabsItem>
+                <RadzenTabsItem Text="By phase" Icon="layers">
+                    @if (Summary.Phases.Count == 0)
+                    {
+                        <div class="wbs-progress-state">No phases are configured for this project.</div>
+                    }
+                    else
+                    {
+                        <div class="wbs-phase-progress-grid">
+                            @foreach (var phase in Summary.Phases)
+                            {
+                                <section class="wbs-phase-progress" aria-label="@($"Progress for {phase.Name}")" @key="phase.ProjectPhaseId">
+                                    <div class="wbs-phase-progress-heading">
+                                        <strong><span class="wbs-phase-progress-dot" style="@($"background-color:{WBSHeaderTemplate.GetPhaseColor(phase.Name)};")" aria-hidden="true"></span>@phase.Name</strong>
+                                        <span>@phase.Counts.Total assigned · @phase.Unassigned unassigned</span>
+                                    </div>
+                                    <WBSProgressCounts Counts="@phase.Counts" Compact="true" />
+                                    <div class="wbs-progress-track" role="progressbar" aria-label="@($"Completed tasks in {phase.Name}")"
+                                         aria-valuemin="0" aria-valuemax="@Math.Max(1, phase.Counts.Total)" aria-valuenow="@phase.Counts.Completed">
+                                        <span style="@ProgressWidth(phase.Counts)"></span>
+                                    </div>
+                                </section>
+                            }
+                        </div>
+                    }
+                </RadzenTabsItem>
+            </Tabs>
+        </RadzenTabs>
+        <div class="wbs-progress-footer">
+            <span><RadzenIcon Icon="calendar_today" aria-hidden="true" />Weekdays only · As of @Summary.AsOfDate.ToString("dd MMM yyyy", CultureInfo.CurrentCulture)</span>
+            <button type="button" class="wbs-progress-info" aria-label="How overdue is calculated" @ref="durationInfo"
+                    @onmouseenter="ShowDurationInfo" @onmouseleave="CloseInfo" @onfocus="ShowDurationInfo" @onblur="CloseInfo">
+                <RadzenIcon Icon="info" aria-hidden="true" />
+            </button>
+            @if (HasLoadError)
+            {
+                <span class="wbs-progress-refresh" role="status">Showing last saved data · Refresh needed</span>
+            }
+        </div>
+    }
+</section>
+
+@code {
+    [Parameter] public WBSProgressSummaryDTO? Summary { get; set; }
+    [Parameter] public bool IsLoading { get; set; }
+    [Parameter] public bool HasProject { get; set; }
+    [Parameter] public bool HasLoadError { get; set; }
+    private int selectedTab;
+    private ElementReference statusInfo;
+    private ElementReference durationInfo;
+    private static string ProgressWidth(WBSProgressCountsDTO counts) => $"width:{counts.CompletionPercent.ToString(CultureInfo.InvariantCulture)}%";
+    private void ShowStatusInfo() => ShowInfo(statusInfo,
+        "Each task is counted once using its assigned phases. Completed means all assigned phases are completed; Cancelled means all are cancelled. Otherwise an In progress phase takes priority, then On hold, then partly completed work, then Not started. Phase counts use the saved status. Empty phases are unassigned.");
+    private void ShowDurationInfo() => ShowInfo(durationInfo,
+        "Overdue means actual working days exceed planned working days. Both start and end weekdays count; Saturdays and Sundays are excluded. Monday–Wednesday is 3 days. An empty Actual End Date uses today's date. A late start alone is not overdue. Overdue is a separate flag and can overlap any status.");
+    private void ShowInfo(ElementReference element, string text) => Tooltips.Open(element, text, new TooltipOptions
+    {
+        Position = TooltipPosition.Bottom, Duration = null,
+        Style = "background-color: #1F2937; color: #ffffff; font-size: 12px; line-height: 1.5; max-width: min(380px, calc(100vw - 24px)); white-space: normal; padding: 10px 12px; border-radius: 10px;"
+    });
+    private void CloseInfo() => Tooltips.Close();
+}

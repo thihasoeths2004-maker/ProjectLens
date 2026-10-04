@@ -1,0 +1,65 @@
+@using Radzen
+@using Radzen.Blazor
+
+@inherits Microsoft.AspNetCore.Components.ComponentBase
+
+<div class="soft-filter">
+    <div class="soft-heading">
+        <span class="soft-icon" aria-hidden="true"><RadzenIcon Icon="event" /></span>
+        <span class="soft-label">@Label</span>
+        @if (HasAnyValue)
+        {
+            <RadzenButton class="soft-clear" Icon="close" ButtonStyle="ButtonStyle.Base" Variant="Variant.Text" Size="ButtonSize.Small" Click="ClearAll" Title="Clear date range" aria-label="Clear date range" />
+        }
+    </div>
+    <div class="soft-fields">
+        <div class="soft-field">
+            <RadzenLabel Text="From" Component="@(inputId + "-from")" class="soft-range-label" />
+            <RadzenDatePicker Name="@(inputId + "-from")" class="soft-input" TValue="DateTime?" Value="@FromValue" DateFormat="yyyy/MM/dd" AllowClear="true" ValueChanged="FromChanged" />
+        </div>
+        <div class="soft-field">
+            <RadzenLabel Text="To" Component="@(inputId + "-to")" class="soft-range-label" />
+            <RadzenDatePicker Name="@(inputId + "-to")" class="soft-input" TValue="DateTime?" Value="@ToValue" DateFormat="yyyy/MM/dd" AllowClear="true" ValueChanged="ToChanged" />
+        </div>
+    </div>
+</div>
+
+@code {
+    private readonly string inputId = $"date-filter-{Guid.NewGuid():N}";
+
+    [Parameter]
+    public string Label { get; set; } = "Date range";
+
+    [Parameter]
+    public DateTime? FromValue { get; set; }
+
+    [Parameter]
+    public EventCallback<DateTime?> FromChanged { get; set; }
+
+    [Parameter]
+    public DateTime? ToValue { get; set; }
+
+    [Parameter]
+    public EventCallback<DateTime?> ToChanged { get; set; }
+
+    [Parameter]
+    public EventCallback OnClear { get; set; }
+
+    private bool HasAnyValue => FromValue.HasValue || ToValue.HasValue;
+
+    private async Task ClearAll()
+    {
+        // Prefer invoking the parent OnClear handler so the parent can clear
+        // any stored filter state and perform a single grid reload.
+        if (OnClear.HasDelegate)
+        {
+            await OnClear.InvokeAsync();
+        }
+        else
+        {
+            // Fallback when no OnClear provided: notify individual value changes.
+            await FromChanged.InvokeAsync(null);
+            await ToChanged.InvokeAsync(null);
+        }
+    }
+}

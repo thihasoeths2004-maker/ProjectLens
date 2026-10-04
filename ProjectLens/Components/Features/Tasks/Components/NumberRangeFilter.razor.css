@@ -1,0 +1,125 @@
+﻿.soft-filter {
+    --soft-surface: color-mix(in srgb, #7189a7 5%, var(--rz-base-background-color));
+    --soft-fill: color-mix(in srgb, var(--rz-base-background-color) 75%, transparent);
+    --soft-accent: color-mix(in srgb, #7189a7 70%, var(--rz-text-color));
+    --soft-ring: color-mix(in srgb, var(--soft-accent) 14%, transparent);
+    width: min(300px, calc(100vw - 64px));
+    max-width: 100%;
+    padding: 12px;
+    box-sizing: border-box;
+    background: color-mix(in srgb, var(--soft-surface) 88%, transparent);
+    border: 1px solid color-mix(in srgb, var(--rz-text-color) 12%, transparent);
+    border-radius: 4px;
+    backdrop-filter: blur(12px) saturate(110%);
+    -webkit-backdrop-filter: blur(12px) saturate(110%);
+    box-shadow: 0 2px 8px rgba(17, 24, 39, .04), inset 0 1px 0 rgba(255, 255, 255, .3);
+}
+
+.soft-label {
+    display: block;
+    min-width: 0;
+    margin: 0 0 8px;
+    color: var(--rz-text-secondary-color);
+    font-size: 13px;
+    font-weight: 600;
+    line-height: 1.4;
+    white-space: normal;
+    overflow-wrap: anywhere;
+}
+
+.soft-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    width: 20px;
+    height: 20px;
+    color: var(--soft-accent);
+}
+
+.soft-icon ::deep .rzi {
+    color: inherit;
+    font-size: 18px;
+}
+
+.soft-heading {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 10px;
+    min-height: 28px;
+}
+
+.soft-heading .soft-label {
+    flex: 1;
+    margin: 0;
+}
+
+.soft-fields {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.soft-field {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    min-width: 0;
+}
+
+.soft-field ::deep .soft-range-label {
+    color: var(--rz-text-secondary-color);
+    font-size: 12px;
+    font-weight: 500;
+}
+
+/* Set Radzen's state tokens to avoid its default purple focus borders. */
+.soft-field ::deep .soft-input {
+    --rz-input-border: 1px solid transparent;
+    --rz-input-border-block-end: var(--rz-input-border);
+    --rz-input-hover-border: 1px solid transparent;
+    --rz-input-hover-border-block-end: var(--rz-input-hover-border);
+    --rz-input-focus-border: 1px solid var(--soft-accent);
+    --rz-input-focus-border-block-end: var(--rz-input-focus-border);
+    --rz-input-shadow: none;
+    --rz-input-hover-shadow: none;
+    --rz-input-focus-shadow: 0 0 0 2px var(--soft-ring);
+    --rz-input-focus-outline: none;
+    --rz-input-background-color: var(--soft-fill);
+    --rz-input-hover-background-color: var(--soft-fill);
+    --rz-input-focus-background-color: var(--soft-fill);
+    --rz-input-border-radius: 8px;
+    --rz-input-height: 40px;
+    --rz-input-font-size: 14px;
+    --rz-input-value-color: var(--rz-text-color);
+    --rz-input-placeholder-color: var(--rz-text-secondary-color);
+    --rz-numeric-button-color: var(--rz-text-secondary-color);
+    width: 100%;
+    min-width: 0;
+}
+
+.soft-heading ::deep .rz-button.soft-clear {
+    flex-shrink: 0;
+    min-width: 28px;
+    width: 28px;
+    height: 28px;
+    padding: 0;
+    border: var(--wbs-frost-button-border, none);
+    border-radius: var(--wbs-frost-radius, 7px);
+    background: var(--wbs-frost-background, transparent);
+    color: var(--wbs-frost-neutral, var(--rz-text-secondary-color));
+    box-shadow: var(--wbs-frost-shadow, none);
+    backdrop-filter: var(--wbs-frost-backdrop, none);
+    -webkit-backdrop-filter: var(--wbs-frost-backdrop, none);
+}
+
+.soft-heading ::deep .rz-button.soft-clear:hover {
+    background: var(--wbs-frost-hover-neutral, color-mix(in srgb, #7189a7 16%, var(--soft-surface)));
+    color: var(--wbs-frost-neutral, var(--rz-text-color));
+}
+
+.soft-heading ::deep .rz-button.soft-clear:focus-visible {
+    outline: 2px solid var(--soft-accent);
+    outline-offset: 2px;
+}

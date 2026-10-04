@@ -1,0 +1,133 @@
+﻿.phase-page {
+    padding: 25px;
+}
+
+
+/* Header */
+
+.phase-header {
+    margin-bottom: 30px;
+}
+
+
+.phase-eyebrow {
+    font-size: 12px;
+    letter-spacing: 2px;
+    color: #6b7280;
+    font-weight: 600;
+}
+
+
+.phase-header h2 {
+    margin: 8px 0;
+    font-size: 30px;
+    font-weight: 700;
+}
+
+
+.phase-header p {
+    margin: 0;
+    color: #6b7280;
+}
+
+
+
+/* Phase cards */
+
+.phase-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill,minmax(300px,1fr));
+    gap: 22px;
+}
+
+
+
+.phase-card {
+    background: white;
+    border-radius: 18px;
+    border: 1px solid #e5e7eb;
+    padding: 22px;
+    transition: .2s;
+}
+
+
+
+    .phase-card:hover {
+        transform: translateY(-4px);
+        box-shadow: 0 12px 30px rgba(0,0,0,.08);
+    }
+
+
+
+/* Top */
+
+.phase-card-top {
+    display: flex;
+    align-items: center;
+    gap: 15px;
+}
+
+
+
+.phase-icon {
+    width: 55px;
+    height: 55px;
+    border-radius: 16px;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    background: #eef2ff;
+}
+
+
+
+    .phase-icon span {
+        color: #4f46e5;
+        font-size: 28px;
+    }
+
+
+
+.phase-card h3 {
+    margin: 0;
+    font-size: 20px;
+}
+
+
+
+.phase-card-top span {
+    font-size: 14px;
+    color: #6b7280;
+}
+
+
+
+/* Footer */
+
+.phase-card-footer {
+    margin-top: 25px;
+}
+
+
+
+::deep .phase-btn {
+    width: 100%;
+    border-radius: 12px;
+}
+
+
+
+/* Empty */
+
+.phase-empty {
+    text-align: center;
+    padding: 50px;
+    border: 1px dashed #d1d5db;
+    border-radius: 18px;
+}
+
+
+    .phase-empty .material-symbols-outlined {
+        font-size: 50px;
+        color: #9ca3af;
+    }

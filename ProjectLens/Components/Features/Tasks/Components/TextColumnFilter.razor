@@ -1,0 +1,44 @@
+@using Radzen
+@using Radzen.Blazor
+
+@inherits Microsoft.AspNetCore.Components.ComponentBase
+
+<div class="tlc-filter-root">
+    <label class="tlc-filter-label" for="@inputId">@FieldLabel</label>
+    <div class="tlc-filter-card">
+
+        <div class="tlc-icon" aria-hidden="true">
+            <RadzenIcon Icon="search" />
+        </div>
+
+        <RadzenTextBox class="tlc-input"
+                       id="@inputId"
+                       Placeholder="Filter text..."
+                       Value="@Value"
+                       @oninput="OnInput" />
+
+        @if (!string.IsNullOrWhiteSpace(Value))
+        {
+            <RadzenButton class="tlc-clear" Icon="close" ButtonStyle="ButtonStyle.Base" Variant="Variant.Text" Size="ButtonSize.Small" Click="OnClear" Title="Clear filter" aria-label="Clear text filter" />
+        }
+
+    </div>
+</div>
+
+
+@code {
+    private readonly string inputId = $"text-filter-{Guid.NewGuid():N}";
+    private string FieldLabel => string.IsNullOrWhiteSpace(Label) ? "Text filter" : Label;
+
+    [Parameter]
+    public string Label { get; set; } = string.Empty;
+
+    [Parameter]
+    public string Value { get; set; }
+
+    [Parameter]
+    public EventCallback<ChangeEventArgs> OnInput { get; set; }
+
+    [Parameter]
+    public EventCallback OnClear { get; set; }
+}

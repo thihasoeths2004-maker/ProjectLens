@@ -8,9 +8,19 @@ namespace ProjectLens.Domain.Entities
     {
         public int Id { get; set; }
 
+        public string Name { get; set; } = string.Empty;
+
         public string StaffId { get; set; } = string.Empty;
 
-        public string Name { get; set; } = string.Empty;
+        public string Password { get; set; } = string.Empty;
+
+        public string NRC { get; set; } = string.Empty;
+
+        public DateTime BtithDay { get; set; }
+
+        public DateTime JoinDate { get; set; }
+
+        public string? PhotoUrl { get; set; }
 
         public ICollection<MemberAssignedProject> MemberAssignedProjects { get; set; } = new List<MemberAssignedProject>();
 

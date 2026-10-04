@@ -1,0 +1,206 @@
+using Microsoft.AspNetCore.Components;
+using Microsoft.AspNetCore.Components.Authorization;
+using ProjectLens.Application.Interfaces;
+using ProjectLens.Application.Interfaces.Repositories;
+using ProjectLens.Application.Models;
+using ProjectLens.Components.Features.Staff.Components;
+using ProjectLens.Components.Features.Staff.Models;
+using ProjectLens.Domain.Entities;
+using ProjectLens.Services;
+using Radzen;
+
+namespace ProjectLens.Components.Features.Staff.Pages;
+
+public partial class StaffList
+{
+    [Inject] protected NavigationManager NavigationManager { get; set; } = default!;
+    [Inject] protected DialogService DialogService { get; set; } = default!;
+    [Inject] protected NotificationService NotificationService { get; set; } = default!;
+    [Inject] protected IStaffDirectoryService StaffService { get; set; } = default!;
+    [Inject] protected IStaffPhotoStorage PhotoStorage { get; set; } = default!;
+    [Inject] protected AuthenticationStateProvider AuthenticationStateProvider { get; set; } = default!;
+
+    const string DefaultAvatarUrl = "/images/default-avatar.svg";
+    string viewMode = "card";
+    string searchText = string.Empty;
+    string? selectedDepartment;
+    string? selectedTeam;
+    bool isLoading = true;
+    readonly HashSet<int> deletingStaffIds = [];
+    List<StaffViewModel> allStaff = [];
+    List<Team> teamOptions = [];
+    List<Role> roleOptions = [];
+    List<Department> departmentOptions = [];
+
+    IEnumerable<StaffViewModel> FilteredStaff => ApplyFilterLogic();
+    IEnumerable<string> departments => allStaff.Select(x => x.Department).Where(x => !string.IsNullOrWhiteSpace(x)).Distinct().Order();
+    IEnumerable<string> teams => allStaff.Select(x => x.TeamName).Where(x => !string.IsNullOrWhiteSpace(x)).Distinct().Order();
+    bool HasActiveFilters => !string.IsNullOrWhiteSpace(searchText) || selectedDepartment is not null || selectedTeam is not null;
+    int NewJoinersCount => allStaff.Count(x => x.JoinDate >= DateTime.Today.AddMonths(-12));
+
+    protected override async Task OnInitializedAsync() => await LoadDirectoryAsync();
+
+    async Task LoadDirectoryAsync()
+    {
+        isLoading = true;
+        try
+        {
+            var user = (await AuthenticationStateProvider.GetAuthenticationStateAsync()).User;
+            var isAdmin = user.IsInRole(AuthorizationRoles.Administrator);
+            var teamClaim = user.FindFirst("team_id")?.Value;
+            var staffTask = isAdmin
+                ? StaffService.GetAllAsync()
+                : int.TryParse(teamClaim, out var teamId)
+                    ? StaffService.GetByTeamAsync(teamId)
+                    : Task.FromResult(new List<StaffDirectoryItem>());
+            var teamsTask = StaffService.GetTeamsAsync();
+            var rolesTask = StaffService.GetRolesAsync();
+            var departmentsTask = StaffService.GetDepartmentsAsync();
+            await Task.WhenAll(staffTask, teamsTask, rolesTask, departmentsTask);
+            allStaff = staffTask.Result.Select(ToViewModel).ToList();
+            teamOptions = teamsTask.Result;
+            roleOptions = rolesTask.Result;
+            departmentOptions = departmentsTask.Result;
+        }
+        catch (Exception ex)
+        {
+            Notify(NotificationSeverity.Error, "Could not load staff directory", ex.Message);
+            Console.WriteLine(ex.ToString());
+        }
+        finally { isLoading = false; }
+    }
+
+    void ApplyFilters() =>StateHasChanged();
+
+    IEnumerable<StaffViewModel> ApplyFilterLogic()
+    {
+        var query = allStaff.AsEnumerable();
+        if (!string.IsNullOrWhiteSpace(searchText))
+        {
+            var search = searchText.Trim();
+            query = query.Where(x =>
+                x.Name.Contains(search, StringComparison.OrdinalIgnoreCase) ||
+                x.EmployeeId.Contains(search, StringComparison.OrdinalIgnoreCase) ||
+                x.Department.Contains(search, StringComparison.OrdinalIgnoreCase) ||
+                x.Position.Contains(search, StringComparison.OrdinalIgnoreCase) ||
+                x.TeamName.Contains(search, StringComparison.OrdinalIgnoreCase));
+        }
+        if (!string.IsNullOrEmpty(selectedDepartment)) query = query.Where(x => x.Department == selectedDepartment);
+        if (!string.IsNullOrEmpty(selectedTeam)) query = query.Where(x => x.TeamName == selectedTeam);
+        return query.OrderBy(x => x.Name).ToList();
+    }
+
+    void ClearFilters()
+    {
+        searchText = string.Empty;
+        selectedDepartment = null;
+        selectedTeam = null;
+    }
+
+    void NavigateToRegister() => NavigationManager.NavigateTo("/staff/register");
+    string AvatarFor(StaffViewModel staff) => string.IsNullOrWhiteSpace(staff.AvatarUrl) ? DefaultAvatarUrl : staff.AvatarUrl;
+
+    async Task OpenEditDialog(StaffViewModel staff)
+    {
+        Console.WriteLine($"Opening edit dialog for {staff.Name} ({staff.EmployeeId})");
+        var result = await DialogService.OpenAsync<StaffEditDialog>(
+            "Edit employee profile",
+            new Dictionary<string, object?>
+            {
+                [nameof(StaffEditDialog.Staff)] = staff,
+                [nameof(StaffEditDialog.Teams)] = teamOptions,
+                [nameof(StaffEditDialog.Roles)] = roleOptions,
+                [nameof(StaffEditDialog.Departments)] = departmentOptions
+            },
+            new DialogOptions { Width = "680px", Resizable = false, Draggable = true, CloseDialogOnOverlayClick = false });
+
+        if (result is not StaffEditDialog.StaffEditResult editResult) return;
+        var updated = editResult.Staff;
+        string? newPhotoUrl = null;
+        var previousPhotoUrl = staff.AvatarUrl;
+        try
+        {
+            var photoUrl = previousPhotoUrl;
+            if (editResult.Photo is not null)
+            {
+                newPhotoUrl = await PhotoStorage.SaveAsync(editResult.Photo);
+                photoUrl = newPhotoUrl;
+            }
+            else if (editResult.RemovePhoto)
+            {
+                photoUrl = null;
+            }
+
+            var saved = await StaffService.UpdateAsync(updated.Id, new StaffUpdateRequest(
+                updated.Name, updated.EmployeeId, updated.Nrc, updated.DateOfBirth, updated.JoinDate,
+                updated.DepartmentId ?? 0, updated.TeamId ?? 0, updated.RoleId ?? 0, photoUrl));
+            if (saved is null) throw new InvalidOperationException("The employee no longer exists.");
+            var savedViewModel = ToViewModel(saved);
+            ReplaceStaff(savedViewModel);
+            if (newPhotoUrl is not null || editResult.RemovePhoto)
+                PhotoStorage.Delete(previousPhotoUrl);
+            Notify(NotificationSeverity.Success, "Profile updated", $"{saved.Name}'s information was saved.");
+        }
+        catch (DuplicateStaffDirectoryEntryException)
+        {
+            PhotoStorage.Delete(newPhotoUrl);
+            Notify(NotificationSeverity.Warning, "Duplicate employee information", "Employee ID and NRC must be unique.");
+        }
+        catch (Exception ex)
+        {
+            PhotoStorage.Delete(newPhotoUrl);
+            Notify(NotificationSeverity.Error, "Update failed", ex.Message);
+        }
+    }
+
+    async Task ConfirmDelete(StaffViewModel staff)
+    {
+        var confirmed = await DialogService.Confirm(
+            $"Delete {staff.Name} ({staff.EmployeeId})? This permanently removes the employee record and cannot be undone.",
+            "Delete employee",
+            new ConfirmOptions { OkButtonText = "Delete employee", CancelButtonText = "Keep employee" });
+        if (confirmed != true || !deletingStaffIds.Add(staff.Id)) return;
+        try
+        {
+            var photoUrl = await StaffService.DeleteAsync(staff.Id);
+            allStaff.RemoveAll(x => x.Id == staff.Id);
+            PhotoStorage.Delete(photoUrl);
+            Notify(NotificationSeverity.Success, "Employee deleted", $"{staff.Name} was removed from the directory.");
+        }
+        catch (Exception ex)
+        {
+            Notify(NotificationSeverity.Error, "Employee could not be deleted",
+                $"This employee may be linked to projects or tasks. {ex.Message}");
+        }
+        finally { deletingStaffIds.Remove(staff.Id); }
+    }
+
+    void ReplaceStaff(StaffViewModel updated)
+    {
+        var index = allStaff.FindIndex(x => x.Id == updated.Id);
+        if (index >= 0) allStaff[index] = updated;
+    }
+
+    void Notify(NotificationSeverity severity, string summary, string detail) =>
+        NotificationService.Notify(new NotificationMessage
+        {
+            Severity = severity, Summary = summary, Detail = detail, Duration = 4500
+        });
+
+    static StaffViewModel ToViewModel(StaffDirectoryItem staff) => new()
+    {
+        Id = staff.Id,
+        Name = staff.Name,
+        EmployeeId = staff.EmployeeId,
+        Nrc = staff.Nrc,
+        DateOfBirth = staff.DateOfBirth,
+        JoinDate = staff.JoinDate,
+        DepartmentId = staff.DepartmentId,
+        Department = staff.DepartmentName,
+        TeamId = staff.TeamId,
+        TeamName = staff.TeamName,
+        RoleId = staff.RoleId,
+        Position = staff.Position,
+        AvatarUrl = staff.PhotoUrl ?? string.Empty
+    };
+}

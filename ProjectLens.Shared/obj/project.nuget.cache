@@ -1,8 +1,8 @@
 {
   "version": 2,
-  "dgSpecHash": "Ug76Ot5FXxw=",
+  "dgSpecHash": "nV19k3huk+E=",
   "success": true,
-  "projectFilePath": "C:\\Users\\FOCUS\\source\\repos\\QC\\ProjectLens\\ProjectLens.Shared\\ProjectLens.Shared.csproj",
+  "projectFilePath": "C:\\Users\\FOCUS\\source\\repos\\QC Project\\ProjectLens\\ProjectLens.Shared\\ProjectLens.Shared.csproj",
   "expectedPackageFiles": [
     "C:\\Users\\FOCUS\\.nuget\\packages\\azure.core\\1.47.1\\azure.core.1.47.1.nupkg.sha512",
     "C:\\Users\\FOCUS\\.nuget\\packages\\azure.identity\\1.14.2\\azure.identity.1.14.2.nupkg.sha512",

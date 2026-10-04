@@ -1,7 +1,4 @@
-﻿using Microsoft.EntityFrameworkCore;
-using System;
-using System.Collections.Generic;
-using System.Text;
+using Microsoft.EntityFrameworkCore;
 
 namespace ProjectLens.Domain.Entities
 {
@@ -21,19 +18,24 @@ namespace ProjectLens.Domain.Entities
 
         public DateTime? ActualEndDate { get; set; }
 
-        public int StaffId { get; set; }
+        public int? StaffId { get; set; }
 
         public string? Remark { get; set; }
 
-        public string? InternalReviewer { get; set; }
+        public int? InternalReviewerId { get; set; }
 
         [Precision(18, 2)]
         public decimal? ManHours { get; set; }
+
+        [Precision(18, 2)]
+        public decimal? ActualManHours { get; set; }
+
+        public byte TaskStatus { get; set; } = 0;
 
         public ProjectPhase ProjectPhase { get; set; } = null!;
 
         public Tasks Task { get; set; } = null!;
 
-        public Staff Staff{ get; set; } = null!;
+        public Staff? Staff { get; set; }
     }
 }

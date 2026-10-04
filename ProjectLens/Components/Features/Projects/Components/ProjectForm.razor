@@ -1,0 +1,633 @@
+﻿@using ProjectLens.Shared.DTOs
+
+@inject Radzen.DialogService DialogService
+
+
+<RadzenTemplateForm TItem="ProjectSaveRequestDto"
+                    Data="@Model"
+                    Submit="@OnSubmit"
+                    Class="pl-form">
+
+
+    <!-- HEADER -->
+
+    <div class="pl-form-header">
+
+        <div class="pl-form-icon">
+
+            <span class="material-symbols-outlined">
+                folder_managed
+            </span>
+
+        </div>
+
+
+        <div>
+
+            <span class="pl-form-eyebrow">
+                PROJECT CONFIGURATION
+            </span>
+
+
+            <h2>
+                Build a new project
+            </h2>
+
+
+            <p>
+                Define your timeline, team and execution phases.
+            </p>
+
+
+        </div>
+
+
+    </div>
+
+
+
+
+
+    <!-- BODY -->
+
+    <div class="pl-form-body">
+
+        <!-- PROJECT NAME -->
+
+        <section class="pl-form-section">
+
+
+            <label>
+                Project Name
+            </label>
+
+
+
+            <RadzenTextBox Name="ProjectName"
+                           @bind-Value="Model.Name"
+                           Placeholder="e.g. Customer Portal Migration"
+                           Class="pl-input" />
+
+
+
+            <RadzenRequiredValidator Component="ProjectName"
+                                     Text="Project name is required."
+                                     Popup="false"
+                                     Style="color:#d32f2f;" />
+
+
+        </section>
+
+
+        <!-- PROJECT TEAM -->
+
+
+        <section class="pl-form-section">
+
+
+            <div class="pl-selector">
+
+
+                <div class="pl-selector-header">
+
+
+                    <div>
+
+                        <label>
+                            Project Team
+                        </label>
+
+
+                        <small>
+                            @Model.SelectedMemberIds.Count member(s) assigned
+                        </small>
+
+                    </div>
+
+
+
+                    <RadzenButton Text="Manage"
+                                  Icon="group"
+                                  ButtonStyle="ButtonStyle.Light"
+                                  Click="@OpenMemberPicker"
+                                  Class="pl-manage-btn" />
+
+
+                </div>
+
+
+
+
+
+                <div class="pl-selected-preview">
+
+
+                    @foreach (var member in SelectedMembers.Take(5))
+                    {
+
+                        <span class="pl-avatar">
+
+                            @member.FullName.Substring(0, 1)
+
+                        </span>
+
+                    }
+
+
+
+                    @if (Model.SelectedMemberIds.Count > 5)
+                    {
+
+                        <span class="pl-more">
+
+                            +@(Model.SelectedMemberIds.Count - 5)
+
+                        </span>
+
+                    }
+
+
+
+                    @if (Model.SelectedMemberIds.Count == 0)
+                    {
+
+                        <span class="pl-empty-text">
+
+                            No members selected
+
+                        </span>
+
+                    }
+
+
+                </div>
+
+
+            </div>
+
+
+        </section>
+
+
+
+
+
+
+
+        <!-- PHASES -->
+
+
+        <section class="pl-form-section">
+
+
+            <div class="pl-selector">
+
+
+                <div class="pl-selector-header">
+
+
+                    <div>
+
+
+                        <label>
+                            Workflow Phases
+                        </label>
+
+
+                        <small>
+                            @Model.SelectedPhaseIds.Count phase(s) configured
+                        </small>
+
+
+                    </div>
+
+
+
+
+                    <RadzenButton Text="Manage"
+                                  Icon="timeline"
+                                  ButtonStyle="ButtonStyle.Light"
+                                  Click="@OpenPhasePicker"
+                                  Class="pl-manage-btn" />
+
+
+                </div>
+
+
+
+
+
+                <div class="pl-phase-preview">
+
+
+                    @foreach (var phase in SelectedPhases.Take(4))
+                    {
+
+                        <span class="pl-phase-pill">
+
+                            @phase.Name
+
+                        </span>
+
+                    }
+
+
+
+
+                    @if (Model.SelectedPhaseIds.Count > 4)
+                    {
+
+                        <span class="pl-phase-pill more">
+
+                            +@(Model.SelectedPhaseIds.Count - 4)
+
+                        </span>
+
+                    }
+
+
+
+
+                    @if (Model.SelectedPhaseIds.Count == 0)
+                    {
+
+                        <span class="pl-empty-text">
+
+                            No phases selected
+
+                        </span>
+
+                    }
+
+
+                </div>
+
+
+
+            </div>
+
+
+        </section>
+
+
+
+
+
+
+
+
+        <!-- TIMELINE -->
+
+
+        <section class="pl-form-section">
+
+
+            <label>
+                Timeline
+            </label>
+
+
+
+            <div class="pl-date-grid">
+
+
+                <div>
+
+
+                    <span>
+                        Start Date
+                    </span>
+
+
+                    <RadzenDatePicker @bind-Value="PlanStartDateWrapper"
+                                      DateFormat="dd MMM yyyy"
+                                      Max="@PlanEndDateWrapper"
+                                      Class="pl-input" />
+
+                </div>
+
+
+
+
+
+                <div>
+
+
+                    <span>
+                        End Date
+                    </span>
+
+
+                    <RadzenDatePicker @bind-Value="PlanEndDateWrapper"
+                                      DateFormat="dd MMM yyyy"
+                                      Min="@PlanStartDateWrapper"
+                                      Class="pl-input" />
+
+
+                </div>
+
+
+            </div>
+
+
+        </section>
+
+
+
+
+
+
+
+
+        <!-- STATUS -->
+
+
+        <section class="pl-status-section">
+
+
+            <div>
+
+
+                <label>
+                    Project Status
+                </label>
+
+
+                <p>
+                    Active projects are visible for execution.
+                </p>
+
+
+            </div>
+
+
+
+
+
+            <RadzenSelectBar TValue="bool"
+                             @bind-Value="@Model.IsActive"
+                             Class="pl-status-toggle">
+
+
+                <Items>
+
+
+                    <RadzenSelectBarItem Text="Active"
+                                         Value="true" />
+
+
+
+                    <RadzenSelectBarItem Text="Inactive"
+                                         Value="false" />
+
+
+
+                </Items>
+
+
+            </RadzenSelectBar>
+
+
+
+        </section>
+
+
+
+    </div>
+
+
+
+
+
+
+
+
+    <!-- FOOTER -->
+
+
+    <div class="pl-form-footer">
+
+
+        <RadzenButton Text="Cancel"
+                      Variant="Variant.Text"
+                      Click="@(() => DialogService.Close(false))"
+                      Class="pl-cancel" />
+
+
+
+
+        <RadzenButton Text="Save Project"
+                      Icon="check"
+                      ButtonType="ButtonType.Submit"
+                      ButtonStyle="ButtonStyle.Primary"
+                      Class="pl-save" />
+
+
+
+    </div>
+
+
+
+</RadzenTemplateForm>
+
+
+
+
+
+
+
+
+@code {
+
+
+    [Parameter]
+    public ProjectSaveRequestDto Model { get; set; }
+        = new();
+
+
+
+
+    [Parameter]
+    public IEnumerable<TeamMemberLookupDto> TeamMembers { get; set; }
+        = new List<TeamMemberLookupDto>();
+
+
+
+
+    [Parameter]
+    public List<PhaseLookupDto> Phases { get; set; }
+        = new();
+
+
+
+
+
+
+    private IEnumerable<TeamMemberLookupDto> SelectedMembers =>
+        TeamMembers.Where(x =>
+            Model.SelectedMemberIds.Contains(x.Id));
+
+
+
+
+
+    private IEnumerable<PhaseLookupDto> SelectedPhases =>
+        Phases.Where(x =>
+            Model.SelectedPhaseIds.Contains(x.Id));
+
+
+
+
+
+
+    private DateTime? PlanStartDateWrapper
+    {
+
+        get =>
+            Model.PlanStartDate
+            .ToDateTime(TimeOnly.MinValue);
+
+
+
+        set =>
+            Model.PlanStartDate =
+            value.HasValue
+            ?
+            DateOnly.FromDateTime(value.Value)
+            :
+            default;
+
+    }
+
+
+
+
+
+
+
+    private DateTime? PlanEndDateWrapper
+    {
+
+        get =>
+            Model.PlanEndDate
+            .ToDateTime(TimeOnly.MinValue);
+
+
+
+        set =>
+            Model.PlanEndDate =
+            value.HasValue
+            ?
+            DateOnly.FromDateTime(value.Value)
+            :
+            default;
+
+    }
+
+
+
+
+
+
+
+
+    private void OnSubmit(ProjectSaveRequestDto projectDto)
+    {
+
+        DialogService.Close(projectDto);
+
+    }
+
+
+
+
+
+
+
+    private async Task OpenMemberPicker()
+    {
+
+        var result =
+            await DialogService.OpenAsync<MemberPickerDialog>(
+                "Assign Members",
+                new Dictionary<string, object>
+                {
+
+                    {
+                        "Members",
+                        TeamMembers
+                    },
+
+                   {
+    "SelectedIds",
+    new List<int>(Model.SelectedMemberIds)
+}
+
+                },
+                new DialogOptions
+                {
+                    Width = "520px",
+                    Height = "650px",
+                    Resizable = false,
+                    Draggable = false
+                });
+
+
+
+        if (result is List<int> ids)
+        {
+
+            Model.SelectedMemberIds = ids;
+
+        }
+
+    }
+
+
+
+
+
+
+
+
+    private async Task OpenPhasePicker()
+    {
+
+        var result =
+            await DialogService.OpenAsync<PhasePickerDialog>(
+                "Select Workflow Phases",
+                new Dictionary<string, object>
+                {
+
+                    {
+                        "Phases",
+                        Phases
+                    },
+
+                   {
+    "SelectedIds",
+    new List<int>(Model.SelectedPhaseIds)
+}
+
+                },
+               new DialogOptions
+               {
+                   Width = "520px",
+                   Height = "730px",
+                   Resizable = false,
+                   Draggable = false
+               });
+
+
+
+        if (result is List<int> ids)
+        {
+
+            Model.SelectedPhaseIds = ids;
+
+        }
+
+    }
+
+
+}

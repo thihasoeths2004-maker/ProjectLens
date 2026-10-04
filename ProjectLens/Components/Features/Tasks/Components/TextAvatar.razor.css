@@ -1,0 +1,10 @@
+/* CSS for TextAvatar component */
+.text-avatar {
+    width: 40px;
+    height: 40px;
+    font-size: 14px;
+    text-transform: uppercase;
+    font-weight: 600;
+    vertical-align: middle;
+    background-color: var(--avatar-bg);
+}

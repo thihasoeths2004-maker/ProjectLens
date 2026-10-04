@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="160" height="160" viewBox="0 0 160 160" role="img" aria-label="Default employee avatar">
+  <defs>
+    <linearGradient id="background" x1="18" y1="10" x2="142" y2="150" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#EEF2FF"/>
+      <stop offset="1" stop-color="#E0E7FF"/>
+    </linearGradient>
+  </defs>
+  <rect width="160" height="160" rx="80" fill="url(#background)"/>
+  <circle cx="80" cy="61" r="29" fill="#818CF8"/>
+  <path d="M31 145c4-34 23-52 49-52s45 18 49 52" fill="#6366F1"/>
+  <circle cx="80" cy="80" r="76" fill="none" stroke="#C7D2FE" stroke-width="4"/>
+</svg>

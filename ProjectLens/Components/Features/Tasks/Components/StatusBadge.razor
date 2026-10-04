@@ -1,0 +1,33 @@
+﻿<RadzenBadge Text="@GetStatusText(Status)"
+             BadgeStyle="BadgeStyle.Base" class="@($"wbs-status-badge {GetStatusClass(Status)}")" />
+
+@code {
+    [Parameter]
+    public int Status { get; set; }
+
+    private string GetStatusText(int status)
+    {
+        return status switch
+        {
+            WBSDefaults.TASK_STATUS_NOT_STARTED => "Not Started",
+            WBSDefaults.TASK_STATUS_IN_PROGRESS => "In Progress",
+            WBSDefaults.TASK_STATUS_COMPLETED => "Completed",
+            WBSDefaults.TASK_STATUS_ON_HOLD => "On Hold",
+            WBSDefaults.TASK_STATUS_CANCELLED => "Cancelled",
+            _ => "Unknown"
+        };
+    }
+
+    private string GetStatusClass(int status)
+    {
+        return status switch
+        {
+            WBSDefaults.TASK_STATUS_NOT_STARTED => "is-not-started",
+            WBSDefaults.TASK_STATUS_IN_PROGRESS => "is-in-progress",
+            WBSDefaults.TASK_STATUS_COMPLETED => "is-completed",
+            WBSDefaults.TASK_STATUS_ON_HOLD => "is-on-hold",
+            WBSDefaults.TASK_STATUS_CANCELLED => "is-cancelled",
+            _ => "is-unknown"
+        };
+    }
+}

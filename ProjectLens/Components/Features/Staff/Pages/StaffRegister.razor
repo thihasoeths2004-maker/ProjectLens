@@ -1,0 +1,127 @@
+@page "/staff/register"
+
+@attribute [Authorize(Policy = "AdminOnly")]
+
+<PageTitle>Add Employee</PageTitle>
+
+<main class="register-page">
+    <header class="register-header">
+        <div>
+            <button type="button" class="back-link" @onclick="GoBack"><RadzenIcon Icon="arrow_back" /> Staff directory</button>
+            <h1>Add a new employee</h1>
+            <p>Create a complete staff profile or import several employees at once.</p>
+        </div>
+        <span class="secure-note"><RadzenIcon Icon="verified_user" /> Secure employee records</span>
+    </header>
+
+    <div class="register-layout">
+        <aside class="register-aside">
+            <div class="aside-icon"><RadzenIcon Icon="person_add" /></div>
+            <h2>Build a complete profile</h2>
+            <p>Accurate staff information makes team planning and project allocation easier.</p>
+            <ol>
+                <li class="active"><span>1</span><div><strong>Personal details</strong><small>Identity and contact basics</small></div></li>
+                <li><span>2</span><div><strong>Work information</strong><small>Role, department and team</small></div></li>
+                <li><span>3</span><div><strong>Review &amp; create</strong><small>Check and save the profile</small></div></li>
+            </ol>
+            <div class="aside-tip"><RadzenIcon Icon="lightbulb" /><span><strong>Quick tip</strong> You can update all employee details later from the staff directory.</span></div>
+        </aside>
+
+        <section class="register-card">
+            <div class="mode-tabs" role="tablist" aria-label="Registration method">
+                <button type="button" class="@(registerMode == "manual" ? "active" : null)" @onclick='() => registerMode = "manual"'>
+                    <RadzenIcon Icon="person" /><span><strong>Single employee</strong><small>Enter details manually</small></span>
+                </button>
+                <button type="button" class="@(registerMode == "import" ? "active" : null)" @onclick='() => registerMode = "import"'>
+                    <RadzenIcon Icon="upload_file" /><span><strong>Bulk import</strong><small>Upload CSV or Excel</small></span>
+                </button>
+            </div>
+
+            @if (registerMode == "manual")
+            {
+                <RadzenTemplateForm TItem="StaffViewModel" Data="@model" Submit="@OnSubmit" class="employee-form">
+                    <div class="form-section-heading">
+                        <span><RadzenIcon Icon="badge" /></span>
+                        <div><h2>Personal details</h2><p>Enter the employee's legal and identification information.</p></div>
+                        <small>Fields marked * are required</small>
+                    </div>
+                    <div class="form-grid">
+                        <div class="field full"><label>Full name *</label><RadzenTextBox @bind-Value="model.Name" Name="Name" Placeholder="e.g. Aye Chan" /><RadzenRequiredValidator Component="Name" Text="Full name is required" /></div>
+                        <div class="field"><label>Employee ID *</label><RadzenTextBox @bind-Value="model.EmployeeId" Name="EmployeeId" Placeholder="e.g. EMP-007" /><RadzenRequiredValidator Component="EmployeeId" Text="Employee ID is required" /></div>
+                        <div class="field"><label>NRC / National ID *</label><RadzenTextBox @bind-Value="model.Nrc" Name="Nrc" Placeholder="12/ABC(N)123456" /><RadzenRequiredValidator Component="Nrc" Text="NRC is required" /></div>
+                        <div class="field"><label>Date of birth *</label><RadzenDatePicker @bind-Value="model.DateOfBirth" Name="Dob" DateFormat="dd MMM yyyy" Max="@DateTime.Today" Placeholder="Select a date" /><RadzenRequiredValidator Component="Dob" Text="Date of birth is required" /></div>
+                        <div class="field"><label>Join date *</label><RadzenDatePicker @bind-Value="model.JoinDate" Name="JoinDate" DateFormat="dd MMM yyyy" Placeholder="Select a date" /><RadzenRequiredValidator Component="JoinDate" Text="Join date is required" /></div>
+                    </div>
+
+                    <div class="section-divider"></div>
+                    <div class="form-section-heading">
+                        <span class="purple"><RadzenIcon Icon="work" /></span>
+                        <div><h2>Work information</h2><p>Define where this employee sits in your organization.</p></div>
+                    </div>
+                    <div class="form-grid">
+                        <div class="field full"><label>Job title / Role *</label><RadzenDropDown TValue="int?" @bind-Value="model.RoleId" Data="@roles" TextProperty="Name" ValueProperty="Id" Name="Role" Placeholder="Choose role" AllowClear="true" /><RadzenCustomValidator Component="Role" Validator="@(() => model.RoleId.HasValue)" Text="Role is required" /></div>
+                        <div class="field"><label>Department *</label><RadzenDropDown TValue="int?" @bind-Value="model.DepartmentId" Data="@departments" TextProperty="Name" ValueProperty="Id" Name="Department" Placeholder="Choose department" AllowClear="true" /><RadzenCustomValidator Component="Department" Validator="@(() => model.DepartmentId.HasValue)" Text="Department is required" /></div>
+                        <div class="field"><label>Team *</label><RadzenDropDown TValue="int?" @bind-Value="model.TeamId" Data="@teams" TextProperty="Name" ValueProperty="Id" Name="Team" Placeholder="Choose team" AllowClear="true" /><RadzenCustomValidator Component="Team" Validator="@(() => model.TeamId.HasValue)" Text="Team is required" /></div>
+                    </div>
+
+                    <footer class="form-actions">
+                        <button type="button" class="cancel-button" @onclick="GoBack">Cancel</button>
+                        <RadzenButton Text="Reset form" ButtonStyle="ButtonStyle.Light" Variant="Variant.Text" Click="@ResetForm" />
+                        <RadzenButton Text="@(isSaving ? "Saving..." : "Create employee")" Disabled="@isSaving" ButtonType="ButtonType.Submit" ButtonStyle="ButtonStyle.Primary" Icon="arrow_forward" IconPosition="IconPosition.Right" class="submit-button" />
+                    </footer>
+                </RadzenTemplateForm>
+            }
+            else
+            {
+                <div class="import-panel">
+                    <div class="upload-zone">
+                        <span><RadzenIcon Icon="cloud_upload" /></span>
+                        <h2>Drop your employee file here</h2>
+                        <p>Upload CSV or XLSX files up to 10 MB. Every row is checked before import.</p>
+                        <label class="file-picker @(isLoadingFile ? "disabled" : null)"><RadzenIcon Icon="upload_file" /> @(isLoadingFile ? "Checking file..." : "Choose a file")<InputFile OnChange="@OnFileSelected" accept=".csv,.xlsx" disabled="@isLoadingFile" /></label>
+                    </div>
+                    <div class="template-card">
+                        <div class="template-card-icon"><RadzenIcon Icon="table_view" /></div>
+                        <div class="template-card-copy">
+                            <strong>Start with the official Excel template</strong>
+                            <span>Preformatted with the required columns, sample data, and clear instructions.</span>
+                        </div>
+                        <a class="template-download" href="/downloads/staff-import-template" download>
+                            <RadzenIcon Icon="download" /> Download template
+                        </a>
+                    </div>
+                    @if (showTemplateHelp)
+                    {
+                        <div class="template-recovery" role="alert">
+                            <RadzenIcon Icon="error_outline" />
+                            <div>
+                                <strong>Your file format needs attention</strong>
+                                <span>Download a fresh template, copy your employee data into it, then upload it again.</span>
+                            </div>
+                            <button type="button" @onclick="DownloadTemplate"><RadzenIcon Icon="download" /> Get template</button>
+                        </div>
+                    }
+                    <div class="template-note"><RadzenIcon Icon="info" /><span>Required columns: Name, EmployeeId, Position, NRC, DOB, Department, Team and JoinDate. Column order may vary.</span></div>
+                    <div class="template-note"><RadzenIcon Icon="groups" /><span><strong>Available departments:</strong> @string.Join(", ", departments.Select(x => x.Name))<br /><strong>Available teams:</strong> @string.Join(", ", teams.Select(x => x.Name))<br /><strong>Available roles:</strong> @string.Join(", ", roles.Select(x => x.Name))</span></div>
+                    @if (importPreview.Any())
+                    {
+                        <div class="import-preview">
+                            <div class="preview-heading"><div><h3>Import review</h3><p>@ReadyCount new · @UpdateCount update · @SkippedCount skipped · @InvalidCount invalid</p></div><span class="valid-badge"><RadzenIcon Icon="fact_check" /> Validated</span></div>
+                            <RadzenDataGrid Data="@importPreview" TItem="StaffViewModel" Density="Density.Compact" AllowPaging="true" PageSize="5">
+                                <Columns>
+                                    <RadzenDataGridColumn Property="Name" Title="Name" />
+                                    <RadzenDataGridColumn Property="EmployeeId" Title="Employee ID" />
+                                    <RadzenDataGridColumn Property="Position" Title="Role" />
+                                    <RadzenDataGridColumn Property="TeamName" Title="Team" />
+                                    <RadzenDataGridColumn TItem="StaffViewModel" Title="Status"><Template Context="row"><span class="status-badge @row.ImportStatus.ToLowerInvariant()" title="@row.ImportMessage">@row.ImportStatus</span></Template></RadzenDataGridColumn>
+                                    <RadzenDataGridColumn TItem="StaffViewModel" Title="Validation result"><Template Context="row"><span class="validation-message @row.ImportStatus.ToLowerInvariant()">@row.ImportMessage</span></Template></RadzenDataGridColumn>
+                                </Columns>
+                            </RadzenDataGrid>
+                            <footer class="form-actions"><RadzenButton Text="Clear" ButtonStyle="ButtonStyle.Light" Click="@ClearImport" /><RadzenButton Text="@(isSaving ? "Importing..." : $"Import {ReadyCount + UpdateCount} employees")" Disabled="@(isSaving || ReadyCount + UpdateCount == 0)" Icon="cloud_upload" ButtonStyle="ButtonStyle.Primary" Click="@ImportAll" /></footer>
+                        </div>
+                    }
+                </div>
+            }
+        </section>
+    </div>
+</main>
