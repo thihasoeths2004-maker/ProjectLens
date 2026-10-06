@@ -1,0 +1,55 @@
+@inject IHolidayConfigurationService Service
+@inject ILogger<HolidayEditor> Logger
+
+<HolidayDialog Title="@(Original == null ? "Add holiday" : "Edit holiday")" Busy="busy" OnClose="OnClose">
+    <p class="holiday-help">Configure one calendar date. Only dates marked as non-working are excluded from weekday calculations.</p>
+    @if (error != null) { <div class="holiday-alert danger" role="alert">@error</div> }
+    <EditForm Model="model" OnValidSubmit="Save">
+        <DataAnnotationsValidator />
+        <fieldset disabled="@busy" class="holiday-fields">
+            <label for="holiday-date">Date <span aria-hidden="true">*</span></label>
+            <RadzenDatePicker TValue="DateTime?" @bind-Value="model.Date" Name="holiday-date" DateFormat="dd MMM yyyy"
+                              AllowClear="true" AllowInput="false" Disabled="@busy" class="holiday-date-picker"
+                              InputAttributes="@(new Dictionary<string, object> { ["id"] = "holiday-date", ["aria-label"] = "Date", ["autofocus"] = true })" />
+            <ValidationMessage For="@(() => model.Date)" />
+            <label for="holiday-name">Holiday name <span aria-hidden="true">*</span></label>
+            <InputText id="holiday-name" @bind-Value="model.Name" class="holiday-input" maxlength="200" placeholder="e.g. New Year Holiday" />
+            <ValidationMessage For="@(() => model.Name)" />
+            <div class="holiday-switch-row">
+                <label for="holiday-nonworking"><strong>Non-working day</strong><small>Exclude this date from working-day calculations</small></label>
+                <RadzenSwitch @bind-Value="model.IsNonWorkingDay" Disabled="@busy" class="holiday-working-switch"
+                              InputAttributes="@(new Dictionary<string, object> { ["id"] = "holiday-nonworking", ["aria-label"] = "Non-working day" })" />
+            </div>
+            @if (model.Date?.DayOfWeek is DayOfWeek.Saturday or DayOfWeek.Sunday)
+            { <p class="holiday-note">This date falls on a weekend. Weekends remain non-working even when this setting is off.</p> }
+            <label for="holiday-description">Description <span class="holiday-help">(optional)</span></label>
+            <InputTextArea id="holiday-description" @bind-Value="model.Description" class="holiday-input" maxlength="1000" rows="3" placeholder="Add a short note" />
+            <ValidationMessage For="@(() => model.Description)" />
+            <small class="holiday-help">Dates apply to their specified year. Saved task dates and man-hours are not rewritten.</small>
+        </fieldset>
+        <div class="holiday-dialog-actions">
+            <button type="button" class="holiday-button" disabled="@busy" @onclick="OnClose">Cancel</button>
+            <button type="submit" class="holiday-button primary" disabled="@busy"><RadzenIcon Icon="@(busy ? "hourglass_top" : "check")" />@(busy ? "Saving…" : "Save holiday")</button>
+        </div>
+    </EditForm>
+</HolidayDialog>
+
+@code {
+    [Parameter] public HolidayEntry? Original { get; set; }
+    [Parameter] public EventCallback<HolidayEntry> OnSaved { get; set; }
+    [Parameter] public EventCallback OnClose { get; set; }
+    private HolidayEditModel model = new();
+    private bool busy;
+    private string? error;
+    protected override void OnInitialized() => model = HolidayEditModel.From(Original);
+    private async Task Save()
+    {
+        if (busy) return;
+        busy = true; error = null;
+        try { var saved = await Service.SaveAsync(model.Values, Original); await OnSaved.InvokeAsync(saved); }
+        catch (InvalidOperationException ex) { error = ex.Message; }
+        catch (UnauthorizedAccessException ex) { error = ex.Message; }
+        catch (Exception ex) { Logger.LogError(ex, "Could not save holiday"); error = "The holiday could not be saved. Try again or refresh the list."; }
+        finally { busy = false; }
+    }
+}

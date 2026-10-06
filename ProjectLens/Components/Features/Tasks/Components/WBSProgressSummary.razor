@@ -16,7 +16,7 @@
             <Tabs>
                 <RadzenTabsItem Text="Overall tasks" Icon="fact_check">
                     <div class="wbs-progress-hero">
-                        <span class="wbs-progress-total">@Summary.Overall.Total</span>
+                        <span class="wbs-progress-total" @key="Summary.Overall.Total">@Summary.Overall.Total</span>
                         <div class="wbs-progress-hero-content">
                             <strong>Tasks in this project</strong>
                             <span>@Summary.Overall.Completed fully completed · @Summary.Overall.CompletionPercent.ToString("0.#", CultureInfo.CurrentCulture)% complete</span>
@@ -60,7 +60,7 @@
             </Tabs>
         </RadzenTabs>
         <div class="wbs-progress-footer">
-            <span><RadzenIcon Icon="calendar_today" aria-hidden="true" />Weekdays only · As of @Summary.AsOfDate.ToString("dd MMM yyyy", CultureInfo.CurrentCulture)</span>
+            <span><RadzenIcon Icon="calendar_today" aria-hidden="true" />Man-hour based · As of @Summary.AsOfDate.ToString("dd MMM yyyy", CultureInfo.CurrentCulture)</span>
             <button type="button" class="wbs-progress-info" aria-label="How overdue is calculated" @ref="durationInfo"
                     @onmouseenter="ShowDurationInfo" @onmouseleave="CloseInfo" @onfocus="ShowDurationInfo" @onblur="CloseInfo">
                 <RadzenIcon Icon="info" aria-hidden="true" />
@@ -85,11 +85,11 @@
     private void ShowStatusInfo() => ShowInfo(statusInfo,
         "Each task is counted once using its assigned phases. Completed means all assigned phases are completed; Cancelled means all are cancelled. Otherwise an In progress phase takes priority, then On hold, then partly completed work, then Not started. Phase counts use the saved status. Empty phases are unassigned.");
     private void ShowDurationInfo() => ShowInfo(durationInfo,
-        "Overdue means actual working days exceed planned working days. Both start and end weekdays count; Saturdays and Sundays are excluded. Monday–Wednesday is 3 days. An empty Actual End Date uses today's date. A late start alone is not overdue. Overdue is a separate flag and can overlap any status.");
+        "Overdue means actual man-hours exceed planned man-hours. An hour overrun is sufficient, including when working days also overrun. Both hour values must be present and nonnegative. Dates are not required for this calculation. Exceeding only days is not overdue. Equal hours are not overdue. Overdue is a separate flag and can overlap any status.");
     private void ShowInfo(ElementReference element, string text) => Tooltips.Open(element, text, new TooltipOptions
     {
         Position = TooltipPosition.Bottom, Duration = null,
-        Style = "background-color: #1F2937; color: #ffffff; font-size: 12px; line-height: 1.5; max-width: min(380px, calc(100vw - 24px)); white-space: normal; padding: 10px 12px; border-radius: 10px;"
+        Style = "--wbs-liquid-tooltip: 1; max-width: min(380px, calc(100vw - 24px)); white-space: normal;"
     });
     private void CloseInfo() => Tooltips.Close();
 }

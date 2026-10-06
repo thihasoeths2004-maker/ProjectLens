@@ -43,13 +43,14 @@ public partial class TaskDetails
         if (isSavingRow || editDraft == null || !editDraft.Phases.Contains(phase) ||
             phase.ProjectPhaseId is not int phaseId || removedPhaseIds.Contains(phaseId)) return;
         var metadata = allWBSPhases.Single(p => p.ProjectPhaseId == phaseId);
-        static bool IsDateOrStatus(string? property) => property is nameof(WBSTaskDetailDTO.ActualStartDate) or
-            nameof(WBSTaskDetailDTO.ActualEndDate) or nameof(WBSTaskDetailDTO.TaskStatus);
+        static bool IsCompletionField(string? property) => property is nameof(WBSTaskDetailDTO.ActualStartDate) or
+            nameof(WBSTaskDetailDTO.ActualEndDate) or nameof(WBSTaskDetailDTO.TaskStatus) or
+            nameof(WBSTaskDetailDTO.PlanManHour) or nameof(WBSTaskDetailDTO.ActualManHour);
         var cancelled = phase.TaskStatus == WBSDefaults.TASK_STATUS_CANCELLED;
-        editErrors.RemoveAll(error => error.PhaseId == phaseId && (cancelled || IsDateOrStatus(error.Property)));
+        editErrors.RemoveAll(error => error.PhaseId == phaseId && (cancelled || IsCompletionField(error.Property)));
         if (cancelled) { CloseActionTooltip(); return; }
         editErrors.AddRange(WBSRowEditing.ValidateFields(WBSRowEditing.ReadValues(phase), [])
-            .Where(issue => IsDateOrStatus(issue.Property))
+            .Where(issue => IsCompletionField(issue.Property))
             .Select(issue => new RowEditError(issue.Message, phaseId, metadata.Name, issue.Property)));
     }
 
@@ -72,7 +73,8 @@ public partial class TaskDetails
             nameof(WBSTaskDetailDTO.TaskStatus) or nameof(WBSTaskDetailDTO.AssigneeName) or
             nameof(WBSTaskDetailDTO.InternalReviewerName) or nameof(WBSTaskDetailDTO.PlanStartDate) or
             nameof(WBSTaskDetailDTO.PlanEndDate) or nameof(WBSTaskDetailDTO.ActualStartDate) or
-            nameof(WBSTaskDetailDTO.ActualEndDate) or nameof(WBSTaskDetailDTO.PlanManHour) or nameof(WBSTaskDetailDTO.Remark);
+            nameof(WBSTaskDetailDTO.ActualEndDate) or nameof(WBSTaskDetailDTO.PlanManHour) or
+            nameof(WBSTaskDetailDTO.ActualManHour) or nameof(WBSTaskDetailDTO.Remark);
 
     private bool CanEditCell(WBSGridRowDTO row, int index, GridColumn column) =>
         ReferenceEquals(row, editingRow) && editDraft != null && index >= 0 && index < editDraft.Phases.Count &&

@@ -172,13 +172,7 @@
     /*
      * Supported field types.
      */
-    private readonly List<string> DataTypes = new()
-    {
-        "Text",
-        "Number",
-        "Date",
-        "Boolean"
-    };
+    private IReadOnlyList<string> DataTypes => CustomFieldTypes.Supported;
 
 
     /*
@@ -222,10 +216,7 @@
          * Make sure an empty DataType
          * defaults to Text.
          */
-        if (string.IsNullOrWhiteSpace(Model.DataType))
-        {
-            Model.DataType = "Text";
-        }
+        Model.DataType = CustomFieldTypes.Normalize(Model.DataType);
     }
 
 

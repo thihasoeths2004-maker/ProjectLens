@@ -6,19 +6,23 @@
 {
     <div class="wbs-custom-editor">
         <div class="wbs-custom-editor-control">
-    @switch (field.DataType.Trim().ToLowerInvariant())
+    @switch (CustomFieldTypes.Normalize(field.DataType))
     {
-        case "integer": case "int":
-            <RadzenNumeric TValue="int?" Name="@EditorName" id="@EditorName" aria-label="@Label" Value="@CustomInteger" ValueChanged="@(v => SetCustom(v?.ToString(CultureInfo.InvariantCulture)))" Disabled="@Disabled" Style="width:100%" />
-            break;
-        case "decimal":
+        case CustomFieldTypes.Number:
             <RadzenNumeric TValue="decimal?" Name="@EditorName" id="@EditorName" aria-label="@Label" Value="@CustomDecimal" ValueChanged="@(v => SetCustom(v?.ToString(CultureInfo.InvariantCulture)))" Disabled="@Disabled" Style="width:100%" />
             break;
-        case "double": case "float":
-            <RadzenNumeric TValue="double?" Name="@EditorName" id="@EditorName" aria-label="@Label" Value="@CustomDouble" ValueChanged="@(v => SetCustom(v?.ToString("R", CultureInfo.InvariantCulture)))" Disabled="@Disabled" Style="width:100%" />
+        case CustomFieldTypes.Boolean:
+            <RadzenDropDown TValue="bool?" Name="@EditorName" id="@EditorName" aria-label="@Label" Value="@CustomBoolean"
+                            ValueChanged="@(v => SetCustom(v.HasValue ? v.Value ? "true" : "false" : null))"
+                            Data="@BooleanOptions" TextProperty="Name" ValueProperty="Value" AllowClear="true"
+                            Placeholder="Select a value" Disabled="@Disabled" Style="width:100%" />
             break;
-        case "datetime":
-            <RadzenDatePicker TValue="DateTime?" Name="@EditorName" id="@EditorName" aria-label="@Label" Value="@CustomDate" ValueChanged="@(v => SetCustom(v?.ToString("O", CultureInfo.InvariantCulture)))" AllowClear="true" ShowTime="true" DateFormat="yyyy-MM-dd HH:mm" Disabled="@Disabled" Style="width:100%" />
+        case CustomFieldTypes.Date:
+            <RadzenDatePicker TValue="DateTime?" Name="@EditorName" id="@EditorName" aria-label="@Label" Value="@CustomDate"
+                              ValueChanged="@(v => SetCustom(v?.ToString(CustomFieldTypes.HasLegacyTime(field.DataType) ? "O" : "yyyy-MM-dd", CultureInfo.InvariantCulture)))"
+                              AllowClear="true" ShowTime="@CustomFieldTypes.HasLegacyTime(field.DataType)"
+                              DateFormat="@(CustomFieldTypes.HasLegacyTime(field.DataType) ? "yyyy-MM-dd HH:mm" : "yyyy-MM-dd")"
+                              Disabled="@Disabled" Style="width:100%" />
             break;
         default:
             <RadzenTextBox Name="@EditorName" id="@EditorName" aria-label="@Label" Value="@field.Value" ValueChanged="@SetCustom" Placeholder="@field.Placeholder" Disabled="@Disabled" Style="width:100%" />
@@ -38,10 +42,10 @@ else
     @switch (Column.Property)
     {
         case nameof(WBSTaskDetailDTO.AssigneeName):
-            <RadzenDropDown TValue="int?" Name="@EditorName" id="@EditorName" aria-label="@Label" Data="@StaffOptions" TextProperty="Name" ValueProperty="Id" @bind-Value="Phase.AssigneeId" AllowFiltering="true" FilterCaseSensitivity="FilterCaseSensitivity.CaseInsensitive" Disabled="@Disabled" Style="width:100%" />
+            <RadzenDropDown TValue="int?" Name="@EditorName" id="@EditorName" aria-label="@Label" Data="@EligibleStaffOptions" TextProperty="Name" ValueProperty="Id" @bind-Value="Phase.AssigneeId" AllowFiltering="true" FilterCaseSensitivity="FilterCaseSensitivity.CaseInsensitive" Disabled="@Disabled" Style="width:100%" />
             break;
         case nameof(WBSTaskDetailDTO.InternalReviewerName):
-            <RadzenDropDown TValue="int?" Name="@EditorName" id="@EditorName" aria-label="@Label" Data="@StaffOptions" TextProperty="Name" ValueProperty="Id" @bind-Value="ReviewerId" AllowClear="true" Placeholder="Unassigned" AllowFiltering="true" FilterCaseSensitivity="FilterCaseSensitivity.CaseInsensitive" Disabled="@Disabled" Style="width:100%" />
+            <RadzenDropDown TValue="int?" Name="@EditorName" id="@EditorName" aria-label="@Label" Data="@EligibleStaffOptions" TextProperty="Name" ValueProperty="Id" @bind-Value="ReviewerId" AllowClear="true" Placeholder="Unassigned" AllowFiltering="true" FilterCaseSensitivity="FilterCaseSensitivity.CaseInsensitive" Disabled="@Disabled" Style="width:100%" />
             break;
         case nameof(WBSTaskDetailDTO.TaskStatus):
             <RadzenDropDown TValue="byte?" Name="@EditorName" id="@EditorName" aria-label="@Label" Data="@Statuses" TextProperty="Name" ValueProperty="Id" @bind-Value="Phase.TaskStatus" @bind-Value:after="NotifyDatesOrStatusChanged" Disabled="@Disabled" Style="width:100%" />
@@ -59,7 +63,25 @@ else
             <RadzenDatePicker TValue="DateTime?" Name="@EditorName" id="@EditorName" aria-label="@Label" @bind-Value="Phase.ActualEndDate" @bind-Value:after="NotifyDatesOrStatusChanged" AllowClear="true" DateFormat="yyyy-MM-dd" Disabled="@Disabled" Style="width:100%" />
             break;
         case nameof(WBSTaskDetailDTO.PlanManHour):
-            <RadzenNumeric TValue="decimal?" Name="@EditorName" id="@EditorName" aria-label="@Label" @bind-Value="Phase.PlanManHour" Min="0" Step="0.25" Disabled="@Disabled" Style="width:100%" />
+        case nameof(WBSTaskDetailDTO.ActualManHour):
+            <div class="wbs-custom-editor">
+                <div class="wbs-custom-editor-control">
+                    @if (Column.Property == nameof(WBSTaskDetailDTO.PlanManHour))
+                    {
+                        <RadzenNumeric TValue="decimal?" Name="@EditorName" id="@EditorName" aria-label="@Label" @bind-Value="Phase.PlanManHour" @bind-Value:after="NotifyDatesOrStatusChanged" Min="0" Step="0.25" Disabled="@Disabled" Style="width:100%" />
+                    }
+                    else
+                    {
+                        <RadzenNumeric TValue="decimal?" Name="@EditorName" id="@EditorName" aria-label="@Label" @bind-Value="Phase.ActualManHour" @bind-Value:after="NotifyDatesOrStatusChanged" Min="0" Step="0.25" Disabled="@Disabled" Style="width:100%" />
+                    }
+                </div>
+                @if (Phase.TaskStatus == WBSDefaults.TASK_STATUS_COMPLETED)
+                {
+                    <span class="wbs-required-badge" role="img" aria-label="Required when Completed: This field cannot be empty" tabindex="0"
+                          @ref="requiredBadge" @onmouseenter="ShowRequiredTooltip" @onmouseleave="CloseRequiredTooltip"
+                          @onfocus="ShowRequiredTooltip" @onblur="CloseRequiredTooltip">*</span>
+                }
+            </div>
             break;
         case nameof(WBSTaskDetailDTO.Remark):
             <RadzenTextArea Name="@EditorName" id="@EditorName" aria-label="@Label" @bind-Value="Phase.Remark" Rows="2" Disabled="@Disabled" Style="width:100%" />
@@ -72,6 +94,8 @@ else
     [Parameter, EditorRequired] public WBSTaskDetailDTO Phase { get; set; } = default!;
     [Parameter, EditorRequired] public GridColumn Column { get; set; } = default!;
     [Parameter] public IReadOnlyList<WBSStaffOptionDTO> StaffOptions { get; set; } = [];
+    private IEnumerable<WBSStaffOptionDTO> EligibleStaffOptions => StaffOptions
+        .Where(staff => WBSAssigneeEligibility.IsEligible(staff.StaffId, staff.HasAdministratorRole));
     [Parameter] public string PhaseName { get; set; } = "";
     [Parameter] public bool Disabled { get; set; }
     [Parameter] public EventCallback<WBSTaskDetailDTO> DatesOrStatusChanged { get; set; }
@@ -90,10 +114,11 @@ else
     private WBSPhaseCustomColumnDto? CustomField => Phase.CustomColumns?.SingleOrDefault(f => f.Id == Column.CustomFieldId);
     private int? ReviewerId { get => Phase.InternalReviewerId > 0 ? Phase.InternalReviewerId : null; set => Phase.InternalReviewerId = value.GetValueOrDefault(); }
     private void SetCustom(string? value) { if (CustomField is { } field) field.Value = value ?? ""; }
-    private int? CustomInteger => int.TryParse(CustomField?.Value, NumberStyles.Integer, CultureInfo.InvariantCulture, out var v) ? v : null;
     private decimal? CustomDecimal => decimal.TryParse(CustomField?.Value, NumberStyles.Float, CultureInfo.InvariantCulture, out var v) ? v : null;
-    private double? CustomDouble => double.TryParse(CustomField?.Value, NumberStyles.Float, CultureInfo.InvariantCulture, out var v) && double.IsFinite(v) ? v : null;
     private DateTime? CustomDate => DateTime.TryParse(CustomField?.Value, CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind, out var v) ? v : null;
+    private bool? CustomBoolean => bool.TryParse(CustomField?.Value, out var v) ? v : null;
+    private static readonly BooleanOption[] BooleanOptions = [new(true, "True"), new(false, "False")];
+    private sealed record BooleanOption(bool Value, string Name);
     private static readonly StatusOption[] Statuses = [new(0, "Not started"), new(1, "In progress"), new(2, "Completed"), new(3, "On hold"), new(4, "Cancelled")];
     private sealed record StatusOption(byte Id, string Name);
 }

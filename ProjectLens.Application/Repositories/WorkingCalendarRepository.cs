@@ -5,7 +5,7 @@ using ProjectLens.Infrastructure;
 
 namespace ProjectLens.Application.Repositories;
 
-public class WorkingCalendarRepository : IWorkingCalendarRepository
+public partial class WorkingCalendarRepository : IWorkingCalendarRepository, IHolidayRepository
 {
     private readonly IDbContextFactory<ApplicationDbContext> _factory;
 
@@ -44,7 +44,7 @@ public class WorkingCalendarRepository : IWorkingCalendarRepository
             .AsNoTracking()
             .Where(x =>
                 x.Date >= start &&
-                x.Date <= end)
+                x.Date.Date <= end)
             .OrderBy(x => x.Date)
             .ToListAsync();
     }
@@ -68,7 +68,7 @@ public class WorkingCalendarRepository : IWorkingCalendarRepository
         return await context.WorkingCalendars
             .AsNoTracking()
             .AnyAsync(x =>
-                x.Date == targetDate &&
+                x.Date.Date == targetDate &&
                 x.IsNonWorkingDay);
     }
 

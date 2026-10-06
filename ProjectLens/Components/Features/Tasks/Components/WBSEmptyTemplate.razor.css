@@ -3,7 +3,7 @@
 /* designFlg = 0 */
 .empty-state {
     min-height: 250px;
-    height: calc(100vh - 480px);
+    height: calc(100vh - 350px);
     display: flex;
     flex-direction: column;
     justify-content: center;

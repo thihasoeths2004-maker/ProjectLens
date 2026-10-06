@@ -10,7 +10,8 @@ namespace ProjectLens.Domain.Enums
         Number,
         DateTime,
         Image,
-        Status
+        Status,
+        Boolean
     }
 
     public enum GridColumnMode

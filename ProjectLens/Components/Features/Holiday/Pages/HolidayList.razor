@@ -1,0 +1,118 @@
+@page "/holidays"
+@attribute [Authorize(Policy = "AdminOnly")]
+
+<PageTitle>Holiday configuration</PageTitle>
+<link rel="stylesheet" href="css/holiday-liquid-glass.css" />
+
+<section class="holiday-shell" aria-label="Holiday configuration">
+    <header class="holiday-header">
+        <span class="holiday-header-icon"><RadzenIcon Icon="event_available" /></span>
+        <div class="holiday-heading"><h1>Holidays</h1><p>Working calendar configuration</p></div>
+        <div class="holiday-header-actions">
+            <button type="button" class="holiday-button holiday-add-button" disabled="@loading" @onclick="Add"><RadzenIcon Icon="add" />Add holiday</button>
+            <button type="button" class="holiday-icon-button" aria-label="Refresh holidays" disabled="@loading" @onclick="Load"><RadzenIcon Icon="refresh" /></button>
+        </div>
+    </header>
+    <div class="holiday-content">
+        <nav class="holiday-tabs" aria-label="Holiday views">
+            <button type="button" class="@(importView ? "" : "active")" aria-pressed="@(!importView)" @onclick="() => importView = false"><RadzenIcon Icon="calendar_month" />Holiday list</button>
+            <button type="button" class="@(importView ? "active" : "")" aria-pressed="@importView" @onclick="() => importView = true"><RadzenIcon Icon="upload_file" />Import Excel</button>
+        </nav>
+        @if (message != null) { <div class="holiday-alert success" role="status">@message</div> }
+        @if (error != null) { <div class="holiday-alert danger" role="alert">@error</div> }
+        @if (exportError != null) { <div class="holiday-alert danger" role="alert">@exportError</div> }
+        <div hidden="@importView">
+            <div class="holiday-toolbar">
+                <label class="holiday-search"><RadzenIcon Icon="search" /><input class="holiday-input" aria-label="Search holiday name or description" placeholder="Search holidays…" @bind="search" @bind:event="oninput" @bind:after="ResetPaging" /></label>
+                <div class="holiday-filter">
+                    <span>Year</span>
+                    <RadzenDropDown TValue="int" Name="HolidayYearFilter" aria-label="Year"
+                                    Data="@YearOptions" TextProperty="Text" ValueProperty="Value"
+                                    @bind-Value="year" @bind-Value:after="ResetPaging"
+                                    AllowFiltering="true" FilterPlaceholder="Search years" SearchAriaLabel="Search years"
+                                    FilterCaseSensitivity="FilterCaseSensitivity.CaseInsensitive" ClearSearchAfterSelection="true"
+                                    PopupStyle="--holiday-liquid-menu: 1; max-height: 320px" Disabled="@loading"
+                                    class="holiday-selector-dropdown holiday-year-dropdown" />
+                </div>
+                <div class="holiday-filter">
+                    <span>Show</span>
+                    <RadzenDropDown TValue="string" Name="HolidayShowFilter" aria-label="Show"
+                                    Data="@ShowOptions" TextProperty="Text" ValueProperty="Value"
+                                    @bind-Value="filter" @bind-Value:after="ResetPaging"
+                                    AllowFiltering="true" FilterPlaceholder="Search entries" SearchAriaLabel="Search entries"
+                                    FilterCaseSensitivity="FilterCaseSensitivity.CaseInsensitive" ClearSearchAfterSelection="true"
+                                    PopupStyle="--holiday-liquid-menu: 1; max-height: 320px" Disabled="@loading"
+                                    class="holiday-selector-dropdown holiday-show-dropdown" />
+                </div>
+                <RadzenSplitButton class="holiday-export-button" Icon="download" Text="Export" AlwaysOpenPopup="true"
+                                   ButtonAriaLabel="Export holidays" OpenAriaLabel="Export options" BusyText="Exporting…"
+                                   IsBusy="@exporting" Disabled="@(loading || exporting || entries.Count == 0 || error != null)"
+                                   Click="Export" ButtonStyle="ButtonStyle.Primary" Variant="Variant.Filled" Shade="Shade.Dark">
+                    <ChildContent>
+                        <HolidayExportMenuItem Icon="table_view" Text="Excel — All holidays" Value="xlsx"
+                                              Summary="Exports all holidays across every year, regardless of filters, sorting or paging. Rows follow date order. Action buttons are excluded." />
+                        <HolidayExportMenuItem Icon="filter_alt" Text="Excel — Filtered rows" Value="xlsx-filtered" Disabled="@(!Filtered.Any())"
+                                              Summary="Exports all holidays matching the current search, year and Show filters across every page, in the current grid sort order. Action buttons are excluded." />
+                    </ChildContent>
+                </RadzenSplitButton>
+                <span class="holiday-count">@Filtered.Count() of @entries.Count entries</span>
+            </div>
+            <div class="holiday-glass holiday-grid holiday-list-grid" aria-busy="@loading">
+                <RadzenDataGrid @ref="grid" TItem="HolidayEntry" Data="@Filtered" AllowSorting="true" AllowPaging="true" PageSize="10" PageSizeOptions="@([5, 10, 20, 30])" ShowPagingSummary="true" IsLoading="@loading" EmptyText="No holidays match these filters." GridLines="DataGridGridLines.None">
+                    <EmptyTemplate>
+                        @if (!loading)
+                        {
+                            <div class="holiday-empty-stage">
+                                <div class="holiday-empty-card" role="status">
+                                    <span class="holiday-empty-icon" aria-hidden="true"><RadzenIcon Icon="@(error != null ? "cloud_off" : "event_available")" /></span>
+                                    <h3>@(error != null ? "Calendar unavailable" : entries.Count == 0 ? "Your calendar starts here" : "No matching holidays")</h3>
+                                    <p>@(error != null ? "Refresh to load your holiday calendar again." : entries.Count == 0 ? "Add your first holiday or import your calendar from Excel." : "Try another year or clear your filters to see more calendar entries.")</p>
+                                    @if (error != null)
+                                    {
+                                        <button type="button" class="holiday-button" @onclick="Load"><RadzenIcon Icon="refresh" />Try again</button>
+                                    }
+                                    else if (entries.Count == 0)
+                                    {
+                                        <div class="holiday-empty-actions">
+                                            <button type="button" class="holiday-button" @onclick="Add"><RadzenIcon Icon="add" />Add holiday</button>
+                                            <button type="button" class="holiday-button" @onclick="() => importView = true"><RadzenIcon Icon="upload_file" />Import Excel</button>
+                                        </div>
+                                    }
+                                    else
+                                    {
+                                        <button type="button" class="holiday-button" @onclick="ClearFilters"><RadzenIcon Icon="filter_alt_off" />Clear filters</button>
+                                    }
+                                </div>
+                            </div>
+                        }
+                    </EmptyTemplate>
+                    <Columns>
+                        <RadzenDataGridColumn TItem="HolidayEntry" Property="Date" Title="Date" Width="155px" SortOrder="SortOrder.Ascending"><Template Context="row"><strong>@row.Date.ToString("dd MMM yyyy")</strong><small class="holiday-cell-sub">@row.Date.ToString("dddd")</small></Template></RadzenDataGridColumn>
+                        <RadzenDataGridColumn TItem="HolidayEntry" Property="Name" Title="Holiday name" MinWidth="210px" />
+                        <RadzenDataGridColumn TItem="HolidayEntry" Property="IsNonWorkingDay" Title="Working-day rule" Width="195px"><Template Context="row"><span class="holiday-badge @(row.IsNonWorkingDay ? "green" : "neutral")">@(row.IsNonWorkingDay ? "Non-working · 1" : "Not excluded · 0")</span></Template></RadzenDataGridColumn>
+                        <RadzenDataGridColumn TItem="HolidayEntry" Property="Description" Title="Description" MinWidth="220px"><Template Context="row"><span class="holiday-description">@(row.Description ?? "—")</span></Template></RadzenDataGridColumn>
+                        <RadzenDataGridColumn TItem="HolidayEntry" Title="Actions" Sortable="false" Width="105px" TextAlign="TextAlign.Center" CssClass="holiday-actions-cell"><Template Context="row">
+                            <div class="holiday-row-actions">
+                                <RadzenButton Icon="edit" Size="ButtonSize.Small" aria-label="@($"Edit {row.Name}")" Click="@(() => Edit(row))" />
+                                <RadzenButton Icon="delete_outline" Size="ButtonSize.Small" ButtonStyle="ButtonStyle.Danger" aria-label="@($"Delete {row.Name}")" Click="@(() => ConfirmDelete(row))" />
+                            </div>
+                        </Template></RadzenDataGridColumn>
+                    </Columns>
+                </RadzenDataGrid>
+            </div>
+            <p class="holiday-footnote"><RadzenIcon Icon="info" aria-hidden="true" />Weekends are always excluded. Only weekday entries marked 1 are excluded from working-day calculations.</p>
+        </div>
+        <div hidden="@(!importView)"><HolidayImport OnImported="Imported" /></div>
+    </div>
+</section>
+
+@if (editorOpen) { <HolidayEditor Original="editing" OnSaved="Saved" OnClose="CloseEditor" /> }
+@if (deleting != null)
+{
+    <HolidayDialog Title="Delete holiday?" Busy="deletingBusy" OnClose="CloseDelete">
+        <div class="holiday-delete-summary"><RadzenIcon Icon="event_busy" /><div><strong>@deleting.Name</strong><span>@deleting.Date.ToString("dd MMM yyyy")</span></div></div>
+        <p class="holiday-help">@(deleting.Date.DayOfWeek is DayOfWeek.Saturday or DayOfWeek.Sunday ? "This date is a weekend and will remain non-working after deletion." : deleting.IsNonWorkingDay ? "Removing this entry restores this weekday as a working day unless another calendar exclusion applies." : "This entry is not excluding a working day. It will be removed from the calendar.")</p>
+        @if (deleteError != null) { <div class="holiday-alert danger" role="alert">@deleteError</div> }
+        <div class="holiday-dialog-actions"><button type="button" class="holiday-button" disabled="@deletingBusy" @onclick="CloseDelete" autofocus>Cancel</button><button type="button" class="holiday-button destructive" disabled="@deletingBusy" @onclick="Delete">@(deletingBusy ? "Deleting…" : "Delete holiday")</button></div>
+    </HolidayDialog>
+}

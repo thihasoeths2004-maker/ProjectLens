@@ -21,5 +21,6 @@
         public int? InternalReviewerId { get; set; }
 
         public decimal? ManHours { get; set; }
+        public decimal? ActualManHours { get; set; }
     }
 }

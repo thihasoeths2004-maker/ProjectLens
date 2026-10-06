@@ -21,6 +21,7 @@ namespace ProjectLens.Shared.DTOs
         public DateTime? ActualStartDate { get; set; }
         public DateTime? ActualEndDate { get; set; }
         public decimal? PlanManHour { get; set; }
+        public decimal? ActualManHour { get; set; }
         public List<WBSPhaseCustomColumnDto>? CustomColumns { get; set; } = new List<WBSPhaseCustomColumnDto>();
         public int? InternalReviewerId { get; set; }
         public string? InternalReviewerPhoto { get; set; }

@@ -127,6 +127,8 @@ builder.Services.AddScoped<
     WorkingCalendarService>();
 
 builder.Services.AddScoped<ISystemSettingService, SystemSettingService>();
+builder.Services.AddScoped<IHolidayRepository, WorkingCalendarRepository>();
+builder.Services.AddScoped<IHolidayConfigurationService, HolidayConfigurationService>();
 builder.Services.AddScoped<StaffAuthenticationService>();
 
 
@@ -152,6 +154,10 @@ builder.Services.AddHttpContextAccessor();
 
 
 var app = builder.Build();
+
+app.MapGet("/downloads/holiday-import-template", () => Results.File(
+    HolidayExcel.Template(), HolidayExcel.ContentType, "Holiday_Import_Template.xlsx"))
+    .RequireAuthorization("AdminOnly");
 
 await StaffDataInitializer.InitializeAsync(
     app.Services.GetRequiredService<IDbContextFactory<ApplicationDbContext>>());

@@ -1,4 +1,5 @@
 using Microsoft.AspNetCore.Components;
+using Microsoft.AspNetCore.Components.Authorization;
 using Microsoft.AspNetCore.Components.Web;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.JSInterop;
@@ -42,13 +43,16 @@ namespace ProjectLens.Components.Features.Tasks.Pages
         [Inject]
         protected IWBSService IWBSService { get; set; }
 
+        [Inject]
+        protected AuthenticationStateProvider AuthenticationStateProvider { get; set; } = default!;
+
 
         // Radzen's initial LoadData request requires Data to be null until loaded.
         List<WBSGridRowDTO>? allWBSTasks;
         List<WBSPhaseDTO> allWBSPhases = new List<WBSPhaseDTO>();
         List<ProjectResponseDto> allProjects = new List<ProjectResponseDto>();
         IEnumerable<int> selectedPhases = Array.Empty<int>();
-        int selectedProject = 1;
+        int selectedProject;
 
         RadzenDataGrid<WBSGridRowDTO> wbsGrid;
 
@@ -56,8 +60,7 @@ namespace ProjectLens.Components.Features.Tasks.Pages
 
         protected string search = "";
 
-        int projectId = 1;
-        int teamId = 1;
+        int projectId;
         int countMain = 0;
         int count = 0;
         private bool isLoading = false;
@@ -65,6 +68,7 @@ namespace ProjectLens.Components.Features.Tasks.Pages
         private bool showSettingsDrawer = true;
         bool isVisibleDefaultColumn = true;
         int currentSkip = 0;
+        private int gridPageSize = 10;
         protected List<string> selectedColumns { get; set; } = new List<string>();
         private bool isExportInProgress = false;
         // Custom per-dynamic-column filters. Key format: "{Property}_{phaseIndex}" (e.g. "TaskName_0").
@@ -136,6 +140,14 @@ namespace ProjectLens.Components.Features.Tasks.Pages
         /// </summary>
         protected async Task LoadPhaseData()
         {
+            if (projectId <= 0)
+            {
+                countMain = 0;
+                allWBSPhases.Clear();
+                PhaseSetting(Array.Empty<int>());
+                BuildPhaseColumns();
+                return;
+            }
             // Get total distinct task count for the project (for accurate paging UI)
             countMain = await IWBSService.GetDistinctTaskCountByProjectAsync(projectId);
 
@@ -152,21 +164,25 @@ namespace ProjectLens.Components.Features.Tasks.Pages
         }
 
         /// <summary>
-        /// Loads active projects for the configured team and sets the selected project.
+        /// Loads active projects for the signed-in user's team and selects an available project.
         /// </summary>
         protected async Task LoadProjectData()
         {
-            allProjects = await IWBSService.GetActiveProjectsByTeamAsync(teamId) ?? new List<ProjectResponseDto>();
-            if (allProjects.Count > 0)
+            var user = (await AuthenticationStateProvider.GetAuthenticationStateAsync()).User;
+            allProjects = new List<ProjectResponseDto>();
+            if (user.Identity?.IsAuthenticated == true &&
+                int.TryParse(user.FindFirst("team_id")?.Value, out var teamId) && teamId > 0)
             {
-                selectedProject = allProjects.Select(p => p.Id).Where(p => p == projectId).FirstOrDefault();
-                projectId = selectedProject;
+                allProjects = await IWBSService.GetActiveProjectsByTeamAsync(teamId) ?? new List<ProjectResponseDto>();
             }
-            else
+            else if (user.Identity?.IsAuthenticated == true)
             {
-                selectedProject = 0;
-                projectId = 0;
+                NotificationService?.Notify(NotificationSeverity.Warning, "No team assigned",
+                    "Your account does not have a valid team assignment. No projects are available.", 5000);
             }
+            selectedProject = allProjects.FirstOrDefault(p => p.Id == projectId)?.Id ?? allProjects.FirstOrDefault()?.Id ?? 0;
+            projectId = selectedProject;
+            if (projectId == 0) allWBSTasks = new List<WBSGridRowDTO>();
         }
 
         /// <summary>
@@ -175,6 +191,14 @@ namespace ProjectLens.Components.Features.Tasks.Pages
         protected async Task LoadData(LoadDataArgs args)
         {
             if (isLoading || HasPendingEdit || (IsRemovingRow && !isReloadingAfterRemoval)) return;
+            if (projectId <= 0)
+            {
+                allWBSTasks = new List<WBSGridRowDTO>();
+                count = 0;
+                InvalidateFilteredExport();
+                ClearProgress();
+                return;
+            }
 
             isLoading = true;
             InvalidateFilteredExport();
@@ -243,7 +267,7 @@ namespace ProjectLens.Components.Features.Tasks.Pages
             if (!int.TryParse(value.ToString(), out var newProjectId))
                 return;
 
-            if (newProjectId <= 0) return;
+            if (newProjectId <= 0 || !allProjects.Any(p => p.Id == newProjectId)) return;
 
             // update selection state
             selectedProject = newProjectId;
@@ -266,29 +290,9 @@ namespace ProjectLens.Components.Features.Tasks.Pages
             await LoadPhaseData();
 
 
-            // then reload the grid (reset to first page)
-            if (wbsGrid != null)
-            {
-                try
-                {
-                    // Clear any existing query arguments so the grid reload starts from a clean state
-                    // (reset filters, ordering, paging arguments)
-                    await InvokeAsync(async () =>
-                    {
-                        wbsGrid.Reset();
-                        wbsGrid.CurrentPage = 0;
-                        await wbsGrid.Reload();
-                    });
-                }
-                catch (Exception ex)
-                {
-                    // Likely a disconnected SignalR connection; notify user and return
-                    progressNeedsRefresh = true;
-                    NotificationService?.Notify(NotificationSeverity.Warning, "Unable to reload grid", ex.Message, 4000);
-                    return;
-                }
-            }
-
+            // A project-keyed grid resets its dynamic columns and loads once on first render.
+            currentSkip = 0;
+            allWBSTasks = null;
             await InvokeAsync(StateHasChanged);
         }
 
@@ -499,43 +503,9 @@ namespace ProjectLens.Components.Features.Tasks.Pages
                 if (custom == null || string.IsNullOrEmpty(custom.Value))
                     return null;
 
-                var str = custom.Value;
-                var dataType = custom.DataType?.Trim()?.ToLowerInvariant() ?? string.Empty;
-
-                try
-                {
-                    switch (dataType)
-                    {
-                        case "datetime":
-                            if (DateTime.TryParse(str, CultureInfo.InvariantCulture, DateTimeStyles.None, out var dt))
-                                return dt;
-                            break;
-                        case "decimal":
-                            if (decimal.TryParse(str, NumberStyles.Any, CultureInfo.InvariantCulture, out var dec))
-                                return dec;
-                            break;
-                        case "integer":
-                        case "int":
-                            if (int.TryParse(str, NumberStyles.Any, CultureInfo.InvariantCulture, out var i))
-                                return Convert.ToDecimal(i, CultureInfo.InvariantCulture);
-                            break;
-                        case "double":
-                        case "float":
-                            if (double.TryParse(str, NumberStyles.Any, CultureInfo.InvariantCulture, out var d))
-                                return Convert.ToDecimal(d, CultureInfo.InvariantCulture);
-                            break;
-                        case "string":
-                        default:
-                            return str;
-                    }
-                }
-                catch
-                {
-                    // ignore parsing errors and fallback to string
-                }
-
-                // Fallback to raw string when conversion based on DataType fails
-                return str;
+                // Invalid typed values sort as missing values, avoiding mixed
+                // string/number comparisons in projects with legacy data.
+                return CustomFieldTypes.TryParse(CustomDataType(phase, custom), custom.Value, out var parsed) ? parsed : null;
             };
 
             return descending
@@ -656,42 +626,26 @@ namespace ProjectLens.Components.Features.Tasks.Pages
                                     if (custom == null)
                                         return false;
 
-                                    var dataType = custom.DataType?.Trim()?.ToLowerInvariant() ?? string.Empty;
-                                    if (suffix != null && (dataType is "integer" or "int" or "decimal" or "double" or "float"))
+                                    var dataType = CustomDataType(phase, custom);
+                                    if (suffix != null && CustomFieldTypes.Normalize(dataType) == CustomFieldTypes.Number)
                                         return MatchesNumericRange(custom.Value, keyword, op);
 
-                                    if (string.IsNullOrEmpty(custom.Value))
+                                    if (!CustomFieldTypes.TryParse(dataType, custom.Value, out var parsed) || parsed == null)
                                         return false;
 
-                                    var str = custom.Value;
-
-                                    switch (dataType)
+                                    if (parsed is bool boolean)
+                                        return bool.TryParse(keyword, out var expected) && boolean == expected;
+                                    if (parsed is DateTime date)
                                     {
-                                        case "datetime":
-                                            if (DateTime.TryParse(str, CultureInfo.InvariantCulture, DateTimeStyles.None, out var dt))
-                                                return ApplyFilterOperator(dt, keyword, op, caseSensitivity);
-                                            break;
-                                        case "decimal":
-                                            if (decimal.TryParse(str, NumberStyles.Any, CultureInfo.InvariantCulture, out var dec))
-                                                return ApplyFilterOperator(dec, keyword, op, caseSensitivity);
-                                            break;
-                                        case "integer":
-                                        case "int":
-                                            if (int.TryParse(str, NumberStyles.Any, CultureInfo.InvariantCulture, out var i))
-                                                return ApplyFilterOperator(Convert.ToDecimal(i, CultureInfo.InvariantCulture), keyword, op, caseSensitivity);
-                                            break;
-                                        case "double":
-                                        case "float":
-                                            if (double.TryParse(str, NumberStyles.Any, CultureInfo.InvariantCulture, out var d))
-                                                return ApplyFilterOperator(Convert.ToDecimal(d, CultureInfo.InvariantCulture), keyword, op, caseSensitivity);
-                                            break;
-                                        case "string":
-                                        default:
-                                            return ApplyFilterOperator(str, keyword, op, caseSensitivity);
+                                        if (!DateTime.TryParse(keyword, CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind, out var bound)) return false;
+                                        return suffix switch
+                                        {
+                                            "_from" => date.Date >= bound.Date,
+                                            "_to" => date.Date <= bound.Date,
+                                            _ => date.Date == bound.Date
+                                        };
                                     }
-
-                                    // Fallback to string comparison if parsing failed
-                                    return ApplyFilterOperator(str, keyword, op, caseSensitivity);
+                                    return ApplyFilterOperator(parsed, keyword, op, caseSensitivity);
                                 })
                                 .AsQueryable();
                 }
@@ -709,6 +663,26 @@ namespace ProjectLens.Components.Features.Tasks.Pages
             // Accept existing name-based filter/sort keys; newly built columns use IDs.
             return phase.CustomColumns?.FirstOrDefault(c =>
                 string.Equals(c.FieldName, property, StringComparison.OrdinalIgnoreCase));
+        }
+
+        private string CustomDataType(WBSTaskDetailDTO phase, WBSPhaseCustomColumnDto field) =>
+            allWBSPhases.FirstOrDefault(p => p.ProjectPhaseId == phase.ProjectPhaseId)?.CustomColumns
+                .FirstOrDefault(f => f.Id == field.Id)?.DataType ?? field.DataType;
+
+        private static string? SerializeColumnFilterValue(object? value) => value switch
+        {
+            DateTime date => date.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
+            decimal number => number.ToString(CultureInfo.InvariantCulture),
+            bool boolean => boolean ? "true" : "false",
+            _ => value?.ToString()?.Trim()
+        };
+
+        private static bool? ParseNullableBoolean(string? value) => bool.TryParse(value, out var boolean) ? boolean : null;
+
+        private static string FormatBooleanColumn(GridColumn column, WBSTaskDetailDTO phase)
+        {
+            var value = column.Selector(phase)?.ToString();
+            return bool.TryParse(value, out var boolean) ? boolean ? "True" : "False" : value ?? string.Empty;
         }
 
         private static bool IsNumericType(Type type)
@@ -756,12 +730,10 @@ namespace ProjectLens.Components.Features.Tasks.Pages
         /// <summary>
         /// Handler for FilterTemplate text changes. Stores/removes the filter value and reloads the grid.
         /// </summary>
-        protected async Task OnColumnFilterChanged(string key, object value)
+        protected async Task OnColumnFilterChanged(string key, object? value)
         {
             if (BlockPendingEdit()) return;
-            var s = value is decimal number
-                ? number.ToString(CultureInfo.InvariantCulture)
-                : value?.ToString()?.Trim();
+            var s = SerializeColumnFilterValue(value);
             if (string.IsNullOrEmpty(s))
             {
                 if (columnFilters.ContainsKey(key))
@@ -780,10 +752,10 @@ namespace ProjectLens.Components.Features.Tasks.Pages
         /// Immediate filter change handler used for non-debounced inputs (e.g., Date pickers).
         /// Cancels any pending debounced reload and reloads the grid immediately.
         /// </summary>
-        protected async Task OnColumnFilterChangedImmediate(string key, object value)
+        protected async Task OnColumnFilterChangedImmediate(string key, object? value)
         {
             if (BlockPendingEdit()) return;
-            var s = value?.ToString()?.Trim();
+            var s = SerializeColumnFilterValue(value);
             if (string.IsNullOrEmpty(s))
             {
                 if (columnFilters.ContainsKey(key))
@@ -1117,12 +1089,12 @@ namespace ProjectLens.Components.Features.Tasks.Pages
 
             var valObj = column.Selector(phase);
             if (valObj == null || string.IsNullOrEmpty(valObj?.ToString()))
-                return "N/A";
+                return column.CustomFieldId.HasValue ? string.Empty : "N/A";
 
             if (valObj is DateTime dtVal)
                 return string.Format("{0:d}", dtVal);
 
-            if (DateTime.TryParse(valObj.ToString(), CultureInfo.InvariantCulture, DateTimeStyles.None, out var parsed))
+            if (DateTime.TryParse(valObj.ToString(), CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind, out var parsed))
                 return string.Format("{0:d}", parsed);
 
             return valObj.ToString();

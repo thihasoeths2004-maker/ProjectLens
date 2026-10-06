@@ -2,6 +2,7 @@
 using ProjectLens.Application.Interfaces.Services;
 using ProjectLens.Domain.Entities;
 using ProjectLens.Shared.DTOs;
+using ProjectLens.Shared.Constants;
 using System;
 using System.Collections.Generic;
 using System.Text;
@@ -27,7 +28,7 @@ namespace ProjectLens.Application.Services
                 Id = x.Id,
                 ProjectPhaseId = x.ProjectPhaseId,
                 FieldName = x.FieldName,
-                DataType = x.DataType,
+                DataType = CustomFieldTypes.Normalize(x.DataType),
                 IsRequired = x.IsRequired,
                 ShowInGrid = x.ShowInGrid,
                 DisplayOrder = x.DisplayOrder,
@@ -48,7 +49,7 @@ namespace ProjectLens.Application.Services
                 Id = field.Id,
                 ProjectPhaseId = field.ProjectPhaseId,
                 FieldName = field.FieldName,
-                DataType = field.DataType,
+                DataType = CustomFieldTypes.Normalize(field.DataType),
                 IsRequired = field.IsRequired,
                 ShowInGrid = field.ShowInGrid,
                 DisplayOrder = field.DisplayOrder,
@@ -59,11 +60,13 @@ namespace ProjectLens.Application.Services
 
         public async Task CreateAsync(ProjectPhaseCustomFieldSaveDto dto)
         {
+            if (!CustomFieldTypes.IsSupported(dto.DataType))
+                throw new InvalidOperationException("Select Text, Number, Date, or Boolean for the custom field type.");
             var entity = new ProjectPhaseCustomField
             {
                 ProjectPhaseId = dto.ProjectPhaseId,
                 FieldName = dto.FieldName,
-                DataType = dto.DataType,
+                DataType = CustomFieldTypes.Normalize(dto.DataType),
                 IsRequired = dto.IsRequired,
                 ShowInGrid = dto.ShowInGrid,
                 DisplayOrder = dto.DisplayOrder,
@@ -76,6 +79,8 @@ namespace ProjectLens.Application.Services
 
         public async Task UpdateAsync(ProjectPhaseCustomFieldSaveDto dto)
         {
+            if (!CustomFieldTypes.IsSupported(dto.DataType))
+                throw new InvalidOperationException("Select Text, Number, Date, or Boolean for the custom field type.");
             var entity = await _repository.GetByIdAsync(dto.Id);
 
             if (entity is null)
@@ -83,7 +88,7 @@ namespace ProjectLens.Application.Services
                     $"Custom field with ID {dto.Id} was not found.");
 
             entity.FieldName = dto.FieldName;
-            entity.DataType = dto.DataType;
+            entity.DataType = CustomFieldTypes.Normalize(dto.DataType);
             entity.IsRequired = dto.IsRequired;
             entity.ShowInGrid = dto.ShowInGrid;
             entity.DisplayOrder = dto.DisplayOrder;
