@@ -11,6 +11,7 @@
 @inject IPhaseMasterService PhaseMasterService
 @inject IJSRuntime JS
 @inject NavigationManager Navigation
+@inject ICurrentUserService CurrentUser
 
 <PageTitle>Projects · ProjectLens</PageTitle>
 
@@ -187,32 +188,44 @@
 
 
     protected override async Task OnInitializedAsync()
+{
+    var userId = await CurrentUser.GetUserIdAsync();
+    var teamId = await CurrentUser.GetTeamIdAsync();
+
+    if (userId is null)
     {
-
-        currentUserId = 1;
-
-        currentTeamId = 1;
-
-
-        await LoadProjects();
-
-
-        myTeamMembers =
-            (await userService.GetMembersByTeamIdAsync(currentTeamId))
-            .ToList();
-
-
-        phases =
-            (await PhaseMasterService.GetAllAsync())
-            .Select(x => new PhaseLookupDto
-            {
-                Id = x.Id,
-                Name = x.Name
-            })
-            .ToList();
-
+        Navigation.NavigateTo("/login");
+        return;
     }
 
+    if (teamId is null)
+    {
+        NotificationService.Notify(
+            NotificationSeverity.Error,
+            "Error",
+            "Your account is not assigned to a team.");
+
+        return;
+    }
+
+    currentUserId = userId.Value;
+    currentTeamId = teamId.Value;
+
+    await LoadProjects();
+
+    myTeamMembers =
+        (await userService.GetMembersByTeamIdAsync(currentTeamId))
+        .ToList();
+
+    phases =
+        (await PhaseMasterService.GetAllAsync())
+        .Select(x => new PhaseLookupDto
+        {
+            Id = x.Id,
+            Name = x.Name
+        })
+        .ToList();
+}
 
 
 

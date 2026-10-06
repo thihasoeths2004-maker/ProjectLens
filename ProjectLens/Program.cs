@@ -132,6 +132,7 @@ builder.Services.AddScoped<StaffAuthenticationService>();
 
 
 
+
 // Services
 builder.Services.AddScoped<IProjectService,
     ProjectService>();
@@ -142,7 +143,12 @@ builder.Services.AddScoped<IUserService,
 builder.Services.AddScoped<IPhaseMasterService,
     PhaseMasterService>();
 
+builder.Services.AddScoped<ICurrentUserService, CurrentUserService>();
+
 builder.Services.AddSweetAlert2();
+
+
+builder.Services.AddHttpContextAccessor();
 
 
 var app = builder.Build();
