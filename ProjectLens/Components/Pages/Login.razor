@@ -3,6 +3,7 @@
 @attribute [AllowAnonymous]
 @inject AuthenticationStateProvider AuthenticationStateProvider
 @inject NavigationManager Navigation
+@inject StaffProfilePasswordFeedback PasswordFeedback
 
 <PageTitle>Sign in | ProjectLens</PageTitle>
 
@@ -17,6 +18,13 @@
         <div class="login-error" role="alert">The staff ID or password is incorrect.</div>
     }
 
+    @if (Error != "1" && PasswordFeedback.IsSuccessToken(PasswordChanged))
+    {
+        <div class="login-success" role="status">
+            <strong>Password changed successfully</strong>
+            <p>Your new password has been saved. You were signed out of this browser. Sign in with your staff ID and new password to continue. Your previous password will no longer work.</p>
+        </div>
+    }
     <form method="post" action="/auth/login" class="login-form">
         <AntiforgeryToken />
         <input type="hidden" name="returnUrl" value="@SafeReturnUrl" />
@@ -30,6 +38,7 @@
 
 @code {
     [SupplyParameterFromQuery(Name = "error")] public string? Error { get; set; }
+    [SupplyParameterFromQuery(Name = "passwordChanged")] public string? PasswordChanged { get; set; }
     [SupplyParameterFromQuery(Name = "returnUrl")] public string? ReturnUrl { get; set; }
 
     private string SafeReturnUrl => !string.IsNullOrWhiteSpace(ReturnUrl) && ReturnUrl.StartsWith('/') &&

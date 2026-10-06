@@ -36,6 +36,9 @@ public static class StaffPasswordHasher
 
             var salt = Convert.FromBase64String(parts[2]);
             var expectedHash = Convert.FromBase64String(parts[3]);
+            // Reject incomplete credentials before deriving a hash. Comparing two empty
+            // byte arrays would otherwise succeed for every supplied password.
+            if (salt.Length != SaltSize || expectedHash.Length != HashSize) return false;
             var actualHash = Rfc2898DeriveBytes.Pbkdf2(
                 password, salt, iterations, HashAlgorithmName.SHA256, expectedHash.Length);
 

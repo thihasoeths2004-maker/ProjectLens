@@ -1,6 +1,7 @@
 @using Microsoft.JSInterop
 @implements IAsyncDisposable
 @inject IJSRuntime JS
+@inject NavigationManager Navigation
 
 <header class="pl-header">
     <div class="pl-header__start">
@@ -8,8 +9,8 @@
             <span class="material-icons" aria-hidden="true">menu</span>
         </button>
         <div class="pl-header__breadcrumb">
-            <span class="material-icons pl-header__breadcrumb-icon" aria-hidden="true">space_dashboard</span>
-            <span class="pl-header__breadcrumb-text">Workspace Dashboard</span>
+            <span class="material-icons pl-header__breadcrumb-icon" aria-hidden="true">@(IsProfilePage ? "person_outline" : "space_dashboard")</span>
+            <span class="pl-header__breadcrumb-text">@(IsProfilePage ? "My Profile" : "Workspace Dashboard")</span>
         </div>
     </div>
 
@@ -40,6 +41,8 @@
     <button class="pl-header__profile"
             type="button"
             @onclick="ToggleProfileMenu"
+            aria-expanded="@showProfileMenu.ToString().ToLowerInvariant()"
+            aria-controls="pl-account-menu"
             aria-label="User profile menu">
 
         <div class="pl-header__avatar">PL</div>
@@ -52,12 +55,13 @@
             expand_more
         </span>
     </button>
-</div>
-
-
     @if (showProfileMenu)
     {
-        <div class="pl-header__dropdown">
+        <div class="pl-header__dropdown" id="pl-account-menu">
+            <a href="/profile" class="pl-header__menu-item" @onclick="CloseProfileMenu">
+                <span class="material-icons" aria-hidden="true">person_outline</span>
+                <span>My Profile</span>
+            </a>
             <form method="post" action="/auth/logout">
                 <AntiforgeryToken />
 
@@ -68,6 +72,7 @@
             </form>
         </div>
     }
+    </div>
     </Authorized>
   </AuthorizeView>
 </div>
@@ -81,6 +86,18 @@
     private IJSObjectReference? module;
 
     private bool showProfileMenu = false;
+    private bool IsProfilePage => Navigation.ToBaseRelativePath(Navigation.Uri)
+        .Split('?', '#')[0].TrimEnd('/').Equals("profile", StringComparison.OrdinalIgnoreCase);
+
+    protected override void OnInitialized() => Navigation.LocationChanged += OnLocationChanged;
+
+    private void OnLocationChanged(object? sender, LocationChangedEventArgs args)
+    {
+        showProfileMenu = false;
+        _ = InvokeAsync(StateHasChanged);
+    }
+
+    private void CloseProfileMenu() => showProfileMenu = false;
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
@@ -101,6 +118,7 @@
 
     public async ValueTask DisposeAsync()
     {
+        Navigation.LocationChanged -= OnLocationChanged;
         if (module is not null)
         {
             try

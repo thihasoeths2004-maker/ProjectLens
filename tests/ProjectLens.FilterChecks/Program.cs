@@ -5,6 +5,12 @@ using ProjectLens.Shared.Constants;
 using ProjectLens.Shared.DTOs;
 using Radzen;
 
+if (args.Contains("--profile-checks"))
+{
+    await ProfileChecks.RunAsync();
+    return;
+}
+
 if (args.Contains("--holiday-upload-fixtures"))
 {
     HolidayChecks.WriteBrowserFixtures();

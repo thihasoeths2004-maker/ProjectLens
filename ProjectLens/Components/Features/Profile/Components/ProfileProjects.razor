@@ -1,0 +1,144 @@
+@inject IStaffProfileProjectsService ProjectsService
+@inject ILogger<ProfileProjects> Logger
+
+<ProfileAccordion Id="profile-projects" Title="My Projects" Icon="work_outline" Preview="@Preview" Expanded="@Expanded" Toggle="@Toggle">
+<div class="profile-projects" aria-busy="@isLoading.ToString().ToLowerInvariant()">
+    <p class="profile-project-message profile-panel-intro">Projects assigned to you, including upcoming and past assignments.</p>
+
+    @if (isLoading)
+    {
+        <p class="profile-project-message" role="status">Loading your projects…</p>
+    }
+    else if (hasError)
+    {
+        <div class="profile-project-message" role="alert">
+            <p>Could not load your projects. Please try again.</p>
+            <button type="button" class="profile-project-button" @onclick="LoadProjectsAsync">Try again</button>
+        </div>
+    }
+    else if (projects.Count == 0)
+    {
+        <div class="profile-project-empty" role="status">
+            <span class="material-icons" aria-hidden="true">work_outline</span>
+            <h3>No projects assigned yet</h3>
+            <p>Your assigned projects will appear here. Contact your project manager if an assignment is missing.</p>
+        </div>
+    }
+    else
+    {
+        <div class="profile-project-filters" aria-label="Filter assigned projects by project status">
+            @foreach (var filter in Enum.GetValues<ProjectFilter>())
+            {
+                <button type="button" class="profile-project-filter" aria-pressed="@((selectedFilter == filter).ToString().ToLowerInvariant())"
+                        @onclick="() => SelectFilter(filter)">@filter <span>@FilterCount(filter)</span></button>
+            }
+        </div>
+        <div class="profile-project-summary" aria-live="polite" aria-atomic="true">
+            <p>@ResultsSummary</p>
+            <p>Only projects assigned to you are included. Active and Inactive follow the project's status; your assignment dates are shown separately.</p>
+        </div>
+        @if (FilteredProjects.Count == 0)
+        {
+            <p class="profile-project-message" role="status">No @selectedFilter.ToString().ToLowerInvariant() projects assigned to you.</p>
+        }
+        else
+        {
+            <ul class="profile-project-list">
+                @foreach (var project in VisibleProjects)
+                {
+                    <li class="profile-project-row" @key="project.ProjectId">
+                        <div class="profile-project-top">
+                            <div class="profile-project-title">
+                                <h3>@DisplayName(project.Name)</h3><p>@(string.IsNullOrWhiteSpace(project.TeamName) ? "Team not recorded" : project.TeamName)</p>
+                            </div>
+                            <span class="profile-project-status @(project.IsActive ? "is-active" : "is-inactive")">@(project.IsActive ? "Active" : "Inactive")</span>
+                        </div>
+                        <dl class="profile-project-dates">
+                            <div><dt>Planned dates</dt><dd>@DateLabel(project.PlanStartDate) – @DateLabel(project.PlanEndDate)</dd></div>
+                            <div><dt>Your assignment <span class="profile-assignment-status">@AssignmentLabel(project)</span></dt>
+                                <dd>@DateLabel(project.AssignmentStartDate) – @(project.AssignmentEndDate.HasValue ? DateLabel(project.AssignmentEndDate.Value) : "Ongoing")</dd></div>
+                        </dl>
+                        <a class="profile-project-link" href="@($"/projects/{project.ProjectId}")" aria-label="@($"View project: {DisplayName(project.Name)}")">View project <span class="material-icons" aria-hidden="true">arrow_forward</span></a>
+                    </li>
+                }
+            </ul>
+            @if (PageCount > 1)
+            {
+                <nav class="profile-project-pagination" aria-label="Assigned projects pages">
+                    <button type="button" class="profile-project-button" @onclick="PreviousPage" disabled="@(pageIndex == 0)">Previous</button>
+                    <span role="status">Page @(pageIndex + 1) of @PageCount</span>
+                    <button type="button" class="profile-project-button" @onclick="NextPage" disabled="@(pageIndex + 1 >= PageCount)">Next</button>
+                </nav>
+            }
+        }
+    }
+</div>
+</ProfileAccordion>
+
+@code {
+    [Parameter] public bool Expanded { get; set; }
+    [Parameter] public EventCallback Toggle { get; set; }
+    private string Preview => isLoading ? "Loading your projects…" : hasError ? "Could not load projects · Open to retry" :
+        projects.Count == 0 ? "No projects assigned yet" : $"{projects.Count} assigned · {FilterCount(ProjectFilter.Active)} active";
+    private enum ProjectFilter { All, Active, Inactive }
+    private const int PageSize = 5;
+    private IReadOnlyList<StaffProfileProject> projects = [];
+    private bool isLoading = true;
+    private bool hasError;
+    private ProjectFilter selectedFilter;
+    private int pageIndex;
+    private DateOnly asOfDate;
+
+    private List<StaffProfileProject> FilteredProjects => projects.Where(project => MatchesFilter(project, selectedFilter)).ToList();
+    private IEnumerable<StaffProfileProject> VisibleProjects => FilteredProjects.Skip(pageIndex * PageSize).Take(PageSize);
+    private int PageCount => (FilteredProjects.Count + PageSize - 1) / PageSize;
+    private string ResultsSummary
+    {
+        get
+        {
+            var total = FilteredProjects.Count;
+            var status = selectedFilter == ProjectFilter.All ? "" : $"{selectedFilter.ToString().ToLowerInvariant()} ";
+            var label = total == 1 ? "project" : "projects";
+            if (total == 0) return $"Showing 0 {status}assigned projects.";
+            var first = pageIndex * PageSize + 1;
+            var last = Math.Min((pageIndex + 1) * PageSize, total);
+            return $"Showing {first}–{last} of {total} {status}assigned {label}.";
+        }
+    }
+    private int FilterCount(ProjectFilter filter) => projects.Count(project => MatchesFilter(project, filter));
+    private static bool MatchesFilter(StaffProfileProject project, ProjectFilter filter) => filter == ProjectFilter.All ||
+        (filter == ProjectFilter.Active ? project.IsActive : !project.IsActive);
+
+    protected override Task OnInitializedAsync() => LoadProjectsAsync();
+
+    private async Task LoadProjectsAsync()
+    {
+        if (!isLoading && !hasError) return;
+        isLoading = true;
+        hasError = false;
+        projects = [];
+        pageIndex = 0;
+        selectedFilter = ProjectFilter.All;
+        asOfDate = DateOnly.FromDateTime(DateTime.Today);
+        try { projects = await ProjectsService.GetCurrentAsync(); }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Could not load projects assigned to the current staff member");
+            hasError = true;
+        }
+        finally { isLoading = false; }
+    }
+
+    private void SelectFilter(ProjectFilter filter) { selectedFilter = filter; pageIndex = 0; }
+    private void PreviousPage() { if (pageIndex > 0) pageIndex--; }
+    private void NextPage() { if (pageIndex + 1 < PageCount) pageIndex++; }
+    private string AssignmentLabel(StaffProfileProject project) => project.AssignmentStatus(asOfDate) switch
+    {
+        ProfileAssignmentStatus.Current => "Current",
+        ProfileAssignmentStatus.Upcoming => "Upcoming",
+        ProfileAssignmentStatus.Ended => "Ended",
+        _ => "Dates not recorded"
+    };
+    private static string DateLabel(DateOnly date) => date == default ? "Not recorded" : date.ToString("dd MMM yyyy", System.Globalization.CultureInfo.InvariantCulture);
+    private static string DisplayName(string? name) => string.IsNullOrWhiteSpace(name) ? "Unnamed project" : name;
+}

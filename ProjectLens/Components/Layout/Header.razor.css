@@ -170,15 +170,18 @@
     z-index: 1000;
 }
 
-.pl-header__logout:hover {
+.pl-header__logout:hover,
+.pl-header__menu-item:hover {
     background: #f3f4f6;
 }
 
-.pl-header__logout .material-icons {
+.pl-header__logout .material-icons,
+.pl-header__menu-item .material-icons {
     font-size: 18px;
 }
 
-.pl-header__logout {
+.pl-header__logout,
+.pl-header__menu-item {
     display: flex;
     align-items: center;
     gap: 8px;
@@ -191,6 +194,7 @@
     color: #333;
     font-size: .85rem;
     text-align: left;
+    text-decoration: none;
 }
 
 .pl-header__avatar {
