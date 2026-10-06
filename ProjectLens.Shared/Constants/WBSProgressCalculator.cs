@@ -31,28 +31,17 @@ public static class WBSProgressCalculator
         return new() { AsOfDate = today.Date, Overall = overall, Phases = phases };
     }
 
-    public static int CountWorkingDays(DateTime start, DateTime end)
-    {
-        if (end.Date < start.Date) return 0;
-        var days = (end.Date - start.Date).Days + 1;
-        var workingDays = days / 7 * 5;
-        for (var offset = 0; offset < days % 7; offset++)
-        {
-            var weekday = ((int)start.DayOfWeek + offset) % 7;
-            if (weekday is not (0 or 6)) workingDays++;
-        }
-        return workingDays;
-    }
+    public static int CountWorkingDays(DateTime start, DateTime end,
+        IEnumerable<WorkingCalendarDto>? calendar = null) =>
+        WorkingDayCalculator.CountWorkingDays(start, end, calendar);
 
     public static bool IsOverdue(WBSTaskDetailDTO phase, DateTime today)
     {
-        if (!phase.HasTaskDetail || phase.PlanStartDate is not DateTime planStart ||
-            phase.PlanEndDate is not DateTime planEnd || phase.ActualStartDate is not DateTime actualStart)
-            return false;
-        var actualEnd = phase.ActualEndDate ?? today;
-        // Invalid or future intervals cannot establish a duration overrun.
-        if (planEnd.Date < planStart.Date || actualEnd.Date < actualStart.Date) return false;
-        return CountWorkingDays(actualStart, actualEnd) > CountWorkingDays(planStart, planEnd);
+        // The hours-only rule also covers the previous combined day-and-hours rule.
+        // Dates and status do not gate an hour overrun.
+        return phase.HasTaskDetail && phase.PlanManHour is decimal planHours &&
+            phase.ActualManHour is decimal actualHours && planHours >= 0 && actualHours >= 0 &&
+            actualHours > planHours;
     }
 
     private static byte? OverallStatus(WBSTaskDetailDTO[] phases)

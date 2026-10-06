@@ -37,42 +37,77 @@ internal static class WBSProgressChecks
         {
             TaskDetialId = phaseId + 100, ProjectPhaseId = phaseId, TaskStatus = status,
             PlanStartDate = monday, PlanEndDate = monday.AddDays(1),
-            ActualStartDate = monday.AddDays(2), ActualEndDate = monday.AddDays(3)
+            ActualStartDate = monday.AddDays(2), ActualEndDate = monday.AddDays(3),
+            PlanManHour = 8, ActualManHour = 8
         };
         var delayed = Detail(101);
         check(!WBSProgressCalculator.IsOverdue(delayed, monday.AddDays(7)),
-            "Starting later with the same working duration is not overdue");
+            "Starting later with equal hours is not overdue");
+        delayed.ActualManHour = 10;
+        check(WBSProgressCalculator.IsOverdue(delayed, monday.AddDays(7)),
+            "Exceeding planned hours with equal working duration is overdue");
         delayed.ActualEndDate = monday.AddDays(4);
         check(WBSProgressCalculator.IsOverdue(delayed, monday.AddDays(7)),
-            "Actual three working days exceeding planned two working days is overdue");
+            "Exceeding both planned working days and planned hours is overdue");
+        delayed.ActualManHour = 8;
+        check(!WBSProgressCalculator.IsOverdue(delayed, monday.AddDays(7)),
+            "Extra working days with equal man-hours are not overdue");
+        delayed.ActualManHour = 7;
+        check(!WBSProgressCalculator.IsOverdue(delayed, monday.AddDays(7)),
+            "Extra working days with fewer actual man-hours are not overdue");
+        foreach (var hours in new (decimal? Plan, decimal? Actual)[] { (null, 10), (8, null), (-1, 10), (8, -1) })
+        {
+            delayed.PlanManHour = hours.Plan;
+            delayed.ActualManHour = hours.Actual;
+            check(!WBSProgressCalculator.IsOverdue(delayed, monday.AddDays(7)),
+                $"Missing or negative hour values cannot establish overdue ({hours.Plan}, {hours.Actual})");
+        }
+        delayed.PlanManHour = 0;
+        delayed.ActualManHour = 0.25m;
+        check(WBSProgressCalculator.IsOverdue(delayed, monday.AddDays(7)),
+            "A zero-hour plan can be exceeded by a positive actual-hours value");
+        delayed.PlanManHour = 8;
+        delayed.ActualManHour = 10;
         delayed.PlanStartDate = monday.AddDays(4);
         delayed.PlanEndDate = monday.AddDays(7);
         delayed.ActualStartDate = monday.AddDays(4);
         delayed.ActualEndDate = monday.AddDays(7);
-        check(!WBSProgressCalculator.IsOverdue(delayed, monday.AddDays(7)),
-            "A Friday-to-Monday interval has two working days and equal durations are not overdue");
+        check(WBSProgressCalculator.IsOverdue(delayed, monday.AddDays(7)),
+            "Extra man-hours with equal Friday-to-Monday working durations are overdue");
+        delayed.ActualEndDate = monday.AddDays(4);
+        check(WBSProgressCalculator.IsOverdue(delayed, monday.AddDays(7)),
+            "Extra man-hours with fewer actual working days are overdue");
         var ongoing = Detail(101, 1);
+        ongoing.ActualManHour = 10;
         ongoing.ActualStartDate = monday;
         ongoing.ActualEndDate = null;
         check(WBSProgressCalculator.IsOverdue(ongoing, monday.AddDays(2)) &&
-              !WBSProgressCalculator.IsOverdue(ongoing, monday.AddDays(1)),
-            "Unfinished actual duration runs through the supplied current day inclusively");
+              WBSProgressCalculator.IsOverdue(ongoing, monday.AddDays(1)),
+            "An ongoing phase's hour overrun does not depend on the calculation date");
         ongoing.ActualStartDate = monday.AddDays(4);
-        check(!WBSProgressCalculator.IsOverdue(ongoing, monday.AddDays(6)),
-            "An unfinished weekend does not add working days");
+        check(WBSProgressCalculator.IsOverdue(ongoing, monday.AddDays(6)),
+            "Weekend timing does not suppress an hour overrun");
         ongoing.ActualStartDate = null;
-        check(!WBSProgressCalculator.IsOverdue(ongoing, monday.AddDays(10)),
-            "A phase without an actual start cannot establish a duration overrun");
+        check(WBSProgressCalculator.IsOverdue(ongoing, monday.AddDays(10)),
+            "A phase without an actual start can still exceed planned hours");
         ongoing.ActualStartDate = monday.AddDays(10);
-        check(!WBSProgressCalculator.IsOverdue(ongoing, monday), "A future actual start is not overdue");
+        check(WBSProgressCalculator.IsOverdue(ongoing, monday), "A future actual start does not suppress an hour overrun");
         ongoing.ActualStartDate = monday;
         ongoing.ActualEndDate = monday.AddDays(-1);
-        check(!WBSProgressCalculator.IsOverdue(ongoing, monday), "A reversed actual interval is not overdue");
+        check(WBSProgressCalculator.IsOverdue(ongoing, monday), "A reversed actual interval does not suppress an hour overrun");
         ongoing.ActualEndDate = monday.AddDays(10);
         ongoing.PlanEndDate = monday.AddDays(-1);
-        check(!WBSProgressCalculator.IsOverdue(ongoing, monday), "A reversed planned interval is not overdue");
+        check(WBSProgressCalculator.IsOverdue(ongoing, monday), "A reversed planned interval does not suppress an hour overrun");
         ongoing.PlanEndDate = null;
-        check(!WBSProgressCalculator.IsOverdue(ongoing, monday), "Missing planned dates do not fabricate overdue results");
+        ongoing.PlanStartDate = null;
+        ongoing.ActualStartDate = null;
+        ongoing.ActualEndDate = null;
+        check(WBSProgressCalculator.IsOverdue(ongoing, monday), "Missing dates do not suppress an hour overrun");
+        foreach (var status in new byte[] { 0, 1, 2, 3, 4 })
+        {
+            ongoing.TaskStatus = status;
+            check(WBSProgressCalculator.IsOverdue(ongoing, monday), $"Hour overruns remain overdue for status {status}");
+        }
         ongoing.PlanEndDate = monday.AddDays(1);
         ongoing.TaskDetialId = null;
         check(!WBSProgressCalculator.IsOverdue(ongoing, monday), "An empty phase is never overdue");
@@ -92,7 +127,7 @@ internal static class WBSProgressChecks
             Row(1, 2, 2), Row(2, 1, 2), Row(3, 0), Row(4, 3, 2), Row(5, 4, 4)
         };
         // Multiple overrunning phases still count their parent task only once.
-        rows[0].Phases.ForEach(phase => phase.ActualEndDate = monday.AddDays(4));
+        rows[0].Phases.ForEach(phase => { phase.ActualEndDate = monday.AddDays(4); phase.ActualManHour = 10; });
         rows[2].Phases.Add(new() { ProjectPhaseId = 202, TaskStatus = 0 });
         var summary = WBSProgressCalculator.Calculate(new() { Rows = rows, Phases = metadata }, monday.AddDays(2));
         var overall = summary.Overall;
@@ -101,6 +136,14 @@ internal static class WBSProgressChecks
             "Overall tasks combine assigned phases and retain On hold and Cancelled as separate counts");
         check(overall.Overdue == 1 && overall.Completed == 1,
             "Overdue counts each task once and can overlap Completed without changing saved status");
+        var splitOverruns = Row(11, 1, 1);
+        splitOverruns.Phases[0].ActualEndDate = monday.AddDays(4);
+        splitOverruns.Phases[0].ActualManHour = 8;
+        splitOverruns.Phases[1].ActualManHour = 10;
+        var splitSummary = WBSProgressCalculator.Calculate(new() { Rows = [splitOverruns], Phases = metadata }, monday);
+        check(splitSummary.Overall.Overdue == 1 && splitSummary.Phases[0].Counts.Overdue == 0 &&
+              splitSummary.Phases[1].Counts.Overdue == 1,
+            "Only the phase with an hour overrun is overdue, and its task is counted once");
         check(summary.Phases.Count == 3 && summary.Phases[0].Counts.Total == 5 && summary.Phases[0].Counts.OnHold == 1 &&
               summary.Phases[1].Counts.Total == 4 && summary.Phases[1].Unassigned == 1 &&
               summary.Phases[2].Counts.Total == 0 && summary.Phases[2].Unassigned == 5,

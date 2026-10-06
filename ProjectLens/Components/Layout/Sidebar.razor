@@ -85,6 +85,17 @@
             </NavLink>
         </nav>
 
+        <AuthorizeView Policy="AdminOnly">
+            @if (Expanded) { <p class="pl-sidebar__section-label">Configuration</p> }
+            <nav class="nav flex-column pl-sidebar__nav" aria-label="Configuration">
+                <NavLink href="/holidays" Match="NavLinkMatch.Prefix" class="nav-link pl-sidebar__link" ActiveClass="is-active" data-label="Holidays">
+                    <span class="pl-sidebar__icon" aria-hidden="true"><span class="material-icons">event_available</span></span>
+                    @if (Expanded)
+                    { <span class="pl-sidebar__text">Holidays</span><span class="pl-sidebar__active-dot" aria-hidden="true"></span> }
+                </NavLink>
+            </nav>
+        </AuthorizeView>
+
         @if (Expanded)
         {
             <section class="pl-sidebar__workspace" aria-label="Workspace capacity">

@@ -1,0 +1,16 @@
+<div class="soft-filter">
+    <RadzenLabel Text="@Label" Component="@inputId" />
+    <RadzenDropDown TValue="bool?" Name="@inputId" id="@inputId" aria-label="@Label"
+                    Value="@Value" ValueChanged="@ValueChanged" Data="@Options"
+                    TextProperty="Label" ValueProperty="Value" AllowClear="true"
+                    Placeholder="All values" Style="width:100%" />
+</div>
+
+@code {
+    private readonly string inputId = $"boolean-filter-{Guid.NewGuid():N}";
+    [Parameter] public string Label { get; set; } = "Boolean";
+    [Parameter] public bool? Value { get; set; }
+    [Parameter] public EventCallback<bool?> ValueChanged { get; set; }
+    private static readonly BooleanOption[] Options = [new(true, "True"), new(false, "False")];
+    private sealed record BooleanOption(bool Value, string Label);
+}

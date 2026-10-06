@@ -5,6 +5,25 @@ using ProjectLens.Shared.Constants;
 using ProjectLens.Shared.DTOs;
 using Radzen;
 
+if (args.Contains("--holiday-upload-fixtures"))
+{
+    HolidayChecks.WriteBrowserFixtures();
+    return;
+}
+
+if (args.Contains("--holiday-database-checks"))
+{
+    try { await HolidayDatabaseChecks.RunAsync(); }
+    catch (Exception ex) { Console.Error.WriteLine("Holiday SQL checks failed: " + ex.GetBaseException().Message); Environment.ExitCode = 1; }
+    return;
+}
+
+if (args.Contains("--holiday-browser-preview"))
+{
+    await HolidayBrowserPreview.RunAsync();
+    return;
+}
+
 if (args.Contains("--progress-preview"))
 {
     await WBSProgressPreview.WriteAsync();
@@ -62,6 +81,13 @@ void Check(bool condition, string name)
     Console.WriteLine("PASS: " + name);
 }
 
+if (args.Contains("--holiday-checks"))
+{
+    await HolidayChecks.RunAsync(Check);
+    Console.WriteLine($"All {passed} holiday checks passed.");
+    return;
+}
+
 if (args.Contains("--cancellation-checks"))
 {
     WBSRowEditingChecks.CheckCancelledPhases(Check);
@@ -81,12 +107,13 @@ void CheckRows(string name, List<WBSGridRowDTO> rows, int[] expected, params (st
         $" (expected {string.Join(',', expected)}, got {string.Join(',', actual)})");
 }
 
-WBSGridRowDTO Row(int id, decimal? hours, string? custom = null, string dataType = "Decimal") => new()
+WBSGridRowDTO Row(int id, decimal? hours, string? custom = null, string dataType = "Number") => new()
 {
     TaskId = id,
     Phases = [new WBSTaskDetailDTO
     {
         PlanManHour = hours,
+        ActualManHour = hours.HasValue ? hours * 2 : null,
         TaskName = "Task " + id,
         PlanStartDate = new DateTime(2026, 9, id),
         CustomColumns = [new WBSPhaseCustomColumnDto
@@ -116,12 +143,18 @@ CheckRows("Negative range", rows, [3], ("PlanManHour_0_to", "-0.5"));
 CheckRows("Reversed bounds return no rows", rows, [],
     ("PlanManHour_0_from", "5"), ("PlanManHour_0_to", "2"));
 CheckRows("Invalid bound does not fall back to text", rows, [], ("PlanManHour_0_to", "bad"));
+CheckRows("Actual hours filter independently with an inclusive decimal range", rows, [4, 5],
+    ("ActualManHour_0_from", "3"), ("ActualManHour_0_to", "4"));
+CheckRows("Actual zero excludes missing values", rows, [2],
+    ("ActualManHour_0_from", "0"), ("ActualManHour_0_to", "0"));
+CheckRows("Planned and actual hour filters combine", rows, [5],
+    ("PlanManHour_0_to", "2"), ("ActualManHour_0_from", "4"));
 CheckRows("Custom field underscores and both bounds", rows, [4, 5],
     ("Estimated_Hours_0_from", "1.5"), ("Estimated_Hours_0_to", "2"));
 CheckRows("Malformed custom numbers do not pass Max 2", rows, [2, 3, 4, 5],
     ("Estimated_Hours_0_to", "2"));
 
-foreach (var dataType in new[] { "Integer", "Decimal", "Double", " int ", "float" })
+foreach (var dataType in new[] { "Number", " number ", "Integer", "Decimal", "Double", " int ", "float" })
 {
     var customRows = new List<WBSGridRowDTO>
     {
@@ -145,6 +178,10 @@ CheckRows("Date ranges retain their existing behavior", rows, [4, 5],
     ("PlanStartDate_0_from", "2026-09-04"), ("PlanStartDate_0_to", "2026-09-05"));
 
 var numberColumn = WBSDefaults.WBSColumns.Single(column => column.Property == "PlanManHour");
+var actualHoursColumn = WBSDefaults.WBSColumns.Single(column => column.Property == "ActualManHour");
+Check(actualHoursColumn.Visible && actualHoursColumn.IsNumeric &&
+      decimal.Parse((string)formatNumber.Invoke(page, [actualHoursColumn, rows[3].Phases[0]])!, CultureInfo.InvariantCulture) == 3m,
+    "Actual hours have a visible numeric column and display their own value");
 Check((string)formatNumber.Invoke(page, [numberColumn, rows[0].Phases[0]])! == "",
     "Missing number displays blank");
 Check((string)formatNumber.Invoke(page, [numberColumn, rows[1].Phases[0]])! == "0",
@@ -189,6 +226,13 @@ try
         [rows.Where(row => row.TaskId is 4 or 5 or 6).AsQueryable(), "CustomField_41_0 desc"])!;
     Check(sorted.Select(row => row.TaskId).SequenceEqual([6, 5, 4]),
         "Custom numeric sorting uses field ID");
+    var actualSortRows = rows.Where(row => row.TaskId is 4 or 5 or 6).Select(row => row.Clone()).ToList();
+    foreach (var row in actualSortRows)
+        row.Phases[0].ActualManHour = row.TaskId switch { 4 => 10, 5 => 1, _ => 2 };
+    sorted = (IQueryable<WBSGridRowDTO>)applySorting.Invoke(page,
+        [actualSortRows.AsQueryable(), "ActualManHour_0 desc"])!;
+    Check(sorted.Select(row => row.TaskId).SequenceEqual([4, 6, 5]),
+        "Actual hours sort as numbers independently of planned hours");
 
     var sameNames = new List<WBSGridRowDTO> { Row(1, null), Row(2, null) };
     foreach (var row in sameNames)
@@ -211,9 +255,12 @@ finally
 
 await WBSStructureChecks.RunAsync(Check);
 WBSRowEditingChecks.Run(Check);
+WBSAssigneeChecks.Run(Check);
 WBSPhaseCreationChecks.Run(Check);
 WBSPhaseRemovalChecks.Run(Check);
 WBSProgressChecks.Run(Check);
+await WorkingCalendarChecks.RunAsync(Check);
 await WBSFirstLoadChecks.RunAsync(Check);
 WBSExcelExportChecks.Run(Check);
+await CustomFieldTypeChecks.RunAsync(Check);
 Console.WriteLine($"All {passed} WBS checks passed.");

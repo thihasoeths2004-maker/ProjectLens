@@ -34,14 +34,14 @@ internal static partial class WBSRowEditingChecks
             "Cancellation restores cleared mandatory values in the save payload without mutating the row or draft");
         check(WBSRowEditing.Validate(values, f.Row.Phases[0].CustomColumns!).Count == 0,
             "A cancelled phase skips required custom fields and actual-date dependencies");
-        WBSRowUpdater.Apply(request, f.Details, f.Fields, f.Values, [1, 2]);
+        WBSRowUpdater.Apply(request, f.Details, f.Fields, f.Values, [1, 2], [1, 2]);
         check(f.Details[0].TaskStatus == WBSDefaults.TASK_STATUS_CANCELLED && f.Details[0].StaffId == 1 &&
               f.Details[0].PlanStartDate == new DateTime(2026, 10, 1) &&
               f.Details[0].PlanEndDate == new DateTime(2026, 10, 5) &&
               f.Values.Single(v => v.CustomFieldId == 11).Value == "" &&
               f.Values.Single(v => v.CustomFieldId == 77).Value == "Hidden" && f.Details[1].TaskStatus == 1,
             "Backend cancellation saves empty required values while preserving mandatory columns, hidden values and other phases");
-        check(WBSRowUpdater.Apply(request, f.Details, f.Fields, f.Values, [1, 2]).Count == 0,
+        check(WBSRowUpdater.Apply(request, f.Details, f.Fields, f.Values, [1, 2], [1, 2]).Count == 0,
             "A committed cancellation remains safe to replay");
 
         f = new();
@@ -52,7 +52,7 @@ internal static partial class WBSRowEditingChecks
         request.Phases[0].Values.AssigneeId = 0;
         request.Phases[0].Values.PlanStartDate = null;
         request.Phases[0].Values.PlanEndDate = null;
-        WBSRowUpdater.Apply(request, f.Details, f.Fields, f.Values, [1, 2]);
+        WBSRowUpdater.Apply(request, f.Details, f.Fields, f.Values, [1, 2], [1, 2]);
         check(f.Details[0].StaffId == 1 && f.Details[0].PlanStartDate == f.Row.Phases[0].PlanStartDate &&
               f.Details[0].PlanEndDate == f.Row.Phases[0].PlanEndDate,
             "Backend independently restores mandatory cancellation values from the stored phase");
@@ -68,7 +68,7 @@ internal static partial class WBSRowEditingChecks
         request = WBSRowEditing.CreateRequest(1, f.Row, draft);
         check(WBSRowEditing.Validate(request.Phases[0].Values, f.Row.Phases[0].CustomColumns!).Count == 0,
             "Cancelled phases skip date ordering, hours business rules and custom type validation");
-        WBSRowUpdater.Apply(request, f.Details, f.Fields, f.Values, [1, 2]);
+        WBSRowUpdater.Apply(request, f.Details, f.Fields, f.Values, [1, 2], [1, 2]);
         check(f.Values.Single(v => v.CustomFieldId == 11).Value == "legacy value" && f.Details[0].ManHours == -1,
             "Bypassing cancellation validation preserves supplied custom text without fabricating normalized values");
 
@@ -93,7 +93,7 @@ internal static partial class WBSRowEditingChecks
             var statuses = fixture.Details.Select(d => d.TaskStatus).ToArray();
             var remarks = fixture.Details.Select(d => d.Remark).ToArray();
             var custom = fixture.Values.Select(v => v.Value).ToArray();
-            ExpectFailure(() => WBSRowUpdater.Apply(update, fixture.Details, fixture.Fields, fixture.Values, [1, 2]), name, check);
+            ExpectFailure(() => WBSRowUpdater.Apply(update, fixture.Details, fixture.Fields, fixture.Values, [1, 2], [1, 2]), name, check);
             check(statuses.SequenceEqual(fixture.Details.Select(d => d.TaskStatus)) &&
                   remarks.SequenceEqual(fixture.Details.Select(d => d.Remark)) && custom.SequenceEqual(fixture.Values.Select(v => v.Value)),
                 name + " leaves the whole row unchanged");
@@ -110,7 +110,7 @@ internal static partial class WBSRowEditingChecks
         draft.Phases[0].AssigneeId = 2;
         draft.Phases[0].PlanStartDate = new(2026, 10, 2);
         draft.Phases[0].PlanEndDate = new(2026, 10, 6);
-        WBSRowUpdater.Apply(WBSRowEditing.CreateRequest(1, f.Row, draft), f.Details, f.Fields, f.Values, [1, 2]);
+        WBSRowUpdater.Apply(WBSRowEditing.CreateRequest(1, f.Row, draft), f.Details, f.Fields, f.Values, [1, 2], [1, 2]);
         check(f.Details[0].StaffId == 2 && f.Details[0].PlanStartDate == new DateTime(2026, 10, 2) &&
               f.Details[0].PlanEndDate == new DateTime(2026, 10, 6),
             "Cancellation keeps explicit valid mandatory-field edits instead of replacing them with old values");
@@ -125,14 +125,14 @@ internal static partial class WBSRowEditingChecks
         check(WBSRowEditing.Validate(request.Phases[0].Values, draft.Phases[2].CustomColumns!, true).Count == 2,
             "A new cancelled phase requires storage dates and an assignee, while hidden custom fields can be empty");
         var projectPhases = new List<ProjectPhase> { new() { Id = 303, ProjectId = 1 } };
-        ExpectFailure(() => WBSRowUpdater.Apply(request, f.Details, f.Fields, f.Values, [1, 2], projectPhases),
+        ExpectFailure(() => WBSRowUpdater.Apply(request, f.Details, f.Fields, f.Values, [1, 2], [1, 2], projectPhases),
             "A new cancelled phase without mandatory storage values", check);
         check(f.Details.Count == 2, "Rejected cancelled creation cannot insert a partial phase");
         draft.Phases[2].AssigneeId = 1;
         draft.Phases[2].PlanStartDate = new(2026, 10, 1);
         draft.Phases[2].PlanEndDate = new(2026, 10, 5);
         var added = WBSRowUpdater.Apply(WBSRowEditing.CreateRequest(1, f.Row, draft, new HashSet<int> { 303 }),
-            f.Details, f.Fields, f.Values, [1, 2], projectPhases);
+            f.Details, f.Fields, f.Values, [1, 2], [1, 2], projectPhases);
         check(f.Details.Single(d => d.ProjectPhaseId == 303).TaskStatus == WBSDefaults.TASK_STATUS_CANCELLED && added.Count == 0,
             "A new cancelled phase saves with empty hidden required custom fields once storage values are supplied");
     }
@@ -161,6 +161,7 @@ internal static partial class WBSFirstLoadChecks
         var service = new FirstLoadService(true) { ExportData = data };
         service.Projects.TrySetResult([new() { Id = 1, Name = "Selected project" }]);
         using var provider = new ServiceCollection().AddLogging().AddRadzenComponents()
+            .AddSingleton<Microsoft.AspNetCore.Components.Authorization.AuthenticationStateProvider>(new TestTeamAuthenticationStateProvider())
             .AddSingleton<IJSRuntime, NoOpJSRuntime>().AddSingleton<NavigationManager, TestNavigationManager>()
             .AddSingleton<IWBSService>(service).BuildServiceProvider();
         await using var renderer = new FirstLoadRenderer(provider);

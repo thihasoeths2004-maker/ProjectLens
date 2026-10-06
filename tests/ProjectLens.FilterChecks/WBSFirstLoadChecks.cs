@@ -20,12 +20,14 @@ internal static partial class WBSFirstLoadChecks
 {
     public static async Task RunAsync(Action<bool, string> check)
     {
+        await CheckTeamProjectsAsync(check);
         foreach (var hasRows in new[] { true, false })
         {
             var service = new FirstLoadService(hasRows);
             using var provider = new ServiceCollection()
                 .AddLogging()
                 .AddRadzenComponents()
+                .AddSingleton<Microsoft.AspNetCore.Components.Authorization.AuthenticationStateProvider>(new TestTeamAuthenticationStateProvider())
                 .AddSingleton<IJSRuntime, NoOpJSRuntime>()
                 .AddSingleton<NavigationManager, TestNavigationManager>()
                 .AddSingleton<IWBSService>(service)
@@ -36,7 +38,8 @@ internal static partial class WBSFirstLoadChecks
             var renderTask = renderer.Dispatcher.InvokeAsync(() => renderer.RenderPageAsync());
             await service.ProjectRequested.Task.WaitAsync(TimeSpan.FromSeconds(10));
             check(service.GridRequests.Count == 0, "Grid waits for project initialization before its first request");
-            service.Projects.TrySetResult([new() { Id = 1, Name = "Selected project" }]);
+            service.Projects.TrySetResult([new() { Id = 1, Name = "Selected project", TeamId = 1 },
+                new() { Id = 2, Name = "Other team project", TeamId = 1 }]);
             var page = await renderTask.WaitAsync(TimeSpan.FromSeconds(10));
             await renderer.Dispatcher.InvokeAsync(() => { });
 
@@ -59,6 +62,8 @@ internal static partial class WBSFirstLoadChecks
         }
         await CheckProgressAsync(check);
         await CheckCancelledPhaseEditingAsync(check);
+        await CheckCustomTypesAsync(check);
+        await CheckAssigneeOptionsAsync(check);
     }
 
     private static async Task CheckPhaseRemovalAsync(FirstLoadRenderer renderer, TaskDetails page, FirstLoadService service,
@@ -363,12 +368,12 @@ internal static partial class WBSFirstLoadChecks
         await Call("EditRow", row);
         check(grid.IsRowInEditMode(row) && !grid.AllowSorting && !grid.AllowFiltering && !grid.AllowPaging,
             "Entering edit mode protects paging, sorting, and filtering");
-        check(renderer.Components<WBSCellEditor>().Count == 14 && renderer.Components<WBSCellEditor>().All(e => e.Phase.HasTaskDetail && e.Column.Property != "TaskName"),
+        check(renderer.Components<WBSCellEditor>().Count == 15 && renderer.Components<WBSCellEditor>().All(e => e.Phase.HasTaskDetail && e.Column.Property != "TaskName"),
             "Only editable existing phase cells render editors; names, photos, and missing phases stay read-only");
         var draft = Field<WBSGridRowDTO>("editDraft");
         await renderer.Dispatcher.InvokeAsync(async () =>
         {
-            await renderer.Components<RadzenNumeric<int?>>().Single(c => c.Name == "Edit_101_CustomField_23").ValueChanged.InvokeAsync(6);
+            await renderer.Components<RadzenNumeric<decimal?>>().Single(c => c.Name == "Edit_101_CustomField_23").ValueChanged.InvokeAsync(6);
             await renderer.Components<RadzenTextBox>().Single(c => c.Name == "Edit_101_CustomField_22").ValueChanged.InvokeAsync("Changed custom text");
             await renderer.Components<RadzenDatePicker<DateTime?>>().Single(c => c.Name == "Edit_101_CustomField_26").ValueChanged.InvokeAsync(new DateTime(2026, 10, 2, 10, 30, 0));
             await renderer.Components<RadzenDropDown<int?>>().Single(c => c.Name == "Edit_101_AssigneeName").ValueChanged.InvokeAsync(2);
@@ -381,20 +386,35 @@ internal static partial class WBSFirstLoadChecks
             renderer.Components<RadzenDropDown<byte?>>().Single(c => c.Name == "Edit_101_TaskStatus").ValueChanged.InvokeAsync(status));
         async Task SetActualDate(string property, DateTime? value) => await renderer.Dispatcher.InvokeAsync(() =>
             renderer.Components<RadzenDatePicker<DateTime?>>().Single(c => c.Name == $"Edit_101_{property}").ValueChanged.InvokeAsync(value));
+        async Task SetHours(string property, decimal? value) => await renderer.Dispatcher.InvokeAsync(() =>
+            renderer.Components<RadzenNumeric<decimal?>>().Single(c => c.Name == $"Edit_101_{property}").ValueChanged.InvokeAsync(value));
         await SetStatus(2);
         check(Errors().SequenceEqual(["Actual start date is required when the phase status is Completed.",
-                  "Actual end date is required when the phase status is Completed."]) &&
+                  "Actual end date is required when the phase status is Completed.",
+                  "Planned hours are required when the phase status is Completed.",
+                  "Actual hours are required when the phase status is Completed."]) &&
               renderer.TextContent().Contains("items need attention") && row.Phases[0].TaskStatus == 1,
-            "Selecting Completed immediately shows both missing date warnings without changing the displayed row");
+            "Selecting Completed immediately requires both actual dates and both hours without changing the displayed row");
         await SetStatus(2);
-        check(Errors().Count == 2, "Repeated completion validation does not duplicate either date warning");
+        check(Errors().Count == 4, "Repeated completion validation does not duplicate date or hour warnings");
         await Call("SaveRow", row);
         check(service.SavedRequests.Count == 0 && grid.IsRowInEditMode(row),
-            "The page prevents saving Completed with empty actual dates");
+            "The page prevents saving Completed with empty actual dates or hours");
         foreach (var button in renderer.Components<RadzenButton>().Where(b => b.Text == "Locate").ToList())
             await renderer.Dispatcher.InvokeAsync(() => button.Click.InvokeAsync(new MouseEventArgs()));
-        check(js.FocusTargets.SequenceEqual(["WBS_Edit_101_ActualStartDate", "WBS_Edit_101_ActualEndDate"]),
-            "Each completion warning's Locate button focuses its respective actual date editor");
+        check(js.FocusTargets.SequenceEqual(["WBS_Edit_101_ActualStartDate", "WBS_Edit_101_ActualEndDate",
+                "WBS_Edit_101_PlanManHour", "WBS_Edit_101_ActualManHour"]),
+            "Each completion warning's Locate button focuses its respective date or hours editor");
+        await SetHours("PlanManHour", 0);
+        check(Errors().Count == 3 && !Errors().Any(error => error.Contains("Planned hours")),
+            "Entering zero planned hours clears its completion requirement immediately");
+        await SetHours("ActualManHour", 0);
+        check(Errors().Count == 2 && draft.Phases[0].ActualManHour == 0 && row.Phases[0].ActualManHour == null,
+            "Entering zero actual hours clears its completion requirement without changing saved data");
+        await SetHours("ActualManHour", null);
+        check(Errors().Count == 3 && Errors().Last().Contains("Actual hours are required"),
+            "Clearing actual hours while Completed restores the actual-hours warning");
+        await SetHours("ActualManHour", 4.5m);
         await SetActualDate("ActualEndDate", new DateTime(2026, 10, 2));
         check(Errors().Single().Contains("Actual start date is required"),
             "Entering a completion date refreshes the existing actual start requirement");
@@ -438,7 +458,7 @@ internal static partial class WBSFirstLoadChecks
         check(service.SavedRequests.Count == 0 && Errors().Count > 0 && grid.IsRowInEditMode(row),
             "Invalid dates show an error and keep the row in edit mode without saving");
         await SetStatus(2);
-        check(Errors().Count == 3 && Errors().Any(error => error.Contains("Planned end date")),
+        check(Errors().Count == 5 && Errors().Any(error => error.Contains("Planned end date")),
             "Immediate completion validation preserves unrelated field warnings");
         await SetStatus(1);
         check(Errors().Single().Contains("Planned end date"),
@@ -458,6 +478,8 @@ internal static partial class WBSFirstLoadChecks
         service.FailSave = false;
         service.SaveWait = new(TaskCreationOptions.RunContinuationsAsynchronously);
         draft.Phases[0].AssigneeId = 2;
+        await SetHours("PlanManHour", 3.5m);
+        await SetHours("ActualManHour", 4.75m);
         draft.Phases[0].InternalReviewerId = null;
         draft.Phases[0].CustomColumns!.Single(c => c.Id == 24).Value = "7.25";
         var saving = Call("SaveRow", row);
@@ -474,6 +496,8 @@ internal static partial class WBSFirstLoadChecks
         check(!grid.IsRowInEditMode(row) && Field<WBSGridRowDTO?>("editDraft") == null &&
               row.Phases[0].Remark == "Saved remark" && row.Phases[0].AssigneeName == "Reviewer" && row.Phases[0].InternalReviewerName == "" &&
               saved.ProjectId == 1 && saved.TaskId == 9 && saved.Phases.Count == 1 && saved.Phases[0].TaskDetailId == 501 &&
+              saved.Phases[0].Values.PlanManHour == 3.5m && saved.Phases[0].Values.ActualManHour == 4.75m &&
+              row.Phases[0].PlanManHour == 3.5m && row.Phases[0].ActualManHour == 4.75m &&
               saved.Phases[0].Values.CustomValues[24] == "7.25" && service.GridRequests.Count == requests + 1,
             "Successful retry saves stable IDs, updates display names, exits edit mode, and reloads the grid");
         await Call("EditRow", row);
@@ -502,8 +526,8 @@ internal static partial class WBSFirstLoadChecks
             "An incomplete addition stays in edit mode and requires dates, an assignee, and hidden required values");
         await renderer.Dispatcher.InvokeAsync(() => renderer.Components<RadzenDropDown<byte?>>()
             .Single(c => c.Name == "Edit_202_TaskStatus").ValueChanged.InvokeAsync(2));
-        check(Errors().Count == 5 && Errors().Count(error => error.Contains("phase status is Completed")) == 2,
-            "A staged new phase also shows both immediate completion warnings beside its other requirements");
+        check(Errors().Count == 7 && Errors().Count(error => error.Contains("phase status is Completed")) == 4,
+            "A staged new phase immediately requires both actual dates and both hours beside its other requirements");
         await renderer.Dispatcher.InvokeAsync(() => renderer.Components<RadzenDropDown<byte?>>()
             .Single(c => c.Name == "Edit_202_TaskStatus").ValueChanged.InvokeAsync(0));
         var locateButtons = renderer.Components<RadzenButton>().Where(b => b.Text == "Locate").ToList();
@@ -606,7 +630,7 @@ internal static partial class WBSFirstLoadChecks
         {
             var sheet = downloaded.Worksheet("Tasks");
             check(sheet.LastRowUsed()!.RowNumber() == 14 && sheet.Cell(3, 2).GetString() == "=Task name" &&
-                sheet.Cell(14, 2).GetString() == "Task 12" && sheet.Cell(1, 20).GetString() == "Testing",
+                sheet.Cell(14, 2).GetString() == "Task 12" && sheet.Cell(1, 21).GetString() == "Testing",
                 "Page export fetches all 12 records and all phases despite filters, paging, and no selected phases");
         }
         check(ReferenceEquals(Field<List<WBSGridRowDTO>>("allWBSTasks")[0], row) &&
@@ -720,7 +744,7 @@ internal static partial class WBSFirstLoadChecks
             check(sheet.LastRowUsed()!.RowNumber() == expected.Length + 2 &&
                 Enumerable.Range(3, expected.Length).Select(index => sheet.Cell(index, 2).GetString()).SequenceEqual(expected),
                 "Filtered Excel exports every matching page in descending grid order without reordering task IDs");
-            check(sheet.Cell(1, 3).GetString() == "Development" && sheet.LastColumnUsed()!.ColumnNumber() == 19 &&
+            check(sheet.Cell(1, 3).GetString() == "Development" && sheet.LastColumnUsed()!.ColumnNumber() == 20 &&
                 !sheet.CellsUsed().Any(cell => cell.GetString() is "Testing" or "Photo" or "Hidden secret" || cell.GetString().Contains("PHOTO") || cell.GetString().Contains("SECRET")),
                 "Filtered Excel includes only the captured visible phase and excludes photos, hidden fields and Actions");
             check(sheet.Cell(3, 1).GetDouble() == 1 && sheet.SheetView.SplitRow == 2 && sheet.SheetView.SplitColumn == 2 &&
@@ -923,7 +947,8 @@ internal static partial class WBSFirstLoadChecks
             if (FailRemoval) throw new InvalidOperationException("Simulated removal failure");
             return (ExportData ?? data).Rows.RemoveAll(r => r.TaskId == taskId) > 0;
         }
-        public Task<List<WBSStaffOptionDTO>> GetWBSStaffOptionsAsync() => Task.FromResult(new List<WBSStaffOptionDTO> { new() { Id = 1, Name = "Assignee" }, new() { Id = 2, Name = "Reviewer" } });
+        public List<WBSStaffOptionDTO> StaffOptions { get; set; } = [new() { Id = 1, Name = "Assignee" }, new() { Id = 2, Name = "Reviewer" }];
+        public Task<List<WBSStaffOptionDTO>> GetWBSStaffOptionsAsync() => Task.FromResult(StaffOptions);
         public List<WBSRowUpdateRequestDTO> SavedRequests { get; } = [];
         public bool FailSave { get; set; }
         public bool FailGridLoad { get; set; }
@@ -946,6 +971,9 @@ internal static partial class WBSFirstLoadChecks
         public TaskCompletionSource<bool> ProjectRequested { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
         public TaskCompletionSource<List<ProjectResponseDto>> Projects { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
         public List<int> GridRequests { get; } = new();
+        public List<int> TeamRequests { get; } = new();
+        public List<int> PhaseRequests { get; } = new();
+        public List<int> CountRequests { get; } = new();
         public TaskCompletionSource<bool>? NextGridLoad { get; set; }
 
         public FirstLoadService(bool hasRows)
@@ -973,6 +1001,7 @@ internal static partial class WBSFirstLoadChecks
 
         public Task<List<ProjectResponseDto>> GetActiveProjectsByTeamAsync(int teamId)
         {
+            TeamRequests.Add(teamId);
             ProjectRequested.TrySetResult(true);
             return Projects.Task;
         }
@@ -983,8 +1012,16 @@ internal static partial class WBSFirstLoadChecks
             NextGridLoad?.TrySetResult(true);
             return Task.FromResult(ExportData ?? data);
         }
-        public Task<int> GetDistinctTaskCountByProjectAsync(int projectId) => Task.FromResult(data.Rows.Count);
-        public Task<List<WBSPhaseDTO>> GetWBSPhasesByProjectIDAsync(int projectId) => Task.FromResult(data.Phases);
+        public Task<int> GetDistinctTaskCountByProjectAsync(int projectId)
+        {
+            CountRequests.Add(projectId);
+            return Task.FromResult(data.Rows.Count);
+        }
+        public Task<List<WBSPhaseDTO>> GetWBSPhasesByProjectIDAsync(int projectId)
+        {
+            PhaseRequests.Add(projectId);
+            return Task.FromResult(data.Phases);
+        }
         public Task<List<WBSGridRowDTO>> GetAllWBSTaskDetialAsync(int projectId) => throw new NotSupportedException();
         public Task<List<WBSPhaseDTO>> GetAllWBSPhasesAsync() => throw new NotSupportedException();
         public Task<List<CodePhaseDTO>> GetAllCodePhaseTaskDetailsAsync(int projectId) => throw new NotSupportedException();

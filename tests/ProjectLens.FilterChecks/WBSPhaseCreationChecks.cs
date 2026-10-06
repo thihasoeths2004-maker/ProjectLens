@@ -20,9 +20,10 @@ internal static class WBSPhaseCreationChecks
             "Creation includes hidden custom fields and validates their supplied values");
         draft.Phases[0].Remark = "Edited existing phase";
         request = WBSRowEditing.CreateRequest(1, f.Row, draft, new HashSet<int> { 202 });
-        var addedValues = WBSRowUpdater.Apply(request, f.Details, f.Fields, f.Values, [1, 2], f.ProjectPhases);
+        var addedValues = WBSRowUpdater.Apply(request, f.Details, f.Fields, f.Values, [1, 2], [1, 2], f.ProjectPhases);
         var created = f.Details.Single(d => d.ProjectPhaseId == 202);
         check(f.Details.Count == 2 && created.Id == 0 && created.TaskId == 9 && created.ProjectPhaseId == 202 &&
+              created.ManHours == 3.5m && created.ActualManHours == 4.25m &&
               created.StaffId == 2 && created.TaskStatus == 0 && created.PlanStartDate == new DateTime(2026, 10, 2) &&
               f.Details[0].Remark == "Edited existing phase",
             "A row save inserts the missing detail and updates its existing phase together");
@@ -36,18 +37,18 @@ internal static class WBSPhaseCreationChecks
         created.Id = 902;
         f.Values.AddRange(addedValues);
         var retryIds = new Dictionary<int, int> { [202] = 902 };
-        check(WBSRowUpdater.Apply(request, f.Details, f.Fields, f.Values, [1, 2], f.ProjectPhases, retryIds).Count == 0 && f.Details.Count == 2,
+        check(WBSRowUpdater.Apply(request, f.Details, f.Fields, f.Values, [1, 2], [1, 2], f.ProjectPhases, retryIds).Count == 0 && f.Details.Count == 2,
             "Retrying this invocation after a committed insert cannot duplicate the task phase or custom values");
-        Reject(() => WBSRowUpdater.Apply(request, f.Details, f.Fields, f.Values, [1, 2], f.ProjectPhases),
+        Reject(() => WBSRowUpdater.Apply(request, f.Details, f.Fields, f.Values, [1, 2], [1, 2], f.ProjectPhases),
             "A separate save cannot silently adopt a phase another invocation created", check);
         created.Remark = "Other user's change";
-        Reject(() => WBSRowUpdater.Apply(request, f.Details, f.Fields, f.Values, [1, 2], f.ProjectPhases, retryIds),
+        Reject(() => WBSRowUpdater.Apply(request, f.Details, f.Fields, f.Values, [1, 2], [1, 2], f.ProjectPhases, retryIds),
             "An ambiguous commit retry cannot overwrite a subsequently changed phase", check);
 
         f = new();
         draft = f.Draft();
         var rolledBackRequest = WBSRowEditing.CreateRequest(1, f.Row, draft, new HashSet<int> { 202 });
-        check(WBSRowUpdater.Apply(rolledBackRequest, f.Details, f.Fields, f.Values, [1, 2], f.ProjectPhases,
+        check(WBSRowUpdater.Apply(rolledBackRequest, f.Details, f.Fields, f.Values, [1, 2], [1, 2], f.ProjectPhases,
                   new Dictionary<int, int> { [202] = 902 }).Count == 2 && f.Details.Count == 2,
             "A retry after rollback can recreate an addition that is still absent");
 
@@ -58,7 +59,7 @@ internal static class WBSPhaseCreationChecks
         draft.Phases[2].PlanEndDate = new(2026, 10, 5);
         draft.Phases[2].TaskStatus = 0;
         request = WBSRowEditing.CreateRequest(1, f.Row, draft, new HashSet<int> { 202, 303 });
-        WBSRowUpdater.Apply(request, f.Details, f.Fields, f.Values, [1, 2], f.ProjectPhases);
+        WBSRowUpdater.Apply(request, f.Details, f.Fields, f.Values, [1, 2], [1, 2], f.ProjectPhases);
         check(f.Details.Count == 3 && request.Phases.All(p => p.IsNew && p.TaskDetailId == null),
             "One row can explicitly add multiple empty phases without duplicate null-ID rejection");
 
@@ -72,7 +73,7 @@ internal static class WBSPhaseCreationChecks
             var count = fixture.Details.Count;
             var remarks = fixture.Details.Select(d => d.Remark).ToArray();
             var values = fixture.Values.Select(v => v.Value).ToArray();
-            Reject(() => WBSRowUpdater.Apply(update, fixture.Details, fixture.Fields, fixture.Values, [1, 2], fixture.ProjectPhases), name, check);
+            Reject(() => WBSRowUpdater.Apply(update, fixture.Details, fixture.Fields, fixture.Values, [1, 2], [1, 2], fixture.ProjectPhases), name, check);
             check(count == fixture.Details.Count && remarks.SequenceEqual(fixture.Details.Select(d => d.Remark)) &&
                   values.SequenceEqual(fixture.Values.Select(v => v.Value)), name + " leaves additions and edits unchanged");
         }
@@ -140,6 +141,8 @@ internal static class WBSPhaseCreationChecks
             draft.Phases[1].PlanStartDate = new(2026, 10, 2);
             draft.Phases[1].PlanEndDate = new(2026, 10, 5);
             draft.Phases[1].TaskStatus = 0;
+            draft.Phases[1].PlanManHour = 3.5m;
+            draft.Phases[1].ActualManHour = 4.25m;
             draft.Phases[1].CustomColumns![0].Value = "006";
             draft.Phases[1].CustomColumns![1].Value = "Hidden required value";
             return draft;

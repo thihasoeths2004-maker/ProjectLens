@@ -7,5 +7,6 @@
         public string Name { get; set; } = string.Empty;
 
         public List<TaskPhaseCreateDto> Phases { get; set; } = new();
+        public Dictionary<int, string?> CustomValues { get; set; } = new();
     }
 }

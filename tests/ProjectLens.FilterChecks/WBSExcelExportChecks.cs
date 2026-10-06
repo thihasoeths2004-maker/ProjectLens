@@ -35,7 +35,7 @@ internal static class WBSExcelExportChecks
             TaskDetialId = taskId * 1000 + phaseId, TaskId = taskId, ProjectPhaseId = phaseId,
             TaskName = taskId == 1 ? "=Task name" : "Beta", TaskStatus = status,
             AssigneeName = "Assignee", InternalReviewerName = "Reviewer", AssigneePhoto = "PHOTO_URL",
-            InternalReviewerPhoto = "PHOTO_URL", PlanStartDate = new(2026, 10, 1), PlanManHour = 3.25m,
+            InternalReviewerPhoto = "PHOTO_URL", PlanStartDate = new(2026, 10, 1), PlanManHour = 3.25m, ActualManHour = 4.75m,
             Remark = "Literal remark", CustomColumns = values
         };
         return new()
@@ -72,38 +72,40 @@ internal static class WBSExcelExportChecks
             stream.Position = 0;
             using var workbook = new XLWorkbook(stream);
             var sheet = workbook.Worksheet("Tasks");
-            check(sheet.LastRowUsed()!.RowNumber() == 4 && sheet.LastColumnUsed()!.ColumnNumber() == 29,
+            check(sheet.LastRowUsed()!.RowNumber() == 4 && sheet.LastColumnUsed()!.ColumnNumber() == 31,
                 "Excel includes every task, all phases, and only grid-visible custom fields");
-            check(sheet.MergedRanges.Any(r => r.RangeAddress.ToString() == "C1:S1") &&
-                sheet.MergedRanges.Any(r => r.RangeAddress.ToString() == "T1:AC1") &&
+            check(sheet.MergedRanges.Any(r => r.RangeAddress.ToString() == "C1:T1") &&
+                sheet.MergedRanges.Any(r => r.RangeAddress.ToString() == "U1:AE1") &&
                 sheet.MergedRanges.Any(r => r.RangeAddress.ToString() == "B1:B2"),
                 "Grouped phase headers span their fields with a single shared task-name column");
-            check(sheet.Cell(1, 3).GetString() == "Development" && sheet.Cell(1, 20).GetString() == "Testing",
+            check(sheet.Cell(1, 3).GetString() == "Development" && sheet.Cell(1, 21).GetString() == "Testing",
                 "Phase selection in the grid cannot hide Excel phase groups");
             check(sheet.Cell(3, 2).GetString() == "=Task name" && sheet.Cell(4, 2).GetString() == "Beta" &&
                 sheet.Cell(3, 1).GetDouble() == 1 && sheet.Cell(4, 1).GetDouble() == 2,
                 "Tasks export in stable task-ID order, independently of grid sorting");
             check(sheet.Cell(3, 3).GetString() == "In progress" && sheet.Cell(4, 3).GetString() == "Cancelled" &&
-                sheet.Cell(4, 20).GetString() == "Not started", "Phase values map by ID and statuses export as readable labels");
-            check(sheet.Range(3, 20, 3, 29).Cells().All(c => c.IsEmpty()),
+                sheet.Cell(4, 21).GetString() == "Not started", "Phase values map by ID and statuses export as readable labels");
+            check(sheet.Range(3, 21, 3, 31).Cells().All(c => c.IsEmpty()),
                 "Missing task phases stay blank, including placeholder custom values");
-            check(sheet.Cell(2, 11).GetString() == "Duplicate" && sheet.Cell(2, 12).GetString() == "Duplicate" &&
-                sheet.Cell(3, 11).GetString() == "=SUM(A1:A2)" && sheet.Cell(3, 12).GetString() == "second value",
+            check(sheet.Cell(2, 12).GetString() == "Duplicate" && sheet.Cell(2, 13).GetString() == "Duplicate" &&
+                sheet.Cell(3, 12).GetString() == "=SUM(A1:A2)" && sheet.Cell(3, 13).GetString() == "second value",
                 "Duplicate custom labels retain distinct field-ID values and configured order");
             check(!sheet.CellsUsed().Any(c => c.HasFormula), "Task names and custom text are literal values, never Excel formulas");
             check(!sheet.CellsUsed().Any(c => c.GetString().Contains("PHOTO") || c.GetString().Contains("SECRET") ||
                 c.GetString() == "Photo" || c.GetString() == "Hidden secret"), "Photos and hidden custom fields are excluded from Excel");
             check(sheet.Cell(3, 5).DataType == XLDataType.DateTime && sheet.Cell(3, 5).GetDateTime() == new DateTime(2026, 10, 1) &&
-                sheet.Cell(3, 6).IsEmpty() && sheet.Cell(3, 9).GetDouble() == 3.25,
-                "Default dates and hours are typed Excel values while null dates remain blank");
-            check(sheet.Cell(3, 13).DataType == XLDataType.Number && sheet.Cell(3, 13).GetDouble() == 0 &&
-                sheet.Cell(3, 14).GetDouble() == 1.234567 && sheet.Cell(3, 15).GetDouble() == 2.75 &&
-                sheet.Cell(3, 14).GetFormattedString(CultureInfo.InvariantCulture) == "1.234567",
+                sheet.Cell(3, 6).IsEmpty() && sheet.Cell(3, 9).GetDouble() == 3.25 &&
+                sheet.Cell(3, 10).DataType == XLDataType.Number && sheet.Cell(3, 10).GetDouble() == 4.75 &&
+                sheet.Cell(2, 9).GetString() == "Man-hour Plan" && sheet.Cell(2, 10).GetString() == "Man-hour Actual",
+                "Dates and separate planned and actual hours export as typed Excel values while null dates stay blank");
+            check(sheet.Cell(3, 14).DataType == XLDataType.Number && sheet.Cell(3, 14).GetDouble() == 0 &&
+                sheet.Cell(3, 15).GetDouble() == 1.234567 && sheet.Cell(3, 16).GetDouble() == 2.75 &&
+                sheet.Cell(3, 15).GetFormattedString(CultureInfo.InvariantCulture) == "1.234567",
                 "Custom numbers retain zero and fractional precision independently of server culture");
-            check(sheet.Cell(3, 16).DataType == XLDataType.DateTime &&
-                sheet.Cell(3, 16).GetDateTime() == new DateTime(2026, 10, 2, 10, 30, 0), "Custom date-time values retain their time");
-            check(sheet.Cell(3, 17).DataType == XLDataType.Text && sheet.Cell(3, 17).GetString() == "1234567890123456.78" &&
-                sheet.Cell(3, 18).GetString() == "legacy non-number", "High-precision and invalid legacy custom numbers are preserved as text");
+            check(sheet.Cell(3, 17).DataType == XLDataType.DateTime &&
+                sheet.Cell(3, 17).GetDateTime() == new DateTime(2026, 10, 2, 10, 30, 0), "Custom date-time values retain their time");
+            check(sheet.Cell(3, 18).DataType == XLDataType.Text && sheet.Cell(3, 18).GetString() == "1234567890123456.78" &&
+                sheet.Cell(3, 19).GetString() == "legacy non-number", "High-precision and invalid legacy custom numbers are preserved as text");
             check(sheet.SheetView.SplitRow == 2 && sheet.SheetView.SplitColumn == 2,
                 "Excel freezes both header rows and shared task columns");
             check(before == JsonSerializer.Serialize(data) && defaults.SequenceEqual(WBSDefaults.WBSColumns.Select(c => (c.Property, c.Visible))),

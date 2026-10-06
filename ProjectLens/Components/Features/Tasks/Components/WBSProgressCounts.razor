@@ -4,7 +4,7 @@
         <div class="wbs-progress-count @card.Class">
             <span class="wbs-progress-status-icon" aria-hidden="true"><RadzenIcon Icon="@card.Icon" /></span>
             <span class="wbs-progress-copy">
-                <span class="wbs-progress-value">@card.Value</span>
+                <span class="wbs-progress-value" @key="card.Value">@card.Value</span>
                 <span class="wbs-progress-label">@card.Label</span>
             </span>
             @if (!Compact)

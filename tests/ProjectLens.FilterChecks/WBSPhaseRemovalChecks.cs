@@ -68,6 +68,7 @@ internal static class WBSPhaseRemovalChecks
         Reject((x, r) => r.Phases[0].ProjectPhaseId = 404, "A phase removal using another project's phase");
         Reject((x, r) => x.Values.Single(v => v.CustomFieldId == 77).Value = "Concurrent hidden change", "Stale hidden custom values");
         Reject((x, r) => x.Details[0].Remark = "Concurrent scalar change", "Stale phase detail snapshots");
+        Reject((x, r) => x.Details[0].ActualManHours = 9m, "Concurrent actual-hours changes before removal");
         Reject((x, r) => x.Fields.Add(new() { Id = 78, ProjectPhaseId = 101, FieldName = "New hidden", DataType = "String" }),
             "Changed hidden custom-field definitions");
         Reject((x, r) => r.Phases[0].Original.CustomValues.Remove(77), "An incomplete phase-removal snapshot");
@@ -77,7 +78,7 @@ internal static class WBSPhaseRemovalChecks
 
         f = new();
         request = WBSRowEditing.CreateRequest(1, f.Row, f.Row.Clone(), removedPhaseIds: new HashSet<int> { 101 });
-        ExpectFailure(() => WBSRowUpdater.Apply(request, f.Details, f.Fields, f.Values, [], f.ProjectPhases),
+        ExpectFailure(() => WBSRowUpdater.Apply(request, f.Details, f.Fields, f.Values, [], [], f.ProjectPhases),
             "Removals require explicit detail and custom-value deletion outputs", check);
         check(f.Details.Count == 2 && f.Values.Count == 4, "Missing deletion tracking leaves stored entities unchanged");
         request.Phases[0].Values = new();
@@ -107,7 +108,7 @@ internal static class WBSPhaseRemovalChecks
         f.Values.AddRange(added);
         var replayRemovedDetails = new List<TaskDetail>();
         var replayRemovedValues = new List<TaskCustomValue>();
-        added = WBSRowUpdater.Apply(request, f.Details, f.Fields, f.Values, [1, 2], f.ProjectPhases,
+        added = WBSRowUpdater.Apply(request, f.Details, f.Fields, f.Values, [1, 2], [1, 2], f.ProjectPhases,
             new Dictionary<int, int> { [303] = 503 }, new Dictionary<int, int> { [101] = 501 }, replayRemovedDetails, replayRemovedValues);
         check(added.Count == 0 && replayRemovedDetails.Count == 0 && replayRemovedValues.Count == 0 &&
               f.Details.Count == 2 && f.Details.Single(d => d.ProjectPhaseId == 202).Remark == "Retained update",
@@ -118,20 +119,20 @@ internal static class WBSPhaseRemovalChecks
         Apply(f, request, [], []);
         ExpectFailure(() => Apply(f, request, [], []), "An absent phase cannot be removed by a separate invocation", check);
         f.Details.Add(Fixture.Detail(900, 101));
-        ExpectFailure(() => WBSRowUpdater.Apply(request, f.Details, f.Fields, f.Values, [], f.ProjectPhases,
+        ExpectFailure(() => WBSRowUpdater.Apply(request, f.Details, f.Fields, f.Values, [], [], f.ProjectPhases,
             attemptedRemovalIds: new Dictionary<int, int> { [101] = 501 }, removedDetails: [], removedCustomValues: []),
             "A retry cannot delete a newly created replacement detail for the same phase", check);
         check(f.Details.Any(d => d.Id == 900), "Replacement phases remain intact after a rejected retry");
         f.Details.RemoveAll(d => d.Id == 900);
         f.Values.Add(new() { TaskId = 9, CustomFieldId = 77, Value = "" });
-        ExpectFailure(() => WBSRowUpdater.Apply(request, f.Details, f.Fields, f.Values, [], f.ProjectPhases,
+        ExpectFailure(() => WBSRowUpdater.Apply(request, f.Details, f.Fields, f.Values, [], [], f.ProjectPhases,
             attemptedRemovalIds: new Dictionary<int, int> { [101] = 501 }, removedDetails: [], removedCustomValues: []),
             "A deletion retry rejects custom values recreated after the original commit", check);
     }
 
     private static List<TaskCustomValue> Apply(Fixture f, WBSRowUpdateRequestDTO request,
         List<TaskDetail> removedDetails, List<TaskCustomValue> removedValues, HashSet<int>? staffIds = null) =>
-        WBSRowUpdater.Apply(request, f.Details, f.Fields, f.Values, staffIds ?? [], f.ProjectPhases,
+        WBSRowUpdater.Apply(request, f.Details, f.Fields, f.Values, staffIds ?? [], staffIds ?? [], f.ProjectPhases,
             removedDetails: removedDetails, removedCustomValues: removedValues);
 
     private static WBSPhaseUpdateDTO Removal(WBSTaskDetailDTO phase) => new()
@@ -182,7 +183,8 @@ internal static class WBSPhaseRemovalChecks
                 {
                     TaskDetialId = detail?.Id, ProjectPhaseId = phase.Id, TaskId = 9,
                     AssigneeId = detail?.StaffId, InternalReviewerId = detail?.InternalReviewerId,
-                    PlanStartDate = detail?.PlanStartDate, PlanEndDate = detail?.PlanEndDate, PlanManHour = detail?.ManHours,
+                    PlanStartDate = detail?.PlanStartDate, PlanEndDate = detail?.PlanEndDate,
+                    PlanManHour = detail?.ManHours, ActualManHour = detail?.ActualManHours,
                     TaskStatus = detail?.TaskStatus, Remark = detail?.Remark,
                     CustomColumns = Fields.Where(f => f.ProjectPhaseId == phase.Id).Select(f => new WBSPhaseCustomColumnDto
                     {
@@ -198,7 +200,7 @@ internal static class WBSPhaseRemovalChecks
         {
             Id = id, TaskId = 9, ProjectPhaseId = phaseId, ProjectPhase = new() { Id = phaseId, ProjectId = 1 },
             StaffId = 1, InternalReviewerId = 2, PlanStartDate = new(2026, 10, 1), PlanEndDate = new(2026, 10, 5),
-            ManHours = 3.5m, TaskStatus = 1, Remark = "Original"
+            ManHours = 3.5m, ActualManHours = 4.5m, TaskStatus = 1, Remark = "Original"
         };
     }
 }

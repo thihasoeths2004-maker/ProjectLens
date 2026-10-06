@@ -62,7 +62,7 @@ public static class WBSExcelExporter
                 {
                     nameof(WBSTaskDetailDTO.Remark) => 40,
                     nameof(WBSTaskDetailDTO.AssigneeName) or nameof(WBSTaskDetailDTO.InternalReviewerName) => 24,
-                    _ => column.IsDate || exportColumn.CustomDataType?.Equals("DateTime", StringComparison.OrdinalIgnoreCase) == true ? 20 : 18
+                    _ => column.IsDate ? 20 : 18
                 };
             }
         }
@@ -145,14 +145,11 @@ public static class WBSExcelExporter
     private static void WriteCustomValue(IXLCell cell, string dataType, string? value)
     {
         if (string.IsNullOrWhiteSpace(value)) return;
-        switch (dataType.Trim().ToLowerInvariant())
+        if (CustomFieldTypes.TryParse(dataType, value, out var parsed))
         {
-            case "integer": case "int":
-                if (int.TryParse(value, NumberStyles.Integer, CultureInfo.InvariantCulture, out var integer))
-                { WriteValue(cell, integer); return; }
-                break;
-            case "decimal":
-                if (decimal.TryParse(value, NumberStyles.Float, CultureInfo.InvariantCulture, out var number))
+            switch (parsed)
+            {
+                case decimal number:
                 {
                     // Excel numbers have 15 significant digits. Keep greater
                     // precision as text so a saved custom value is not lost.
@@ -162,15 +159,14 @@ public static class WBSExcelExporter
                     else WriteValue(cell, value);
                     return;
                 }
-                break;
-            case "double": case "float":
-                if (double.TryParse(value, NumberStyles.Float, CultureInfo.InvariantCulture, out var real) && double.IsFinite(real))
-                { WriteValue(cell, real); return; }
-                break;
-            case "datetime":
-                if (DateTime.TryParse(value, CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind, out var date))
-                { WriteValue(cell, date); cell.Style.DateFormat.Format = "yyyy-mm-dd hh:mm"; return; }
-                break;
+                case DateTime date:
+                    WriteValue(cell, date);
+                    if (CustomFieldTypes.HasLegacyTime(dataType)) cell.Style.DateFormat.Format = "yyyy-mm-dd hh:mm";
+                    return;
+                case bool boolean:
+                    WriteValue(cell, boolean);
+                    return;
+            }
         }
         // Preserve invalid legacy values as text rather than dropping them.
         WriteValue(cell, value);
@@ -190,6 +186,7 @@ public static class WBSExcelExporter
             case int integer: cell.Value = integer; break;
             case decimal number: cell.Value = number; cell.Style.NumberFormat.Format = "0.###############"; break;
             case double number: cell.Value = number; cell.Style.NumberFormat.Format = "0.###############"; break;
+            case bool boolean: cell.Value = boolean; break;
             // Value writes text literally, including strings beginning with '='.
             default: cell.Value = Convert.ToString(value, CultureInfo.InvariantCulture) ?? string.Empty; break;
         }

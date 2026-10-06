@@ -166,6 +166,21 @@ namespace ProjectLens.Shared.Constants
             new GridColumn
             {
                 Col_Mode = GridColumnMode.Default,
+                Col_Type = GridColumnType.Number,
+                DataType = typeof(decimal?),
+                Sortable = true,
+                Filterable = true,
+                Resizable = true,
+                Property = "ActualManHour",
+                Title = "Man-hour Actual",
+                Visible = true,
+                Width = "200px",
+                Selector = x => x.ActualManHour
+            },
+
+            new GridColumn
+            {
+                Col_Mode = GridColumnMode.Default,
                 Col_Type = GridColumnType.Image,
                 DataType = typeof(string),
                 Sortable = false,
@@ -216,22 +231,18 @@ namespace ProjectLens.Shared.Constants
                         .Select(customColumn => new GridColumn
                         {
                             Col_Mode = GridColumnMode.Custom,
-                            Col_Type = customColumn.DataType switch
+                            Col_Type = CustomFieldTypes.Normalize(customColumn.DataType) switch
                             {
-                                "String" => GridColumnType.Text,
-                                "Integer" => GridColumnType.Number,
-                                "Decimal" => GridColumnType.Number,
-                                "Double" => GridColumnType.Number,
-                                "DateTime" => GridColumnType.DateTime,
+                                CustomFieldTypes.Number => GridColumnType.Number,
+                                CustomFieldTypes.Date => GridColumnType.DateTime,
+                                CustomFieldTypes.Boolean => GridColumnType.Boolean,
                                 _ => GridColumnType.Text
                             },
-                            DataType = customColumn.DataType switch
+                            DataType = CustomFieldTypes.Normalize(customColumn.DataType) switch
                             {
-                                "String" => typeof(string),
-                                "Integer" => typeof(int?),
-                                "Decimal" => typeof(decimal?),
-                                "Double" => typeof(double?),
-                                "DateTime" => typeof(DateTime?),
+                                CustomFieldTypes.Number => typeof(decimal?),
+                                CustomFieldTypes.Date => typeof(DateTime?),
+                                CustomFieldTypes.Boolean => typeof(bool?),
                                 _ => typeof(string)
                             },
                             Sortable = true,
@@ -245,36 +256,6 @@ namespace ProjectLens.Shared.Constants
                             Selector = task =>
                             {
                                 return task?.CustomColumns?.FirstOrDefault(c => c.Id == customColumn.Id)?.Value;
-                                /*var value = task?.CustomColumns?.FirstOrDefault(c => c.FieldName == customColumn.FieldName)?.Value;
-                                var dt = customColumn.DataType?.Trim()?.ToLowerInvariant();
-
-                                // If no value present, return sensible defaults for numeric types
-                                if (string.IsNullOrEmpty(value))
-                                {
-                                    return dt switch
-                                    {
-                                        "integer" or "int" => 0,
-                                        "decimal" or "double" => 0.0m,
-                                        _ => string.Empty,
-                                    };
-                                }
-
-                                // Try to convert the stored string to the declared data type
-                                try
-                                {
-                                    return dt switch
-                                    {
-                                        "datetime" => DateTime.TryParse(value, out var d) ? (object?)d : value,
-                                        "decimal" => decimal.TryParse(value, System.Globalization.NumberStyles.Any, System.Globalization.CultureInfo.InvariantCulture, out var dec) ? (object?)dec : value,
-                                        "double" => double.TryParse(value, System.Globalization.NumberStyles.Any, System.Globalization.CultureInfo.InvariantCulture, out var dbl) ? (object?)dbl : value,
-                                        "integer" or "int" => int.TryParse(value, System.Globalization.NumberStyles.Any, System.Globalization.CultureInfo.InvariantCulture, out var i) ? (object?)i : value,
-                                        _ => value,
-                                    };
-                                }
-                                catch
-                                {
-                                    return value;
-                                }*/
                             }
                         })
                         .ToList();

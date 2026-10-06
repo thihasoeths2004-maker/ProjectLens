@@ -39,7 +39,7 @@ internal static class WBSStructureChecks
             {
                 Id = 501, TaskId = 9, ProjectPhaseId = 202, Task = new() { Id = 9, Name = "Second task" },
                 StaffId = 7, Staff = new() { Id = 7, Name = "Assignee", PhotoUrl = "staff.png" },
-                InternalReviewerId = 8, ManHours = 2.5m, TaskStatus = 2,
+                InternalReviewerId = 8, ManHours = 2.5m, ActualManHours = 3.75m, TaskStatus = 2,
                 PlanStartDate = new(2026, 10, 2), PlanEndDate = new(2026, 10, 3), Remark = "existing"
             },
             new() { Id = 502, TaskId = 3, ProjectPhaseId = 101, Task = new() { Id = 3, Name = "First task" } }
@@ -82,7 +82,7 @@ internal static class WBSStructureChecks
             "Missing phase details still carry their custom field definitions");
 
         var existing = rows[1].Phases[1];
-        check(existing.HasTaskDetail && existing.TaskDetialId == 501 && existing.PlanManHour == 2.5m && existing.TaskStatus == 2,
+        check(existing.HasTaskDetail && existing.TaskDetialId == 501 && existing.PlanManHour == 2.5m && existing.ActualManHour == 3.75m && existing.TaskStatus == 2,
             "Existing details are matched by project-phase ID");
         check(existing.AssigneeName == "Assignee" && existing.AssigneePhoto == "staff.png" &&
               existing.InternalReviewerName == "Reviewer" && existing.InternalReviewerPhoto == "reviewer.png" &&
@@ -143,6 +143,7 @@ internal static class WBSStructureChecks
         check(statusBuilder.GetFrames().Count == 0, "Missing phase details render a blank status cell");
         var service = new GridDataService { Data = new() { Phases = phases, Rows = Build(phases, details, values) } };
         pageType.GetProperty("IWBSService", instance)!.SetValue(page, service);
+        pageType.GetField("projectId", instance)!.SetValue(page, 1);
         pageType.GetField("selectedPhases", instance)!.SetValue(page, new[] { 2 });
         phases[0].CustomColumns.Add(new() { Id = 43, ProjectPhaseId = 101, FieldName = "Hidden", ShowInGrid = false });
         var loadData = pageType.GetMethod("LoadData", instance)!;

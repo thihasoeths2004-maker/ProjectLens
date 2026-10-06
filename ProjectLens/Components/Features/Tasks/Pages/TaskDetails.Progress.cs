@@ -53,7 +53,8 @@ public partial class TaskDetails
         {
             TaskDetialId = phase.TaskDetialId, ProjectPhaseId = phase.ProjectPhaseId,
             TaskStatus = phase.TaskStatus, PlanStartDate = phase.PlanStartDate, PlanEndDate = phase.PlanEndDate,
-            ActualStartDate = phase.ActualStartDate, ActualEndDate = phase.ActualEndDate, CustomColumns = null
+            ActualStartDate = phase.ActualStartDate, ActualEndDate = phase.ActualEndDate,
+            PlanManHour = phase.PlanManHour, ActualManHour = phase.ActualManHour, CustomColumns = null
         }).ToList()
     };
 

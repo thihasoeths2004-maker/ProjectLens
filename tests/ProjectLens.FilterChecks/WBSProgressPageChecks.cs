@@ -33,16 +33,20 @@ internal static partial class WBSFirstLoadChecks
                 TaskName = index < statuses.Length ? $"Task {id}" : null,
                 TaskStatus = index < statuses.Length ? statuses[index] : null,
                 AssigneeId = 1, InternalReviewerId = 2, PlanStartDate = monday, PlanEndDate = monday.AddDays(1),
+                PlanManHour = 8, ActualManHour = 8,
                 ActualStartDate = index < statuses.Length && statuses[index] is 1 or 2 ? monday : null,
                 ActualEndDate = index < statuses.Length && statuses[index] == 2 ? monday.AddDays(1) : null
             }).ToList()
         };
         data.Rows = [Row(1, 2, 2), Row(2, 1, 4), Row(3, 3, 4), Row(4, 4, 4), Row(5, 0)];
         data.Rows[0].Phases[0].ActualEndDate = monday.AddDays(2);
+        data.Rows[0].Phases[0].ActualManHour = 10;
+        data.Rows[1].Phases[0].ActualManHour = 10;
         var service = new FirstLoadService(true) { ExportData = data };
         var js = new NoOpJSRuntime { LocalDate = "2026-10-07" };
         service.Projects.TrySetResult([new() { Id = 1, Name = "First project" }, new() { Id = 2, Name = "Next project" }]);
         using var provider = new ServiceCollection().AddLogging().AddRadzenComponents()
+            .AddSingleton<Microsoft.AspNetCore.Components.Authorization.AuthenticationStateProvider>(new TestTeamAuthenticationStateProvider())
             .AddSingleton<IJSRuntime>(js).AddSingleton<NavigationManager, TestNavigationManager>()
             .AddSingleton<IWBSService>(service).BuildServiceProvider();
         await using var renderer = new FirstLoadRenderer(provider);
@@ -83,10 +87,11 @@ internal static partial class WBSFirstLoadChecks
             check(popups.Count(popup => popup.IsOpen) == 1 && renderer.TextContent().Contains("Overall tasks") &&
                   renderer.TextContent().Contains("By phase"), $"{info.Label} help opens with both counting explanations");
             if (info.Label == "Overdue")
-                check(renderer.TextContent().Contains("Saturdays and Sundays are excluded") &&
-                      renderer.TextContent().Contains("A missing Actual End uses today") &&
-                      renderer.TextContent().Contains("A late start alone is not overdue"),
-                    "Overdue help explains inclusive weekdays, ongoing work, and duration rather than late starts");
+                check(renderer.TextContent().Contains("An hour overrun is sufficient") &&
+                      renderer.TextContent().Contains("Dates are not required for this calculation") &&
+                      renderer.TextContent().Contains("Exceeding only days is not overdue") &&
+                      renderer.TextContent().Contains("Equal hours are not overdue"),
+                    "Overdue help explains the hours-only rule, date independence, and equal-hours boundary");
             await renderer.Dispatcher.InvokeAsync(async () =>
                 await (Task)typeof(WBSProgressStatusInfo).GetMethod("CloseInfo", flags)!.Invoke(info, null)!);
             check(popups.All(popup => !popup.IsOpen), $"{info.Label} help closes without leaving an open panel");
@@ -104,9 +109,11 @@ internal static partial class WBSFirstLoadChecks
         tooltipService.OnOpen += (_, _, options) => tooltips.Add(options);
         await renderer.Dispatcher.InvokeAsync(() => typeof(WBSProgressSummary).GetMethod("ShowDurationInfo", flags)!
             .Invoke(renderer.Components<WBSProgressSummary>().Single(), null));
-        check(tooltips.Single().Position == TooltipPosition.Bottom && tooltips.Single().Text.Contains("Saturdays and Sundays") &&
-              tooltips.Single().Text.Contains("Monday–Wednesday is 3 days"),
-            "The duration explanation uses a bottom Radzen tooltip with inclusive weekday and ongoing-work rules");
+        check(tooltips.Single().Position == TooltipPosition.Bottom && tooltips.Single().Text.Contains("actual man-hours exceed planned man-hours") &&
+              tooltips.Single().Text.Contains("Dates are not required"),
+            "The overdue explanation uses a bottom Radzen tooltip with the hours-only rule");
+        check(renderer.TextContent().Contains("Man-hour based") && !renderer.TextContent().Contains("Weekdays only"),
+            "The progress footer describes the current man-hour calculation");
         tooltipService.Close();
 
         await Call("LoadData", new LoadDataArgs { Skip = 2, Top = 1, OrderBy = "TaskName_0 desc" });
@@ -126,6 +133,7 @@ internal static partial class WBSFirstLoadChecks
         var row = Field<List<WBSGridRowDTO>>("allWBSTasks").Single(row => row.TaskId == 1);
         await Call("EditRow", row);
         Field<WBSGridRowDTO>("editDraft").Phases[0].TaskStatus = 3;
+        Field<WBSGridRowDTO>("editDraft").Phases[0].ActualManHour = 8;
         check(Summary().Overall.Completed == 1 && Summary().Overall.OnHold == 1,
             "Changing a row draft does not alter saved summary counts");
         await Call("CancelEdit", row);
@@ -134,7 +142,7 @@ internal static partial class WBSFirstLoadChecks
         await Call("EditRow", row);
         var draft = Field<WBSGridRowDTO>("editDraft");
         draft.Phases[0].TaskStatus = 3;
-        draft.Phases[0].ActualEndDate = monday;
+        draft.Phases[0].ActualManHour = 8;
         service.FailSave = true;
         await Call("SaveRow", row);
         check(Summary().Overall.Completed == 1 && Summary().Overall.OnHold == 1 && Summary().Overall.Overdue == 2,
@@ -143,8 +151,9 @@ internal static partial class WBSFirstLoadChecks
         service.FailGridLoad = true;
         await Call("SaveRow", row);
         check(Summary().Overall.Completed == 0 && Summary().Overall.OnHold == 2 && Summary().Overall.Overdue == 1 &&
+              row.Phases[0].ActualEndDate == monday.AddDays(2) && row.Phases[0].ActualManHour == 8 &&
               Field<bool>("progressNeedsRefresh") && renderer.TextContent().Contains("Showing last saved data"),
-            "A committed save updates summary counts even if its refresh fails and shows the refresh hint");
+            "Saving actual hours updates overdue without changing dates, even when the grid refresh fails");
 
         var dialogs = provider.GetRequiredService<DialogService>();
         var requested = new TaskCompletionSource<string>(TaskCreationOptions.RunContinuationsAsynchronously);

@@ -9,7 +9,7 @@ public static class WBSRowUpdater
 {
     public static List<TaskCustomValue> Apply(WBSRowUpdateRequestDTO request,
         List<TaskDetail> details, List<ProjectPhaseCustomField> fields,
-        List<TaskCustomValue> customValues, HashSet<int> staffIds,
+        List<TaskCustomValue> customValues, HashSet<int> staffIds, HashSet<int> eligibleStaffIds,
         IReadOnlyList<ProjectPhase>? projectPhases = null, IReadOnlyDictionary<int, int>? attemptedCreationIds = null,
         IReadOnlyDictionary<int, int>? attemptedRemovalIds = null,
         List<TaskDetail>? removedDetails = null, List<TaskCustomValue>? removedCustomValues = null)
@@ -87,6 +87,17 @@ public static class WBSRowUpdater
                 (phase.Values.InternalReviewerId.GetValueOrDefault() > 0 && !staffIds.Contains(phase.Values.InternalReviewerId!.Value)))
                 throw new InvalidOperationException("The selected assignee or reviewer no longer exists. Cancel editing and refresh the grid.");
 
+            // Preserve existing assignments for unrelated edits and cancellation, but
+            // compare with the database record, never the client's original snapshot.
+            if (!eligibleStaffIds.Contains(phase.Values.AssigneeId.Value) &&
+                (insert || detail!.StaffId != phase.Values.AssigneeId.Value))
+                throw new InvalidOperationException("Administrator accounts cannot be selected as assignees. Cancel editing and refresh the grid.");
+
+            if (phase.Values.InternalReviewerId.GetValueOrDefault() > 0 &&
+                !eligibleStaffIds.Contains(phase.Values.InternalReviewerId!.Value) &&
+                (insert || detail!.InternalReviewerId != phase.Values.InternalReviewerId))
+                throw new InvalidOperationException("Administrator accounts cannot be selected as internal reviewers. Cancel editing and refresh the grid.");
+
             // Normalize only the desired snapshot; the original preserves the exact loaded values.
             foreach (var field in definitions)
             {
@@ -133,6 +144,7 @@ public static class WBSRowUpdater
             detail.ActualStartDate = values.ActualStartDate;
             detail.ActualEndDate = values.ActualEndDate;
             detail.ManHours = values.PlanManHour;
+            detail.ActualManHours = values.ActualManHour;
             detail.TaskStatus = values.TaskStatus!.Value;
             detail.Remark = values.Remark;
             foreach (var (fieldId, value) in values.CustomValues)
@@ -151,6 +163,7 @@ public static class WBSRowUpdater
         AssigneeId = detail.StaffId, InternalReviewerId = detail.InternalReviewerId,
         PlanStartDate = detail.PlanStartDate, PlanEndDate = detail.PlanEndDate,
         ActualStartDate = detail.ActualStartDate, ActualEndDate = detail.ActualEndDate,
-        PlanManHour = detail.ManHours, TaskStatus = detail.TaskStatus, Remark = detail.Remark, CustomValues = customValues
+        PlanManHour = detail.ManHours, ActualManHour = detail.ActualManHours,
+        TaskStatus = detail.TaskStatus, Remark = detail.Remark, CustomValues = customValues
     };
 }

@@ -104,14 +104,16 @@ internal static class WBSPhaseRemovalDatabaseChecks
             CREATE TABLE #PhaseRemovalDetails (Id int IDENTITY PRIMARY KEY, TaskId int NOT NULL, ProjectPhaseId int NOT NULL,
                 PlanStartDate datetime2 NOT NULL, PlanEndDate datetime2 NOT NULL, ActualStartDate datetime2 NULL,
                 ActualEndDate datetime2 NULL, StaffId int NOT NULL, InternalReviewerId int NOT NULL,
-                ManHours decimal(18,2) NULL, TaskStatus tinyint NOT NULL, Remark nvarchar(max) NULL,
+                ManHours decimal(18,2) NULL, ActualManHours decimal(18,2) NULL, TaskStatus tinyint NOT NULL, Remark nvarchar(max) NULL,
                 MemberAssignedProjectId int NULL);
             CREATE INDEX IX_PhaseRemovalDetails_TaskId ON #PhaseRemovalDetails(TaskId);
             CREATE TABLE #PhaseRemovalValues (Id int IDENTITY PRIMARY KEY, TaskId int NOT NULL,
                 CustomFieldId int NOT NULL, Value nvarchar(max) NOT NULL);
             CREATE INDEX IX_PhaseRemovalValues_TaskId ON #PhaseRemovalValues(TaskId);
-            CREATE TABLE #PhaseRemovalStaff (Id int PRIMARY KEY);
-            INSERT #PhaseRemovalStaff VALUES (501),(502);
+            CREATE TABLE #PhaseRemovalStaff (Id int PRIMARY KEY, StaffId nvarchar(100) NOT NULL, Name nvarchar(100) NOT NULL, PhotoUrl nvarchar(max) NULL);
+            CREATE TABLE #PhaseRemovalRoles (Id int PRIMARY KEY, Name nvarchar(100) NOT NULL);
+            CREATE TABLE #PhaseRemovalMembers (Id int PRIMARY KEY, StaffId int NOT NULL, RoleId int NOT NULL, IsCurrent bit NOT NULL);
+            INSERT #PhaseRemovalStaff VALUES (501,N'EMP501',N'Assignee',NULL),(502,N'EMP502',N'Reviewer',NULL);
             INSERT #PhaseRemovalPhases VALUES (1001,1,1),(1002,1,2),(1003,1,3),(2001,2,1);
             INSERT #PhaseRemovalFields (Id,ProjectPhaseId,FieldName,DataType,IsRequired,ShowInGrid,DisplayOrder) VALUES
                 (301,1001,N'Same field name',N'text',1,1,1),(302,1001,N'Hidden field',N'text',1,0,2),
@@ -270,6 +272,8 @@ internal static class WBSPhaseRemovalDatabaseChecks
             modelBuilder.Entity<ProjectPhase>().ToTable("#PhaseRemovalPhases");
             modelBuilder.Entity<ProjectPhaseCustomField>().ToTable("#PhaseRemovalFields");
             modelBuilder.Entity<Staff>().ToTable("#PhaseRemovalStaff");
+            modelBuilder.Entity<Role>().ToTable("#PhaseRemovalRoles");
+            modelBuilder.Entity<TeamMember>().ToTable("#PhaseRemovalMembers");
         }
     }
     private sealed class InjectedFailureException : Exception { }
@@ -292,7 +296,7 @@ internal static class WBSPhaseRemovalDatabaseChecks
         {
             // Refuse a command referencing any production table involved in this
             // path if a future repository change escapes the temporary mappings.
-            foreach (var table in new[] { "Tasks", "TaskDetails", "TaskCustomValues", "ProjectPhases", "ProjectPhaseCustomFields", "Staffs" })
+            foreach (var table in new[] { "Tasks", "TaskDetails", "TaskCustomValues", "ProjectPhases", "ProjectPhaseCustomFields", "Staffs", "Roles", "TeamMembers" })
                 if (command.CommandText.Contains($"[{table}]", StringComparison.Ordinal))
                     throw new InvalidOperationException("Phase-removal checks must only access temporary tables: " + table);
             var deleting = command.CommandText.Contains("DELETE", StringComparison.Ordinal);

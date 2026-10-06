@@ -31,6 +31,7 @@ internal static class WBSProgressPreview
                 TaskDetialId = phaseIndex < 2 ? 100 + index * 10 + phaseIndex : null,
                 ProjectPhaseId = phase.ProjectPhaseId, TaskStatus = (byte)index,
                 PlanStartDate = today.AddDays(-2), PlanEndDate = today.AddDays(-1),
+                PlanManHour = 8, ActualManHour = 10,
                 ActualStartDate = index is 1 or 2 ? today.AddDays(-2) : null,
                 ActualEndDate = index == 2 ? today : null
             }).ToList()
