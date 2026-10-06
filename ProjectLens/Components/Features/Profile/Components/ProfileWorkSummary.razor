@@ -1,0 +1,107 @@
+@inject IStaffProfileWorkSummaryService WorkService
+@inject ILogger<ProfileWorkSummary> Logger
+
+<ProfileAccordion Id="profile-work" Title="My Work Summary" Icon="insights" Preview="@Preview" Expanded="@Expanded" Toggle="@Toggle">
+<div class="profile-work" aria-busy="@isLoading.ToString().ToLowerInvariant()">
+    <div class="profile-work-heading profile-panel-intro">
+        <p>Your assigned phase work across active and inactive projects.</p>
+        @if (summary is not null) { <span class="profile-work-date">As of @DateLabel(summary.AsOfDate)</span> }
+    </div>
+    @if (isLoading)
+    {
+        <p class="profile-work-message" role="status">Loading your work summary…</p>
+    }
+    else if (hasError)
+    {
+        <div class="profile-work-message" role="alert"><p>Could not load your work summary. Please try again.</p>
+            <button type="button" class="profile-work-retry" @onclick="LoadSummaryAsync">Try again</button></div>
+    }
+    else if (summary is not null && summary.Assigned == 0)
+    {
+        <div class="profile-work-empty" role="status"><span class="material-icons" aria-hidden="true">assignment</span>
+            <h3>No phase work assigned yet</h3><p>Your summary will appear when a project phase is assigned to you.</p></div>
+    }
+    else if (summary is not null)
+    {
+        <dl class="profile-work-metrics">
+            <div><dt>Open assignments</dt><dd>@summary.Open<span>Not started, in progress or on hold</span></dd></div>
+            <div><dt>In progress</dt><dd>@summary.InProgress<span>Saved in-progress status</span></dd></div>
+            <div class="profile-work-attention"><dt>Overdue (hours)</dt><dd>@summary.HoursOverdue<span>Actual hours exceed planned hours</span></dd></div>
+            <div><dt>Completed this month</dt><dd>@summary.CompletedThisMonth<span>@DateLabel(new(summary.AsOfDate.Year, summary.AsOfDate.Month, 1)) – @DateLabel(summary.AsOfDate)</span></dd></div>
+        </dl>
+        <p class="profile-work-scope">@summary.Assigned saved phase assignments: @summary.NotStarted not started · @summary.InProgress in progress · @summary.OnHold on hold · @summary.Completed completed · @summary.Cancelled cancelled
+            @if (summary.Unknown > 0) { <span> · @summary.Unknown with an unrecognized status</span> }
+            <span>.</span></p>
+        <div class="profile-work-effort">
+            <div><h3>Planned effort</h3><strong>@HoursLabel(summary.PlannedHours)</strong><p>Recorded for @summary.PlannedHoursRecorded of @summary.Assigned assignments</p></div>
+            <div><h3>Actual effort</h3><strong>@HoursLabel(summary.ActualHours)</strong><p>Recorded for @summary.ActualHoursRecorded of @summary.Assigned assignments</p></div>
+            <div><h3>Past due (dates)</h3><strong>@summary.PastDue</strong><p>Open assignments with a planned end before today</p></div>
+        </div>
+        <details class="profile-work-rules">
+            <summary>How this summary is calculated</summary>
+            <p>Each saved phase assigned to you counts once, even when several phases belong to the same task. Reviewer-only assignments are excluded.</p>
+            <p>Overdue (hours) follows the WBS rule: recorded actual hours exceed recorded planned hours. Completed and cancelled work can still have an hour overrun. Past due (dates) applies only to open work with valid planned dates.</p>
+            <p>Completed this month uses the completed status and actual end date from the first day of this month through today. Effort totals include non-negative recorded hours across all your assignments; missing or invalid hours are excluded.</p>
+        </details>
+        <div class="profile-work-priority-heading"><div><h3>My work snapshot</h3><p>Open work needing attention, or due today or in the next 7 days.</p></div>
+            @if (summary.PriorityCount > 0) { <span>Showing @summary.Priority.Count of @summary.PriorityCount</span> }</div>
+        @if (summary.Priority.Count == 0)
+        {
+            <p class="profile-work-message">No open assignments need attention or are due in the next 7 days.</p>
+        }
+        else
+        {
+            <ul class="profile-work-priority">
+                @foreach (var item in summary.Priority)
+                {
+                    var work = item.Assignment;
+                    <li @key="work.DetailId">
+                        <div class="profile-work-item-heading"><h4>@DisplayValue(work.TaskName, "Unnamed task")</h4><span class="profile-work-status">@StatusLabel(work.Status)</span></div>
+                        <p>@DisplayValue(work.ProjectName, "Unnamed project") · @DisplayValue(work.PhaseName, "Unnamed phase")</p>
+                        <div class="profile-work-item-meta"><span>Due @(work.HasValidPlanDates ? DateLabel(work.PlanEndDate) : "Not recorded")</span>
+                            @if (item.PastDue) { <span class="profile-work-warning">Past due (dates)</span> }
+                            @if (item.HoursOverdue) { <span class="profile-work-warning">Overdue (hours)</span> }
+                            <a href="@($"/projects/{work.ProjectId}")" aria-label="@($"View project: {DisplayValue(work.ProjectName, "Unnamed project")}")">View project</a></div>
+                    </li>
+                }
+            </ul>
+        }
+        <a class="profile-work-workspace" href="/task-details">Open task workspace <span class="material-icons" aria-hidden="true">arrow_forward</span></a>
+    }
+</div>
+</ProfileAccordion>
+
+@code {
+    [Parameter] public bool Expanded { get; set; }
+    [Parameter] public EventCallback Toggle { get; set; }
+    private string Preview => isLoading ? "Loading your work summary…" : hasError ? "Could not load work summary · Open to retry" :
+        summary is null || summary.Assigned == 0 ? "No phase work assigned yet" : $"{summary.Open} open · {summary.HoursOverdue} overdue by hours";
+    private StaffProfileWorkSummary? summary;
+    private bool isLoading = true;
+    private bool hasError;
+
+    protected override Task OnInitializedAsync() => LoadSummaryAsync();
+
+    private async Task LoadSummaryAsync()
+    {
+        isLoading = true;
+        hasError = false;
+        summary = null;
+        try { summary = await WorkService.GetCurrentAsync(); }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Could not load phase work assigned to the current staff member");
+            hasError = true;
+        }
+        finally { isLoading = false; }
+    }
+
+    private static string DateLabel(DateTime date) => date == default ? "Not recorded" : date.ToString("dd MMM yyyy", System.Globalization.CultureInfo.InvariantCulture);
+    private static string HoursLabel(decimal? hours) => hours.HasValue ? $"{hours.Value.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture)} h" : "Not recorded";
+    private static string DisplayValue(string? value, string fallback) => string.IsNullOrWhiteSpace(value) ? fallback : value;
+    private static string StatusLabel(byte status) => status switch
+    {
+        WBSDefaults.TASK_STATUS_NOT_STARTED => "Not started", WBSDefaults.TASK_STATUS_IN_PROGRESS => "In progress",
+        WBSDefaults.TASK_STATUS_ON_HOLD => "On hold", _ => "Unrecognized status"
+    };
+}
