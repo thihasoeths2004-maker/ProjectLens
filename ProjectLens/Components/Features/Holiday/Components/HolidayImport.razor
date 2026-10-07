@@ -1,0 +1,179 @@
+@inject IHolidayConfigurationService Service
+@inject IJSRuntime JS
+@inject ILogger<HolidayImport> Logger
+
+<section class="holiday-import" aria-label="Import holidays from Excel" aria-busy="@busy">
+    <div class="holiday-import-intro holiday-glass">
+        <div class="holiday-import-heading">
+            <span class="holiday-import-heading-icon" aria-hidden="true"><RadzenIcon Icon="calendar_month" /></span>
+            <div class="holiday-import-copy">
+                <span class="holiday-import-label"><RadzenIcon Icon="table_view" aria-hidden="true" />Excel import</span>
+                <h2>Import your calendar</h2>
+                <p>Upload an Excel file, review every row, then import the validated records together.</p>
+            </div>
+        </div>
+        <a class="holiday-button" href="downloads/holiday-import-template" download><RadzenIcon Icon="download" />Download template</a>
+    </div>
+    <ol class="holiday-steps holiday-import-track" aria-label="Import progress">
+        @for (var step = 1; step <= 3; step++)
+        {
+            var currentStep = step;
+            var finished = complete || currentStep < ImportStage;
+            var active = !complete && currentStep == ImportStage;
+            <li class="@(finished ? "done" : active ? "current" : "upcoming")" aria-current="@(active ? "step" : null)">
+                <span class="holiday-step-marker" aria-hidden="true">
+                    <RadzenIcon Icon="@(finished ? "check" : currentStep == 1 ? "upload_file" : currentStep == 2 ? "fact_check" : "publish")" />
+                </span>
+                <div class="holiday-step-copy">
+                    <small>Step @currentStep</small>
+                    <strong>@(currentStep == 1 ? "Upload file" : currentStep == 2 ? "Review validation" : "Import records")</strong>
+                    <em>@(finished ? "Complete" : active ? busy ? "In progress" : "Current step" : "Up next")</em>
+                </div>
+            </li>
+        }
+    </ol>
+    <div class="holiday-upload holiday-glass holiday-workbook-panel">
+        <span class="holiday-upload-icon" aria-hidden="true"><RadzenIcon Icon="upload_file" /></span>
+        <div class="holiday-workbook-copy">
+            <span class="holiday-workbook-caption">Holiday workbook</span>
+            <h3>@(fileName ?? "Bring your calendar into one place")</h3>
+            <p>@(fileName != null ? "Choose another workbook to replace the current preview." : "Choose your Excel file to get started. We’ll check every row before importing.")</p>
+            <div class="holiday-file-specs"><span>.xlsx workbook</span><span>Up to 5 MB</span><span>5,000 rows max</span></div>
+        </div>
+        <label class="holiday-workbook-picker @(busy ? "is-disabled" : "")">
+            <RadzenIcon Icon="folder_open" aria-hidden="true" />@(fileName != null ? "Change workbook" : "Choose Excel file")
+            <InputFile @key="fileKey" OnChange="Upload" accept=".xlsx" disabled="@busy" aria-label="Choose holiday Excel file" />
+        </label>
+    </div>
+    <div class="holiday-workbook-guide">
+        <RadzenIcon Icon="table_view" aria-hidden="true" />
+        <div><strong>Required sheet: Holidays</strong><p>Include these columns in your workbook. Examples in other sheets are not imported.</p>
+            <div class="holiday-workbook-columns"><span>Date</span><span>Name</span><span>IsNonWorkingDay <small>1 or 0</small></span><span>Description</span></div>
+        </div>
+    </div>
+    @if (error != null)
+    {
+        <div class="holiday-import-feedback pl-smoky-glass pl-glass-message" role="alert">
+            <span class="holiday-feedback-icon" aria-hidden="true"><RadzenIcon Icon="error_outline" /></span>
+            <div><strong>We couldn’t complete this step</strong><p>@error</p><small>Check the workbook format above, then upload again or revalidate your rows.</small></div>
+        </div>
+    }
+    @if (busy) { <div class="pl-smoky-glass pl-glass-message holiday-alert" role="status"><RadzenIcon Icon="hourglass_top" />@busyText</div> }
+    @if (complete && result != null)
+    { <div class="pl-smoky-glass pl-glass-message holiday-alert success" role="status"><RadzenIcon Icon="check_circle" />Import complete: @result.Created created · @result.Updated updated · @result.Skipped skipped.</div> }
+    @if (rows != null && !complete)
+    {
+        <div class="holiday-import-policy holiday-glass">
+            <div class="holiday-filter">
+                <span>Existing dates</span>
+                <RadzenDropDown TValue="bool" Name="HolidayExistingDatePolicy" aria-label="Existing dates"
+                                Data="@ExistingDateOptions" TextProperty="Text" ValueProperty="Value"
+                                @bind-Value="updateExisting" @bind-Value:after="Validate"
+                                AllowFiltering="false" AllowClear="false" Disabled="@busy"
+                                PopupStyle="--holiday-liquid-menu: 1; max-height: 240px"
+                                class="holiday-selector-dropdown holiday-policy-dropdown" />
+            </div>
+            <p>Updates replace the name, working-day flag and description. Records absent from this file are kept.</p>
+            <button type="button" class="holiday-button" disabled="@busy" @onclick="Validate"><RadzenIcon Icon="fact_check" />Validate again</button>
+        </div>
+    }
+    @if (preview != null)
+    {
+        <div class="holiday-preview-counts" aria-label="Validation summary">
+            <div class="holiday-glass"><strong>@preview.Created</strong><span>New records</span></div><div class="holiday-glass"><strong>@preview.Updated</strong><span>Updates</span></div><div class="holiday-glass"><strong>@preview.Skipped</strong><span>Skipped</span></div><div class="holiday-glass @(preview.Invalid > 0 ? "invalid" : "")"><strong>@preview.Invalid</strong><span>Invalid rows</span></div>
+        </div>
+        @if (preview.Invalid > 0)
+        { <div class="pl-smoky-glass pl-glass-message holiday-alert danger">Correct all invalid rows and upload again. No records will be imported while errors remain.<button type="button" class="holiday-button" disabled="@busy" @onclick="DownloadErrors"><RadzenIcon Icon="download" />Download errors</button></div> }
+        <p class="holiday-footnote"><RadzenIcon Icon="info" aria-hidden="true" /><span><strong>Excel row</strong> is the original row number in your workbook’s Holidays sheet. Row 1 contains the headers; holiday data starts at row 2. Use this number to find a record in Excel, even after sorting this table.</span></p>
+        <div class="holiday-glass holiday-grid">
+            <RadzenDataGrid Data="preview.Rows" TItem="HolidayImportItem" AllowPaging="true" PageSize="10" AllowSorting="true" ShowPagingSummary="true" GridLines="DataGridGridLines.None">
+                <Columns>
+                    <RadzenDataGridColumn TItem="HolidayImportItem" Property="Source.SheetRow" Title="Excel row" Width="160px" MinWidth="160px" />
+                    <RadzenDataGridColumn TItem="HolidayImportItem" Property="Source.DateText" Title="Date" Width="140px"><Template Context="item">@(item.Source.Values.Date?.ToString("yyyy-MM-dd") ?? item.Source.DateText)</Template></RadzenDataGridColumn>
+                    <RadzenDataGridColumn TItem="HolidayImportItem" Property="Source.Values.Name" Title="Holiday / incoming values" MinWidth="255px"><Template Context="item"><strong>@item.Source.Values.Name</strong><small class="holiday-cell-sub">Flag: @(item.Source.Values.IsNonWorkingDay is bool flag ? flag ? "1" : "0" : "invalid") · @(item.Source.Values.Description ?? "No description")</small>@if (item.Action == HolidayImportAction.Update && item.Original != null) { <span class="holiday-current">Current: @item.Original.Name · Flag @(item.Original.IsNonWorkingDay ? "1" : "0") · @(item.Original.Description ?? "No description")</span> }</Template></RadzenDataGridColumn>
+                    <RadzenDataGridColumn TItem="HolidayImportItem" Property="Action" Title="Action" Width="120px"><Template Context="item"><span class="holiday-badge @ActionClass(item.Action)">@item.Action</span></Template></RadzenDataGridColumn>
+                    <RadzenDataGridColumn TItem="HolidayImportItem" Property="Message" Title="Validation result" MinWidth="250px" />
+                </Columns>
+            </RadzenDataGrid>
+        </div>
+        @if (!complete)
+        {
+            <div class="holiday-import-actions"><p class="holiday-help">@(preview.CanImport ? "All rows will be rechecked and saved in one transaction." : preview.Invalid > 0 ? "Import is blocked until every row is valid." : "Nothing to import. All records are skipped.")</p><button type="button" class="holiday-button primary" disabled="@(busy || !preview.CanImport)" @onclick="Import"><RadzenIcon Icon="publish" />Import @preview.Created new + @preview.Updated updates</button></div>
+        }
+    }
+</section>
+
+@code {
+    [Parameter] public EventCallback<HolidayImportResult> OnImported { get; set; }
+    private IReadOnlyList<HolidayImportRow>? rows;
+    private HolidayImportPreview? preview;
+    private HolidayImportResult? result;
+    private string? fileName, error;
+    private string busyText = "Validating workbook…";
+    private bool busy, updateExisting, complete, importing;
+    private int ImportStage => complete || importing ? 3 : rows != null ? 2 : 1;
+    private int fileKey;
+    private sealed record ExistingDateOption(bool Value, string Text);
+    private static readonly ExistingDateOption[] ExistingDateOptions =
+    [
+        new(false, "Skip existing dates (default)"),
+        new(true, "Update existing dates")
+    ];
+    private static string ActionClass(HolidayImportAction action) => action switch
+    { HolidayImportAction.New => "green", HolidayImportAction.Update => "blue", HolidayImportAction.Invalid => "amber", _ => "neutral" };
+    private async Task Upload(InputFileChangeEventArgs args)
+    {
+        if (busy) return;
+        rows = null; preview = null; result = null; error = null; complete = false; fileName = null;
+        busy = true; busyText = "Reading and validating workbook…";
+        try
+        {
+            var file = args.File;
+            if (!Path.GetExtension(file.Name).Equals(".xlsx", StringComparison.OrdinalIgnoreCase))
+                throw new InvalidDataException("Choose an .xlsx workbook using the holiday template.");
+            await using var input = file.OpenReadStream(HolidayRules.MaxFileSize);
+            using var buffer = new MemoryStream();
+            await input.CopyToAsync(buffer);
+            rows = await Task.Run(() => HolidayExcel.Read(buffer));
+            fileName = file.Name;
+            preview = await Service.PreviewAsync(rows, updateExisting);
+        }
+        catch (Exception ex) { HandleError(ex); }
+        finally { busy = false; fileKey++; }
+    }
+    private async Task Validate()
+    {
+        if (busy || rows == null) return;
+        busy = true; busyText = "Validating against the current calendar…"; error = null; preview = null;
+        try { preview = await Service.PreviewAsync(rows, updateExisting); }
+        catch (Exception ex) { HandleError(ex); }
+        finally { busy = false; }
+    }
+    private async Task Import()
+    {
+        if (busy || preview?.CanImport != true || complete) return;
+        busy = true; importing = true; busyText = "Importing validated records…"; error = null;
+        try { result = await Service.ImportAsync(preview); complete = true; await OnImported.InvokeAsync(result); }
+        catch (Exception ex) { preview = null; HandleError(ex); }
+        finally { busy = false; importing = false; }
+    }
+    private async Task DownloadErrors()
+    {
+        if (busy || preview == null) return;
+        busy = true; error = null; busyText = "Preparing validation report…";
+        try
+        {
+            using var stream = new MemoryStream(HolidayExcel.ErrorReport(preview));
+            using var reference = new DotNetStreamReference(stream);
+            await JS.InvokeVoidAsync("projectLensUi.downloadExcel", "Holiday_Validation_Errors.xlsx", reference);
+        }
+        catch (Exception ex) { HandleError(ex); }
+        finally { busy = false; }
+    }
+    private void HandleError(Exception ex)
+    {
+        if (ex is InvalidDataException or InvalidOperationException or UnauthorizedAccessException) error = ex.Message;
+        else if (ex is IOException) error = "The file could not be read. Choose a nonempty .xlsx workbook no larger than 5 MB.";
+        else { Logger.LogError(ex, "Holiday import failed"); error = "The operation could not be completed. Validate again before retrying."; }
+    }
+}

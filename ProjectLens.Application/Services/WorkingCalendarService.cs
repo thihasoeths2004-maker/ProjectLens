@@ -1,6 +1,7 @@
 ﻿using ProjectLens.Application.Interfaces.Repositories;
 using ProjectLens.Application.Interfaces.Services;
 using ProjectLens.Shared.DTOs;
+using ProjectLens.Shared.Constants;
 
 namespace ProjectLens.Application.Services
 {
@@ -17,20 +18,8 @@ namespace ProjectLens.Application.Services
             _systemSettingService = systemSettingService;
         }
 
-        public async Task<bool> IsNonWorkingDayAsync(DateTime date)
-        {
-            var calendarEntry = await _repository.GetByDateAsync(date);
-
-            // Explicit calendar setting has priority.
-            if (calendarEntry != null)
-            {
-                return calendarEntry.IsNonWorkingDay;
-            }
-
-            // Default weekends are non-working days.
-            return date.DayOfWeek == DayOfWeek.Saturday ||
-                   date.DayOfWeek == DayOfWeek.Sunday;
-        }
+        public Task<bool> IsNonWorkingDayAsync(DateTime date) =>
+            _repository.IsNonWorkingDayAsync(date.Date);
 
         public async Task<bool> IsWorkingDayAsync(
             DateTime date)
@@ -54,61 +43,23 @@ namespace ProjectLens.Application.Services
             DateTime startDate,
             DateTime endDate)
         {
-            var result = new List<DateTime>();
-
-            if (endDate < startDate)
-                return result;
-
-            var exceptions =
-                await _repository.GetByDateRangeAsync(
-                    startDate,
-                    endDate);
-
-            var exceptionDates =
-                exceptions
-                    .Where(x => x.IsNonWorkingDay)
-                    .Select(x => x.Date.Date)
-                    .ToHashSet();
-
-            for (
-                var date = startDate.Date;
-                date <= endDate.Date;
-                date = date.AddDays(1))
-            {
-                // Saturday
-                if (date.DayOfWeek == DayOfWeek.Saturday)
-                    continue;
-
-                // Sunday
-                if (date.DayOfWeek == DayOfWeek.Sunday)
-                    continue;
-
-                // Holiday / exception
-                if (exceptionDates.Contains(date))
-                    continue;
-
-                result.Add(date);
-            }
-
-            return result;
+            if (endDate.Date < startDate.Date) return [];
+            var exceptions = await GetCalendarExceptionsAsync(startDate.Date, endDate.Date);
+            return WorkingDayCalculator.GetWorkingDays(startDate, endDate, exceptions);
         }
 
         public async Task<decimal> GetWorkingHoursAsync(
             DateTime startDate,
             DateTime endDate)
         {
-            if (endDate < startDate)
+            if (endDate.Date < startDate.Date)
                 return 0;
 
             var workingHoursPerDay =
                 await GetWorkingHoursPerDayAsync();
 
-            var workingDays =
-                await GetWorkingDaysAsync(
-                    startDate,
-                    endDate);
-
-            return workingDays.Count * workingHoursPerDay;
+            var exceptions = await GetCalendarExceptionsAsync(startDate.Date, endDate.Date);
+            return WorkingDayCalculator.CountWorkingDays(startDate, endDate, exceptions) * workingHoursPerDay;
         }
 
         public async Task<DateTime> CalculateEndDateAsync(
@@ -151,7 +102,7 @@ namespace ProjectLens.Application.Services
             DateTime startDate,
             DateTime endDate)
         {
-            if (endDate < startDate)
+            if (endDate.Date < startDate.Date)
             {
                 throw new ArgumentException(
                     "End date cannot be before start date.");
@@ -166,12 +117,8 @@ namespace ProjectLens.Application.Services
                     "Working hours per day must be greater than zero.");
             }
 
-            var workingDays =
-                await GetWorkingDaysAsync(
-                    startDate,
-                    endDate);
-
-            return workingDays.Count * workingHoursPerDay;
+            var exceptions = await GetCalendarExceptionsAsync(startDate.Date, endDate.Date);
+            return WorkingDayCalculator.CountWorkingDays(startDate, endDate, exceptions) * workingHoursPerDay;
         }
 
         private async Task<decimal> GetWorkingHoursPerDayAsync()

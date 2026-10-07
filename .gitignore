@@ -2,6 +2,7 @@
 [Bb]in/
 [Oo]bj/
 artifacts/
+*.binlog
 
 # Visual Studio and Rider local state
 .vs/
@@ -20,9 +21,31 @@ packages/
 
 # Test results and coverage reports
 TestResults/
+test-results/
 coverage/
 *.coverage
 *.coveragexml
+*.trx
+
+# Browser testing dependencies, caches and reports
+node_modules/
+.playwright/
+playwright-report/
+blob-report/
+.nyc_output/
+
+# Local Codex testing and scratch output (keep shared .codex configuration)
+/.codex/artifacts/
+/.codex/cache/
+/.codex/logs/
+/.codex/sessions/
+/.codex/tmp/
+/.codex/tests/
+/.codex/testing/
+/.codex/test-results/
+/.codex-test*/
+/.codex-tmp/
+/.codex-artifacts/
 
 # Local publishing settings and output
 publish/
@@ -45,6 +68,9 @@ appsettings.*.Local.json
 *.log
 *.tmp
 *.bak
+*.swp
+*.swo
+*~
 .DS_Store
 Thumbs.db
 Desktop.ini

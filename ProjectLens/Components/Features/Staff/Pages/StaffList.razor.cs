@@ -123,7 +123,7 @@ public partial class StaffList
             var photoUrl = previousPhotoUrl;
             if (editResult.Photo is not null)
             {
-                newPhotoUrl = await PhotoStorage.SaveAsync(editResult.Photo);
+                newPhotoUrl = await PhotoStorage.SaveAsync(editResult.Photo, updated.EmployeeId);
                 photoUrl = newPhotoUrl;
             }
             else if (editResult.RemovePhoto)

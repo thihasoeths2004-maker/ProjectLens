@@ -36,7 +36,7 @@ public static class StaffDataInitializer
                 UPDATE [Staffs]
                 SET [Name] = {"Admin"},
                     [StaffId] = {"Admin001"},
-                    [Password] = {passwordHash},
+                    [Password] = CASE WHEN [Password] IS NULL OR LTRIM(RTRIM([Password])) = N'' THEN {passwordHash} ELSE [Password] END,
                     [NRC] = {"7/ThaKaNa(N)1234"},
                     [BtithDay] = {birthday},
                     [JoinDate] = {joinDate}

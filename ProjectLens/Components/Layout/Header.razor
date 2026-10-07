@@ -1,15 +1,18 @@
 @using Microsoft.JSInterop
 @implements IAsyncDisposable
 @inject IJSRuntime JS
+@inject NavigationManager Navigation
+@inject IStaffProfileService ProfileService
+@inject ILogger<Header> Logger
 
-<header class="pl-header">
+<header class="pl-header" @ref="headerElement">
     <div class="pl-header__start">
         <button class="pl-header__toggle" @onclick="OnToggleClicked" aria-label="Toggle sidebar" title="Toggle sidebar">
             <span class="material-icons" aria-hidden="true">menu</span>
         </button>
         <div class="pl-header__breadcrumb">
-            <span class="material-icons pl-header__breadcrumb-icon" aria-hidden="true">space_dashboard</span>
-            <span class="pl-header__breadcrumb-text">Workspace Dashboard</span>
+            <span class="material-icons pl-header__breadcrumb-icon" aria-hidden="true">@(IsProfilePage ? "person_outline" : "space_dashboard")</span>
+            <span class="pl-header__breadcrumb-text">@(IsProfilePage ? "My Profile" : "Workspace Dashboard")</span>
         </div>
     </div>
 
@@ -25,49 +28,66 @@
             <span class="pl-header__badge" aria-hidden="true"></span>
         </button>
 
-    @*     <div class="pl-header__profile" role="button" tabindex="0" aria-label="User profile menu">
-            <div class="pl-header__avatar">PL</div>
-            <div class="pl-header__profile-info">
-                <strong>Admin User</strong>
-                <small>workspace member</small>
-            </div>
-            <span class="material-icons" aria-hidden="true">expand_more</span>
-        </div>
-    </div> *@
     <AuthorizeView>
     <Authorized>
-    <div class="pl-header__profile-wrapper">
+    <div class="pl-header__profile-wrapper @(showProfileMenu ? "is-open" : null)">
     <button class="pl-header__profile"
             type="button"
             @onclick="ToggleProfileMenu"
-            aria-label="User profile menu">
+            aria-expanded="@showProfileMenu.ToString().ToLowerInvariant()"
+            aria-controls="pl-account-menu"
+            aria-label="@($"User profile menu for {DisplayName(context.User.Identity?.Name)}")"
+            title="@DisplayName(context.User.Identity?.Name)">
 
-        <div class="pl-header__avatar">PL</div>
+        <span class="pl-header__avatar" aria-hidden="true">
+            @if (!photoFailed && !string.IsNullOrWhiteSpace(profile?.PhotoUrl))
+            {
+                <img @key="profile.PhotoUrl" src="@profile.PhotoUrl" alt="" @onerror="() => photoFailed = true" />
+            }
+            else
+            {
+                <span>@GetInitials(DisplayName(context.User.Identity?.Name))</span>
+            }
+        </span>
         <div class="pl-header__profile-info">
-            <strong>@context.User.Identity?.Name</strong>
-            <small>workspace member</small>
+            <strong>@DisplayName(context.User.Identity?.Name)</strong>
         </div>
 
-        <span class="material-icons" aria-hidden="true">
+        <span class="material-icons pl-header__profile-chevron" aria-hidden="true">
             expand_more
         </span>
     </button>
-</div>
-
-
-    @if (showProfileMenu)
-    {
-        <div class="pl-header__dropdown">
-            <form method="post" action="/auth/logout">
-                <AntiforgeryToken />
-
-                <button type="submit" class="pl-header__logout">
-                    <span class="material-icons">logout</span>
+        <div class="pl-header__dropdown" id="pl-account-menu" aria-label="Account actions"
+             aria-hidden="@((!showProfileMenu).ToString().ToLowerInvariant())" inert="@(!showProfileMenu)">
+            <a href="/profile" class="pl-header__menu-item" @onclick="CloseProfileMenu">
+                <span class="material-icons" aria-hidden="true">person_outline</span>
+                <span>My Profile</span>
+            </a>
+            <div class="pl-header__menu-divider">
+                <button type="button" class="pl-header__logout" @onclick="OpenLogoutConfirmationAsync"
+                        aria-haspopup="dialog" aria-controls="pl-logout-confirmation">
+                    <span class="material-icons" aria-hidden="true">logout</span>
                     <span>Logout</span>
                 </button>
-            </form>
+            </div>
         </div>
-    }
+    </div>
+    <dialog @ref="logoutDialog" id="pl-logout-confirmation" class="pl-header__logout-dialog pl-smoky-glass pl-glass-dialog pl-glass-dialog--danger"
+            aria-labelledby="pl-logout-title" aria-describedby="pl-logout-description">
+        <span class="pl-header__logout-dialog-icon" aria-hidden="true">
+            <span class="material-icons">logout</span>
+        </span>
+        <h2 id="pl-logout-title">Log out of ProjectLens?</h2>
+        <p id="pl-logout-description">You’ll need to sign in again to access your workspace.</p>
+        <form method="post" action="/auth/logout" class="pl-header__logout-dialog-actions">
+            <AntiforgeryToken />
+            <button type="button" class="pl-header__logout-cancel" @onclick="CancelLogoutAsync" autofocus>Cancel</button>
+            <button type="submit" class="pl-header__logout-confirm">
+                <span class="material-icons" aria-hidden="true">logout</span>
+                <span>Logout</span>
+            </button>
+        </form>
+    </dialog>
     </Authorized>
   </AuthorizeView>
 </div>
@@ -79,17 +99,87 @@
     public EventCallback OnToggle { get; set; }
 
     private IJSObjectReference? module;
+    private DotNetObjectReference<Header>? dotNetReference;
+    private ElementReference headerElement;
+    private ElementReference logoutDialog;
+    private StaffProfile? profile;
+    private bool photoFailed;
+    private bool disposed;
 
     private bool showProfileMenu = false;
+    private bool IsProfilePage => Navigation.ToBaseRelativePath(Navigation.Uri)
+        .Split('?', '#')[0].TrimEnd('/').Equals("profile", StringComparison.OrdinalIgnoreCase);
+
+    protected override async Task OnInitializedAsync()
+    {
+        Navigation.LocationChanged += OnLocationChanged;
+        await LoadProfileAsync();
+    }
+
+    private void OnLocationChanged(object? sender, LocationChangedEventArgs args)
+    {
+        _ = InvokeAsync(async () =>
+        {
+            CloseProfileMenu();
+            if (module is not null) await module.InvokeVoidAsync("closeLogoutConfirmation", logoutDialog);
+            StateHasChanged();
+            await LoadProfileAsync();
+            if (!disposed) StateHasChanged();
+        });
+    }
+
+    private void CloseProfileMenu() => showProfileMenu = false;
+
+    private async Task OpenLogoutConfirmationAsync()
+    {
+        CloseProfileMenu();
+        if (module is not null) await module.InvokeVoidAsync("openLogoutConfirmation", logoutDialog);
+    }
+
+    private async Task CancelLogoutAsync()
+    {
+        if (module is not null) await module.InvokeVoidAsync("closeLogoutConfirmation", logoutDialog);
+    }
+
+    [JSInvokable]
+    public Task DismissProfileMenu() => InvokeAsync(() =>
+    {
+        CloseProfileMenu();
+        StateHasChanged();
+    });
+
+    private string DisplayName(string? identityName) =>
+        !string.IsNullOrWhiteSpace(profile?.Name) ? profile.Name :
+        !string.IsNullOrWhiteSpace(identityName) ? identityName : "My account";
+
+    private static string GetInitials(string name) => string.Concat(
+        name.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries).Take(2)
+            .Select(part => System.Globalization.StringInfo.GetNextTextElement(part))).ToUpperInvariant();
+
+    private async Task LoadProfileAsync()
+    {
+        try
+        {
+            var currentProfile = await ProfileService.GetCurrentAsync();
+            if (profile?.PhotoUrl != currentProfile?.PhotoUrl) photoFailed = false;
+            profile = currentProfile;
+        }
+        catch (Exception ex)
+        {
+            profile = null;
+            Logger.LogWarning(ex, "Could not load the current user's header profile");
+        }
+    }
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
         if (!firstRender) return;
 
-        module ??= await JS.InvokeAsync<IJSObjectReference>("import", "./Components/Layout/Header.razor.js");
         try
         {
-            await module.InvokeVoidAsync("init");
+            module ??= await JS.InvokeAsync<IJSObjectReference>("import", "./Components/Layout/Header.razor.js");
+            dotNetReference = DotNetObjectReference.Create(this);
+            await module.InvokeVoidAsync("init", headerElement, dotNetReference);
         }
         catch (JSDisconnectedException) { }
     }
@@ -101,6 +191,8 @@
 
     public async ValueTask DisposeAsync()
     {
+        disposed = true;
+        Navigation.LocationChanged -= OnLocationChanged;
         if (module is not null)
         {
             try
@@ -110,10 +202,17 @@
             }
             catch (JSDisconnectedException) { }
         }
+        dotNetReference?.Dispose();
     }
 
-    private void ToggleProfileMenu()
+    private async Task ToggleProfileMenu()
     {
         showProfileMenu = !showProfileMenu;
+        // Refresh after profile edits without delaying the popup animation.
+        if (showProfileMenu)
+        {
+            StateHasChanged();
+            await LoadProfileAsync();
+        }
     }
 }

@@ -2,6 +2,7 @@
 @attribute [Authorize]
 @using ProjectLens.Components.Features.Tasks.Components
 <link href="css/wbs-frosted-buttons.css" rel="stylesheet" />
+<link href="css/wbs-liquid-glass.css" rel="stylesheet" />
 <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded" rel="stylesheet" />
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 
@@ -85,7 +86,7 @@
 
 <section id="wbs-settings-drawer" class="wbs-settings-drawer" aria-label="Project and phase settings" hidden="@(!showSettingsDrawer)">
 <RadzenRow AlignItems="AlignItems.Center">
-    <RadzenColumn Size="12" SizeMD="6" >
+    <RadzenColumn Size="12" SizeMD="6">
         <div class="project-selector">
             <span class="project-selector-icon" aria-hidden="true">
                 <RadzenIcon Icon="folder_open" />
@@ -99,8 +100,10 @@
                             TextProperty="Name"
                             ValueProperty="Id"
                             AllowFiltering="true"
+                            FilterPlaceholder="Search projects"
                             FilterCaseSensitivity="FilterCaseSensitivity.CaseInsensitive"
                             ClearSearchAfterSelection="true"
+                            PopupStyle="--wbs-liquid-menu: 1; max-height: 320px"
                             Change="HandleProjectChanged"
                             Placeholder="Select project"
                             Disabled="@(HasPendingGridOperation || isLoading || allProjects?.Count == 0)"
@@ -112,8 +115,6 @@
             </span>
         </div>
     </RadzenColumn>
-        
-
     <RadzenColumn Size="12" SizeMD="6">
         <div class="phase-selector-alignment">
             <div class="project-selector phase-selector">
@@ -131,7 +132,9 @@
                 ValueProperty="@nameof(WBSPhaseDTO.PhaseId)"
                 Multiple=true AllowClear=true Placeholder="Select phases" Chips=true MaxSelectedLabels="2"
                 AllowFiltering="true" SelectAllText="Select all phases" SelectedItemsText=" phases are now selected"
+                FilterPlaceholder="Search phases"
                 FilterCaseSensitivity="FilterCaseSensitivity.CaseInsensitive" ClearSearchAfterSelection="true"
+                PopupStyle="--wbs-liquid-menu: 1; max-height: 320px"
                 class="project-selector-dropdown phase-selector-dropdown" />
                     
             </div>
@@ -146,7 +149,7 @@
 {
     @if (HasPendingEdit)
     {
-        <div class="wbs-edit-notice" role="status" aria-atomic="true">
+        <div class="wbs-edit-notice pl-smoky-glass pl-glass-message" role="status" aria-atomic="true">
             <span class="wbs-edit-notice-icon" aria-hidden="true">
                 <RadzenIcon Icon="edit_note" />
             </span>
@@ -182,7 +185,7 @@
     }
     @if (editErrors.Count > 0)
     {
-        <div class="wbs-validation-notice" role="alert">
+        <div class="wbs-validation-notice pl-smoky-glass pl-glass-message" role="alert">
             <details class="wbs-validation-summary">
                 <summary>
                     <span class="wbs-validation-warning-icon" aria-hidden="true"><RadzenIcon Icon="error_outline" /></span>
@@ -225,7 +228,7 @@
 <RadzenRow>
     <RadzenColumn SizeMD=12>
         <div class="wbs-grid-shell">
-        <RadzenDataGrid @ref="wbsGrid" class="wbs-data-grid" ColumnWidth="200px" AllowFiltering="@(!HasPendingGridOperation)" AllowPaging="@(!HasPendingGridOperation)" AllowSorting="@(!HasPendingGridOperation)" ShowPagingSummary="true" PageSizeOptions=@([5, 10, 20, 30]) AllowColumnReorder="false"
+        <RadzenDataGrid @key="projectId" @ref="wbsGrid" class="wbs-data-grid" ColumnWidth="200px" AllowFiltering="@(!HasPendingGridOperation)" AllowPaging="@(!HasPendingGridOperation)" AllowSorting="@(!HasPendingGridOperation)" ShowPagingSummary="true" @bind-PageSize="gridPageSize" PageSizeOptions=@([5, 10, 20, 30]) AllowColumnReorder="false"
                         IsLoading="@isLoading" Data="@allWBSTasks" Count="@count" LoadData="@LoadData"
                         TItem="WBSGridRowDTO"
                         EditMode="@editMode"
@@ -233,7 +236,7 @@
                         FilterMode="FilterMode.Advanced"
                         AllowColumnResize="true"
                         GridLines="Radzen.DataGridGridLines.Both" Responsive="true"
-                        Style="height: calc(100vh - 380px); 
+                        Style="height: calc(100vh - 260px);
                                 min-height: 250px; 
                                 border-radius:14px;"
         >
@@ -308,6 +311,12 @@
                                             {
                                                 <TaskStatusFilter Label="@column.Title" Value="@(string.IsNullOrEmpty(currentFilter) ? (int?)null : int.Parse(currentFilter))"
                                                                   Change="@(async (object value) => await OnColumnFilterChanged(colKey, value))" />
+                                                break;
+                                            }
+                                        case GridColumnType.Boolean:
+                                            {
+                                                <BooleanColumnFilter Label="@column.Title" Value="@ParseNullableBoolean(currentFilter)"
+                                                                     ValueChanged="@(async (bool? value) => await OnColumnFilterChangedImmediate(colKey, value))" />
                                                 break;
                                             }
                                         case GridColumnType.Number:
@@ -404,6 +413,11 @@
                                                 @FormatStatusColumn(column, row.Phases[index])
                                                 break;
                                             }
+                                        case GridColumnType.Boolean:
+                                            {
+                                                @FormatBooleanColumn(column, row.Phases[index])
+                                                break;
+                                            }
                                         case GridColumnType.Number:
                                             {
                                                 @FormatNumericColumn(column, row.Phases[index])
@@ -422,7 +436,7 @@
                                                 }
                                                 else
                                                 {
-                                                    <RadzenImage Path="@(column.Selector(row.Phases[index])?.ToString())" class="rz-gravatar" AlternateText="@(nextColumn?.Selector(row.Phases[index])?.ToString())" />
+                                                    <RadzenImage Path="@(column.Selector(row.Phases[index])?.ToString())" class="rz-gravatar wbs-task-photo" AlternateText="@(nextColumn?.Selector(row.Phases[index])?.ToString())" />
                                                 }
                                                 break;
                                             }

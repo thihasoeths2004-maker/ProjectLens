@@ -3,6 +3,7 @@ using ProjectLens.Application.Interfaces.Repositories;
 using ProjectLens.Application.Interfaces.Services;
 using ProjectLens.Domain.Entities;
 using ProjectLens.Shared.DTOs;
+using ProjectLens.Shared.Constants;
 using ProjectLens.Infrastructure;
 
 namespace ProjectLens.Application.Services
@@ -35,6 +36,15 @@ namespace ProjectLens.Application.Services
 
                 try
                 {
+                    var phaseIds = dto.Phases.Select(phase => phase.ProjectPhaseId).ToList();
+                    var fields = await context.ProjectPhaseCustomFields
+                        .Where(field => phaseIds.Contains(field.ProjectPhaseId))
+                        .Select(field => new WBSPhaseCustomColumnDto
+                        {
+                            Id = field.Id, FieldName = field.FieldName,
+                            DataType = field.DataType, IsRequired = field.IsRequired
+                        }).ToListAsync();
+                    var customValues = CustomFieldTypes.NormalizeValues(fields, dto.CustomValues);
                     // 1. CREATE TASK
 
                     var task = new Tasks
@@ -90,6 +100,12 @@ namespace ProjectLens.Application.Services
 
                         context.TaskDetails.Add(taskDetail);
                     }
+
+                    context.TaskCustomValues.AddRange(customValues.Where(value => value.Value.Length > 0)
+                        .Select(value => new TaskCustomValue
+                        {
+                            TaskId = taskId, CustomFieldId = value.Key, Value = value.Value
+                        }));
 
                     await context.SaveChangesAsync();
 
@@ -150,7 +166,8 @@ namespace ProjectLens.Application.Services
     entity.InternalReviewerId,
 
                 ManHours =
-                    entity.ManHours
+                    entity.ManHours,
+                ActualManHours = entity.ActualManHours
             };
         }
 
@@ -190,7 +207,8 @@ namespace ProjectLens.Application.Services
     entity.InternalReviewerId,
 
                     ManHours =
-                        entity.ManHours
+                        entity.ManHours,
+                    ActualManHours = entity.ActualManHours
                 });
         }
     }

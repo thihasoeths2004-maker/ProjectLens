@@ -2,6 +2,7 @@
 
 @using ProjectLens.Application.Interfaces.Services
 @using ProjectLens.Shared.DTOs
+@using System.Globalization
 
 @inject IProjectService ProjectService
 @inject IProjectPhaseService PhaseService
@@ -296,21 +297,20 @@
                                                             }
                                                         </label>
 
-                                                        @if (field.DataType == "Number")
+                                                        @if (CustomFieldTypes.Normalize(field.DataType) == CustomFieldTypes.Number)
                                                         {
-                                                            <RadzenNumeric TValue="double?" @bind-Value="customValue.NumberValue" Style="width:100%" />
+                                                            <RadzenNumeric TValue="decimal?" @bind-Value="customValue.NumberValue" Style="width:100%" />
                                                         }
-                                                        else if (field.DataType == "Date")
+                                                        else if (CustomFieldTypes.Normalize(field.DataType) == CustomFieldTypes.Date)
                                                         {
                                                             <RadzenDatePicker TValue="DateTime?" @bind-Value="customValue.DateValue"
                                                                               DateFormat="dd MMM yyyy" Style="width:100%" />
                                                         }
-                                                        else if (field.DataType == "Boolean")
+                                                        else if (CustomFieldTypes.Normalize(field.DataType) == CustomFieldTypes.Boolean)
                                                         {
-                                                            <label class="tc-switch-row">
-                                                                <RadzenSwitch @bind-Value="customValue.BooleanValue" />
-                                                                <span>Yes</span>
-                                                            </label>
+                                                            <RadzenDropDown TValue="bool?" @bind-Value="customValue.BooleanValue" Data="@BooleanOptions"
+                                                                            TextProperty="Name" ValueProperty="Value" AllowClear="true"
+                                                                            Placeholder="Select a value" Style="width:100%" />
                                                         }
                                                         else
                                                         {
@@ -496,6 +496,7 @@
             NotificationService.Notify(NotificationSeverity.Warning, "No phases", "This project does not have any configured phases.");
             return;
         }
+        Model.CustomValues.Clear();
         foreach (var phase in Model.Phases)
         {
             if (!phase.PlanStartDate.HasValue || !phase.PlanEndDate.HasValue)
@@ -512,6 +513,28 @@
             {
                 NotificationService.Notify(NotificationSeverity.Warning, "Invalid actual schedule", $"{phase.PhaseName}: Actual end cannot be before actual start.");
                 return;
+            }
+            foreach (var field in PhaseFields.GetValueOrDefault(phase.ProjectPhaseId) ?? [])
+            {
+                var custom = GetCustomValue(phase, field.Id);
+                var value = CustomFieldTypes.Normalize(field.DataType) switch
+                {
+                    CustomFieldTypes.Number => custom.NumberValue?.ToString(CultureInfo.InvariantCulture),
+                    CustomFieldTypes.Date => custom.DateValue?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
+                    CustomFieldTypes.Boolean => custom.BooleanValue.HasValue ? custom.BooleanValue.Value ? "true" : "false" : null,
+                    _ => custom.TextValue
+                };
+                if (field.IsRequired && string.IsNullOrWhiteSpace(value))
+                {
+                    NotificationService.Notify(NotificationSeverity.Warning, "Required field", $"{phase.PhaseName}: {field.FieldName} is required.");
+                    return;
+                }
+                if (!CustomFieldTypes.TryNormalize(field.DataType, value, out var normalized))
+                {
+                    NotificationService.Notify(NotificationSeverity.Warning, "Invalid value", $"{phase.PhaseName}: {field.FieldName} must contain a valid {CustomFieldTypes.Normalize(field.DataType)} value.");
+                    return;
+                }
+                Model.CustomValues[field.Id] = normalized;
             }
         }
 
@@ -538,10 +561,12 @@
     private sealed class CustomValueModel
     {
         public string? TextValue { get; set; }
-        public double? NumberValue { get; set; }
+        public decimal? NumberValue { get; set; }
         public DateTime? DateValue { get; set; }
-        public bool BooleanValue { get; set; }
+        public bool? BooleanValue { get; set; }
     }
+    private static readonly BooleanOption[] BooleanOptions = [new(true, "True"), new(false, "False")];
+    private sealed record BooleanOption(bool Value, string Name);
 
     private async Task ActualStartChanged(
     TaskPhaseCreateDto phase,
@@ -757,7 +782,7 @@ private async Task ApplyPhaseToAll(TaskPhaseCreateDto sourcePhase)
             value.TextValue = null;
             value.NumberValue = null;
             value.DateValue = null;
-            value.BooleanValue = false;
+            value.BooleanValue = null;
         }
 
         // Reset validation state

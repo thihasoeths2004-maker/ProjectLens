@@ -114,6 +114,11 @@ builder.Services.AddScoped<IStaffDirectoryRepository, StaffDirectoryRepository>(
 builder.Services.AddScoped<StaffRegistrationValidator>();
 builder.Services.AddScoped<IStaffRegistrationService, StaffRegistrationService>();
 builder.Services.AddScoped<IStaffDirectoryService, StaffDirectoryService>();
+builder.Services.AddOptions<StaffPhotoStorageOptions>()
+    .Bind(builder.Configuration.GetSection(StaffPhotoStorageOptions.SectionName))
+    .Validate(options => StaffPhotoStorageOptions.IsValidFormat(options.FileNameFormat),
+        "StaffPhotos:FileNameFormat must include {staffId} and {uniqueId} once, with optional {timestamp} and safe filename characters.")
+    .ValidateOnStart();
 builder.Services.AddScoped<IStaffPhotoStorage, StaffPhotoStorage>();
 builder.Services.AddScoped<ITaskPhaseEntryRepository, TaskPhaseEntryRepository>();
 builder.Services.AddScoped<ITaskPhaseEntryService, TaskPhaseEntryService>();
@@ -127,7 +132,17 @@ builder.Services.AddScoped<
     WorkingCalendarService>();
 
 builder.Services.AddScoped<ISystemSettingService, SystemSettingService>();
+builder.Services.AddScoped<IHolidayRepository, WorkingCalendarRepository>();
+builder.Services.AddScoped<IHolidayConfigurationService, HolidayConfigurationService>();
 builder.Services.AddScoped<StaffAuthenticationService>();
+builder.Services.AddProfilePasswordSecurity();
+builder.Services.AddScoped<IStaffProfileService, StaffProfileService>();
+builder.Services.AddScoped<IStaffProfileProjectsRepository, StaffProfileProjectsRepository>();
+builder.Services.AddScoped<IStaffProfileProjectsService, StaffProfileProjectsService>();
+builder.Services.AddScoped<IStaffProfileWorkRepository, StaffProfileWorkRepository>();
+builder.Services.AddScoped<IStaffProfileWorkSummaryService, StaffProfileWorkSummaryService>();
+builder.Services.AddScoped<IStaffProfilePhotoRepository, StaffProfilePhotoRepository>();
+builder.Services.AddScoped<IStaffProfilePhotoService, StaffProfilePhotoService>();
 
 
 
@@ -146,6 +161,10 @@ builder.Services.AddSweetAlert2();
 
 
 var app = builder.Build();
+
+app.MapGet("/downloads/holiday-import-template", () => Results.File(
+    HolidayExcel.Template(), HolidayExcel.ContentType, "Holiday_Import_Template.xlsx"))
+    .RequireAuthorization("AdminOnly");
 
 await StaffDataInitializer.InitializeAsync(
     app.Services.GetRequiredService<IDbContextFactory<ApplicationDbContext>>());
@@ -199,6 +218,10 @@ app.UseHttpsRedirection();
 
 app.UseAuthentication();
 app.UseAuthorization();
+app.UseRateLimiter();
+
+// Uploaded staff photos are created at runtime and are not in the static asset manifest.
+app.UseStaticFiles();
 
 app.UseAntiforgery();
 
@@ -238,6 +261,7 @@ app.MapPost("/auth/logout", async (HttpContext context,
 }).RequireAuthorization();
 
 app.MapStaticAssets();
+app.MapProfilePasswordChange();
 
 app.MapRazorComponents<App>()
     .AddInteractiveServerRenderMode();
