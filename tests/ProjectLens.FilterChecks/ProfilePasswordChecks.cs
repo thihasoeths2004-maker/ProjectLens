@@ -125,25 +125,25 @@ internal static class ProfilePasswordChecks
               html.Contains("autocomplete=\"current-password\"") && html.Contains("autocomplete=\"new-password\"") &&
               html.Contains("type=\"password\"") && !html.Contains(OldPassword) && !html.Contains(NewPassword),
             "Security form uses a CSRF-protected HTTP POST, password autofill and empty masked fields");
-        check(html.Contains("current password is incorrect") && html.Contains("Other signed-in devices remain signed in"),
+        check(html.Contains("Current password is incorrect") && html.Contains("Other signed-in devices remain signed in"),
             "Form shows credential feedback and the scope of its browser sign-out");
         string Field(string markup, string name) => System.Text.RegularExpressions.Regex.Match(markup, $"<input[^>]*id=\"profile-{name}-password\"[^>]*>").Value;
-        check(html.Contains("Your password was not changed") && Field(html, "current").Contains("aria-invalid=\"true\"") &&
+        check(html.Contains("Enter your current password again.") && Field(html, "current").Contains("aria-invalid=\"true\"") &&
               Field(html, "current").Contains("aria-describedby=\"profile-password-feedback\"") && Field(html, "new").Contains("aria-invalid=\"false\""),
             "Incorrect-current feedback explains the result and associates the error with only the current password field");
         check(html.Contains("minlength=\"4\"") && html.Contains("maxlength=\"128\""),
             "Password form uses the configured 4-character minimum and 128-character maximum");
         html = await Render("confirmation");
-        check(html.Contains("new password and confirmation must match exactly") && !html.Contains("password has been changed"),
+        check(html.Contains("New passwords do not match") && !html.Contains("password has been changed"),
             "Confirmation failures render an error without a success message");
-        check(html.Contains("uppercase and lowercase letters and spaces") && Field(html, "new").Contains("aria-invalid=\"true\"") &&
+        check(html.Contains("Enter the same new password in both fields.") && Field(html, "new").Contains("aria-invalid=\"true\"") &&
               Field(html, "confirm").Contains("aria-invalid=\"true\"") && Field(html, "current").Contains("aria-invalid=\"false\""),
-            "Confirmation feedback explains exact matching and highlights both new-password fields");
+            "Confirmation feedback gives a short next step and highlights both new-password fields");
         html = await Render("form-expired");
-        check(html.Contains("Password form expired") && html.Contains("Your password was not changed") && html.Contains("Reload your profile"),
-            "Expired-form feedback explains the unchanged password and how to recover");
+        check(html.Contains("Form expired") && html.Contains("Reload the page and try again."),
+            "Expired-form feedback briefly explains how to recover");
         html = await Render("save-failed");
-        check(html.Contains("could not confirm whether your password was saved") && html.Contains("Try signing in with your new password") &&
+        check(html.Contains("Password change could not be confirmed") && html.Contains("Try signing in with your new password") &&
               !html.Contains("Your password was not changed"), "An uncertain save explains how to recover without claiming an unverified outcome");
         html = await Render("<script>unsafe</script>");
         check(!html.Contains("<script>") && !html.Contains("unsafe") && !html.Contains("profile-password-form\" method"),
@@ -164,11 +164,21 @@ internal static class ProfilePasswordChecks
             "Cancel removes password inputs and restores masking without any credential request");
         var notifications = services.GetRequiredService<Radzen.NotificationService>();
         var feedbackPage = await interactive.Dispatcher.InvokeAsync(() => interactive.RenderSecurityAsync("incorrect-current"));
-        check(notifications.Messages.Count == 1 && notifications.Messages[0].Severity == Radzen.NotificationSeverity.Error &&
-              notifications.Messages[0].Detail.Contains("Your password was not changed"),
-            "Password errors produce a detailed notification using the project's existing notification service");
+        check(notifications.Messages.Count == 0,
+            "Password errors stay in the card without producing a popup notification");
         await interactive.Dispatcher.InvokeAsync(() => typeof(ComponentBase).GetMethod("StateHasChanged", flags)!.Invoke(feedbackPage, null));
-        check(notifications.Messages.Count == 1, "Unrelated form renders do not repeat the same password notification");
+        check(notifications.Messages.Count == 0, "Unrelated form renders do not create password popup notifications");
+        foreach (var status in new[] { "current-required", "password-rules", "confirmation", "unchanged", "incorrect-current", "conflict", "rate-limit", "save-failed", "invalid-form", "form-expired" })
+        {
+            html = await Render(status);
+            var feedbackCount = System.Text.RegularExpressions.Regex.Matches(html, "id=\"profile-password-feedback\"").Count;
+            await interactive.Dispatcher.InvokeAsync(() => interactive.RenderSecurityAsync(status));
+            check(feedbackCount == 1 && html.Contains("Password settings") && notifications.Messages.Count == 0,
+                $"{status} displays one in-card message with a neutral heading and no popup");
+        }
+        html = await Render("rate-limit");
+        check(html.Contains("is-warning") && html.Contains("Wait up to 5 minutes, then try again.") && !html.Contains("5 attempts"),
+            "Rate-limit feedback uses an amber warning and a short retry instruction");
 
         var feedback = services.GetRequiredService<StaffProfilePasswordFeedback>();
         var successToken = feedback.CreateSuccessToken();
@@ -183,7 +193,7 @@ internal static class ProfilePasswordChecks
             { [nameof(LoginWithFeedback.TestToken)] = token, [nameof(LoginWithFeedback.TestError)] = error }))).ToHtmlString());
         check(!(await RenderLogin("1")).Contains("Password changed successfully") && !(await RenderLogin(expiredToken)).Contains("Password changed successfully"),
             "A typed or expired login URL cannot display a false password-change success notification");
-        check((await RenderLogin(successToken)).Contains("Password changed successfully") && (await RenderLogin(successToken)).Contains("previous password will no longer work") &&
+        check((await RenderLogin(successToken)).Contains("Password changed successfully") && (await RenderLogin(successToken)).Contains("Sign in with your new password.") &&
               !(await RenderLogin(successToken, "1")).Contains("Password changed successfully"),
             "The login success message explains the next step and does not appear alongside a failed sign-in");
     }

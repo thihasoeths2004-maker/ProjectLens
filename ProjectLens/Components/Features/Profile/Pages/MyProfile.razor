@@ -30,7 +30,7 @@
     }
     else if (hasLoadError)
     {
-        <section class="profile-state profile-glass" role="alert">
+        <section class="profile-state profile-glass pl-smoky-glass pl-glass-message" role="alert">
             <span class="material-icons" aria-hidden="true">error_outline</span>
             <h2>Could not load your profile</h2>
             <p>Please try again. If the problem continues, contact your administrator.</p>
@@ -74,51 +74,78 @@
 
         @if (!string.IsNullOrWhiteSpace(photoStatus))
         {
-            <p class="profile-photo-status" role="status">@photoStatus</p>
+            <p class="profile-photo-status pl-smoky-glass pl-glass-message" role="status">@photoStatus</p>
         }
 
         @if (isEditingPhoto)
         {
             <section class="profile-photo-editor profile-glass" id="profile-photo-editor" aria-labelledby="profile-photo-title" aria-busy="@IsPhotoBusy.ToString().ToLowerInvariant()">
-                <header class="profile-details-heading">
+                <header class="profile-details-heading profile-photo-heading">
                     <span class="material-icons profile-section-icon" aria-hidden="true">photo_camera</span>
-                    <div><h2 id="profile-photo-title">Profile photo</h2><p>Choose a photo, then save your changes.</p></div>
+                    <div><h2 id="profile-photo-title">Profile photo</h2><p>Preview before you save.</p></div>
+                    @if (pendingPhoto is not null || removePhotoOnSave)
+                    {
+                        <span class="profile-photo-unsaved">Unsaved changes</span>
+                    }
                 </header>
                 <div class="profile-photo-draft">
-                    <div class="profile-avatar profile-draft-avatar">
-                        @if (!previewFailed && !string.IsNullOrWhiteSpace(draftPhotoUrl))
-                        {
-                            <button type="button" class="profile-photo-zoom" @onclick="() => OpenPhotoViewer(draftPhotoUrl)"
-                                    aria-label="View selected photo in full size" aria-haspopup="dialog" aria-controls="profile-photo-viewer">
-                                <img src="@draftPhotoUrl" alt="Selected profile photo preview" @onerror="OnPreviewError" />
-                                <span class="material-icons profile-zoom-icon" aria-hidden="true">zoom_in</span>
-                            </button>
-                        }
-                        else
-                        {
-                            <span aria-label="@($"Initials for {DisplayName}")">@Initials</span>
-                        }
+                    <div class="profile-photo-preview">
+                        <div class="profile-avatar profile-draft-avatar">
+                            @if (!previewFailed && !string.IsNullOrWhiteSpace(draftPhotoUrl))
+                            {
+                                <button type="button" class="profile-photo-zoom" @onclick="() => OpenPhotoViewer(draftPhotoUrl)"
+                                        aria-label="View selected photo in full size" aria-haspopup="dialog" aria-controls="profile-photo-viewer">
+                                    <img src="@draftPhotoUrl" alt="Selected profile photo preview" @onerror="OnPreviewError" />
+                                    <span class="material-icons profile-zoom-icon" aria-hidden="true">zoom_in</span>
+                                </button>
+                            }
+                            else
+                            {
+                                <span aria-label="@($"Initials for {DisplayName}")">@Initials</span>
+                            }
+                        </div>
+                        <strong>@PhotoPreviewLabel</strong>
+                        <p>@(previewFailed ? "Choose another photo" : !string.IsNullOrWhiteSpace(draftPhotoUrl) ? "Click photo to enlarge" : "Used when no photo is set")</p>
                     </div>
                     <div class="profile-photo-controls">
-                        <label for="profile-photo-file">@(pendingPhoto is null ? "Upload a photo" : "Choose another photo")</label>
-                        <InputFile @key="photoInputVersion" id="profile-photo-file" OnChange="OnPhotoSelected" accept="image/jpeg,image/png,image/webp"
-                                   disabled="@IsPhotoBusy" aria-describedby="profile-photo-help" />
-                        <p id="profile-photo-help">JPG, PNG or WebP. Maximum 5 MB.</p>
-                        @if (!string.IsNullOrWhiteSpace(draftPhotoUrl))
+                        <div class="profile-upload-control @(IsPhotoBusy ? "is-busy" : "")">
+                            <InputFile @key="photoInputVersion" id="profile-photo-file" OnChange="OnPhotoSelected" accept="image/jpeg,image/png,image/webp"
+                                       disabled="@IsPhotoBusy" aria-label="@(pendingPhoto is null ? "Choose a new photo" : "Choose another photo")" aria-describedby="profile-photo-help" />
+                            <label for="profile-photo-file" class="profile-upload">
+                                <span class="material-icons profile-upload-icon" aria-hidden="true">add_photo_alternate</span>
+                                <strong>@(isReadingPhoto ? "Reading photo…" : pendingPhoto is null ? "Choose a new photo" : "Choose another photo")</strong>
+                                <span class="profile-upload-hint">Click to browse your files</span>
+                                <span id="profile-photo-help">JPG, PNG or WebP · Up to 5 MB</span>
+                            </label>
+                        </div>
+                        @if (pendingPhoto is not null)
                         {
-                            <button type="button" class="profile-remove-photo" @onclick="RemoveDraftPhoto" disabled="@IsPhotoBusy">Remove photo</button>
+                            <div class="profile-selected-file" role="status">
+                                <span class="material-icons" aria-hidden="true">image</span>
+                                <span title="@pendingPhoto.Name">@pendingPhoto.Name</span>
+                                <small>@PhotoSizeLabel</small>
+                            </div>
                         }
                     </div>
                 </div>
                 @if (!string.IsNullOrWhiteSpace(photoError))
                 {
-                    <p class="profile-photo-error" role="alert">@photoError</p>
+                    <p class="profile-photo-error pl-smoky-glass pl-glass-message" role="alert">@photoError</p>
                 }
                 <div class="profile-photo-actions">
-                    <button type="button" class="profile-photo-cancel" @onclick="CancelPhotoEdit" disabled="@IsPhotoBusy">Cancel</button>
-                    <button type="button" class="profile-photo-save" @onclick="SavePhotoAsync" disabled="@(!CanSavePhoto)">
-                        @(isSavingPhoto ? "Saving…" : isReadingPhoto ? "Reading photo…" : "Save photo")
-                    </button>
+                    @if (!string.IsNullOrWhiteSpace(draftPhotoUrl))
+                    {
+                        <button type="button" class="profile-remove-photo" @onclick="RemoveDraftPhoto" disabled="@IsPhotoBusy">
+                            <span class="material-icons" aria-hidden="true">delete_outline</span>Remove photo
+                        </button>
+                    }
+                    <div class="profile-photo-confirm-actions">
+                        <button type="button" class="profile-photo-cancel" @onclick="CancelPhotoEdit" disabled="@IsPhotoBusy">Cancel</button>
+                        <button type="button" class="profile-photo-save" @onclick="SavePhotoAsync" disabled="@(!CanSavePhoto)">
+                            <span class="material-icons" aria-hidden="true">check</span>
+                            @(isSavingPhoto ? "Saving…" : isReadingPhoto ? "Reading photo…" : "Save photo")
+                        </button>
+                    </div>
                 </div>
             </section>
         }
@@ -143,7 +170,7 @@
                          FeedbackReceived="OpenSecurity" />
     }
     </div>
-    <dialog @ref="photoViewer" id="profile-photo-viewer" class="profile-photo-viewer profile-glass" aria-labelledby="profile-photo-viewer-title">
+    <dialog @ref="photoViewer" id="profile-photo-viewer" class="profile-photo-viewer profile-glass pl-smoky-glass pl-glass-dialog" aria-labelledby="profile-photo-viewer-title">
         <header class="profile-viewer-header">
             <h2 id="profile-photo-viewer-title">Profile photo</h2>
             <button type="button" class="profile-viewer-close" @onclick="ClosePhotoViewerAsync" aria-label="Close photo viewer">
@@ -188,6 +215,10 @@
     private bool IsPhotoBusy => isSavingPhoto || isReadingPhoto;
     private bool CanSavePhoto => !IsPhotoBusy && (pendingPhoto is not null || removePhotoOnSave) &&
         !(previewFailed && pendingPhoto is not null);
+    private string PhotoPreviewLabel => previewFailed ? "Preview unavailable" : pendingPhoto is not null ? "New photo" :
+        string.IsNullOrWhiteSpace(draftPhotoUrl) ? "Initials preview" : "Current photo";
+    private string PhotoSizeLabel => pendingPhoto is null ? "" : pendingPhoto.Size >= 1024 * 1024
+        ? $"{pendingPhoto.Size / (1024m * 1024m):0.#} MB" : $"{Math.Max(1, pendingPhoto.Size / 1024m):0.#} KB";
 
     private string DisplayName => DisplayValue(profile?.Name);
     private string Initials

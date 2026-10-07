@@ -1,6 +1,7 @@
 using System.Net;
 using System.Security.Claims;
 using System.Text.Json;
+using System.Threading.RateLimiting;
 using Microsoft.AspNetCore.Antiforgery;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
@@ -10,6 +11,7 @@ using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Hosting.Server;
 using Microsoft.AspNetCore.Hosting.Server.Features;
 using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.AspNetCore.WebUtilities;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
@@ -29,6 +31,17 @@ internal static class ProfilePasswordHttpChecks
         builder.Services.AddAuthorization();
         builder.Services.AddAntiforgery();
         builder.Services.AddProfilePasswordSecurity();
+        TimeSpan? observedRetryDelay = null;
+        // Observe the actual limiter lease instead of waiting for a five-minute window to expire.
+        builder.Services.Configure<RateLimiterOptions>(options =>
+        {
+            var reject = options.OnRejected!;
+            options.OnRejected = (context, token) =>
+            {
+                if (context.Lease.TryGetMetadata(MetadataName.RetryAfter, out var delay)) observedRetryDelay = delay;
+                return reject(context, token);
+            };
+        });
         var repository = new ProfilePasswordChecks.PasswordRepository();
         foreach (var id in new[] { 43, 44, 45, 46, 47 }) repository.Hashes[id] = StaffPasswordHasher.Hash(ProfilePasswordChecks.OldPassword);
         builder.Services.AddSingleton<IStaffProfilePasswordRepository>(repository);
@@ -157,7 +170,9 @@ internal static class ProfilePasswordHttpChecks
             }
             using var limited = await Post(limitedClient, limitedForm);
             check(limited.Headers.Location?.OriginalString == "/profile?security=rate-limit#profile-security" && repository.Reads == readsBefore + 5,
-                "The sixth attempt within ten minutes is blocked before password verification");
+                "The sixth attempt within five minutes is blocked before password verification");
+            check(observedRetryDelay > TimeSpan.FromMinutes(4) && observedRetryDelay <= TimeSpan.FromMinutes(5),
+                "The actual password limiter uses a five-minute window rather than the previous ten-minute window");
             using var conflictClient = Client();
             await conflictClient.GetAsync("/test/sign-in/44");
             repository.Conflict = true;

@@ -68,7 +68,8 @@ internal static class ProfileChecks
             var feedbackHtml = await renderer.Dispatcher.InvokeAsync(async () =>
                 (await renderer.RenderComponentAsync<ProfileWithSecurityFeedback>(ParameterView.FromDictionary(
                     new Dictionary<string, object?> { [nameof(ProfileWithSecurityFeedback.TestSecurityStatus)] = status }))).ToHtmlString());
-            Check(feedbackHtml.Contains(message) && feedbackHtml.Contains("id=\"profile-password-form\"") && feedbackHtml.Contains("Your password was not changed"),
+            Check(feedbackHtml.Contains(message) && feedbackHtml.Contains("id=\"profile-password-form\"") &&
+                  System.Text.RegularExpressions.Regex.Matches(feedbackHtml, "id=\"profile-password-feedback\"").Count == 1,
                 $"The complete Profile page passes {status} feedback into its Account Security form");
             Check(feedbackHtml.Contains("aria-expanded=\"true\" aria-controls=\"profile-security-panel\"") &&
                   !feedbackHtml.Contains("id=\"profile-security-panel\" hidden"),

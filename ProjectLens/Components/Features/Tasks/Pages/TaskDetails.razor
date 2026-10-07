@@ -86,7 +86,7 @@
 
 <section id="wbs-settings-drawer" class="wbs-settings-drawer" aria-label="Project and phase settings" hidden="@(!showSettingsDrawer)">
 <RadzenRow AlignItems="AlignItems.Center">
-    <RadzenColumn Size="12" SizeMD="6" >
+    <RadzenColumn Size="12" SizeMD="6">
         <div class="project-selector">
             <span class="project-selector-icon" aria-hidden="true">
                 <RadzenIcon Icon="folder_open" />
@@ -115,8 +115,6 @@
             </span>
         </div>
     </RadzenColumn>
-        
-
     <RadzenColumn Size="12" SizeMD="6">
         <div class="phase-selector-alignment">
             <div class="project-selector phase-selector">
@@ -151,7 +149,7 @@
 {
     @if (HasPendingEdit)
     {
-        <div class="wbs-edit-notice" role="status" aria-atomic="true">
+        <div class="wbs-edit-notice pl-smoky-glass pl-glass-message" role="status" aria-atomic="true">
             <span class="wbs-edit-notice-icon" aria-hidden="true">
                 <RadzenIcon Icon="edit_note" />
             </span>
@@ -187,7 +185,7 @@
     }
     @if (editErrors.Count > 0)
     {
-        <div class="wbs-validation-notice" role="alert">
+        <div class="wbs-validation-notice pl-smoky-glass pl-glass-message" role="alert">
             <details class="wbs-validation-summary">
                 <summary>
                     <span class="wbs-validation-warning-icon" aria-hidden="true"><RadzenIcon Icon="error_outline" /></span>
@@ -438,7 +436,7 @@
                                                 }
                                                 else
                                                 {
-                                                    <RadzenImage Path="@(column.Selector(row.Phases[index])?.ToString())" class="rz-gravatar" AlternateText="@(nextColumn?.Selector(row.Phases[index])?.ToString())" />
+                                                    <RadzenImage Path="@(column.Selector(row.Phases[index])?.ToString())" class="rz-gravatar wbs-task-photo" AlternateText="@(nextColumn?.Selector(row.Phases[index])?.ToString())" />
                                                 }
                                                 break;
                                             }

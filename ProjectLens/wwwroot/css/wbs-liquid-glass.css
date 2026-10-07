@@ -31,7 +31,7 @@ html:has(#radzen-theme-link[href*="material"]:not([href*="-dark"]))
     min-width: 0;
     height: auto;
     margin-inline: 14px;
-    padding: 16px 18px;
+    padding: 10px 14px;
     border: 1px solid var(--wbs-glass-edge);
     border-radius: 0 0 24px 24px;
     background: radial-gradient(ellipse at 18% 30%, rgba(88, 167, 255, .15), transparent 58%),
@@ -96,8 +96,8 @@ html:has(#radzen-theme-link[href*="material"]:not([href*="-dark"]))
     --wbs-summary-accent: var(--wbs-glass-blue);
     --wbs-summary-line: color-mix(in srgb, var(--wbs-glass-blue) 14%, transparent);
     border-top-color: var(--wbs-summary-line);
-    margin-top: 16px;
-    padding-top: 14px;
+    margin-top: 10px;
+    padding-top: 8px;
     container: wbs-progress / inline-size;
 }
 #wbs-settings-drawer :is(.wbs-progress-hero, .wbs-phase-progress, .wbs-progress-count) {
@@ -109,8 +109,8 @@ html:has(#radzen-theme-link[href*="material"]:not([href*="-dark"]))
     -webkit-backdrop-filter: blur(16px) saturate(140%);
     transition: box-shadow 260ms ease, border-color 240ms ease, transform 300ms var(--wbs-glass-ease);
 }
-#wbs-settings-drawer .wbs-progress-hero { padding: 16px 18px; gap: 16px; animation: wbs-glass-content-in 320ms var(--wbs-glass-ease) both; }
-#wbs-settings-drawer .wbs-progress-total { font-size: 32px; font-weight: 700; }
+#wbs-settings-drawer .wbs-progress-hero { padding: 10px 14px; gap: 12px; animation: wbs-glass-content-in 320ms var(--wbs-glass-ease) both; }
+#wbs-settings-drawer .wbs-progress-total { font-size: 28px; font-weight: 700; }
 #wbs-settings-drawer .wbs-progress-hero-content strong { font-weight: 600; }
 #wbs-settings-drawer .wbs-progress-track {
     height: 6px;
@@ -123,6 +123,7 @@ html:has(#radzen-theme-link[href*="material"]:not([href*="-dark"]))
     transition: width 480ms var(--wbs-glass-ease);
 }
 #wbs-settings-drawer .wbs-progress-tabs .rz-tabview-nav {
+    width: min(100%, 360px);
     position: relative;
     isolation: isolate;
     gap: 4px;
@@ -156,13 +157,13 @@ html:has(#radzen-theme-link[href*="material"]:not([href*="-dark"]))
     box-shadow: none;
     border-radius: 15px;
 }
-#wbs-settings-drawer .wbs-progress-tabs .rz-tabview-nav li button { min-height: 44px; color: var(--wbs-glass-muted); transition: color 200ms ease; }
+#wbs-settings-drawer .wbs-progress-tabs .rz-tabview-nav li button { min-height: 36px; color: var(--wbs-glass-muted); transition: color 200ms ease; }
 #wbs-settings-drawer .wbs-progress-tabs .rz-tabview-nav li.rz-tabview-selected button { color: var(--wbs-glass-blue); }
 #wbs-settings-drawer .wbs-progress-tabs .rz-tabview-nav li:not(.rz-tabview-selected):hover { background: color-mix(in srgb, var(--wbs-glass-blue) 5%, transparent); }
 #wbs-settings-drawer .wbs-phase-progress-grid { animation: wbs-glass-content-in 320ms var(--wbs-glass-ease) both; }
-#wbs-settings-drawer .wbs-progress-counts:not(.is-compact) { grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 10px; margin-top: 12px; }
+#wbs-settings-drawer .wbs-progress-counts:not(.is-compact) { grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 8px; margin-top: 8px; }
 #wbs-settings-drawer .wbs-progress-counts:not(.is-compact) .wbs-progress-count {
-    padding: 16px 30px 16px 13px;
+    padding: 10px 30px 10px 10px;
     border-radius: 17px;
     background: linear-gradient(150deg, var(--wbs-glass-surface) 20%, color-mix(in srgb, var(--wbs-summary-count-ink) 8%, var(--wbs-glass-wash)));
     box-shadow: inset 3px 0 0 color-mix(in srgb, var(--wbs-summary-count-ink) 52%, transparent), var(--wbs-glass-shadow);
@@ -174,8 +175,8 @@ html:has(#radzen-theme-link[href*="material"]:not([href*="-dark"]))
 #wbs-settings-drawer .wbs-progress-counts:not(.is-compact) .wbs-progress-count:nth-child(5) { animation-delay: 100ms; }
 #wbs-settings-drawer .wbs-progress-counts:not(.is-compact) .wbs-progress-count:nth-child(6) { animation-delay: 125ms; }
 #wbs-settings-drawer .wbs-progress-counts:not(.is-compact) .wbs-progress-status-icon {
-    width: 40px;
-    height: 40px;
+    width: 30px;
+    height: 30px;
     border-color: var(--wbs-glass-edge);
     background: linear-gradient(150deg, var(--wbs-glass-surface), color-mix(in srgb, var(--wbs-summary-count-ink) 13%, transparent));
     box-shadow: inset 0 1px 0 var(--wbs-glass-shine), 0 3px 8px color-mix(in srgb, var(--wbs-summary-count-ink) 10%, transparent);
@@ -185,7 +186,7 @@ html:has(#radzen-theme-link[href*="material"]:not([href*="-dark"]))
 #wbs-settings-drawer .wbs-progress-label { color: var(--wbs-glass-ink); }
 #wbs-settings-drawer .wbs-progress-wave { height: 30px; }
 #wbs-settings-drawer .is-compact .wbs-progress-count { padding: 0; border: 0; border-radius: 0; background: transparent; box-shadow: none; backdrop-filter: none; }
-#wbs-settings-drawer .wbs-progress-footer { margin-top: 14px; }
+#wbs-settings-drawer .wbs-progress-footer { margin-top: 8px; }
 
 #wbs-settings-drawer :is(.wbs-progress-info, .wbs-progress-card-info), .wbs-liquid-popup .wbs-status-help-close {
     border: 1px solid var(--wbs-glass-edge);
@@ -324,6 +325,10 @@ html:has(#radzen-theme-link[href*="material"]:not([href*="-dark"]))
     }
 }
 @media (max-width: 767px) { #wbs-settings-drawer { margin-inline: 8px; padding-inline: 12px; border-radius: 0 0 20px 20px; } }
+@media (pointer: coarse) {
+    #wbs-settings-drawer .project-selector-dropdown,
+    #wbs-settings-drawer .wbs-progress-tabs .rz-tabview-nav li button { min-height: 44px; }
+}
 @container wbs-progress (max-width: 1020px) { #wbs-settings-drawer .wbs-progress-counts:not(.is-compact) { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 @container wbs-progress (max-width: 520px) { #wbs-settings-drawer .wbs-progress-counts:not(.is-compact) { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @container wbs-progress (max-width: 360px) {

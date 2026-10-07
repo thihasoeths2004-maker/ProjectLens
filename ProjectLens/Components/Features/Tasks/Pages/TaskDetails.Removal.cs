@@ -41,7 +41,7 @@ public partial class TaskDetails
                     builder.AddContent(9, "All phase details and custom values for this task in this project will be permanently deleted. Other projects are unaffected.");
                     builder.CloseElement();
                 },
-                "Remove task", new ConfirmOptions { OkButtonText = "Remove", CancelButtonText = "Cancel", Width = "460px", CssClass = "wbs-frosted wbs-remove-dialog", CloseDialogOnOverlayClick = false });
+                "Remove task", new ConfirmOptions { OkButtonText = "Remove", CancelButtonText = "Cancel", Width = "460px", CssClass = "wbs-remove-dialog pl-smoky-glass pl-glass-dialog pl-glass-dialog--danger", WrapperCssClass = "pl-glass-dialog-wrapper", CloseDialogOnOverlayClick = false });
             if (confirmed != true) return;
             var removed = await IWBSService.RemoveWBSRowAsync(removalProjectId, removalTaskId);
             InvalidateFilteredExport();
@@ -52,7 +52,7 @@ public partial class TaskDetails
                 countMain = Math.Max(0, countMain - 1);
                 count = Math.Max(0, count - 1);
             }
-            NotificationService?.Notify(removed ? NotificationSeverity.Success : NotificationSeverity.Info,
+            NotifyTaskMessage(removed ? NotificationSeverity.Success : NotificationSeverity.Info,
                 removed ? "Task removed" : "Task no longer available",
                 removed ? "The task and its phase data were removed from this project." : "This task is no longer in this project. The grid will refresh.", 4000);
 
@@ -70,14 +70,14 @@ public partial class TaskDetails
             catch (Exception ex)
             {
                 ExportLogger.LogWarning(ex, "Task removal completed but grid refresh failed");
-                NotificationService?.Notify(NotificationSeverity.Warning, "Refresh needed",
+                NotifyTaskMessage(NotificationSeverity.Warning, "Refresh needed",
                     "The task is no longer in this project. Refresh the grid to load the latest data.", 5000);
             }
         }
         catch (Exception ex)
         {
             ExportLogger.LogError(ex, "Task removal failed for project {ProjectId}, task {TaskId}", removalProjectId, removalTaskId);
-            NotificationService?.Notify(NotificationSeverity.Error, "Removal failed",
+            NotifyTaskMessage(NotificationSeverity.Error, "Removal failed",
                 "The task could not be removed. Refresh the grid and try again.", 5000);
         }
         finally

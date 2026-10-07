@@ -53,14 +53,14 @@
     </div>
     @if (error != null)
     {
-        <div class="holiday-import-feedback" role="alert">
+        <div class="holiday-import-feedback pl-smoky-glass pl-glass-message" role="alert">
             <span class="holiday-feedback-icon" aria-hidden="true"><RadzenIcon Icon="error_outline" /></span>
             <div><strong>We couldn’t complete this step</strong><p>@error</p><small>Check the workbook format above, then upload again or revalidate your rows.</small></div>
         </div>
     }
-    @if (busy) { <div class="holiday-alert" role="status"><RadzenIcon Icon="hourglass_top" />@busyText</div> }
+    @if (busy) { <div class="pl-smoky-glass pl-glass-message holiday-alert" role="status"><RadzenIcon Icon="hourglass_top" />@busyText</div> }
     @if (complete && result != null)
-    { <div class="holiday-alert success" role="status"><RadzenIcon Icon="check_circle" />Import complete: @result.Created created · @result.Updated updated · @result.Skipped skipped.</div> }
+    { <div class="pl-smoky-glass pl-glass-message holiday-alert success" role="status"><RadzenIcon Icon="check_circle" />Import complete: @result.Created created · @result.Updated updated · @result.Skipped skipped.</div> }
     @if (rows != null && !complete)
     {
         <div class="holiday-import-policy holiday-glass">
@@ -83,7 +83,7 @@
             <div class="holiday-glass"><strong>@preview.Created</strong><span>New records</span></div><div class="holiday-glass"><strong>@preview.Updated</strong><span>Updates</span></div><div class="holiday-glass"><strong>@preview.Skipped</strong><span>Skipped</span></div><div class="holiday-glass @(preview.Invalid > 0 ? "invalid" : "")"><strong>@preview.Invalid</strong><span>Invalid rows</span></div>
         </div>
         @if (preview.Invalid > 0)
-        { <div class="holiday-alert danger">Correct all invalid rows and upload again. No records will be imported while errors remain.<button type="button" class="holiday-button" disabled="@busy" @onclick="DownloadErrors"><RadzenIcon Icon="download" />Download errors</button></div> }
+        { <div class="pl-smoky-glass pl-glass-message holiday-alert danger">Correct all invalid rows and upload again. No records will be imported while errors remain.<button type="button" class="holiday-button" disabled="@busy" @onclick="DownloadErrors"><RadzenIcon Icon="download" />Download errors</button></div> }
         <p class="holiday-footnote"><RadzenIcon Icon="info" aria-hidden="true" /><span><strong>Excel row</strong> is the original row number in your workbook’s Holidays sheet. Row 1 contains the headers; holiday data starts at row 2. Use this number to find a record in Excel, even after sorting this table.</span></p>
         <div class="holiday-glass holiday-grid">
             <RadzenDataGrid Data="preview.Rows" TItem="HolidayImportItem" AllowPaging="true" PageSize="10" AllowSorting="true" ShowPagingSummary="true" GridLines="DataGridGridLines.None">
