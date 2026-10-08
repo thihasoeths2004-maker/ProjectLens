@@ -1,0 +1,15 @@
+---
+description: User-approved smoky liquid glass confirmation and message design
+alwaysApply: true
+---
+
+# Confirmation and message design
+
+- Use `ProjectLens/wwwroot/css/confirmation-liquid-glass.css` as the shared design source.
+- The approved reference is the profile-header logout confirmation: smoky translucent grey glass, thin white rims, subtle inset reflections, soft shadows, backdrop blur, rounded corners, and a smooth entrance. Avoid aqua fills and opaque white/navy cards.
+- Opt dialog roots into `pl-smoky-glass pl-glass-dialog`. Use `pl-glass-dialog--danger` for destructive confirmations.
+- Use `pl-glass-button` for neutral actions and `pl-glass-button--danger` for destructive actions. Logout, Delete, and Remove must stay red, including on hover.
+- Opt inline feedback into `pl-smoky-glass pl-glass-message`. Tag TaskDetails Radzen notifications with `Style = "--pl-smoky-message: 1"` through `NotifyTaskMessage`.
+- Preserve existing messages, severity, timing, confirmation results, validation, authorization, and antiforgery protection. Do not turn inline feedback into new modal interruptions unless asked.
+- Preserve keyboard dismissal, focus restoration, mobile fit, readable light/dark theme text, reduced-motion behavior, and an opaque fallback for reduced transparency.
+- Scope selectors to explicit markers. Do not restyle all Radzen dialogs or notifications globally; update existing pages only when requested.

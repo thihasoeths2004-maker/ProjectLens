@@ -1,6 +1,4 @@
-@inject NotificationService Notifications
-
-<ProfileAccordion Id="profile-security" Title="Account Security" Icon="lock_outline" Preview="@(ErrorMessage is null ? "Password settings" : ErrorTitle)"
+<ProfileAccordion Id="profile-security" Title="Account Security" Icon="lock_outline" Preview="Password settings"
                   Expanded="@Expanded" Toggle="@Toggle">
 <div class="profile-security">
     <p class="profile-security-description profile-panel-intro">Keep your sign-in password private and unique to this account.</p>
@@ -12,8 +10,8 @@
     {
         @if (ErrorMessage is not null)
         {
-            <div class="profile-security-error" id="profile-password-feedback" role="alert">
-                <span class="material-icons" aria-hidden="true">error_outline</span>
+            <div class="profile-security-error pl-smoky-glass pl-glass-message @(IsWarning ? "is-warning" : "")" id="profile-password-feedback" role="alert">
+                <span class="material-icons" aria-hidden="true">@(IsWarning ? "warning_amber" : "error_outline")</span>
                 <div><strong>@ErrorTitle</strong><p>@ErrorMessage</p></div>
             </div>
         }
@@ -43,35 +41,35 @@
     private bool isEditing;
     private bool showPasswords;
     private string? lastStatus;
-    private string? lastNotifiedStatus;
     private bool showError;
     private string PasswordType => showPasswords ? "text" : "password";
+    private bool IsWarning => Status is "rate-limit" or "conflict" or "form-expired";
     private string? ErrorMessage => !showError ? null : Status switch
     {
-        "current-required" => $"Your password was not changed. Enter your current password (up to {StaffProfilePasswordService.MaximumCurrentLength} characters), then enter and confirm a new password.",
-        "password-rules" => $"Your password was not changed. Use a new password with {StaffProfilePasswordService.MinimumLength}–{StaffProfilePasswordService.MaximumLength} characters. It cannot be only spaces. Enter the same password in Confirm new password.",
-        "confirmation" => "Your password was not changed. The new password and confirmation must match exactly, including uppercase and lowercase letters and spaces. Re-enter both fields with the same password.",
-        "unchanged" => "Your password was not changed. Choose a password different from your current password, then enter it again in Confirm new password.",
-        "incorrect-current" => "Your current password is incorrect. Your password was not changed. Re-enter the password you currently use to sign in, then enter and confirm a new password. Check uppercase and lowercase letters and spaces.",
-        "conflict" => "Your saved password changed while this form was open. This submission did not overwrite it. Reload your profile and enter your latest current password before trying again.",
-        "rate-limit" => "This attempt was blocked and did not change your password. Wait up to 10 minutes before trying again. You can make up to 5 attempts in a 10-minute period.",
-        "save-failed" => "We could not confirm whether your password was saved. Try signing in with your new password. If your previous password still works, return to your profile and try again. If neither works, contact your administrator.",
-        "invalid-form" => "Your password was not changed. Reload your profile, then fill in Current password, New password and Confirm new password and submit the form again.",
-        "form-expired" => "Your password was not changed because this form expired or could not be verified. Reload your profile and re-enter all three password fields before trying again.",
+        "current-required" => "Enter the password you use to sign in.",
+        "password-rules" => $"Use {StaffProfilePasswordService.MinimumLength}–{StaffProfilePasswordService.MaximumLength} characters, not only spaces.",
+        "confirmation" => "Enter the same new password in both fields.",
+        "unchanged" => "Your new password must differ from your current password.",
+        "incorrect-current" => "Enter your current password again.",
+        "conflict" => "Reload the page and use your latest password.",
+        "rate-limit" => $"Wait up to {StaffProfilePasswordEndpoint.RateLimitWindowMinutes} minutes, then try again.",
+        "save-failed" => "Try signing in with your new password.",
+        "invalid-form" => "Reload the page and fill in all three fields.",
+        "form-expired" => "Reload the page and try again.",
         _ => null
     };
     private string ErrorTitle => Status switch
     {
         "current-required" => "Current password required",
-        "password-rules" => "New password does not meet the requirements",
+        "password-rules" => "Check your new password",
         "confirmation" => "New passwords do not match",
-        "unchanged" => "Choose a different new password",
+        "unchanged" => "Choose a different password",
         "incorrect-current" => "Current password is incorrect",
         "conflict" => "Password changed elsewhere",
-        "rate-limit" => "Too many password change attempts",
+        "rate-limit" => "Too many attempts",
         "save-failed" => "Password change could not be confirmed",
-        "invalid-form" => "Password form is incomplete",
-        "form-expired" => "Password form expired",
+        "invalid-form" => "Incomplete form",
+        "form-expired" => "Form expired",
         _ => "Password was not changed"
     };
     private bool IsInvalidField(string field) => ErrorMessage is not null && (field switch
@@ -83,13 +81,6 @@
     });
     private string InvalidFieldAttribute(string field) => IsInvalidField(field).ToString().ToLowerInvariant();
     private string? FeedbackFor(string field) => IsInvalidField(field) ? "profile-password-feedback" : null;
-    protected override void OnAfterRender(bool firstRender)
-    {
-        if (ErrorMessage is null || lastNotifiedStatus == Status) return;
-        lastNotifiedStatus = Status;
-        Notifications.Notify(Status is "rate-limit" or "conflict" or "form-expired" ? NotificationSeverity.Warning : NotificationSeverity.Error,
-            ErrorTitle, ErrorMessage, 10000);
-    }
     protected override async Task OnParametersSetAsync()
     {
         if (Status == lastStatus) return;

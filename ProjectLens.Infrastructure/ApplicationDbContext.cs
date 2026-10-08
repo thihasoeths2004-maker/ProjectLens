@@ -56,6 +56,8 @@ namespace ProjectLens.Infrastructure
         public DbSet<SystemSetting> SystemSettings
             => Set<SystemSetting>();
 
+        public DbSet<AuditLog> AuditLogs => Set<AuditLog>();
+
         protected override void OnModelCreating(
             ModelBuilder modelBuilder)
         {

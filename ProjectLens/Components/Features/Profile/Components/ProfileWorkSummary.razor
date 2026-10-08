@@ -13,7 +13,7 @@
     }
     else if (hasError)
     {
-        <div class="profile-work-message" role="alert"><p>Could not load your work summary. Please try again.</p>
+        <div class="profile-work-message pl-smoky-glass pl-glass-message" role="alert"><p>Could not load your work summary. Please try again.</p>
             <button type="button" class="profile-work-retry" @onclick="LoadSummaryAsync">Try again</button></div>
     }
     else if (summary is not null && summary.Assigned == 0)

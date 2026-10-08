@@ -1,0 +1,58 @@
+@inject TooltipService Tooltips
+@implements IDisposable
+
+<div class="wbs-progress-overruns @(Minimal ? "is-minimal" : "")" aria-label="@($"{(ByPhase ? "Phase" : "Task")} overrun indicators")">
+    <div class="wbs-progress-overrun is-hours @(Counts.Overdue > 0 ? "has-overrun" : "")">
+        <RadzenIcon Icon="timer" aria-hidden="true" />
+        <span>Man-hour overrun</span>
+        <strong>@Counts.Overdue</strong>
+        <button type="button" class="wbs-overrun-info" aria-label="About man-hour overrun" @ref="hoursInfo"
+                @onmouseenter="ShowHoursInfo" @onmouseleave="CloseInfo" @onfocus="ShowHoursInfo" @onblur="CloseInfo"
+                @onclick="ShowHoursInfo" @onkeydown="OnInfoKeyDown">
+            <RadzenIcon Icon="info" aria-hidden="true" />
+        </button>
+    </div>
+    <div class="wbs-progress-overrun is-deadline @(Counts.DeadlineOverdue > 0 ? "has-overrun" : "")">
+        <RadzenIcon Icon="event_busy" aria-hidden="true" />
+        <span>Deadline overdue</span>
+        <strong>@Counts.DeadlineOverdue</strong>
+        <button type="button" class="wbs-overrun-info" aria-label="About deadline overdue" @ref="deadlineInfo"
+                @onmouseenter="ShowDeadlineInfo" @onmouseleave="CloseInfo" @onfocus="ShowDeadlineInfo" @onblur="CloseInfo"
+                @onclick="ShowDeadlineInfo" @onkeydown="OnInfoKeyDown">
+            <RadzenIcon Icon="info" aria-hidden="true" />
+        </button>
+    </div>
+</div>
+
+@code {
+    [Parameter, EditorRequired] public WBSProgressCountsDTO Counts { get; set; } = default!;
+    [Parameter] public bool ByPhase { get; set; }
+    [Parameter] public bool Minimal { get; set; }
+    private ElementReference hoursInfo;
+    private ElementReference deadlineInfo;
+    private bool tooltipOpen;
+
+    private void ShowHoursInfo() => ShowInfo(hoursInfo, ByPhase
+        ? "Actual man-hours exceed planned man-hours in this phase. Both values must be present and nonnegative. This flag can overlap any saved status, including Completed or Cancelled."
+        : "A task is counted once when any assigned phase has actual man-hours above planned man-hours. Both values must be present and nonnegative. This flag can overlap any status, including Completed or Cancelled.");
+    private void ShowDeadlineInfo() => ShowInfo(deadlineInfo, ByPhase
+        ? "Actual End Date is later than Plan End Date, comparing calendar dates. Equal dates are on time. Cancelled and empty phases are excluded; missing dates are pending assessment."
+        : "Final delivery is assessed after all assigned, non-cancelled phases are Completed and have planned and actual end dates. The latest actual end is compared with the latest planned end. Earlier phase delays can be recovered. Cancelled and empty phases are excluded; unfinished tasks or missing dates are pending assessment.");
+    private void ShowInfo(ElementReference element, string text)
+    {
+        tooltipOpen = true;
+        Tooltips.Open(element, text, new TooltipOptions
+        {
+            Position = TooltipPosition.Bottom, Duration = null,
+            Style = "--wbs-liquid-tooltip: 1; max-width: min(380px, calc(100vw - 24px)); white-space: normal;"
+        });
+    }
+    private void CloseInfo()
+    {
+        if (!tooltipOpen) return;
+        tooltipOpen = false;
+        Tooltips.Close();
+    }
+    private void OnInfoKeyDown(KeyboardEventArgs args) { if (args.Key == "Escape") CloseInfo(); }
+    public void Dispose() => CloseInfo();
+}

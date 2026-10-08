@@ -42,7 +42,7 @@ else
     @switch (Column.Property)
     {
         case nameof(WBSTaskDetailDTO.AssigneeName):
-            <RadzenDropDown TValue="int?" Name="@EditorName" id="@EditorName" aria-label="@Label" Data="@EligibleStaffOptions" TextProperty="Name" ValueProperty="Id" @bind-Value="Phase.AssigneeId" AllowFiltering="true" FilterCaseSensitivity="FilterCaseSensitivity.CaseInsensitive" Disabled="@Disabled" Style="width:100%" />
+            <RadzenDropDown TValue="int?" Name="@EditorName" id="@EditorName" aria-label="@Label" Data="@EligibleStaffOptions" TextProperty="Name" ValueProperty="Id" @bind-Value="Phase.AssigneeId" AllowClear="@(Phase.TaskStatus == WBSDefaults.TASK_STATUS_CANCELLED)" Placeholder="Unassigned" AllowFiltering="true" FilterCaseSensitivity="FilterCaseSensitivity.CaseInsensitive" Disabled="@Disabled" Style="width:100%" />
             break;
         case nameof(WBSTaskDetailDTO.InternalReviewerName):
             <RadzenDropDown TValue="int?" Name="@EditorName" id="@EditorName" aria-label="@Label" Data="@EligibleStaffOptions" TextProperty="Name" ValueProperty="Id" @bind-Value="ReviewerId" AllowClear="true" Placeholder="Unassigned" AllowFiltering="true" FilterCaseSensitivity="FilterCaseSensitivity.CaseInsensitive" Disabled="@Disabled" Style="width:100%" />

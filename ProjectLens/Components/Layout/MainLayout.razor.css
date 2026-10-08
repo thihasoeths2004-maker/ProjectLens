@@ -343,18 +343,6 @@
     background-color: #f1f5f9;
 }
 
-.projectlens-footer {
-    padding: 0.5rem 1.25rem;
-    background-color: #ffffff;
-    border-top: 1px solid #e8ecf1;
-}
-
-    .projectlens-footer ::deep .rz-label {
-        font-size: 0.75rem;
-        color: #94a3b8;
-        font-style: normal;
-    }
-
 /* ── Legacy (unused) ───────────────────────────────────────────── */
 
 #blazor-error-ui {
@@ -415,8 +403,4 @@
     min-width: 0;
     min-height: 0;
     overflow: auto;
-}
-
-#pl-content > footer {
-    flex: 0 0 auto;
 }

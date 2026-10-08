@@ -25,5 +25,9 @@ public sealed class WBSProgressCountsDTO
     public int Cancelled { get; internal set; }
     public int Unknown { get; internal set; }
     public int Overdue { get; internal set; }
+    public int DeadlineOverdue { get; internal set; }
+    public int DeadlineAssessed { get; internal set; }
+    public int DeadlineCancelled { get; internal set; }
+    public int DeadlinePending => Total - DeadlineAssessed - DeadlineCancelled;
     public decimal CompletionPercent => Total == 0 ? 0 : decimal.Round(100m * Completed / Total, 1);
 }

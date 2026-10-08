@@ -100,7 +100,7 @@ namespace ProjectLens.Components.Features.Tasks.Pages
             {
                 allWBSPhases.Clear();
                 progressNeedsRefresh = true;
-                NotificationService?.Notify(NotificationSeverity.Error, "Error loading WBS phases!", ex.Message, 4000);
+                NotifyTaskMessage(NotificationSeverity.Error, "Error loading WBS phases!", ex.Message, 4000);
             }
             finally
             {
@@ -177,7 +177,7 @@ namespace ProjectLens.Components.Features.Tasks.Pages
             }
             else if (user.Identity?.IsAuthenticated == true)
             {
-                NotificationService?.Notify(NotificationSeverity.Warning, "No team assigned",
+                NotifyTaskMessage(NotificationSeverity.Warning, "No team assigned",
                     "Your account does not have a valid team assignment. No projects are available.", 5000);
             }
             selectedProject = allProjects.FirstOrDefault(p => p.Id == projectId)?.Id ?? allProjects.FirstOrDefault()?.Id ?? 0;
@@ -240,10 +240,10 @@ namespace ProjectLens.Components.Features.Tasks.Pages
             {
                 progressNeedsRefresh = true;
                 if (isReloadingAfterRemoval)
-                    NotificationService?.Notify(NotificationSeverity.Warning, "Task removed; refresh failed",
+                    NotifyTaskMessage(NotificationSeverity.Warning, "Task removed; refresh failed",
                         "The task is no longer in this project. Refresh the grid to load the latest data.", 5000);
                 else
-                    NotificationService?.Notify(NotificationSeverity.Error, "Error loading WBS data!", ex.Message, 4000);
+                    NotifyTaskMessage(NotificationSeverity.Error, "Error loading WBS data!", ex.Message, 4000);
             }
             finally
             {
@@ -362,7 +362,7 @@ namespace ProjectLens.Components.Features.Tasks.Pages
                 catch (Exception ex)
                 {
                     // If connection is lost this can throw; surface a friendly notification and skip
-                    NotificationService?.Notify(NotificationSeverity.Warning, "Refresh failed", ex.Message, 3000);
+                    NotifyTaskMessage(NotificationSeverity.Warning, "Refresh failed", ex.Message, 3000);
                 }
             }
         }
@@ -388,7 +388,7 @@ namespace ProjectLens.Components.Features.Tasks.Pages
                 catch (Exception ex)
                 {
                     // Defensive: notify and ignore connection-related JS failures
-                    NotificationService?.Notify(NotificationSeverity.Warning, "Client registration failed", ex.Message, 3000);
+                    NotifyTaskMessage(NotificationSeverity.Warning, "Client registration failed", ex.Message, 3000);
                 }
             }
         }
@@ -1067,8 +1067,17 @@ namespace ProjectLens.Components.Features.Tasks.Pages
 
             try
             {
-                if (valObj is IFormattable fmt)
-                    return fmt.ToString(null, CultureInfo.InvariantCulture);
+                var rawValue = valObj is IFormattable fmt
+                    ? fmt.ToString(null, CultureInfo.InvariantCulture)
+                    : valObj.ToString();
+                if (decimal.TryParse(rawValue, NumberStyles.Float | NumberStyles.AllowThousands,
+                    CultureInfo.InvariantCulture, out var number))
+                {
+                    var decimalPlaces = (decimal.GetBits(number)[3] >> 16) & 0xff;
+                    return number.ToString($"N{decimalPlaces}", CultureInfo.InvariantCulture);
+                }
+
+                return rawValue ?? string.Empty;
             }
             catch
             {
