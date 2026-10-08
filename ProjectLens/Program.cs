@@ -143,6 +143,7 @@ builder.Services.AddScoped<IStaffProfileWorkRepository, StaffProfileWorkReposito
 builder.Services.AddScoped<IStaffProfileWorkSummaryService, StaffProfileWorkSummaryService>();
 builder.Services.AddScoped<IStaffProfilePhotoRepository, StaffProfilePhotoRepository>();
 builder.Services.AddScoped<IStaffProfilePhotoService, StaffProfilePhotoService>();
+builder.Services.AddScoped<StaffProfilePhotoChanges>();
 
 
 

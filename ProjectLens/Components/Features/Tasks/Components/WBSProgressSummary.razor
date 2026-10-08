@@ -1,5 +1,6 @@
 @using System.Globalization
 @inject TooltipService Tooltips
+@implements IDisposable
 
 <section class="wbs-progress-summary" aria-label="Project task progress" aria-busy="@(IsLoading ? "true" : "false")">
     @if (Summary == null)
@@ -8,6 +9,7 @@
     }
     else
     {
+        <div class="wbs-progress-top @(showDetails ? "is-expanded" : "")">
         <div class="wbs-progress-overview">
             <div class="wbs-progress-at-a-glance">
                 <span class="wbs-progress-title"><RadzenIcon Icon="insights" aria-hidden="true" />Project progress</span>
@@ -15,52 +17,75 @@
             </div>
             @if (!showDetails)
             {
-                <div class="wbs-progress-completion">
-                    <span><strong>@Summary.Overall.Total</strong> tasks <span aria-hidden="true">·</span> <strong>@Summary.Overall.CompletionPercent.ToString("0.#", CultureInfo.CurrentCulture)%</strong> complete</span>
-                    <div class="wbs-progress-track" role="progressbar" aria-label="Completed project tasks"
-                         aria-valuemin="0" aria-valuemax="@Math.Max(1, Summary.Overall.Total)" aria-valuenow="@Summary.Overall.Completed">
-                        <span style="@ProgressWidth(Summary.Overall)"></span>
-                    </div>
+            <div class="wbs-progress-completion">
+                <span><strong>@Summary.Overall.Total</strong> tasks <span aria-hidden="true">·</span> <strong>@Summary.Overall.CompletionPercent.ToString("0.#", CultureInfo.CurrentCulture)%</strong> complete</span>
+                <div class="wbs-progress-track" role="progressbar" aria-label="Completed project tasks"
+                     aria-valuemin="0" aria-valuemax="@Math.Max(1, Summary.Overall.Total)" aria-valuenow="@Summary.Overall.Completed">
+                    <span style="@ProgressWidth(Summary.Overall)"></span>
                 </div>
+            </div>
+            }
+        </div>
+        @if (!showDetails)
+        {
+        <div class="wbs-progress-quick-counts">
+            <WBSProgressCounts Counts="@Summary.Overall" Compact="true" />
+        </div>
+        }
+        <div class="wbs-progress-split-bottom">
+            @if (!showDetails)
+            {
+                <WBSProgressOverruns Counts="@Summary.Overall" />
             }
             <button type="button" class="wbs-progress-details-toggle" aria-expanded="@(showDetails ? "true" : "false")"
-                    aria-controls="wbs-progress-details" @onclick="ToggleDetails">
+                    aria-controls="@detailsId" @onclick="ToggleDetails">
                 @(showDetails ? "Less detail" : "Details")
                 <RadzenIcon Icon="@(showDetails ? "expand_less" : "expand_more")" aria-hidden="true" />
             </button>
         </div>
-        @if (!showDetails)
-        {
-            <div class="wbs-progress-quick-counts">
-                <WBSProgressCounts Counts="@Summary.Overall" Compact="true" />
-            </div>
-        }
+        </div>
         @if (HasLoadError)
         {
             <span class="wbs-progress-refresh" role="status">Showing last saved data · Refresh needed</span>
         }
-        <div id="wbs-progress-details" class="wbs-progress-details" hidden="@(!showDetails)">
+        <div id="@detailsId" class="wbs-progress-details" hidden="@(!showDetails)">
         @if (showDetails)
         {
         <RadzenTabs class="wbs-progress-tabs" @bind-SelectedIndex="selectedTab" Change="@(_ => CloseInfo())">
             <Tabs>
                 <RadzenTabsItem Text="Overall tasks" Icon="fact_check">
-                    <div class="wbs-progress-hero">
-                        <span class="wbs-progress-total" @key="Summary.Overall.Total">@Summary.Overall.Total</span>
+                    <section class="wbs-progress-hero wbs-overall-progress" aria-label="Overall task completion">
+                        <div class="wbs-progress-total">@Summary.Overall.Total</div>
                         <div class="wbs-progress-hero-content">
                             <strong>Tasks in this project</strong>
-                            <span>@Summary.Overall.Completed fully completed · @Summary.Overall.CompletionPercent.ToString("0.#", CultureInfo.CurrentCulture)% complete</span>
-                            <div class="wbs-progress-track" role="progressbar" aria-label="Completed project tasks"
-                                 aria-valuemin="0" aria-valuemax="@Math.Max(1, Summary.Overall.Total)" aria-valuenow="@Summary.Overall.Completed">
-                                <span style="@ProgressWidth(Summary.Overall)"></span>
-                            </div>
+                            <span>@(Summary.Overall.Total == 0 ? "No task records yet." : $"{Summary.Overall.Completed} fully completed")</span>
                         </div>
+                        <div class="wbs-overall-progress-percentage">
+                            <strong>@Summary.Overall.CompletionPercent.ToString("0.#", CultureInfo.CurrentCulture)%</strong>
+                            <span>complete</span>
+                        </div>
+                        <button type="button" class="wbs-progress-info" aria-label="About overall task completion" @ref="completionInfo"
+                                @onmouseenter="ShowCompletionInfo" @onmouseleave="CloseInfo" @onfocus="ShowCompletionInfo" @onblur="CloseInfo"
+                                @onclick="ShowCompletionInfo" @onkeydown="OnInfoKeyDown">
+                            <RadzenIcon Icon="info" aria-hidden="true" />
+                        </button>
+                        <div class="wbs-progress-track" role="progressbar" aria-label="Fully completed project tasks"
+                             aria-valuemin="0" aria-valuemax="@Math.Max(1, Summary.Overall.Total)" aria-valuenow="@Summary.Overall.Completed"
+                             aria-valuetext="@(Summary.Overall.Total == 0 ? "No tasks in this project" : $"{Summary.Overall.Completed} of {Summary.Overall.Total} tasks fully completed ({Summary.Overall.CompletionPercent.ToString("0.#", CultureInfo.CurrentCulture)}% complete)")">
+                            <span style="@ProgressWidth(Summary.Overall)"></span>
+                        </div>
+                    </section>
+                    <div class="wbs-progress-status-cards">
+                        <WBSProgressCounts Counts="@Summary.Overall" IncludeOverruns="true" />
+                    </div>
+                    <div class="wbs-progress-assessment">
+                        <span>Deadline assessment: <strong>@Summary.Overall.DeadlineAssessed</strong> assessed · <strong>@Summary.Overall.DeadlinePending</strong> pending · <strong>@Summary.Overall.DeadlineCancelled</strong> cancelled</span>
                         <button type="button" class="wbs-progress-info" aria-label="About overall task status" @ref="statusInfo"
-                                @onmouseenter="ShowStatusInfo" @onmouseleave="CloseInfo" @onfocus="ShowStatusInfo" @onblur="CloseInfo">
+                                @onmouseenter="ShowStatusInfo" @onmouseleave="CloseInfo" @onfocus="ShowStatusInfo" @onblur="CloseInfo"
+                                @onclick="ShowStatusInfo" @onkeydown="OnInfoKeyDown">
                             <RadzenIcon Icon="info" aria-hidden="true" />
                         </button>
                     </div>
-                    <WBSProgressCounts Counts="@Summary.Overall" />
                 </RadzenTabsItem>
                 <RadzenTabsItem Text="By phase" Icon="layers">
                     @if (Summary.Phases.Count == 0)
@@ -69,19 +94,64 @@
                     }
                     else
                     {
-                        <div class="wbs-phase-progress-grid">
+                        <div class="wbs-phase-progress-list" role="region" aria-label="Scrollable phase progress">
                             @foreach (var phase in Summary.Phases)
                             {
                                 <section class="wbs-phase-progress" aria-label="@($"Progress for {phase.Name}")" @key="phase.ProjectPhaseId">
-                                    <div class="wbs-phase-progress-heading">
-                                        <strong><span class="wbs-phase-progress-dot" style="@($"background-color:{WBSHeaderTemplate.GetPhaseColor(phase.Name)};")" aria-hidden="true"></span>@phase.Name</strong>
-                                        <span>@phase.Counts.Total assigned · @phase.Unassigned unassigned</span>
-                                    </div>
-                                    <WBSProgressCounts Counts="@phase.Counts" Compact="true" />
-                                    <div class="wbs-progress-track" role="progressbar" aria-label="@($"Completed tasks in {phase.Name}")"
-                                         aria-valuemin="0" aria-valuemax="@Math.Max(1, phase.Counts.Total)" aria-valuenow="@phase.Counts.Completed">
-                                        <span style="@ProgressWidth(phase.Counts)"></span>
-                                    </div>
+                                    @if (phase.Counts.Total == 0)
+                                    {
+                                        <div class="wbs-phase-progress-heading wbs-phase-empty-heading">
+                                            <strong><span class="wbs-phase-progress-dot" style="@($"background-color:{WBSHeaderTemplate.GetPhaseColor(phase.Name)};")" aria-hidden="true"></span>@phase.Name</strong>
+                                            <span>0 tasks in phase @if (phase.Unassigned > 0) { <span>· @phase.Unassigned without this phase</span> }</span>
+                                        </div>
+                                        <div class="wbs-phase-empty">
+                                            <RadzenIcon Icon="layers_clear" aria-hidden="true" />
+                                            <span>No task records in this phase yet.</span>
+                                        </div>
+                                    }
+                                    else
+                                    {
+                                        <details class="wbs-phase-disclosure">
+                                            <summary class="wbs-phase-row-header">
+                                                <div class="wbs-phase-progress-heading">
+                                                    <strong><span class="wbs-phase-progress-dot" style="@($"background-color:{WBSHeaderTemplate.GetPhaseColor(phase.Name)};")" aria-hidden="true"></span>@phase.Name</strong>
+                                                    <span>@phase.Counts.Total tasks in phase @if (phase.Unassigned > 0) { <span>· @phase.Unassigned without this phase</span> }</span>
+                                                    @if (phase.Counts.Overdue > 0 || phase.Counts.DeadlineOverdue > 0)
+                                                    {
+                                                        <span class="wbs-phase-alerts">
+                                                            @if (phase.Counts.Overdue > 0)
+                                                            {
+                                                                <span class="wbs-phase-alert is-hours"><RadzenIcon Icon="timer" aria-hidden="true" />Man-hour overrun <strong>@phase.Counts.Overdue</strong></span>
+                                                            }
+                                                            @if (phase.Counts.DeadlineOverdue > 0)
+                                                            {
+                                                                <span class="wbs-phase-alert is-deadline"><RadzenIcon Icon="event_busy" aria-hidden="true" />Deadline overdue <strong>@phase.Counts.DeadlineOverdue</strong></span>
+                                                            }
+                                                        </span>
+                                                    }
+                                                </div>
+                                                <div class="wbs-phase-meter">
+                                                    <div class="wbs-phase-completion">
+                                                        <span><strong>@phase.Counts.Completed</strong> of @phase.Counts.Total completed</span>
+                                                        <strong>@phase.Counts.CompletionPercent.ToString("0.#", CultureInfo.CurrentCulture)%</strong>
+                                                    </div>
+                                                    <div class="wbs-progress-track" role="progressbar" aria-label="@($"Completed tasks in {phase.Name}")"
+                                                         aria-valuemin="0" aria-valuemax="@phase.Counts.Total" aria-valuenow="@phase.Counts.Completed">
+                                                        <span style="@ProgressWidth(phase.Counts)"></span>
+                                                    </div>
+                                                </div>
+                                                <RadzenIcon Icon="expand_more" class="wbs-phase-chevron" aria-hidden="true" />
+                                            </summary>
+                                            <div class="wbs-phase-row-details">
+                                                <div class="wbs-phase-statuses"><WBSProgressCounts Counts="@phase.Counts" Compact="true" /></div>
+                                                <div class="wbs-phase-overruns"><WBSProgressOverruns Counts="@phase.Counts" ByPhase="true" Minimal="true" /></div>
+                                                <div class="wbs-phase-assessment">
+                                                    <span class="wbs-phase-assessment-label">Deadline assessment</span>
+                                                    <span class="wbs-phase-deadline-pending">@phase.Counts.DeadlineAssessed assessed · @phase.Counts.DeadlinePending pending · @phase.Counts.DeadlineCancelled cancelled</span>
+                                                </div>
+                                            </div>
+                                        </details>
+                                    }
                                 </section>
                             }
                         </div>
@@ -90,9 +160,10 @@
             </Tabs>
         </RadzenTabs>
         <div class="wbs-progress-footer">
-            <span><RadzenIcon Icon="calendar_today" aria-hidden="true" />Man-hour based · As of @Summary.AsOfDate.ToString("dd MMM yyyy", CultureInfo.CurrentCulture)</span>
-            <button type="button" class="wbs-progress-info" aria-label="How overdue is calculated" @ref="durationInfo"
-                    @onmouseenter="ShowDurationInfo" @onmouseleave="CloseInfo" @onfocus="ShowDurationInfo" @onblur="CloseInfo">
+            <span><RadzenIcon Icon="calendar_today" aria-hidden="true" />All project records · Saved data · @Summary.AsOfDate.ToString("dd MMM yyyy", CultureInfo.CurrentCulture)</span>
+            <button type="button" class="wbs-progress-info" aria-label="About progress scope" @ref="scopeInfo"
+                    @onmouseenter="ShowScopeInfo" @onmouseleave="CloseInfo" @onfocus="ShowScopeInfo" @onblur="CloseInfo"
+                    @onclick="ShowScopeInfo" @onkeydown="OnInfoKeyDown">
                 <RadzenIcon Icon="info" aria-hidden="true" />
             </button>
         </div>
@@ -108,22 +179,38 @@
     [Parameter] public bool HasLoadError { get; set; }
     private bool showDetails;
     private int selectedTab;
+    private readonly string detailsId = $"wbs-progress-details-{Guid.NewGuid():N}";
+    private bool tooltipOpen;
     private ElementReference statusInfo;
-    private ElementReference durationInfo;
+    private ElementReference completionInfo;
+    private ElementReference scopeInfo;
     private static string ProgressWidth(WBSProgressCountsDTO counts) => $"width:{counts.CompletionPercent.ToString(CultureInfo.InvariantCulture)}%";
     private void ToggleDetails()
     {
         CloseInfo();
         showDetails = !showDetails;
     }
+    private void ShowCompletionInfo() => ShowInfo(completionInfo,
+        "Completion is fully completed tasks divided by all saved tasks in the selected project. A task is fully completed only when every assigned phase is Completed. Cancelled tasks remain in the total. Grid filters, sorting and paging do not change these counts; edits are included after Save.");
     private void ShowStatusInfo() => ShowInfo(statusInfo,
-        "Each task is counted once using its assigned phases. Completed means all assigned phases are completed; Cancelled means all are cancelled. Otherwise an In progress phase takes priority, then On hold, then partly completed work, then Not started. Phase counts use the saved status. Empty phases are unassigned.");
-    private void ShowDurationInfo() => ShowInfo(durationInfo,
-        "Overdue means actual man-hours exceed planned man-hours. An hour overrun is sufficient, including when working days also overrun. Both hour values must be present and nonnegative. Dates are not required for this calculation. Exceeding only days is not overdue. Equal hours are not overdue. Overdue is a separate flag and can overlap any status.");
-    private void ShowInfo(ElementReference element, string text) => Tooltips.Open(element, text, new TooltipOptions
+        "Lifecycle status is unchanged: Completed means all assigned phases are Completed; Cancelled means all are Cancelled. Deadline assessment excludes cancelled phases. A task is assessed only when every remaining phase is Completed with valid planned and actual end dates. Other tasks are pending; wholly cancelled tasks are excluded. A task with completed and cancelled phases can be assessed while its existing lifecycle status remains In progress.");
+    private void ShowScopeInfo() => ShowInfo(scopeInfo,
+        "Counts include all saved tasks and assigned phases in the selected project, including hidden phase groups. Grid filters, sorting and paging do not change them. Man-hour overrun and Deadline overdue are separate flags that overlap lifecycle statuses; do not add them to the task total. Unsaved row edits are included only after Save.");
+    private void ShowInfo(ElementReference element, string text)
     {
-        Position = TooltipPosition.Bottom, Duration = null,
-        Style = "--wbs-liquid-tooltip: 1; max-width: min(380px, calc(100vw - 24px)); white-space: normal;"
-    });
-    private void CloseInfo() => Tooltips.Close();
+        tooltipOpen = true;
+        Tooltips.Open(element, text, new TooltipOptions
+        {
+            Position = TooltipPosition.Bottom, Duration = null,
+            Style = "--wbs-liquid-tooltip: 1; max-width: min(380px, calc(100vw - 24px)); white-space: normal;"
+        });
+    }
+    private void CloseInfo()
+    {
+        if (!tooltipOpen) return;
+        tooltipOpen = false;
+        Tooltips.Close();
+    }
+    private void OnInfoKeyDown(KeyboardEventArgs args) { if (args.Key == "Escape") CloseInfo(); }
+    public void Dispose() => CloseInfo();
 }

@@ -1067,8 +1067,17 @@ namespace ProjectLens.Components.Features.Tasks.Pages
 
             try
             {
-                if (valObj is IFormattable fmt)
-                    return fmt.ToString(null, CultureInfo.InvariantCulture);
+                var rawValue = valObj is IFormattable fmt
+                    ? fmt.ToString(null, CultureInfo.InvariantCulture)
+                    : valObj.ToString();
+                if (decimal.TryParse(rawValue, NumberStyles.Float | NumberStyles.AllowThousands,
+                    CultureInfo.InvariantCulture, out var number))
+                {
+                    var decimalPlaces = (decimal.GetBits(number)[3] >> 16) & 0xff;
+                    return number.ToString($"N{decimalPlaces}", CultureInfo.InvariantCulture);
+                }
+
+                return rawValue ?? string.Empty;
             }
             catch
             {

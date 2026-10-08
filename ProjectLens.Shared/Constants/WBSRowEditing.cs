@@ -52,7 +52,7 @@ public static class WBSRowEditing
             var baseline = ReadValues(before, isNew || isRemoved);
             // A removal compares the complete loaded snapshot, never unsaved editor changes.
             var values = ReadValues(isRemoved ? before : after, isNew || isRemoved);
-            if (!isNew && !isRemoved) RetainCancelledRequiredValues(values, baseline);
+            if (!isNew && !isRemoved) RetainCancelledPlannedDates(values, baseline);
             if (isNew || isRemoved || !ValuesEqual(baseline, values))
                 request.Phases.Add(new()
                 {
@@ -74,37 +74,34 @@ public static class WBSRowEditing
 
     // Cancellation can clear editor values without clearing non-nullable storage fields.
     // New phases have no saved baseline and must supply these values themselves.
-    public static void RetainCancelledRequiredValues(WBSPhaseValuesDTO values, WBSPhaseValuesDTO saved)
+    public static void RetainCancelledPlannedDates(WBSPhaseValuesDTO values, WBSPhaseValuesDTO saved)
     {
         if (values.TaskStatus != WBSDefaults.TASK_STATUS_CANCELLED) return;
         values.PlanStartDate ??= saved.PlanStartDate;
         values.PlanEndDate ??= saved.PlanEndDate;
-        if (values.AssigneeId.GetValueOrDefault() <= 0) values.AssigneeId = saved.AssigneeId;
     }
 
     public static List<ValidationIssue> ValidateFields(WBSPhaseValuesDTO values, IEnumerable<WBSPhaseCustomColumnDto> fields, bool includeHidden = false)
     {
         var errors = new List<ValidationIssue>();
+        var cancelled = values.TaskStatus == WBSDefaults.TASK_STATUS_CANCELLED;
         if (!values.PlanStartDate.HasValue || !values.PlanEndDate.HasValue)
             errors.Add(new("Planned start and end dates are required.", !values.PlanStartDate.HasValue
                 ? nameof(WBSTaskDetailDTO.PlanStartDate) : nameof(WBSTaskDetailDTO.PlanEndDate)));
-        if (values.TaskStatus == WBSDefaults.TASK_STATUS_CANCELLED)
-        {
-            if (values.AssigneeId.GetValueOrDefault() <= 0)
-                errors.Add(new("Select an assignee.", nameof(WBSTaskDetailDTO.AssigneeName)));
-            return errors;
-        }
-        if (values.PlanEndDate < values.PlanStartDate)
+        if (!cancelled && values.PlanEndDate < values.PlanStartDate)
             errors.Add(new("Planned end date must be on or after the start date.", nameof(WBSTaskDetailDTO.PlanEndDate)));
         if (values.TaskStatus == WBSDefaults.TASK_STATUS_COMPLETED && !values.ActualStartDate.HasValue)
             errors.Add(new("Actual start date is required when the phase status is Completed.", nameof(WBSTaskDetailDTO.ActualStartDate)));
-        else if (values.ActualEndDate.HasValue && !values.ActualStartDate.HasValue)
+        else if (!cancelled && values.ActualEndDate.HasValue && !values.ActualStartDate.HasValue)
             errors.Add(new("Actual start date is required when an actual end date is entered.", nameof(WBSTaskDetailDTO.ActualStartDate)));
-        else if (values.ActualEndDate < values.ActualStartDate)
+        else if (!cancelled && values.ActualEndDate < values.ActualStartDate)
             errors.Add(new("Actual end date must be on or after the start date.", nameof(WBSTaskDetailDTO.ActualEndDate)));
         if (values.TaskStatus == WBSDefaults.TASK_STATUS_COMPLETED && !values.ActualEndDate.HasValue)
             errors.Add(new("Actual end date is required when the phase status is Completed.", nameof(WBSTaskDetailDTO.ActualEndDate)));
-        if (values.AssigneeId.GetValueOrDefault() <= 0) errors.Add(new("Select an assignee.", nameof(WBSTaskDetailDTO.AssigneeName)));
+        if (!cancelled && values.AssigneeId.GetValueOrDefault() <= 0)
+            errors.Add(new("Select an assignee.", nameof(WBSTaskDetailDTO.AssigneeName)));
+        else if (cancelled && values.AssigneeId <= 0)
+            errors.Add(new("Select a valid assignee or clear the selection.", nameof(WBSTaskDetailDTO.AssigneeName)));
         if (values.InternalReviewerId < 0) errors.Add(new("Select a valid internal reviewer.", nameof(WBSTaskDetailDTO.InternalReviewerName)));
         if (!values.TaskStatus.HasValue || values.TaskStatus > WBSDefaults.TASK_STATUS_CANCELLED)
             errors.Add(new("Select a task status.", nameof(WBSTaskDetailDTO.TaskStatus)));
@@ -126,7 +123,7 @@ public static class WBSRowEditing
                 errors.Add(new($"The field '{field.FieldName}' changed. Cancel editing and refresh the grid."));
                 continue;
             }
-            if (field.IsRequired && string.IsNullOrWhiteSpace(value))
+            if (!cancelled && field.IsRequired && string.IsNullOrWhiteSpace(value))
                 errors.Add(new($"{field.FieldName} is required.", GridColumn.CustomFieldPropertyPrefix + field.Id));
             else if (!TryNormalize(field.DataType, value, out _))
                 errors.Add(new($"{field.FieldName} must contain a valid {CustomFieldTypes.Normalize(field.DataType)} value.", GridColumn.CustomFieldPropertyPrefix + field.Id));
