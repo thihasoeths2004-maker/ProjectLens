@@ -1,4 +1,4 @@
-﻿@page "/projects"
+@page "/projects"
 @using ProjectLens.Application.Interfaces.Services
 @using ProjectLens.Shared.DTOs
 @using ProjectLens.Components.Features.Projects.Components
@@ -11,6 +11,8 @@
 @inject IPhaseMasterService PhaseMasterService
 @inject IJSRuntime JS
 @inject NavigationManager Navigation
+@inject AuthenticationStateProvider AuthenticationStateProvider
+@inject IPermissionService PermissionService
 
 <PageTitle>Projects · ProjectLens</PageTitle>
 
@@ -188,6 +190,13 @@
 
     protected override async Task OnInitializedAsync()
     {
+        var currentUser = (await AuthenticationStateProvider.GetAuthenticationStateAsync()).User;
+        if (!int.TryParse(currentUser.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value, out var currentStaffId) ||
+            !await PermissionService.HasPermissionAsync(currentStaffId, "projects.view"))
+        {
+            Navigation.NavigateTo("/access-denied");
+            return;
+        }
 
         currentUserId = 1;
 

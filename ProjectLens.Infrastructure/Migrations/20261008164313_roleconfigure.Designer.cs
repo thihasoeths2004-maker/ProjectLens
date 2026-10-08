@@ -12,8 +12,8 @@ using ProjectLens.Infrastructure;
 namespace ProjectLens.Infrastructure.Migrations
 {
     [DbContext(typeof(ApplicationDbContext))]
-    [Migration("20261004111414_InitialCreate")]
-    partial class InitialCreate
+    [Migration("20261008164313_roleconfigure")]
+    partial class roleconfigure
     {
         /// <inheritdoc />
         protected override void BuildTargetModel(ModelBuilder modelBuilder)
@@ -80,6 +80,45 @@ namespace ProjectLens.Infrastructure.Migrations
                     b.HasIndex("StaffId");
 
                     b.ToTable("MemberAssignedProjects");
+                });
+
+            modelBuilder.Entity("ProjectLens.Domain.Entities.Permission", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("Description")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<string>("Key")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<string>("Module")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<int>("SortOrder")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Key")
+                        .IsUnique();
+
+                    b.ToTable("Permissions");
                 });
 
             modelBuilder.Entity("ProjectLens.Domain.Entities.PhaseMaster", b =>
@@ -217,6 +256,43 @@ namespace ProjectLens.Infrastructure.Migrations
                     b.ToTable("Roles");
                 });
 
+            modelBuilder.Entity("ProjectLens.Domain.Entities.RoleTeamPermission", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTime>("AssignedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int?>("AssignedByStaffId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("PermissionId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("RoleId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("TeamId")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("AssignedByStaffId");
+
+                    b.HasIndex("PermissionId");
+
+                    b.HasIndex("TeamId");
+
+                    b.HasIndex("RoleId", "TeamId", "PermissionId")
+                        .IsUnique();
+
+                    b.ToTable("RoleTeamPermissions");
+                });
+
             modelBuilder.Entity("ProjectLens.Domain.Entities.Staff", b =>
                 {
                     b.Property<int>("Id")
@@ -351,6 +427,9 @@ namespace ProjectLens.Infrastructure.Migrations
 
                     b.Property<int>("TaskId")
                         .HasColumnType("int");
+
+                    b.Property<byte>("TaskStatus")
+                        .HasColumnType("tinyint");
 
                     b.HasKey("Id");
 
@@ -541,6 +620,40 @@ namespace ProjectLens.Infrastructure.Migrations
                     b.Navigation("ProjectPhase");
                 });
 
+            modelBuilder.Entity("ProjectLens.Domain.Entities.RoleTeamPermission", b =>
+                {
+                    b.HasOne("ProjectLens.Domain.Entities.Staff", "AssignedByStaff")
+                        .WithMany()
+                        .HasForeignKey("AssignedByStaffId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.HasOne("ProjectLens.Domain.Entities.Permission", "Permission")
+                        .WithMany("RoleTeamPermissions")
+                        .HasForeignKey("PermissionId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("ProjectLens.Domain.Entities.Role", "Role")
+                        .WithMany()
+                        .HasForeignKey("RoleId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("ProjectLens.Domain.Entities.Team", "Team")
+                        .WithMany()
+                        .HasForeignKey("TeamId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("AssignedByStaff");
+
+                    b.Navigation("Permission");
+
+                    b.Navigation("Role");
+
+                    b.Navigation("Team");
+                });
+
             modelBuilder.Entity("ProjectLens.Domain.Entities.TaskCustomValue", b =>
                 {
                     b.HasOne("ProjectLens.Domain.Entities.ProjectPhaseCustomField", "CustomField")
@@ -632,6 +745,11 @@ namespace ProjectLens.Infrastructure.Migrations
             modelBuilder.Entity("ProjectLens.Domain.Entities.MemberAssignedProject", b =>
                 {
                     b.Navigation("TaskDetails");
+                });
+
+            modelBuilder.Entity("ProjectLens.Domain.Entities.Permission", b =>
+                {
+                    b.Navigation("RoleTeamPermissions");
                 });
 
             modelBuilder.Entity("ProjectLens.Domain.Entities.PhaseMaster", b =>

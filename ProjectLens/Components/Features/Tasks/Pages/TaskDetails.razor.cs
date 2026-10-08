@@ -46,6 +46,9 @@ namespace ProjectLens.Components.Features.Tasks.Pages
         [Inject]
         protected AuthenticationStateProvider AuthenticationStateProvider { get; set; } = default!;
 
+        [Inject]
+        protected IPermissionService PermissionService { get; set; } = default!;
+
 
         // Radzen's initial LoadData request requires Data to be null until loaded.
         List<WBSGridRowDTO>? allWBSTasks;
@@ -91,6 +94,13 @@ namespace ProjectLens.Components.Features.Tasks.Pages
             isPageLoading = true;
             try
             {
+                var currentUser = (await AuthenticationStateProvider.GetAuthenticationStateAsync()).User;
+                if (!int.TryParse(currentUser.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value, out var currentStaffId) ||
+                    !await PermissionService.HasPermissionAsync(currentStaffId, "tasks.view"))
+                {
+                    NavigationManager?.NavigateTo("/access-denied");
+                    return;
+                }
                 await LoadProjectData();
                 await LoadPhaseData();
 

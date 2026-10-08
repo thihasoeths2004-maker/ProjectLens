@@ -34,6 +34,13 @@ public partial class TaskDetails
 
     private async Task ExportClick(RadzenSplitButtonItem? item)
     {
+        var currentUser = (await AuthenticationStateProvider.GetAuthenticationStateAsync()).User;
+        if (!int.TryParse(currentUser.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value, out var currentStaffId) ||
+            !await PermissionService.HasPermissionAsync(currentStaffId, "tasks.export", projectId > 0 ? allProjects.FirstOrDefault(p => p.Id == projectId)?.TeamId : null))
+        {
+            NotifyTaskMessage(NotificationSeverity.Warning, "Export unavailable", "You do not have permission to export tasks for this team.", 4500);
+            return;
+        }
         if (BlockPendingEdit() || isExportInProgress || isLoading || isPageLoading) return;
         var filtered = string.Equals(item?.Value, "xlsx-filtered", StringComparison.OrdinalIgnoreCase);
         if (!filtered && !string.Equals(item?.Value, "xlsx", StringComparison.OrdinalIgnoreCase)) return;

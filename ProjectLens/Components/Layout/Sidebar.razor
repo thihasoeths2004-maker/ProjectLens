@@ -1,5 +1,8 @@
 @using Microsoft.AspNetCore.Components.Routing
 @using Microsoft.JSInterop
+@using ProjectLens.Application.Interfaces.Services
+@inject AuthenticationStateProvider AuthenticationStateProvider
+@inject IPermissionService PermissionService
 @implements IAsyncDisposable
 @inject IJSRuntime JS
 
@@ -39,6 +42,7 @@
                 }
             </NavLink>
 
+            @if (canViewProjects) {
             <NavLink href="/projects"
                      Match="NavLinkMatch.Prefix"
                      class="nav-link pl-sidebar__link"
@@ -53,7 +57,9 @@
                     <span class="pl-sidebar__active-dot" aria-hidden="true"></span>
                 }
             </NavLink>
+            }
 
+            @if (canViewTasks) {
             <NavLink href="/task-details"
                      Match="NavLinkMatch.Prefix"
                      class="nav-link pl-sidebar__link"
@@ -68,7 +74,9 @@
                     <span class="pl-sidebar__active-dot" aria-hidden="true"></span>
                 }
             </NavLink>
+            }
 
+            @if (canViewStaff) {
             <NavLink href="/staff"
                      Match="NavLinkMatch.Prefix"
                      class="nav-link pl-sidebar__link"
@@ -83,6 +91,7 @@
                     <span class="pl-sidebar__active-dot" aria-hidden="true"></span>
                 }
             </NavLink>
+            }
         </nav>
 
         <AuthorizeView Policy="AdminOnly">
@@ -92,6 +101,11 @@
                     <span class="pl-sidebar__icon" aria-hidden="true"><span class="material-icons">event_available</span></span>
                     @if (Expanded)
                     { <span class="pl-sidebar__text">Holidays</span><span class="pl-sidebar__active-dot" aria-hidden="true"></span> }
+                </NavLink>
+                <NavLink href="/role-permissions" Match="NavLinkMatch.Prefix" class="nav-link pl-sidebar__link" ActiveClass="is-active" data-label="Role permissions">
+                    <span class="pl-sidebar__icon" aria-hidden="true"><span class="material-icons">admin_panel_settings</span></span>
+                    @if (Expanded)
+                    { <span class="pl-sidebar__text">Role permissions</span><span class="pl-sidebar__active-dot" aria-hidden="true"></span> }
                 </NavLink>
             </nav>
         </AuthorizeView>
@@ -129,6 +143,20 @@
 @code {
     [Parameter]
     public bool Expanded { get; set; } = true;
+
+    private bool canViewProjects = true;
+    private bool canViewTasks = true;
+    private bool canViewStaff = true;
+
+    protected override async Task OnInitializedAsync()
+    {
+        var user = (await AuthenticationStateProvider.GetAuthenticationStateAsync()).User;
+        if (user.IsInRole(AuthorizationRoles.Administrator)) return;
+        if (!int.TryParse(user.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value, out var staffId)) return;
+        canViewProjects = await PermissionService.HasPermissionAsync(staffId, "projects.view");
+        canViewTasks = await PermissionService.HasPermissionAsync(staffId, "tasks.view");
+        canViewStaff = await PermissionService.HasPermissionAsync(staffId, "staff.view");
+    }
 
     private ElementReference sidebarElement;
     private IJSObjectReference? module;

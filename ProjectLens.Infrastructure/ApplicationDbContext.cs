@@ -1,4 +1,4 @@
-﻿using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore;
 using ProjectLens.Domain.Entities;
 
 namespace ProjectLens.Infrastructure
@@ -56,6 +56,10 @@ namespace ProjectLens.Infrastructure
         public DbSet<SystemSetting> SystemSettings
             => Set<SystemSetting>();
 
+        public DbSet<Permission> Permissions => Set<Permission>();
+
+        public DbSet<RoleTeamPermission> RoleTeamPermissions => Set<RoleTeamPermission>();
+
         protected override void OnModelCreating(
             ModelBuilder modelBuilder)
         {
@@ -87,6 +91,17 @@ namespace ProjectLens.Infrastructure
             modelBuilder.Entity<WorkingCalendar>()
                 .HasIndex(x => x.Date)
                 .IsUnique();
+
+            modelBuilder.Entity<Permission>().Property(x => x.Key).HasMaxLength(200);
+            modelBuilder.Entity<Permission>().Property(x => x.Name).HasMaxLength(200);
+            modelBuilder.Entity<Permission>().Property(x => x.Module).HasMaxLength(100);
+            modelBuilder.Entity<Permission>().Property(x => x.Description).HasMaxLength(500);
+            modelBuilder.Entity<Permission>().HasIndex(x => x.Key).IsUnique();
+            modelBuilder.Entity<RoleTeamPermission>().HasIndex(x => new { x.RoleId, x.TeamId, x.PermissionId }).IsUnique();
+            modelBuilder.Entity<RoleTeamPermission>().HasOne(x => x.Role).WithMany().HasForeignKey(x => x.RoleId).OnDelete(DeleteBehavior.Cascade);
+            modelBuilder.Entity<RoleTeamPermission>().HasOne(x => x.Team).WithMany().HasForeignKey(x => x.TeamId).OnDelete(DeleteBehavior.Cascade);
+            modelBuilder.Entity<RoleTeamPermission>().HasOne(x => x.Permission).WithMany(x => x.RoleTeamPermissions).HasForeignKey(x => x.PermissionId).OnDelete(DeleteBehavior.Cascade);
+            modelBuilder.Entity<RoleTeamPermission>().HasOne(x => x.AssignedByStaff).WithMany().HasForeignKey(x => x.AssignedByStaffId).OnDelete(DeleteBehavior.SetNull);
         }
     }
 }

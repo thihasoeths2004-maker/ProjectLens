@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Authorization;
 using ProjectLens.Application.Interfaces;
+using ProjectLens.Application.Interfaces.Services;
 using ProjectLens.Application.Interfaces.Repositories;
 using ProjectLens.Application.Models;
 using ProjectLens.Components.Features.Staff.Components;
@@ -19,6 +20,7 @@ public partial class StaffList
     [Inject] protected IStaffDirectoryService StaffService { get; set; } = default!;
     [Inject] protected IStaffPhotoStorage PhotoStorage { get; set; } = default!;
     [Inject] protected AuthenticationStateProvider AuthenticationStateProvider { get; set; } = default!;
+    [Inject] protected IPermissionService PermissionService { get; set; } = default!;
 
     const string DefaultAvatarUrl = "/images/default-avatar.svg";
     string viewMode = "card";
@@ -46,6 +48,12 @@ public partial class StaffList
         try
         {
             var user = (await AuthenticationStateProvider.GetAuthenticationStateAsync()).User;
+            if (!int.TryParse(user.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value, out var currentStaffId) ||
+                !await PermissionService.HasPermissionAsync(currentStaffId, "staff.view"))
+            {
+                NavigationManager.NavigateTo("/access-denied");
+                return;
+            }
             var isAdmin = user.IsInRole(AuthorizationRoles.Administrator);
             var teamClaim = user.FindFirst("team_id")?.Value;
             var staffTask = isAdmin

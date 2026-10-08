@@ -135,6 +135,7 @@ builder.Services.AddScoped<ISystemSettingService, SystemSettingService>();
 builder.Services.AddScoped<IHolidayRepository, WorkingCalendarRepository>();
 builder.Services.AddScoped<IHolidayConfigurationService, HolidayConfigurationService>();
 builder.Services.AddScoped<StaffAuthenticationService>();
+builder.Services.AddScoped<IPermissionService, PermissionService>();
 builder.Services.AddProfilePasswordSecurity();
 builder.Services.AddScoped<IStaffProfileService, StaffProfileService>();
 builder.Services.AddScoped<IStaffProfileProjectsRepository, StaffProfileProjectsRepository>();
