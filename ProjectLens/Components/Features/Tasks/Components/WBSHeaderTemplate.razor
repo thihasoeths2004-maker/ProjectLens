@@ -5,10 +5,10 @@
     <div class="phase-metadata">
         <RadzenStack Orientation="Orientation.Vertical" class="phase-badge"
                      AlignItems="AlignItems.Center"
-                     Style="@($"padding:3px 7px;border-radius:12px;background-color:{PhaseColor};box-shadow:0 2px 6px rgba(0, 0, 0, 0.18);backdrop-filter: blur(3px);")"
+                     Style="@($"--wbs-phase-color:{PhaseColor};")"
                      MouseEnter="@(args => ShowTooltip(args, new TooltipOptions() { Position = TooltipPosition.Bottom , Style = "background-color: #1F2937; color: #ffffff; font-size: 11px;", Duration=null, Text=Phase}))">
             <RadzenText Text="@GenerateShortName(Phase)" TextStyle="TextStyle.Subtitle2" TextAlign="TextAlign.Center"
-                        Style="color: var(--rz-text-contrast-color);font-size: 12px;font-weight: 600;letter-spacing:0.5px;" />
+                        Style="color: var(--wbs-phase-ink);font-size: 12px;font-weight: 600;letter-spacing:0.5px;" />
         </RadzenStack>
         @if (IsCustomField)
         {

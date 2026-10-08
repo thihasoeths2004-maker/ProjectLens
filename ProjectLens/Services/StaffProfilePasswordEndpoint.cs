@@ -10,6 +10,7 @@ public static class StaffProfilePasswordEndpoint
 {
     public const string Path = "/auth/change-password";
     public const string RateLimitPolicy = "profile-password";
+    public const int RateLimitWindowMinutes = 5;
 
     public static IServiceCollection AddProfilePasswordSecurity(this IServiceCollection services)
     {
@@ -22,7 +23,7 @@ public static class StaffProfilePasswordEndpoint
             options.AddPolicy(RateLimitPolicy, context => RateLimitPartition.GetFixedWindowLimiter(
                 context.User.FindFirstValue(ClaimTypes.NameIdentifier) ?? "anonymous", _ => new FixedWindowRateLimiterOptions
                 {
-                    PermitLimit = 5, Window = TimeSpan.FromMinutes(10), QueueLimit = 0, AutoReplenishment = true
+                    PermitLimit = 5, Window = TimeSpan.FromMinutes(RateLimitWindowMinutes), QueueLimit = 0, AutoReplenishment = true
                 }));
             options.OnRejected = (context, cancellationToken) =>
             {

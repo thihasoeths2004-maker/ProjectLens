@@ -2,7 +2,7 @@
 @attribute [Authorize]
 @using ProjectLens.Components.Features.Tasks.Components
 <link href="css/wbs-frosted-buttons.css" rel="stylesheet" />
-<link href="css/wbs-liquid-glass.css" rel="stylesheet" />
+<link href="@Assets["css/wbs-liquid-glass.css"]" rel="stylesheet" />
 <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded" rel="stylesheet" />
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 
@@ -15,16 +15,14 @@
 }
 <div class="wbs-toolbar-shell">
 <div class="wbs-header">
-<RadzenRow AlignItems="AlignItems.Center" class="wbs-bar">
-    <RadzenColumn Size="12" SizeMD="4" Style="display:flex; align-items:center; gap:0.75rem;">
+<div class="wbs-bar">
+    <div class="wbs-banner-title">
 
         <WBSPageTitle />
-            
-    </RadzenColumn>
+    </div>
 
-    <RadzenColumn Size="12" SizeMD="8">
-        <RadzenStack Orientation="Orientation.Horizontal" AlignItems="AlignItems.Center" JustifyContent="JustifyContent.End" Gap="0.75rem" Style="padding:4px; flex-wrap:wrap;">
-            <RadzenStack Orientation="Orientation.Horizontal"
+    <div class="wbs-banner-actions">
+            <RadzenStack class="wbs-photo-toggle" Orientation="Orientation.Horizontal"
                             AlignItems="AlignItems.Center"
                             Gap="0.75rem"
                             Style="padding:8px 14px;
@@ -35,30 +33,33 @@
 
                 <RadzenIcon Icon="photo_library" IconColor="#22D3EE" />
 
-                <RadzenLabel Text="Show Photos"
+                <RadzenLabel class="wbs-photo-label" Text="Show Photos" Component="wbs-photo-switch"
                                 Style="color:#fff; font-weight:600; font-size:0.95rem; letter-spacing:.2px;" />
 
-                <RadzenSwitch @bind-Value="showPhotoColumn" Disabled="@(countMain <= 0)" Style="transform:scale(1.05);" />
+                <RadzenSwitch Name="wbs-photo-switch" aria-label="Show task photos" @bind-Value="showPhotoColumn" Disabled="@(countMain <= 0)" Style="transform:scale(1.05);"
+                              MouseEnter="@(element => ShowActionTooltip(element, "Show or hide task photos"))" MouseLeave="@(_ => CloseActionTooltip())" />
 
             </RadzenStack>
 
             @if (!isPageLoading)
             {
-                <RadzenButton class="wbs-add-task" Icon="add" Text="Add task"
+                <RadzenButton class="wbs-add-task wbs-banner-action" Icon="add" Text="Add task"
                               ButtonStyle="ButtonStyle.Primary" ButtonType="ButtonType.Button" aria-label="Add new task"
                               MouseEnter="@(element => ShowActionTooltip(element, "Add new task"))"
                               MouseLeave="@(_ => CloseActionTooltip())" />
             }
 
-            <RadzenButton Icon="refresh" Click="@RefreshClick" Disabled="@(HasPendingGridOperation || isLoading)" ButtonStyle="ButtonStyle.Primary" Variant="Variant.Filled" Shade="Shade.Dark"
+            <RadzenButton class="wbs-banner-action" Icon="refresh" Click="@RefreshClick" Disabled="@(HasPendingGridOperation || isLoading)" ButtonStyle="ButtonStyle.Primary" Variant="Variant.Filled" Shade="Shade.Dark"
                           MouseEnter="@(element => ShowActionTooltip(element, "Refresh (Ctrl+R)"))" MouseLeave="@(_ => CloseActionTooltip())" aria-label="Refresh (Ctrl+R)" />
 
-            <RadzenButton Icon="filter_alt_off" Text="Clear filters" Click="@ClearAllFiltersClick" ButtonStyle="ButtonStyle.Primary" Variant="Variant.Filled" Title="Clear all filters" Shade="Shade.Dark" Style="min-width:120px;" Disabled="@(HasPendingGridOperation || countMain <= 0 || columnFilters.Count == 0)" />
+            <RadzenButton class="wbs-banner-action" Icon="filter_alt_off" Text="Clear filters" Click="@ClearAllFiltersClick" ButtonStyle="ButtonStyle.Primary" Variant="Variant.Filled" Shade="Shade.Dark" aria-label="Clear all filters"
+                          MouseEnter="@(element => ShowActionTooltip(element, "Clear all filters"))" MouseLeave="@(_ => CloseActionTooltip())" Disabled="@(HasPendingGridOperation || countMain <= 0 || columnFilters.Count == 0)" />
 
-            <RadzenSplitButton Icon="download" Text="Export" AlwaysOpenPopup="true" IsBusy="@isExportInProgress" Disabled="@(HasPendingGridOperation || isLoading || isPageLoading || countMain <= 0 || isExportInProgress)"
+            <RadzenSplitButton class="wbs-banner-export" Icon="download" Text="Export" AlwaysOpenPopup="true" IsBusy="@isExportInProgress" Disabled="@(HasPendingGridOperation || isLoading || isPageLoading || countMain <= 0 || isExportInProgress)"
                             Click="@(async (value) => await ExportClick(value))"
                             ButtonStyle="ButtonStyle.Primary" Variant="Variant.Filled" Shade="Shade.Dark"
-                            Style="min-width:135px;">
+                            ButtonAriaLabel="Export tasks to Excel" OpenAriaLabel="Choose Excel export option"
+                            aria-label="Export tasks to Excel" MouseEnter="@(element => ShowActionTooltip(element, "Export tasks to Excel"))" MouseLeave="@(_ => CloseActionTooltip())">
 
                 <ChildContent>
                     <WBSExportMenuItem Icon="table_view" Text="Excel — All project tasks" Value="xlsx"
@@ -69,9 +70,8 @@
 
             </RadzenSplitButton>
 
-        </RadzenStack>
-    </RadzenColumn>
-</RadzenRow>
+    </div>
+</div>
 
     <div class="wbs-settings-toggle">
         <RadzenButton Icon="settings" Click="@ToggleSettingsDrawer"
@@ -86,7 +86,7 @@
 
 <section id="wbs-settings-drawer" class="wbs-settings-drawer" aria-label="Project and phase settings" hidden="@(!showSettingsDrawer)">
 <RadzenRow AlignItems="AlignItems.Center">
-    <RadzenColumn Size="12" SizeMD="6" >
+    <RadzenColumn Size="12" SizeMD="6">
         <div class="project-selector">
             <span class="project-selector-icon" aria-hidden="true">
                 <RadzenIcon Icon="folder_open" />
@@ -115,8 +115,6 @@
             </span>
         </div>
     </RadzenColumn>
-        
-
     <RadzenColumn Size="12" SizeMD="6">
         <div class="phase-selector-alignment">
             <div class="project-selector phase-selector">
@@ -151,7 +149,7 @@
 {
     @if (HasPendingEdit)
     {
-        <div class="wbs-edit-notice" role="status" aria-atomic="true">
+        <div class="wbs-edit-notice pl-smoky-glass pl-glass-message" role="status" aria-atomic="true">
             <span class="wbs-edit-notice-icon" aria-hidden="true">
                 <RadzenIcon Icon="edit_note" />
             </span>
@@ -187,7 +185,7 @@
     }
     @if (editErrors.Count > 0)
     {
-        <div class="wbs-validation-notice" role="alert">
+        <div class="wbs-validation-notice pl-smoky-glass pl-glass-message" role="alert">
             <details class="wbs-validation-summary">
                 <summary>
                     <span class="wbs-validation-warning-icon" aria-hidden="true"><RadzenIcon Icon="error_outline" /></span>
@@ -278,6 +276,7 @@
                                                 Property="@($"{property}_{index}")"
                                                 Reorderable="false"
                                                 Type="@column.DataType"
+                                                TextAlign="@(column.IsNumeric ? TextAlign.Right : TextAlign.Left)"
                                                 MinWidth="@column.Width"
                                                 Width="@column.Width"
                                                 MaxWidth="@(column.Col_Type == GridColumnType.Image ? column.Width : "")"
@@ -438,7 +437,7 @@
                                                 }
                                                 else
                                                 {
-                                                    <RadzenImage Path="@(column.Selector(row.Phases[index])?.ToString())" class="rz-gravatar" AlternateText="@(nextColumn?.Selector(row.Phases[index])?.ToString())" />
+                                                    <RadzenImage Path="@(column.Selector(row.Phases[index])?.ToString())" class="rz-gravatar wbs-task-photo" AlternateText="@(nextColumn?.Selector(row.Phases[index])?.ToString())" />
                                                 }
                                                 break;
                                             }

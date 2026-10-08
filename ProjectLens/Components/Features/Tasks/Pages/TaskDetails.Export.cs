@@ -40,7 +40,7 @@ public partial class TaskDetails
         if (projectId <= 0 || JSRuntime == null) return;
         if (filtered && IsFilteredExportUnavailable)
         {
-            NotificationService?.Notify(NotificationSeverity.Info, "Filtered export unavailable",
+            NotifyTaskMessage(NotificationSeverity.Info, "Filtered export unavailable",
                 "Finish loading the filters and select a visible phase with matching rows. Refresh the grid if its latest load failed.", 5000);
             return;
         }
@@ -64,7 +64,7 @@ public partial class TaskDetails
         catch (Exception ex)
         {
             ExportLogger.LogError(ex, "Excel export failed for project {ProjectId}", exportProjectId);
-            NotificationService?.Notify(NotificationSeverity.Error, "Excel export failed",
+            NotifyTaskMessage(NotificationSeverity.Error, "Excel export failed",
                 "The Excel file could not be downloaded. Please try again.", 5000);
         }
         finally

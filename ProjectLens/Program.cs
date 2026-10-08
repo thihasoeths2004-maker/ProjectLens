@@ -1,22 +1,20 @@
 using CurrieTechnologies.Razor.SweetAlert2;
+using Microsoft.AspNetCore.Authentication;
+using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.EntityFrameworkCore;
-
+using ProjectLens.Application.Interfaces;
 using ProjectLens.Application.Interfaces.Repositories;
 using ProjectLens.Application.Interfaces.Services;
 using ProjectLens.Application.Repositories;
 using ProjectLens.Application.Services;
 using ProjectLens.Application.Validators;
-using ProjectLens.Application.Interfaces;
-
 using ProjectLens.Components;
 using ProjectLens.Infrastructure;
+using ProjectLens.Infrastructure.Auditing;
 using ProjectLens.Infrastructure.Repositories;
-
-using Radzen;
-
 using ProjectLens.Services;
-using Microsoft.AspNetCore.Authentication.Cookies;
-using Microsoft.AspNetCore.Authentication;
+using ProjectLens.Shared.Services;
+using Radzen;
 using System.Security.Claims;
 
 
@@ -62,20 +60,27 @@ builder.Services.AddRadzenComponents()
 
 
 // Database
-builder.Services.AddDbContextFactory<ApplicationDbContext>(options =>
-{
-    options.UseSqlServer(
-        builder.Configuration.GetConnectionString("DefaultConnection"),
-        sqlOptions =>
-        {
-            sqlOptions.EnableRetryOnFailure(
-                maxRetryCount: 5,
-                maxRetryDelay: TimeSpan.FromSeconds(10),
-                errorNumbersToAdd: null);
-        });
+builder.Services.AddDbContextFactory<ApplicationDbContext>(
+    (serviceProvider, options) =>
+    {
+        options.UseSqlServer(
+            builder.Configuration
+                .GetConnectionString("DefaultConnection"),
+            sqlOptions =>
+            {
+                sqlOptions.EnableRetryOnFailure(
+                    maxRetryCount: 5,
+                    maxRetryDelay: TimeSpan.FromSeconds(10),
+                    errorNumbersToAdd: null);
+            });
 
-    options.EnableDetailedErrors();
-});
+        options.AddInterceptors(
+            serviceProvider
+                .GetRequiredService<AuditSaveChangesInterceptor>());
+
+        options.EnableDetailedErrors();
+    },
+    ServiceLifetime.Scoped);
 
 builder.Services.AddScoped(provider =>
 {
@@ -143,6 +148,7 @@ builder.Services.AddScoped<IStaffProfileWorkRepository, StaffProfileWorkReposito
 builder.Services.AddScoped<IStaffProfileWorkSummaryService, StaffProfileWorkSummaryService>();
 builder.Services.AddScoped<IStaffProfilePhotoRepository, StaffProfilePhotoRepository>();
 builder.Services.AddScoped<IStaffProfilePhotoService, StaffProfilePhotoService>();
+builder.Services.AddScoped<StaffProfilePhotoChanges>();
 
 
 
@@ -160,11 +166,15 @@ builder.Services.AddScoped<IPhaseMasterService,
 
 builder.Services.AddScoped<ICurrentUserService, CurrentUserService>();
 
-builder.Services.AddSweetAlert2();
-
-
 builder.Services.AddHttpContextAccessor();
 
+builder.Services.AddScoped<AuditSaveChangesInterceptor>();
+
+builder.Services.AddScoped<IAuditLogRepository, AuditLogRepository>();
+
+builder.Services.AddScoped<IAuditLogService, AuditLogService>();
+
+builder.Services.AddSweetAlert2();
 
 var app = builder.Build();
 
@@ -172,8 +182,12 @@ app.MapGet("/downloads/holiday-import-template", () => Results.File(
     HolidayExcel.Template(), HolidayExcel.ContentType, "Holiday_Import_Template.xlsx"))
     .RequireAuthorization("AdminOnly");
 
-await StaffDataInitializer.InitializeAsync(
-    app.Services.GetRequiredService<IDbContextFactory<ApplicationDbContext>>());
+using (var scope = app.Services.CreateScope())
+{
+    await StaffDataInitializer.InitializeAsync(
+        scope.ServiceProvider
+            .GetRequiredService<IDbContextFactory<ApplicationDbContext>>());
+}
 
 app.MapGet("/downloads/staff-import-template", async (
     IDbContextFactory<ApplicationDbContext> dbContextFactory,

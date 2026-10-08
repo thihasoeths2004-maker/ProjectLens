@@ -18,9 +18,9 @@
             <button type="button" class="@(importView ? "" : "active")" aria-pressed="@(!importView)" @onclick="() => importView = false"><RadzenIcon Icon="calendar_month" />Holiday list</button>
             <button type="button" class="@(importView ? "active" : "")" aria-pressed="@importView" @onclick="() => importView = true"><RadzenIcon Icon="upload_file" />Import Excel</button>
         </nav>
-        @if (message != null) { <div class="holiday-alert success" role="status">@message</div> }
-        @if (error != null) { <div class="holiday-alert danger" role="alert">@error</div> }
-        @if (exportError != null) { <div class="holiday-alert danger" role="alert">@exportError</div> }
+        @if (message != null) { <div class="pl-smoky-glass pl-glass-message holiday-alert success" role="status">@message</div> }
+        @if (error != null) { <div class="pl-smoky-glass pl-glass-message holiday-alert danger" role="alert">@error</div> }
+        @if (exportError != null) { <div class="pl-smoky-glass pl-glass-message holiday-alert danger" role="alert">@exportError</div> }
         <div hidden="@importView">
             <div class="holiday-toolbar">
                 <label class="holiday-search"><RadzenIcon Icon="search" /><input class="holiday-input" aria-label="Search holiday name or description" placeholder="Search holidays…" @bind="search" @bind:event="oninput" @bind:after="ResetPaging" /></label>
@@ -112,7 +112,7 @@
     <HolidayDialog Title="Delete holiday?" Busy="deletingBusy" OnClose="CloseDelete">
         <div class="holiday-delete-summary"><RadzenIcon Icon="event_busy" /><div><strong>@deleting.Name</strong><span>@deleting.Date.ToString("dd MMM yyyy")</span></div></div>
         <p class="holiday-help">@(deleting.Date.DayOfWeek is DayOfWeek.Saturday or DayOfWeek.Sunday ? "This date is a weekend and will remain non-working after deletion." : deleting.IsNonWorkingDay ? "Removing this entry restores this weekday as a working day unless another calendar exclusion applies." : "This entry is not excluding a working day. It will be removed from the calendar.")</p>
-        @if (deleteError != null) { <div class="holiday-alert danger" role="alert">@deleteError</div> }
+        @if (deleteError != null) { <div class="pl-smoky-glass pl-glass-message holiday-alert danger" role="alert">@deleteError</div> }
         <div class="holiday-dialog-actions"><button type="button" class="holiday-button" disabled="@deletingBusy" @onclick="CloseDelete" autofocus>Cancel</button><button type="button" class="holiday-button destructive" disabled="@deletingBusy" @onclick="Delete">@(deletingBusy ? "Deleting…" : "Delete holiday")</button></div>
     </HolidayDialog>
 }

@@ -1,70 +1,101 @@
 ﻿using System.Security.Claims;
+using Microsoft.AspNetCore.Components.Authorization;
 using Microsoft.AspNetCore.Http;
-using ProjectLens.Application.Interfaces.Services;
+using ProjectLens.Shared.Services;
 
 namespace ProjectLens.Services
 {
     public class CurrentUserService : ICurrentUserService
     {
         private readonly IHttpContextAccessor _httpContextAccessor;
+        private readonly AuthenticationStateProvider _authenticationStateProvider;
 
         public CurrentUserService(
-            IHttpContextAccessor httpContextAccessor)
+            IHttpContextAccessor httpContextAccessor,
+            AuthenticationStateProvider authenticationStateProvider)
         {
             _httpContextAccessor = httpContextAccessor;
+            _authenticationStateProvider = authenticationStateProvider;
         }
 
-        private ClaimsPrincipal? User =>
+        private ClaimsPrincipal? HttpUser =>
             _httpContextAccessor.HttpContext?.User;
 
-        public Task<int?> GetUserIdAsync()
+        private async Task<ClaimsPrincipal> GetUserAsync()
         {
-            var value = User?
+            // First try normal HTTP context.
+            if (HttpUser?.Identity?.IsAuthenticated == true)
+            {
+                return HttpUser;
+            }
+
+            // For Blazor interactive operations,
+            // use the Blazor authentication state.
+            var authenticationState =
+                await _authenticationStateProvider
+                    .GetAuthenticationStateAsync();
+
+            return authenticationState.User;
+        }
+
+        public async Task<int?> GetUserIdAsync()
+        {
+            var user = await GetUserAsync();
+
+            var value = user
                 .FindFirst(ClaimTypes.NameIdentifier)?
                 .Value;
 
-            int? result = int.TryParse(value, out var id)
+            return int.TryParse(value, out var id)
                 ? id
                 : null;
-
-            return Task.FromResult(result);
         }
 
-        public Task<int?> GetTeamIdAsync()
+        public async Task<int?> GetTeamIdAsync()
         {
-            var value = User?
+            var user = await GetUserAsync();
+
+            var value = user
                 .FindFirst("team_id")?
                 .Value;
 
-            int? result = int.TryParse(value, out var id)
+            return int.TryParse(value, out var id)
                 ? id
                 : null;
-
-            return Task.FromResult(result);
         }
 
-        public Task<string?> GetNameAsync()
+        public async Task<string?> GetNameAsync()
         {
-            return Task.FromResult(
-                User?.FindFirst(ClaimTypes.Name)?.Value);
+            var user = await GetUserAsync();
+
+            return user
+                .FindFirst(ClaimTypes.Name)?
+                .Value;
         }
 
-        public Task<string?> GetStaffIdAsync()
+        public async Task<string?> GetStaffIdAsync()
         {
-            return Task.FromResult(
-                User?.FindFirst("staff_id")?.Value);
+            var user = await GetUserAsync();
+
+            return user
+                .FindFirst("staff_id")?
+                .Value;
         }
 
-        public Task<string?> GetRoleAsync()
+        public async Task<string?> GetRoleAsync()
         {
-            return Task.FromResult(
-                User?.FindFirst(ClaimTypes.Role)?.Value);
+            var user = await GetUserAsync();
+
+            return user
+                .FindFirst(ClaimTypes.Role)?
+                .Value;
         }
 
-        public Task<bool> IsAuthenticatedAsync()
+        public async Task<bool> IsAuthenticatedAsync()
         {
-            return Task.FromResult(
-                User?.Identity?.IsAuthenticated == true);
+            var user = await GetUserAsync();
+
+            return user.Identity?.IsAuthenticated == true;
         }
     }
 }
