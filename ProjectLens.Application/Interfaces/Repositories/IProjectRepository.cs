@@ -15,5 +15,7 @@ namespace ProjectLens.Application.Interfaces.Repositories
         Task<bool> SaveChangesAsync();
 
         Task<Project?> GetByIdWithMembersAsync(int id);
+
+        Task<IEnumerable<Project>> GetByStaffIdAsync(int staffId);
     }
 }

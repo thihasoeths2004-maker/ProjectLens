@@ -1,50 +1,41 @@
-﻿# .NET / MSBuild generated output (all projects)
-[Bb]in/
-[Oo]bj/
-artifacts/
-
-# Visual Studio and Rider local state
+﻿# Visual Studio
 .vs/
-.idea/
 *.suo
 *.user
 *.userosscache
 *.sln.docstates
-*.rsuser
-*.sln.iml
 
-# NuGet packages and generated package archives
+# Build output
+[Bb]in/
+[Oo]bj/
+
+# Visual Studio generated files
+*.csproj.user
+*.userprefs
+
+# NuGet
 packages/
 *.nupkg
 *.snupkg
 
-# Test results and coverage reports
+# Test results
 TestResults/
-coverage/
-*.coverage
-*.coveragexml
+*.trx
 
-# Local publishing settings and output
-publish/
-*.pubxml
-*.pubxml.user
-*.publishsettings
+# Rider / JetBrains
+.idea/
+*.sln.iml
 
-# Local configuration and secrets (keep shared appsettings files tracked)
-.env
-.env.*
-!.env.example
-!.env.sample
-appsettings.Local.json
-appsettings.*.Local.json
+# VS Code
+.vscode/
 
-# Staff photos created by the application
-/ProjectLens/wwwroot/uploads/staff/
-
-# Logs and operating system temporary files
-*.log
-*.tmp
-*.bak
+# OS files
 .DS_Store
 Thumbs.db
-Desktop.ini
+
+# Logs
+*.log
+
+# Temporary files
+*.tmp
+*.temp

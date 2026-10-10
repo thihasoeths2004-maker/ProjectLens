@@ -11,6 +11,9 @@
 @inject IPhaseMasterService PhaseMasterService
 @inject IJSRuntime JS
 @inject NavigationManager Navigation
+@using System.Security.Claims
+@using Microsoft.AspNetCore.Components.Authorization
+@inject AuthenticationStateProvider AuthenticationStateProvider
 
 <PageTitle>Projects · ProjectLens</PageTitle>
 
@@ -188,19 +191,35 @@
 
     protected override async Task OnInitializedAsync()
     {
+        var authState = await AuthenticationStateProvider.GetAuthenticationStateAsync();
+        var user = authState.User;
 
-        currentUserId = 1;
+        if (user.Identity?.IsAuthenticated != true)
+        {
+            Navigation.NavigateTo("/login");
+            return;
+        }
 
-        currentTeamId = 1;
+        var userIdClaim = user.FindFirst(ClaimTypes.NameIdentifier)?.Value;
 
+        if (!int.TryParse(userIdClaim, out currentUserId))
+        {
+            Navigation.NavigateTo("/login");
+            return;
+        }
+
+        var teamIdClaim = user.FindFirst("team_id")?.Value;
+
+        if (!int.TryParse(teamIdClaim, out currentTeamId))
+        {
+            currentTeamId = 0;
+        }
 
         await LoadProjects();
-
 
         myTeamMembers =
             (await userService.GetMembersByTeamIdAsync(currentTeamId))
             .ToList();
-
 
         phases =
             (await PhaseMasterService.GetAllAsync())
@@ -210,7 +229,6 @@
                 Name = x.Name
             })
             .ToList();
-
     }
 
 
@@ -223,7 +241,7 @@
         if (hasLoadedProjects) StateHasChanged();
         try
         {
-            var result = await ProjectService.GetProjectsByTeamIdAsync(currentTeamId);
+            var result = await ProjectService.GetProjectsByStaffIdAsync(currentUserId);
             projects = result?.ToList() ?? new List<ProjectResponseDto>();
             ApplyFilter();
             hasLoadedProjects = true;

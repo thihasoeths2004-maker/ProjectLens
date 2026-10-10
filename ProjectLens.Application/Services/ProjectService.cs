@@ -1,4 +1,5 @@
-﻿using ProjectLens.Application.Interfaces.Repositories;
+﻿using Microsoft.EntityFrameworkCore.Internal;
+using ProjectLens.Application.Interfaces.Repositories;
 using ProjectLens.Application.Interfaces.Services;
 using ProjectLens.Domain.Entities;
 using ProjectLens.Shared.DTOs;
@@ -268,6 +269,26 @@ namespace ProjectLens.Application.Services
             return phases
                 .Select(x => x.PhaseMasterId)
                 .ToList();
+        }
+
+        public async Task<IEnumerable<ProjectResponseDto>> GetProjectsByStaffIdAsync(int staffId)
+        {
+            var projects = await _repository.GetByStaffIdAsync(staffId);
+
+            return projects.Select(p => new ProjectResponseDto
+            {
+                Id = p.Id,
+                Name = p.Name,
+                TeamId = p.TeamId,
+                TeamName = p.Team?.Name ?? "Manual Placeholder Team",
+                PlanStartDate = p.PlanStartDate,
+                PlanEndDate = p.PlanEndDate,
+                ActualStartDate = p.ActualStartDate,
+                ActualEndDate = p.ActualEndDate,
+                IsActive = p.IsActive,
+                MemberCount = p.Members.Count,
+                PhaseCount = p.Phases.Count
+            });
         }
     }
 }

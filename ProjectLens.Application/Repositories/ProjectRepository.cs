@@ -1,4 +1,5 @@
 ﻿using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Internal;
 using ProjectLens.Application.Interfaces.Repositories;
 using ProjectLens.Domain.Entities;
 using ProjectLens.Infrastructure;
@@ -87,6 +88,18 @@ namespace ProjectLens.Application.Repositories
             return await context.Projects
                 .Include(p => p.Members)
                 .FirstOrDefaultAsync(p => p.Id == id);
+        }
+
+        public async Task<IEnumerable<Project>> GetByStaffIdAsync(int staffId)
+        {
+            await using var db = await _factory.CreateDbContextAsync();
+
+            return await db.Projects
+                .Include(p => p.Team)
+                .Include(p => p.Members)
+                .Include(p => p.Phases)
+                .Where(p => p.Members.Any(m => m.StaffId == staffId))
+                .ToListAsync();
         }
     }
 }
