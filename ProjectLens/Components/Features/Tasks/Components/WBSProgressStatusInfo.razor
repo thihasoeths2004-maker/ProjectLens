@@ -1,13 +1,16 @@
-<button type="button" class="wbs-progress-card-info" aria-label="@($"About {Label}")"
+@inject IJSRuntime JS
+
+<button type="button" class="wbs-progress-card-info @(Inline ? "is-inline" : "")" aria-label="@($"About {Label}")"
         aria-haspopup="dialog" aria-expanded="@(popup?.IsOpen == true ? "true" : "false")"
         aria-controls="@popoverId" @ref="infoElement" @onclick="ToggleInfo" @onkeydown="OnInfoKeyDown">
     <RadzenIcon Icon="info" aria-hidden="true" />
 </button>
 
-<RadzenPopup @ref="popup" id="@popoverId" class="rz-popup wbs-progress-status-popup wbs-frosted"
+<RadzenPopup @ref="popup" id="@popoverId" class="rz-popup wbs-progress-status-popup wbs-frosted wbs-liquid-popup pl-smoky-glass pl-glass-dialog"
+             style="@($"--wbs-help-accent:var({StatusColor});")"
              role="dialog" aria-labelledby="@($"{popoverId}-heading")" Lazy="true"
              AutoFocusFirstElement="true" PreventDefault="false" CloseOnClickOutside="true"
-             Open="RefreshExpandedState" Close="RefreshExpandedState">
+             Open="PrepareInfo" Close="RefreshExpandedState">
     <section class="wbs-status-help-content">
         <header class="wbs-status-help-heading">
             <RadzenIcon Icon="@Icon" class="wbs-status-help-icon" aria-hidden="true"
@@ -33,11 +36,17 @@
     [Parameter, EditorRequired] public string Category { get; set; } = string.Empty;
     [Parameter, EditorRequired] public string Label { get; set; } = string.Empty;
     [Parameter, EditorRequired] public string Icon { get; set; } = string.Empty;
+    [Parameter] public bool Inline { get; set; }
     private readonly string popoverId = $"wbs-status-help-{Guid.NewGuid():N}";
     private ElementReference infoElement;
     private RadzenPopup? popup;
 
     private Task ToggleInfo() => popup?.ToggleAsync(infoElement, disableSmartPosition: false, syncWidth: false) ?? Task.CompletedTask;
+    private async Task PrepareInfo()
+    {
+        StateHasChanged();
+        await JS.InvokeVoidAsync("projectLensUi.prepareWbsStatusPopup", infoElement, popoverId);
+    }
     private Task CloseInfo() => popup?.CloseAsync(infoElement) ?? Task.CompletedTask;
     private void RefreshExpandedState() => StateHasChanged();
     private Task OnInfoKeyDown(KeyboardEventArgs args) => args.Key == "Escape" ? CloseInfo() : Task.CompletedTask;
@@ -49,6 +58,7 @@
         "is-on-hold" => "--wbs-status-on-hold",
         "is-cancelled" => "--wbs-status-cancelled",
         "is-overdue" => "--wbs-status-overdue",
+        "is-deadline" => "--wbs-status-deadline",
         _ => "--wbs-status-not-started"
     };
 
@@ -75,9 +85,13 @@
             "Counts tasks whose saved status in this phase is Cancelled.",
             "Development: Cancelled + Testing: Cancelled → Cancelled."),
         "is-overdue" => new(
-            "At least one assigned phase has more actual working days than planned working days. This flag can overlap any status, including Completed or Cancelled.",
-            "Counts assigned tasks whose actual duration exceeds their planned duration in this phase.",
-            "Plan: 2 weekdays. Actual: 3 weekdays → Overdue. Both start and end weekdays count; Saturdays and Sundays are excluded. A missing Actual End uses today. A late start alone is not overdue. Missing or invalid date intervals are excluded."),
+            "At least one assigned phase has actual man-hours greater than planned man-hours. This flag can overlap any status, including Completed or Cancelled.",
+            "Counts assigned tasks whose actual man-hours exceed planned man-hours in this phase. An hour overrun is sufficient, including when working days also overrun.",
+            "Plan: 8 man-hours. Actual: 10 man-hours → Overdue, even if actual working days are equal to or fewer than planned working days. Dates are not required for this calculation. Exceeding only days is not overdue. Equal hours are not overdue. Both hour values must be present and nonnegative."),
+        "is-deadline" => new(
+            "After all assigned, non-cancelled phases are Completed with valid planned and actual end dates, the latest actual end is compared with the latest planned end. A task is counted once when final delivery is late. Unfinished tasks or missing dates remain pending assessment.",
+            "Actual End Date is later than Plan End Date, comparing calendar dates. Cancelled and empty phases are excluded. Missing dates remain pending assessment; equal dates are on time.",
+            "Development planned 10 Oct, finished 12 Oct; Testing planned 20 Oct, finished 19 Oct: Development is late, but final task delivery is on time. Testing finishing 22 Oct would make final delivery late."),
         _ => new(
             "At least one assigned phase has a missing or unrecognized status. The task is counted separately instead of guessing its overall status.",
             "Counts tasks with a missing or unrecognized saved status in this phase.",

@@ -39,5 +39,27 @@ namespace ProjectLens.Application.Repositories
 
             await context.SaveChangesAsync();
         }
+
+        public async Task EndAssignmentAsync(
+    int projectId,
+    int staffId,
+    DateOnly endDate)
+        {
+            await using var context =
+                await _factory.CreateDbContextAsync();
+
+            var assignment = await context.MemberAssignedProjects
+                .FirstOrDefaultAsync(x =>
+                    x.ProjectId == projectId &&
+                    x.StaffId == staffId &&
+                    x.EndDate == null);
+
+            if (assignment is null)
+                return;
+
+            assignment.EndDate = endDate;
+
+            await context.SaveChangesAsync();
+        }
     }
 }

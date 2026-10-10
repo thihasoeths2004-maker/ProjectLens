@@ -1,9 +1,8 @@
-﻿@inherits LayoutComponentBase
+@inherits LayoutComponentBase
 @inject CookieThemeService CookieThemeService
 @inject ThemeService ThemeService
 @* @attribute [Authorize] *@
 @inject AuthenticationStateProvider AuthenticationStateProvider
-<RadzenComponents @rendermode="InteractiveAuto" />
 
 <RadzenDialog />
 <RadzenNotification />
@@ -24,9 +23,7 @@
                 </div>
             </main>
 
-            <footer class="border-top py-2 text-center">
-                <small>ProjectLens v1.0.0 Copyright Ⓒ 2026</small>
-            </footer>
+            <Footer />
         </div>
     </div>
 </div>

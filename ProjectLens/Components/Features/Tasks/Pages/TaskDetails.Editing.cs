@@ -43,13 +43,14 @@ public partial class TaskDetails
         if (isSavingRow || editDraft == null || !editDraft.Phases.Contains(phase) ||
             phase.ProjectPhaseId is not int phaseId || removedPhaseIds.Contains(phaseId)) return;
         var metadata = allWBSPhases.Single(p => p.ProjectPhaseId == phaseId);
-        static bool IsDateOrStatus(string? property) => property is nameof(WBSTaskDetailDTO.ActualStartDate) or
-            nameof(WBSTaskDetailDTO.ActualEndDate) or nameof(WBSTaskDetailDTO.TaskStatus);
+        static bool IsCompletionField(string? property) => property is nameof(WBSTaskDetailDTO.ActualStartDate) or
+            nameof(WBSTaskDetailDTO.ActualEndDate) or nameof(WBSTaskDetailDTO.TaskStatus) or
+            nameof(WBSTaskDetailDTO.PlanManHour) or nameof(WBSTaskDetailDTO.ActualManHour);
         var cancelled = phase.TaskStatus == WBSDefaults.TASK_STATUS_CANCELLED;
-        editErrors.RemoveAll(error => error.PhaseId == phaseId && (cancelled || IsDateOrStatus(error.Property)));
+        editErrors.RemoveAll(error => error.PhaseId == phaseId && (cancelled || IsCompletionField(error.Property)));
         if (cancelled) { CloseActionTooltip(); return; }
         editErrors.AddRange(WBSRowEditing.ValidateFields(WBSRowEditing.ReadValues(phase), [])
-            .Where(issue => IsDateOrStatus(issue.Property))
+            .Where(issue => IsCompletionField(issue.Property))
             .Select(issue => new RowEditError(issue.Message, phaseId, metadata.Name, issue.Property)));
     }
 
@@ -62,7 +63,7 @@ public partial class TaskDetails
         {
             var focused = await JSRuntime.InvokeAsync<bool>("projectLensUi.focusWbsEditor", WBSCellEditor.FocusTargetId(phaseId, property));
             if (!focused)
-                NotificationService?.Notify(NotificationSeverity.Info, "Field unavailable", "The editor is no longer visible. Save again to refresh the field warnings.", 3000);
+                NotifyTaskMessage(NotificationSeverity.Info, "Field unavailable", "The editor is no longer visible. Save again to refresh the field warnings.", 3000);
         }
         catch (JSDisconnectedException) { }
     }
@@ -72,7 +73,8 @@ public partial class TaskDetails
             nameof(WBSTaskDetailDTO.TaskStatus) or nameof(WBSTaskDetailDTO.AssigneeName) or
             nameof(WBSTaskDetailDTO.InternalReviewerName) or nameof(WBSTaskDetailDTO.PlanStartDate) or
             nameof(WBSTaskDetailDTO.PlanEndDate) or nameof(WBSTaskDetailDTO.ActualStartDate) or
-            nameof(WBSTaskDetailDTO.ActualEndDate) or nameof(WBSTaskDetailDTO.PlanManHour) or nameof(WBSTaskDetailDTO.Remark);
+            nameof(WBSTaskDetailDTO.ActualEndDate) or nameof(WBSTaskDetailDTO.PlanManHour) or
+            nameof(WBSTaskDetailDTO.ActualManHour) or nameof(WBSTaskDetailDTO.Remark);
 
     private bool CanEditCell(WBSGridRowDTO row, int index, GridColumn column) =>
         ReferenceEquals(row, editingRow) && editDraft != null && index >= 0 && index < editDraft.Phases.Count &&
@@ -108,7 +110,7 @@ public partial class TaskDetails
         editErrors.Clear();
     }
 
-    private void NotifyKeepOnePhase() => NotificationService?.Notify(NotificationSeverity.Info, "Keep one phase",
+    private void NotifyKeepOnePhase() => NotifyTaskMessage(NotificationSeverity.Info, "Keep one phase",
         "Keep at least one phase for this task. Add a replacement phase first, or use Remove task.", 4000);
 
     private async Task AddPhase(WBSGridRowDTO row, int index)
@@ -217,7 +219,7 @@ public partial class TaskDetails
             row.Phases = editDraft.Phases.Select(p => p.Clone()).ToList();
             UpdateSavedProgress(row);
             ClearEditState();
-            NotificationService?.Notify(NotificationSeverity.Success, "Row saved", "The task phase changes were saved.", 3000);
+            NotifyTaskMessage(NotificationSeverity.Success, "Row saved", "The task phase changes were saved.", 3000);
         }
         catch (Exception ex)
         {
@@ -231,7 +233,7 @@ public partial class TaskDetails
             try { await wbsGrid.Reload(); }
             catch (Exception ex)
             {
-                NotificationService?.Notify(NotificationSeverity.Warning, "Row saved; refresh failed", "Your changes were saved. Refresh the grid to reload the latest data. " + ex.Message, 5000);
+                NotifyTaskMessage(NotificationSeverity.Warning, "Row saved; refresh failed", "Your changes were saved. Refresh the grid to reload the latest data. " + ex.Message, 5000);
             }
         }
     }
@@ -270,11 +272,11 @@ public partial class TaskDetails
     {
         if (IsRemovingRow)
         {
-            NotificationService?.Notify(NotificationSeverity.Info, "Task removal in progress", "Finish removing the task before continuing.", 3000);
+            NotifyTaskMessage(NotificationSeverity.Info, "Task removal in progress", "Finish removing the task before continuing.", 3000);
             return true;
         }
         if (!HasPendingEdit) return false;
-        NotificationService?.Notify(NotificationSeverity.Info, "Row is being edited", "Save or Cancel the row before continuing.", 3000);
+        NotifyTaskMessage(NotificationSeverity.Info, "Row is being edited", "Save or Cancel the row before continuing.", 3000);
         return true;
     }
 

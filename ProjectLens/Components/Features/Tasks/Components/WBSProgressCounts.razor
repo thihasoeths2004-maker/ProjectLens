@@ -4,12 +4,15 @@
         <div class="wbs-progress-count @card.Class">
             <span class="wbs-progress-status-icon" aria-hidden="true"><RadzenIcon Icon="@card.Icon" /></span>
             <span class="wbs-progress-copy">
-                <span class="wbs-progress-value">@card.Value</span>
+                <span class="wbs-progress-value" @key="card.Value">@card.Value</span>
                 <span class="wbs-progress-label">@card.Label</span>
             </span>
+            @if (!Compact || ShowInfo)
+            {
+                <WBSProgressStatusInfo Category="@card.Class" Label="@card.Label" Icon="@card.Icon" Inline="@Compact" />
+            }
             @if (!Compact)
             {
-                <WBSProgressStatusInfo Category="@card.Class" Label="@card.Label" Icon="@card.Icon" />
                 <svg class="wbs-progress-wave" viewBox="0 0 240 40" preserveAspectRatio="none" aria-hidden="true" focusable="false">
                     <path class="wbs-progress-wave-back" d="M0 24C50 35 85 18 130 12S200 3 240 14V40H0Z" />
                     <path class="wbs-progress-wave-front" d="M0 32C60 39 90 27 140 24S200 18 240 26V40H0Z" />
@@ -22,6 +25,8 @@
 @code {
     [Parameter, EditorRequired] public WBSProgressCountsDTO Counts { get; set; } = default!;
     [Parameter] public bool Compact { get; set; }
+    [Parameter] public bool ShowInfo { get; set; }
+    [Parameter] public bool IncludeOverruns { get; set; }
 
     private IEnumerable<(string Class, string Icon, int Value, string Label)> StatusCards()
     {
@@ -30,7 +35,11 @@
         yield return ("is-not-started", "schedule", Counts.NotStarted, "Not started");
         yield return ("is-on-hold", "pause_circle", Counts.OnHold, "On hold");
         yield return ("is-cancelled", "cancel", Counts.Cancelled, "Cancelled");
-        yield return ("is-overdue", "warning_amber", Counts.Overdue, "Overdue");
+        if (IncludeOverruns)
+        {
+            yield return ("is-overdue", "warning_amber", Counts.Overdue, "Man-hour overrun");
+            yield return ("is-deadline", "event_busy", Counts.DeadlineOverdue, "Deadline overdue");
+        }
         if (Counts.Unknown > 0)
         {
             yield return ("is-unknown", "help_outline", Counts.Unknown, "Unknown status");

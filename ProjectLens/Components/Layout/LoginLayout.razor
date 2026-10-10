@@ -1,5 +1,16 @@
 @inherits LayoutComponentBase
 
-<main class="login-layout">
-    @Body
-</main>
+<div class="login-layout">
+    <div class="login-backdrop" aria-hidden="true">
+        <div class="login-halo"></div>
+    </div>
+    <header class="login-header">
+        <div class="login-brand">
+            <img class="login-brand-mark" src="@Assets["images/projectlens-icon.png"]" width="35" height="35" alt="" aria-hidden="true" />
+            <span>ProjectLens</span>
+        </div>
+    </header>
+    <main class="login-content">
+        @Body
+    </main>
+</div>

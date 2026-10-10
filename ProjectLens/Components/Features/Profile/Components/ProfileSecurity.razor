@@ -1,0 +1,98 @@
+<ProfileAccordion Id="profile-security" Title="Account Security" Icon="lock_outline" Preview="Password settings"
+                  Expanded="@Expanded" Toggle="@Toggle">
+<div class="profile-security">
+    <p class="profile-security-description profile-panel-intro">Keep your sign-in password private and unique to this account.</p>
+    @if (!isEditing)
+    {
+        <button type="button" class="profile-security-primary" @onclick="BeginEdit" aria-expanded="false" aria-controls="profile-password-form">Change password</button>
+    }
+    else
+    {
+        @if (ErrorMessage is not null)
+        {
+            <div class="profile-security-error pl-smoky-glass pl-glass-message @(IsWarning ? "is-warning" : "")" id="profile-password-feedback" role="alert">
+                <span class="material-icons" aria-hidden="true">@(IsWarning ? "warning_amber" : "error_outline")</span>
+                <div><strong>@ErrorTitle</strong><p>@ErrorMessage</p></div>
+            </div>
+        }
+        <form method="post" action="@StaffProfilePasswordEndpoint.Path" id="profile-password-form">
+            <AntiforgeryToken />
+            <div class="profile-security-field"><label for="profile-current-password">Current password</label>
+                <input id="profile-current-password" name="currentPassword" type="@PasswordType" autocomplete="current-password" required maxlength="@StaffProfilePasswordService.MaximumCurrentLength" aria-invalid="@InvalidFieldAttribute("current")" aria-describedby="@FeedbackFor("current")" /></div>
+            <div class="profile-security-field"><label for="profile-new-password">New password</label>
+                <input id="profile-new-password" name="newPassword" type="@PasswordType" autocomplete="new-password" required minlength="@StaffProfilePasswordService.MinimumLength" maxlength="@StaffProfilePasswordService.MaximumLength" aria-invalid="@InvalidFieldAttribute("new")" aria-describedby="@($"profile-password-help {FeedbackFor("new")}".Trim())" />
+                <p id="profile-password-help">Use @StaffProfilePasswordService.MinimumLength–@StaffProfilePasswordService.MaximumLength characters. A long, unique passphrase works well. Spaces and paste are supported.</p></div>
+            <div class="profile-security-field"><label for="profile-confirm-password">Confirm new password</label>
+                <input id="profile-confirm-password" name="confirmPassword" type="@PasswordType" autocomplete="new-password" required maxlength="@StaffProfilePasswordService.MaximumLength" aria-invalid="@InvalidFieldAttribute("confirm")" aria-describedby="@FeedbackFor("confirm")" /></div>
+            <button type="button" class="profile-security-show" @onclick="() => showPasswords = !showPasswords" aria-pressed="@showPasswords.ToString().ToLowerInvariant()">@(showPasswords ? "Hide passwords" : "Show passwords")</button>
+            <p class="profile-security-note">After saving, you'll sign in again in this browser. Other signed-in devices remain signed in.</p>
+            <div class="profile-security-actions"><button type="button" class="profile-security-cancel" @onclick="CancelEdit">Cancel</button>
+                <button type="submit" class="profile-security-primary">Save password</button></div>
+        </form>
+    }
+</div>
+</ProfileAccordion>
+
+@code {
+    [Parameter] public bool Expanded { get; set; }
+    [Parameter] public EventCallback Toggle { get; set; }
+    [Parameter] public EventCallback FeedbackReceived { get; set; }
+    [Parameter] public string? Status { get; set; }
+    private bool isEditing;
+    private bool showPasswords;
+    private string? lastStatus;
+    private bool showError;
+    private string PasswordType => showPasswords ? "text" : "password";
+    private bool IsWarning => Status is "rate-limit" or "conflict" or "form-expired";
+    private string? ErrorMessage => !showError ? null : Status switch
+    {
+        "current-required" => "Enter the password you use to sign in.",
+        "password-rules" => $"Use {StaffProfilePasswordService.MinimumLength}–{StaffProfilePasswordService.MaximumLength} characters, not only spaces.",
+        "confirmation" => "Enter the same new password in both fields.",
+        "unchanged" => "Your new password must differ from your current password.",
+        "incorrect-current" => "Enter your current password again.",
+        "conflict" => "Reload the page and use your latest password.",
+        "rate-limit" => $"Wait up to {StaffProfilePasswordEndpoint.RateLimitWindowMinutes} minutes, then try again.",
+        "save-failed" => "Try signing in with your new password.",
+        "invalid-form" => "Reload the page and fill in all three fields.",
+        "form-expired" => "Reload the page and try again.",
+        _ => null
+    };
+    private string ErrorTitle => Status switch
+    {
+        "current-required" => "Current password required",
+        "password-rules" => "Check your new password",
+        "confirmation" => "New passwords do not match",
+        "unchanged" => "Choose a different password",
+        "incorrect-current" => "Current password is incorrect",
+        "conflict" => "Password changed elsewhere",
+        "rate-limit" => "Too many attempts",
+        "save-failed" => "Password change could not be confirmed",
+        "invalid-form" => "Incomplete form",
+        "form-expired" => "Form expired",
+        _ => "Password was not changed"
+    };
+    private bool IsInvalidField(string field) => ErrorMessage is not null && (field switch
+    {
+        "current" => Status is "current-required" or "incorrect-current",
+        "new" => Status is "password-rules" or "unchanged" or "confirmation",
+        "confirm" => Status == "confirmation",
+        _ => false
+    });
+    private string InvalidFieldAttribute(string field) => IsInvalidField(field).ToString().ToLowerInvariant();
+    private string? FeedbackFor(string field) => IsInvalidField(field) ? "profile-password-feedback" : null;
+    protected override async Task OnParametersSetAsync()
+    {
+        if (Status == lastStatus) return;
+        lastStatus = Status;
+        showError = true;
+        if (ErrorMessage is not null)
+        {
+            isEditing = true;
+            await FeedbackReceived.InvokeAsync();
+        }
+        showPasswords = false;
+    }
+    private void BeginEdit() { isEditing = true; showPasswords = false; showError = false; }
+    private void CancelEdit() { isEditing = false; showPasswords = false; showError = false; }
+}

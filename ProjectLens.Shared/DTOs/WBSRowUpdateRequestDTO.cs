@@ -32,6 +32,7 @@ public class WBSPhaseValuesDTO
     public DateTime? ActualStartDate { get; set; }
     public DateTime? ActualEndDate { get; set; }
     public decimal? PlanManHour { get; set; }
+    public decimal? ActualManHour { get; set; }
     public byte? TaskStatus { get; set; }
     public string? Remark { get; set; }
     public Dictionary<int, string?> CustomValues { get; set; } = new();

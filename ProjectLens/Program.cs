@@ -1,22 +1,20 @@
 using CurrieTechnologies.Razor.SweetAlert2;
+using Microsoft.AspNetCore.Authentication;
+using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.EntityFrameworkCore;
-
+using ProjectLens.Application.Interfaces;
 using ProjectLens.Application.Interfaces.Repositories;
 using ProjectLens.Application.Interfaces.Services;
 using ProjectLens.Application.Repositories;
 using ProjectLens.Application.Services;
 using ProjectLens.Application.Validators;
-using ProjectLens.Application.Interfaces;
-
 using ProjectLens.Components;
 using ProjectLens.Infrastructure;
+using ProjectLens.Infrastructure.Auditing;
 using ProjectLens.Infrastructure.Repositories;
-
-using Radzen;
-
 using ProjectLens.Services;
-using Microsoft.AspNetCore.Authentication.Cookies;
-using Microsoft.AspNetCore.Authentication;
+using ProjectLens.Shared.Services;
+using Radzen;
 using System.Security.Claims;
 
 
@@ -62,20 +60,27 @@ builder.Services.AddRadzenComponents()
 
 
 // Database
-builder.Services.AddDbContextFactory<ApplicationDbContext>(options =>
-{
-    options.UseSqlServer(
-        builder.Configuration.GetConnectionString("DefaultConnection"),
-        sqlOptions =>
-        {
-            sqlOptions.EnableRetryOnFailure(
-                maxRetryCount: 5,
-                maxRetryDelay: TimeSpan.FromSeconds(10),
-                errorNumbersToAdd: null);
-        });
+builder.Services.AddDbContextFactory<ApplicationDbContext>(
+    (serviceProvider, options) =>
+    {
+        options.UseSqlServer(
+            builder.Configuration
+                .GetConnectionString("DefaultConnection"),
+            sqlOptions =>
+            {
+                sqlOptions.EnableRetryOnFailure(
+                    maxRetryCount: 5,
+                    maxRetryDelay: TimeSpan.FromSeconds(10),
+                    errorNumbersToAdd: null);
+            });
 
-    options.EnableDetailedErrors();
-});
+        options.AddInterceptors(
+            serviceProvider
+                .GetRequiredService<AuditSaveChangesInterceptor>());
+
+        options.EnableDetailedErrors();
+    },
+    ServiceLifetime.Scoped);
 
 builder.Services.AddScoped(provider =>
 {
@@ -114,6 +119,11 @@ builder.Services.AddScoped<IStaffDirectoryRepository, StaffDirectoryRepository>(
 builder.Services.AddScoped<StaffRegistrationValidator>();
 builder.Services.AddScoped<IStaffRegistrationService, StaffRegistrationService>();
 builder.Services.AddScoped<IStaffDirectoryService, StaffDirectoryService>();
+builder.Services.AddOptions<StaffPhotoStorageOptions>()
+    .Bind(builder.Configuration.GetSection(StaffPhotoStorageOptions.SectionName))
+    .Validate(options => StaffPhotoStorageOptions.IsValidFormat(options.FileNameFormat),
+        "StaffPhotos:FileNameFormat must include {staffId} and {uniqueId} once, with optional {timestamp} and safe filename characters.")
+    .ValidateOnStart();
 builder.Services.AddScoped<IStaffPhotoStorage, StaffPhotoStorage>();
 builder.Services.AddScoped<ITaskPhaseEntryRepository, TaskPhaseEntryRepository>();
 builder.Services.AddScoped<ITaskPhaseEntryService, TaskPhaseEntryService>();
@@ -127,7 +137,19 @@ builder.Services.AddScoped<
     WorkingCalendarService>();
 
 builder.Services.AddScoped<ISystemSettingService, SystemSettingService>();
+builder.Services.AddScoped<IHolidayRepository, WorkingCalendarRepository>();
+builder.Services.AddScoped<IHolidayConfigurationService, HolidayConfigurationService>();
 builder.Services.AddScoped<StaffAuthenticationService>();
+builder.Services.AddProfilePasswordSecurity();
+builder.Services.AddScoped<IStaffProfileService, StaffProfileService>();
+builder.Services.AddScoped<IStaffProfileProjectsRepository, StaffProfileProjectsRepository>();
+builder.Services.AddScoped<IStaffProfileProjectsService, StaffProfileProjectsService>();
+builder.Services.AddScoped<IStaffProfileWorkRepository, StaffProfileWorkRepository>();
+builder.Services.AddScoped<IStaffProfileWorkSummaryService, StaffProfileWorkSummaryService>();
+builder.Services.AddScoped<IStaffProfilePhotoRepository, StaffProfilePhotoRepository>();
+builder.Services.AddScoped<IStaffProfilePhotoService, StaffProfilePhotoService>();
+builder.Services.AddScoped<StaffProfilePhotoChanges>();
+
 
 
 
@@ -142,13 +164,30 @@ builder.Services.AddScoped<IUserService,
 builder.Services.AddScoped<IPhaseMasterService,
     PhaseMasterService>();
 
-builder.Services.AddSweetAlert2();
+builder.Services.AddScoped<ICurrentUserService, CurrentUserService>();
 
+builder.Services.AddHttpContextAccessor();
+
+builder.Services.AddScoped<AuditSaveChangesInterceptor>();
+
+builder.Services.AddScoped<IAuditLogRepository, AuditLogRepository>();
+
+builder.Services.AddScoped<IAuditLogService, AuditLogService>();
+
+builder.Services.AddSweetAlert2();
 
 var app = builder.Build();
 
-await StaffDataInitializer.InitializeAsync(
-    app.Services.GetRequiredService<IDbContextFactory<ApplicationDbContext>>());
+app.MapGet("/downloads/holiday-import-template", () => Results.File(
+    HolidayExcel.Template(), HolidayExcel.ContentType, "Holiday_Import_Template.xlsx"))
+    .RequireAuthorization("AdminOnly");
+
+using (var scope = app.Services.CreateScope())
+{
+    await StaffDataInitializer.InitializeAsync(
+        scope.ServiceProvider
+            .GetRequiredService<IDbContextFactory<ApplicationDbContext>>());
+}
 
 app.MapGet("/downloads/staff-import-template", async (
     IDbContextFactory<ApplicationDbContext> dbContextFactory,
@@ -199,6 +238,10 @@ app.UseHttpsRedirection();
 
 app.UseAuthentication();
 app.UseAuthorization();
+app.UseRateLimiter();
+
+// Uploaded staff photos are created at runtime and are not in the static asset manifest.
+app.UseStaticFiles();
 
 app.UseAntiforgery();
 
@@ -238,6 +281,7 @@ app.MapPost("/auth/logout", async (HttpContext context,
 }).RequireAuthorization();
 
 app.MapStaticAssets();
+app.MapProfilePasswordChange();
 
 app.MapRazorComponents<App>()
     .AddInteractiveServerRenderMode();

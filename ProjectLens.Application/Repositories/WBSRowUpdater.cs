@@ -9,7 +9,7 @@ public static class WBSRowUpdater
 {
     public static List<TaskCustomValue> Apply(WBSRowUpdateRequestDTO request,
         List<TaskDetail> details, List<ProjectPhaseCustomField> fields,
-        List<TaskCustomValue> customValues, HashSet<int> staffIds,
+        List<TaskCustomValue> customValues, HashSet<int> staffIds, HashSet<int> eligibleStaffIds,
         IReadOnlyList<ProjectPhase>? projectPhases = null, IReadOnlyDictionary<int, int>? attemptedCreationIds = null,
         IReadOnlyDictionary<int, int>? attemptedRemovalIds = null,
         List<TaskDetail>? removedDetails = null, List<TaskCustomValue>? removedCustomValues = null)
@@ -77,15 +77,26 @@ public static class WBSRowUpdater
             if (!fieldIds.SetEquals(phase.Values.CustomValues.Keys) || !fieldIds.SetEquals(phase.Original.CustomValues.Keys))
                 throw new InvalidOperationException("The custom field definitions changed. Cancel editing and refresh the grid.");
             if (!phase.IsNew)
-                WBSRowEditing.RetainCancelledRequiredValues(phase.Values, new()
+                WBSRowEditing.RetainCancelledPlannedDates(phase.Values, new()
                 {
-                    AssigneeId = detail!.StaffId, PlanStartDate = detail.PlanStartDate, PlanEndDate = detail.PlanEndDate
+                    PlanStartDate = detail!.PlanStartDate, PlanEndDate = detail.PlanEndDate
                 });
             var errors = WBSRowEditing.Validate(phase.Values, definitions, phase.IsNew);
             if (errors.Count > 0) throw new InvalidOperationException(string.Join(" ", errors));
-            if (!staffIds.Contains(phase.Values.AssigneeId!.Value) ||
+            if ((phase.Values.AssigneeId is { } assigneeId && !staffIds.Contains(assigneeId)) ||
                 (phase.Values.InternalReviewerId.GetValueOrDefault() > 0 && !staffIds.Contains(phase.Values.InternalReviewerId!.Value)))
                 throw new InvalidOperationException("The selected assignee or reviewer no longer exists. Cancel editing and refresh the grid.");
+
+            // Preserve existing assignments for unrelated edits and cancellation, but
+            // compare with the database record, never the client's original snapshot.
+            if (phase.Values.AssigneeId is { } assignedStaffId && !eligibleStaffIds.Contains(assignedStaffId) &&
+                (insert || detail!.StaffId != assignedStaffId))
+                throw new InvalidOperationException("Administrator accounts cannot be selected as assignees. Cancel editing and refresh the grid.");
+
+            if (phase.Values.InternalReviewerId.GetValueOrDefault() > 0 &&
+                !eligibleStaffIds.Contains(phase.Values.InternalReviewerId!.Value) &&
+                (insert || detail!.InternalReviewerId != phase.Values.InternalReviewerId))
+                throw new InvalidOperationException("Administrator accounts cannot be selected as internal reviewers. Cancel editing and refresh the grid.");
 
             // Normalize only the desired snapshot; the original preserves the exact loaded values.
             foreach (var field in definitions)
@@ -126,13 +137,14 @@ public static class WBSRowUpdater
         foreach (var (detail, values, insert) in changes)
         {
             if (insert) details.Add(detail);
-            detail.StaffId = values.AssigneeId!.Value;
+            detail.StaffId = values.AssigneeId;
             detail.InternalReviewerId = values.InternalReviewerId.GetValueOrDefault();
             detail.PlanStartDate = values.PlanStartDate!.Value;
             detail.PlanEndDate = values.PlanEndDate!.Value;
             detail.ActualStartDate = values.ActualStartDate;
             detail.ActualEndDate = values.ActualEndDate;
             detail.ManHours = values.PlanManHour;
+            detail.ActualManHours = values.ActualManHour;
             detail.TaskStatus = values.TaskStatus!.Value;
             detail.Remark = values.Remark;
             foreach (var (fieldId, value) in values.CustomValues)
@@ -151,6 +163,7 @@ public static class WBSRowUpdater
         AssigneeId = detail.StaffId, InternalReviewerId = detail.InternalReviewerId,
         PlanStartDate = detail.PlanStartDate, PlanEndDate = detail.PlanEndDate,
         ActualStartDate = detail.ActualStartDate, ActualEndDate = detail.ActualEndDate,
-        PlanManHour = detail.ManHours, TaskStatus = detail.TaskStatus, Remark = detail.Remark, CustomValues = customValues
+        PlanManHour = detail.ManHours, ActualManHour = detail.ActualManHours,
+        TaskStatus = detail.TaskStatus, Remark = detail.Remark, CustomValues = customValues
     };
 }

@@ -3,6 +3,8 @@ using ProjectLens.Application.Interfaces.Repositories;
 using ProjectLens.Infrastructure;
 using ProjectLens.Domain.Entities;
 using ProjectLens.Shared.DTOs;
+using ProjectLens.Shared.Constants;
+using System.Linq.Expressions;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -13,6 +15,12 @@ namespace ProjectLens.Application.Repositories
     public class WBSRepository : IWBSRepository
     {
         private readonly IDbContextFactory<ApplicationDbContext> _dbContextFactory;
+        private static readonly Expression<Func<Staff, WBSStaffOptionDTO>> StaffOptionProjection = s => new()
+        {
+            Id = s.Id, StaffId = s.StaffId, Name = s.Name, PhotoUrl = s.PhotoUrl,
+            HasAdministratorRole = s.TeamMemberships.Any(member => member.IsCurrent &&
+                member.Role.Name.Trim().ToUpper() == WBSAssigneeEligibility.NormalizedAdministratorRoleName)
+        };
 
         public WBSRepository(IDbContextFactory<ApplicationDbContext> factory)
         {
@@ -23,7 +31,7 @@ namespace ProjectLens.Application.Repositories
         {
             using var context = _dbContextFactory.CreateDbContext();
             return await context.Staffs.AsNoTracking().OrderBy(s => s.Name).ThenBy(s => s.Id)
-                .Select(s => new WBSStaffOptionDTO { Id = s.Id, Name = s.Name, PhotoUrl = s.PhotoUrl }).ToListAsync();
+                .Select(StaffOptionProjection).ToListAsync();
         }
 
         public async Task<bool> RemoveWBSRowAsync(int projectId, int taskId)
@@ -95,10 +103,14 @@ namespace ProjectLens.Application.Repositories
                         .Where(v => v.TaskId == request.TaskId && fieldIds.Contains(v.CustomFieldId)).ToListAsync();
                     var requestedStaff = request.Phases.Where(p => !p.IsRemoved)
                         .SelectMany(p => new[] { p.Values.AssigneeId.GetValueOrDefault(), p.Values.InternalReviewerId.GetValueOrDefault() }).ToList();
-                    var staffIds = (await context.Staffs.Where(s => requestedStaff.Contains(s.Id)).Select(s => s.Id).ToListAsync()).ToHashSet();
+                    var staffOptions = await context.Staffs.AsNoTracking().Where(s => requestedStaff.Contains(s.Id))
+                        .Select(StaffOptionProjection).ToListAsync();
+                    var staffIds = staffOptions.Select(s => s.Id).ToHashSet();
+                    var eligibleStaffIds = staffOptions.Where(s => WBSAssigneeEligibility.IsEligible(s.StaffId, s.HasAdministratorRole))
+                        .Select(s => s.Id).ToHashSet();
                     var removedDetails = new List<TaskDetail>();
                     var removedValues = new List<TaskCustomValue>();
-                    context.TaskCustomValues.AddRange(WBSRowUpdater.Apply(request, details, fields, values, staffIds,
+                    context.TaskCustomValues.AddRange(WBSRowUpdater.Apply(request, details, fields, values, staffIds, eligibleStaffIds,
                         projectPhases, attemptedCreationIds, attemptedRemovalIds, removedDetails, removedValues));
                     context.TaskCustomValues.RemoveRange(removedValues);
                     context.TaskDetails.RemoveRange(removedDetails);
@@ -297,6 +309,7 @@ namespace ProjectLens.Application.Repositories
                         detailDto.ActualStartDate = detail.ActualStartDate;
                         detailDto.ActualEndDate = detail.ActualEndDate;
                         detailDto.PlanManHour = detail.ManHours;
+                        detailDto.ActualManHour = detail.ActualManHours;
                         detailDto.InternalReviewerId = detail.InternalReviewerId;
                         reviewersById.TryGetValue(detail.InternalReviewerId.GetValueOrDefault(), out var reviewer);
                         detailDto.InternalReviewerPhoto = reviewer?.PhotoUrl ?? string.Empty;

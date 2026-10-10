@@ -22,38 +22,51 @@ public static class WBSProgressCalculator
             foreach (var phase in assigned)
             {
                 var overdue = IsOverdue(phase, today);
-                Add(byPhaseId[phase.ProjectPhaseId!.Value].Counts, phase.TaskStatus, overdue);
+                Add(byPhaseId[phase.ProjectPhaseId!.Value].Counts, phase.TaskStatus, overdue,
+                    PhaseDeadlineResult(phase), phase.TaskStatus == WBSDefaults.TASK_STATUS_CANCELLED);
                 taskOverdue |= overdue;
             }
-            Add(overall, OverallStatus(assigned), taskOverdue);
+            var deliveryPhases = assigned.Where(phase => phase.TaskStatus != WBSDefaults.TASK_STATUS_CANCELLED).ToArray();
+            Add(overall, OverallStatus(assigned), taskOverdue, TaskDeadlineResult(deliveryPhases), deliveryPhases.Length == 0);
         }
         foreach (var phase in phases) phase.Unassigned = overall.Total - phase.Counts.Total;
         return new() { AsOfDate = today.Date, Overall = overall, Phases = phases };
     }
 
-    public static int CountWorkingDays(DateTime start, DateTime end)
-    {
-        if (end.Date < start.Date) return 0;
-        var days = (end.Date - start.Date).Days + 1;
-        var workingDays = days / 7 * 5;
-        for (var offset = 0; offset < days % 7; offset++)
-        {
-            var weekday = ((int)start.DayOfWeek + offset) % 7;
-            if (weekday is not (0 or 6)) workingDays++;
-        }
-        return workingDays;
-    }
+    public static int CountWorkingDays(DateTime start, DateTime end,
+        IEnumerable<WorkingCalendarDto>? calendar = null) =>
+        WorkingDayCalculator.CountWorkingDays(start, end, calendar);
 
     public static bool IsOverdue(WBSTaskDetailDTO phase, DateTime today)
     {
-        if (!phase.HasTaskDetail || phase.PlanStartDate is not DateTime planStart ||
-            phase.PlanEndDate is not DateTime planEnd || phase.ActualStartDate is not DateTime actualStart)
-            return false;
-        var actualEnd = phase.ActualEndDate ?? today;
-        // Invalid or future intervals cannot establish a duration overrun.
-        if (planEnd.Date < planStart.Date || actualEnd.Date < actualStart.Date) return false;
-        return CountWorkingDays(actualStart, actualEnd) > CountWorkingDays(planStart, planEnd);
+        // The hours-only rule also covers the previous combined day-and-hours rule.
+        // Dates and status do not gate an hour overrun.
+        return phase.HasTaskDetail && phase.PlanManHour is decimal planHours &&
+            phase.ActualManHour is decimal actualHours && planHours >= 0 && actualHours >= 0 &&
+            actualHours > planHours;
     }
+
+    // Null means delivery cannot be assessed yet, rather than implying it was on time.
+    private static bool? PhaseDeadlineResult(WBSTaskDetailDTO phase)
+    {
+        if (phase.TaskStatus == WBSDefaults.TASK_STATUS_CANCELLED || !HasDeadlineDates(phase)) return null;
+        return phase.ActualEndDate!.Value.Date > phase.PlanEndDate!.Value.Date;
+    }
+
+    private static bool? TaskDeadlineResult(WBSTaskDetailDTO[] deliveryPhases)
+    {
+        if (deliveryPhases.Length == 0 || deliveryPhases.Any(phase =>
+            phase.TaskStatus != WBSDefaults.TASK_STATUS_COMPLETED || !HasDeadlineDates(phase))) return null;
+        // There is no separate task deadline: infer final delivery from all applicable phases,
+        // independently of display order. An earlier milestone delay may be recovered.
+        var target = deliveryPhases.Max(phase => phase.PlanEndDate!.Value.Date);
+        var delivered = deliveryPhases.Max(phase => phase.ActualEndDate!.Value.Date);
+        return delivered > target;
+    }
+
+    private static bool HasDeadlineDates(WBSTaskDetailDTO phase) =>
+        phase.PlanEndDate is DateTime plan && plan.Date != DateTime.MinValue.Date &&
+        phase.ActualEndDate is DateTime actual && actual.Date != DateTime.MinValue.Date;
 
     private static byte? OverallStatus(WBSTaskDetailDTO[] phases)
     {
@@ -66,7 +79,7 @@ public static class WBSProgressCalculator
         return WBSDefaults.TASK_STATUS_NOT_STARTED;
     }
 
-    private static void Add(WBSProgressCountsDTO counts, byte? status, bool overdue)
+    private static void Add(WBSProgressCountsDTO counts, byte? status, bool overdue, bool? deadlineResult, bool deadlineCancelled)
     {
         counts.Total++;
         switch (status)
@@ -79,5 +92,8 @@ public static class WBSProgressCalculator
             default: counts.Unknown++; break;
         }
         if (overdue) counts.Overdue++;
+        if (deadlineCancelled) counts.DeadlineCancelled++;
+        if (deadlineResult.HasValue) counts.DeadlineAssessed++;
+        if (deadlineResult == true) counts.DeadlineOverdue++;
     }
 }

@@ -7,7 +7,7 @@
        class="pl-sidebar @(Expanded ? "sidebar-expanded" : "sidebar-collapsed")"
        aria-label="Primary navigation">
     <div class="pl-sidebar__brand">
-        <div class="pl-sidebar__mark" aria-hidden="true">PL</div>
+        <img class="pl-sidebar__mark" src="@Assets["images/projectlens-icon.png"]" width="40" height="40" alt="ProjectLens" />
         @if (Expanded)
         {
             <div class="pl-sidebar__brand-copy">
@@ -84,6 +84,17 @@
                 }
             </NavLink>
         </nav>
+
+        <AuthorizeView Policy="AdminOnly">
+            @if (Expanded) { <p class="pl-sidebar__section-label">Configuration</p> }
+            <nav class="nav flex-column pl-sidebar__nav" aria-label="Configuration">
+                <NavLink href="/holidays" Match="NavLinkMatch.Prefix" class="nav-link pl-sidebar__link" ActiveClass="is-active" data-label="Holidays">
+                    <span class="pl-sidebar__icon" aria-hidden="true"><span class="material-icons">event_available</span></span>
+                    @if (Expanded)
+                    { <span class="pl-sidebar__text">Holidays</span><span class="pl-sidebar__active-dot" aria-hidden="true"></span> }
+                </NavLink>
+            </nav>
+        </AuthorizeView>
 
         @if (Expanded)
         {

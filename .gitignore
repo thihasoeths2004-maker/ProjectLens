@@ -1,41 +1,77 @@
-﻿# Visual Studio
+﻿# .NET / MSBuild generated output (all projects)
+[Bb]in/
+[Oo]bj/
+artifacts/
+*.binlog
+
+# Visual Studio and Rider local state
 .vs/
+.idea/
 *.suo
 *.user
 *.userosscache
 *.sln.docstates
+*.rsuser
+*.sln.iml
 
-# Build output
-[Bb]in/
-[Oo]bj/
-
-# Visual Studio generated files
-*.csproj.user
-*.userprefs
-
-# NuGet
+# NuGet packages and generated package archives
 packages/
 *.nupkg
 *.snupkg
 
-# Test results
+# Test results and coverage reports
+/tests/
 TestResults/
+test-results/
+coverage/
+*.coverage
+*.coveragexml
 *.trx
 
-# Rider / JetBrains
-.idea/
-*.sln.iml
+# Browser testing dependencies, caches and reports
+node_modules/
+.playwright/
+playwright-report/
+blob-report/
+.nyc_output/
 
-# VS Code
-.vscode/
+# Local Codex testing and scratch output (keep shared .codex configuration)
+/.codex/artifacts/
+/.codex/cache/
+/.codex/logs/
+/.codex/sessions/
+/.codex/tmp/
+/.codex/tests/
+/.codex/testing/
+/.codex/test-results/
+/.codex-test*/
+/.codex-tmp/
+/.codex-artifacts/
 
-# OS files
+# Local publishing settings and output
+publish/
+*.pubxml
+*.pubxml.user
+*.publishsettings
+
+# Local configuration and secrets (keep shared appsettings files tracked)
+.env
+.env.*
+!.env.example
+!.env.sample
+appsettings.Local.json
+appsettings.*.Local.json
+
+# Staff photos created by the application
+/ProjectLens/wwwroot/uploads/staff/
+
+# Logs and operating system temporary files
+*.log
+*.tmp
+*.bak
+*.swp
+*.swo
+*~
 .DS_Store
 Thumbs.db
-
-# Logs
-*.log
-
-# Temporary files
-*.tmp
-*.temp
+Desktop.ini

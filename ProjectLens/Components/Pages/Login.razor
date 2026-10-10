@@ -3,33 +3,65 @@
 @attribute [AllowAnonymous]
 @inject AuthenticationStateProvider AuthenticationStateProvider
 @inject NavigationManager Navigation
+@inject StaffProfilePasswordFeedback PasswordFeedback
 
 <PageTitle>Sign in | ProjectLens</PageTitle>
 
-<section class="login-card">
-    @* <div class="login-brand"><RadzenIcon Icon="center_focus_strong" /></div> *@
-    <span class="eyebrow">ProjectLens workspace</span>
-    <h1>Welcome back</h1>
-    <p>Sign in with the staff ID and password.</p>
+<section class="login-card" aria-labelledby="login-title" aria-describedby="login-description">
+    <h1 id="login-title">Welcome back.</h1>
+    <p class="login-subtitle" id="login-description">Sign in with your staff ID and password.</p>
 
-    @if (Error == "1")
+    @if (HasLoginError)
     {
-        <div class="login-error" role="alert">The staff ID or password is incorrect.</div>
+        <div id="login-error" class="login-feedback login-error pl-smoky-glass pl-glass-message" role="alert">
+            <span class="login-error-icon material-icons" aria-hidden="true">error_outline</span>
+            <span>The staff ID or password is incorrect.</span>
+        </div>
     }
 
-    <form method="post" action="/auth/login" class="login-form">
+    @if (!HasLoginError && PasswordFeedback.IsSuccessToken(PasswordChanged))
+    {
+        <div class="login-feedback login-success pl-smoky-glass pl-glass-message" role="status">
+            <strong>Password changed successfully</strong>
+            <p>Sign in with your new password.</p>
+        </div>
+    }
+    <form method="post" action="/auth/login" class="login-form" aria-describedby="@(HasLoginError ? "login-error" : null)">
         <AntiforgeryToken />
         <input type="hidden" name="returnUrl" value="@SafeReturnUrl" />
-        <label for="staffId">Staff ID</label>
-        <input id="staffId" name="staffId" autocomplete="username" required autofocus />
-        <label for="password">Password</label>
-        <input id="password" name="password" type="password" autocomplete="current-password" required />
-        <button type="submit"><RadzenIcon Icon="login" /> Sign in</button>
+        <div class="login-field">
+            <label for="staffId">Staff ID</label>
+            <div class="login-input-wrap @(HasLoginError ? "login-input-wrap--error" : null)">
+                <span class="login-input-icon material-icons" aria-hidden="true">person_outline</span>
+                <input id="staffId" name="staffId" placeholder="e.g. 25-00251" autocomplete="username" required autofocus
+                       aria-invalid="@(HasLoginError ? "true" : null)" aria-describedby="@(HasLoginError ? "login-error" : null)" />
+            </div>
+        </div>
+        <div class="login-field">
+            <label for="password">Password</label>
+            <div class="login-input-wrap @(HasLoginError ? "login-input-wrap--error" : null)">
+                <span class="login-input-icon material-icons" aria-hidden="true">lock_outline</span>
+                <input id="password" name="password" type="@(showPassword ? "text" : "password")" placeholder="Enter your password" autocomplete="current-password" required
+                       aria-invalid="@(HasLoginError ? "true" : null)" aria-describedby="@(HasLoginError ? "login-error" : null)" />
+                <button type="button" class="login-password-toggle" @onclick="TogglePasswordVisibility"
+                        aria-label="@(showPassword ? "Hide password" : "Show password")"
+                        aria-controls="password" aria-pressed="@showPassword.ToString().ToLowerInvariant()">
+                    <span class="material-icons" aria-hidden="true">@(showPassword ? "visibility_off" : "visibility")</span>
+                </button>
+            </div>
+        </div>
+        <button type="submit" class="login-submit">Sign in <span class="material-icons" aria-hidden="true">arrow_forward</span></button>
     </form>
 </section>
 
 @code {
+    private bool showPassword;
+    private bool HasLoginError => Error == "1";
+
+    private void TogglePasswordVisibility() => showPassword = !showPassword;
+
     [SupplyParameterFromQuery(Name = "error")] public string? Error { get; set; }
+    [SupplyParameterFromQuery(Name = "passwordChanged")] public string? PasswordChanged { get; set; }
     [SupplyParameterFromQuery(Name = "returnUrl")] public string? ReturnUrl { get; set; }
 
     private string SafeReturnUrl => !string.IsNullOrWhiteSpace(ReturnUrl) && ReturnUrl.StartsWith('/') &&

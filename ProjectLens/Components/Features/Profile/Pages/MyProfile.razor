@@ -1,0 +1,397 @@
+@page "/profile"
+@attribute [Authorize]
+@using ProjectLens.Components.Features.Profile.Components
+@inject IStaffProfileService ProfileService
+@inject IStaffProfilePhotoService PhotoService
+@inject StaffProfilePhotoChanges PhotoChanges
+@inject NotificationService Notifications
+@inject ILogger<MyProfile> Logger
+@inject IJSRuntime JS
+@implements IAsyncDisposable
+
+<PageTitle>My Profile | ProjectLens</PageTitle>
+<link rel="stylesheet" href="css/profile-liquid-glass.css" />
+
+<div class="profile-page">
+    <header class="profile-intro">
+        <span class="material-icons profile-page-icon" aria-hidden="true">person_outline</span>
+        <div>
+            <h1>My Profile</h1>
+            <p>Your staff information and current team membership.</p>
+        </div>
+    </header>
+    <div class="profile-content">
+
+    @if (isLoading)
+    {
+        <section class="profile-state profile-glass" role="status" aria-live="polite">
+            <span class="material-icons" aria-hidden="true">person_outline</span>
+            <h2>Loading your profile</h2>
+            <p>Getting your staff and organization information.</p>
+        </section>
+    }
+    else if (hasLoadError)
+    {
+        <section class="profile-state profile-glass pl-smoky-glass pl-glass-message" role="alert">
+            <span class="material-icons" aria-hidden="true">error_outline</span>
+            <h2>Could not load your profile</h2>
+            <p>Please try again. If the problem continues, contact your administrator.</p>
+            <button type="button" class="profile-retry" @onclick="LoadProfileAsync">Try again</button>
+        </section>
+    }
+    else if (profile is null)
+    {
+        <section class="profile-state profile-glass" role="status">
+            <span class="material-icons" aria-hidden="true">person_search</span>
+            <h2>Staff record unavailable</h2>
+            <p>Your account could not be linked to a staff record. Contact your administrator for assistance.</p>
+        </section>
+    }
+    else
+    {
+        <section class="profile-hero profile-glass" aria-label="Profile summary">
+            <div class="profile-avatar">
+                @if (!photoFailed && !string.IsNullOrWhiteSpace(profile.PhotoUrl))
+                {
+                    <button type="button" class="profile-photo-zoom" @onclick="() => OpenPhotoViewer(profile.PhotoUrl)"
+                            aria-label="View profile photo in full size" aria-haspopup="dialog" aria-controls="profile-photo-viewer">
+                        <img src="@profile.PhotoUrl" alt="@($"{DisplayName}'s profile photo")" @onerror="OnPhotoError" />
+                        <span class="material-icons profile-zoom-icon" aria-hidden="true">zoom_in</span>
+                    </button>
+                }
+                else
+                {
+                    <span aria-label="@($"Initials for {DisplayName}")">@Initials</span>
+                }
+            </div>
+            <div class="profile-hero-copy">
+                <h2>@DisplayName</h2>
+                <span class="profile-id">Employee ID <span aria-hidden="true">·</span> @DisplayValue(profile.EmployeeId)</span>
+            </div>
+            <button type="button" class="profile-edit-photo" @onclick="BeginPhotoEdit" disabled="@(IsPhotoBusy || isEditingPhoto)"
+                    aria-expanded="@isEditingPhoto.ToString().ToLowerInvariant()" aria-controls="profile-photo-editor">
+                <span class="material-icons" aria-hidden="true">photo_camera</span>Edit photo
+            </button>
+        </section>
+
+        @if (isEditingPhoto)
+        {
+            <section class="profile-photo-editor profile-glass" id="profile-photo-editor" aria-labelledby="profile-photo-title" aria-busy="@IsPhotoBusy.ToString().ToLowerInvariant()">
+                <header class="profile-details-heading profile-photo-heading">
+                    <span class="material-icons profile-section-icon" aria-hidden="true">photo_camera</span>
+                    <div><h2 id="profile-photo-title">Profile photo</h2><p>Preview before you save.</p></div>
+                    @if (pendingPhoto is not null || removePhotoOnSave)
+                    {
+                        <span class="profile-photo-unsaved">Unsaved changes</span>
+                    }
+                </header>
+                <div class="profile-photo-draft">
+                    <div class="profile-photo-preview">
+                        <div class="profile-avatar profile-draft-avatar">
+                            @if (!previewFailed && !string.IsNullOrWhiteSpace(draftPhotoUrl))
+                            {
+                                <button type="button" class="profile-photo-zoom" @onclick="() => OpenPhotoViewer(draftPhotoUrl)"
+                                        aria-label="View selected photo in full size" aria-haspopup="dialog" aria-controls="profile-photo-viewer">
+                                    <img src="@draftPhotoUrl" alt="Selected profile photo preview" @onerror="OnPreviewError" />
+                                    <span class="material-icons profile-zoom-icon" aria-hidden="true">zoom_in</span>
+                                </button>
+                            }
+                            else
+                            {
+                                <span aria-label="@($"Initials for {DisplayName}")">@Initials</span>
+                            }
+                        </div>
+                        <strong>@PhotoPreviewLabel</strong>
+                        <p>@(previewFailed ? "Choose another photo" : !string.IsNullOrWhiteSpace(draftPhotoUrl) ? "Click photo to enlarge" : "Used when no photo is set")</p>
+                    </div>
+                    <div class="profile-photo-controls">
+                        <div class="profile-upload-control @(IsPhotoBusy ? "is-busy" : "")">
+                            <InputFile @key="photoInputVersion" id="profile-photo-file" OnChange="OnPhotoSelected" accept="image/jpeg,image/png,image/webp"
+                                       disabled="@IsPhotoBusy" aria-label="@(pendingPhoto is null ? "Choose a new photo" : "Choose another photo")" aria-describedby="profile-photo-help" />
+                            <label for="profile-photo-file" class="profile-upload">
+                                <span class="material-icons profile-upload-icon" aria-hidden="true">add_photo_alternate</span>
+                                <strong>@(isReadingPhoto ? "Reading photo…" : pendingPhoto is null ? "Choose a new photo" : "Choose another photo")</strong>
+                                <span class="profile-upload-hint">Click to browse your files</span>
+                                <span id="profile-photo-help">JPG, PNG or WebP · Up to 5 MB</span>
+                            </label>
+                        </div>
+                        @if (pendingPhoto is not null)
+                        {
+                            <div class="profile-selected-file" role="status">
+                                <span class="material-icons" aria-hidden="true">image</span>
+                                <span title="@pendingPhoto.Name">@pendingPhoto.Name</span>
+                                <small>@PhotoSizeLabel</small>
+                            </div>
+                        }
+                    </div>
+                </div>
+                @if (!string.IsNullOrWhiteSpace(photoError))
+                {
+                    <p class="profile-photo-error pl-smoky-glass pl-glass-message" role="alert">@photoError</p>
+                }
+                <div class="profile-photo-actions">
+                    @if (!string.IsNullOrWhiteSpace(draftPhotoUrl))
+                    {
+                        <button type="button" class="profile-remove-photo" @onclick="RemoveDraftPhoto" disabled="@IsPhotoBusy">
+                            <span class="material-icons" aria-hidden="true">delete_outline</span>Remove photo
+                        </button>
+                    }
+                    <div class="profile-photo-confirm-actions">
+                        <button type="button" class="profile-photo-cancel" @onclick="CancelPhotoEdit" disabled="@IsPhotoBusy">Cancel</button>
+                        <button type="button" class="profile-photo-save" @onclick="SavePhotoAsync" disabled="@(!CanSavePhoto)">
+                            <span class="material-icons" aria-hidden="true">check</span>
+                            @(isSavingPhoto ? "Saving…" : isReadingPhoto ? "Reading photo…" : "Save photo")
+                        </button>
+                    </div>
+                </div>
+            </section>
+        }
+
+        <ProfileAccordion Id="staff-details" Title="Workspace details" Icon="badge" Preview="@($"{OrganizationValue(profile.Team)} · {OrganizationValue(profile.Role)}")"
+                          Expanded="@(expandedSection == "workspace")" Toggle="@(() => ToggleSection("workspace"))">
+        <div class="profile-details">
+            <p class="profile-panel-intro profile-workspace-intro">Your current organization and employment information
+                <span class="profile-readonly"><span class="material-icons" aria-hidden="true">lock_outline</span>Read only</span></p>
+            <dl class="profile-details-grid">
+                <div><dt>Department</dt><dd>@OrganizationValue(profile.Department)</dd></div>
+                <div><dt>Current team</dt><dd>@OrganizationValue(profile.Team)</dd></div>
+                <div><dt>Organizational role</dt><dd>@OrganizationValue(profile.Role)</dd></div>
+                <div><dt>Join date</dt><dd>@(profile.JoinDate == default ? "Not recorded" : profile.JoinDate.ToString("dd MMM yyyy", System.Globalization.CultureInfo.InvariantCulture))</dd></div>
+            </dl>
+            <p class="profile-details-note"><span class="material-icons" aria-hidden="true">info_outline</span>Official staff and organization information is managed by your administrator. Contact them to request a correction.</p>
+        </div>
+        </ProfileAccordion>
+        <ProfileWorkSummary Expanded="@(expandedSection == "work")" Toggle="@(() => ToggleSection("work"))" />
+        <ProfileProjects Expanded="@(expandedSection == "projects")" Toggle="@(() => ToggleSection("projects"))" />
+        <ProfileSecurity Status="@SecurityStatus" Expanded="@(expandedSection == "security")" Toggle="@(() => ToggleSection("security"))"
+                         FeedbackReceived="OpenSecurity" />
+    }
+    </div>
+    <dialog @ref="photoViewer" id="profile-photo-viewer" class="profile-photo-viewer profile-glass pl-smoky-glass pl-glass-dialog" aria-labelledby="profile-photo-viewer-title">
+        <header class="profile-viewer-header">
+            <h2 id="profile-photo-viewer-title">Profile photo</h2>
+            <button type="button" class="profile-viewer-close" @onclick="ClosePhotoViewerAsync" aria-label="Close photo viewer">
+                <span class="material-icons" aria-hidden="true">close</span>
+            </button>
+        </header>
+        @if (viewerFailed)
+        {
+            <p class="profile-viewer-error" role="alert">This photo could not be displayed. Close the viewer and try again.</p>
+        }
+        else if (!string.IsNullOrWhiteSpace(viewerPhotoUrl))
+        {
+            <img class="profile-full-photo" src="@viewerPhotoUrl" alt="@($"{DisplayName}'s full profile photo")" @onerror="() => viewerFailed = true" />
+        }
+    </dialog>
+</div>
+
+@code {
+    [SupplyParameterFromQuery(Name = "security")] public string? SecurityStatus { get; set; }
+    private string? expandedSection;
+    private void ToggleSection(string section) => expandedSection = expandedSection == section ? null : section;
+    private void OpenSecurity() => expandedSection = "security";
+    private StaffProfile? profile;
+    private bool isLoading = true;
+    private bool hasLoadError;
+    private bool photoFailed;
+    private bool isEditingPhoto;
+    private bool isSavingPhoto;
+    private bool isReadingPhoto;
+    private bool removePhotoOnSave;
+    private bool previewFailed;
+    private BufferedProfilePhoto? pendingPhoto;
+    private string? draftPhotoUrl;
+    private string? photoError;
+    private int photoInputVersion;
+    private ElementReference photoViewer;
+    private IJSObjectReference? photoViewerModule;
+    private string? viewerPhotoUrl;
+    private bool viewerFailed;
+    private bool shouldOpenViewer;
+    private bool IsPhotoBusy => isSavingPhoto || isReadingPhoto;
+    private bool CanSavePhoto => !IsPhotoBusy && (pendingPhoto is not null || removePhotoOnSave) &&
+        !(previewFailed && pendingPhoto is not null);
+    private string PhotoPreviewLabel => previewFailed ? "Preview unavailable" : pendingPhoto is not null ? "New photo" :
+        string.IsNullOrWhiteSpace(draftPhotoUrl) ? "Initials preview" : "Current photo";
+    private string PhotoSizeLabel => pendingPhoto is null ? "" : pendingPhoto.Size >= 1024 * 1024
+        ? $"{pendingPhoto.Size / (1024m * 1024m):0.#} MB" : $"{Math.Max(1, pendingPhoto.Size / 1024m):0.#} KB";
+
+    private string DisplayName => DisplayValue(profile?.Name);
+    private string Initials
+    {
+        get
+        {
+            var parts = profile?.Name?.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries) ?? [];
+            if (parts.Length == 0) return "?";
+            return string.Concat(parts.Take(2).Select(part => System.Globalization.StringInfo.GetNextTextElement(part)))
+                .ToUpperInvariant();
+        }
+    }
+
+    protected override Task OnInitializedAsync() => LoadProfileAsync();
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!shouldOpenViewer) return;
+        shouldOpenViewer = false;
+        try
+        {
+            photoViewerModule ??= await JS.InvokeAsync<IJSObjectReference>("import", "./Components/Features/Profile/Pages/MyProfile.razor.js");
+            await photoViewerModule.InvokeVoidAsync("open", photoViewer);
+        }
+        catch (JSDisconnectedException) { }
+        catch (Exception ex)
+        {
+            Logger.LogWarning(ex, "Could not open the profile photo viewer");
+            NotifyPhotoMessage(NotificationSeverity.Error, "Could not open photo", "Please try again.", 4000);
+        }
+    }
+
+    private void OpenPhotoViewer(string? photoUrl)
+    {
+        if (string.IsNullOrWhiteSpace(photoUrl)) return;
+        viewerPhotoUrl = photoUrl;
+        viewerFailed = false;
+        shouldOpenViewer = true;
+    }
+
+    private async Task ClosePhotoViewerAsync()
+    {
+        if (photoViewerModule is not null) await photoViewerModule.InvokeVoidAsync("close", photoViewer);
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        if (photoViewerModule is null) return;
+        try
+        {
+            await photoViewerModule.InvokeVoidAsync("dispose", photoViewer);
+            await photoViewerModule.DisposeAsync();
+        }
+        catch (JSDisconnectedException) { }
+    }
+
+    private async Task LoadProfileAsync()
+    {
+        isLoading = true;
+        hasLoadError = false;
+        photoFailed = false;
+        profile = null;
+        try
+        {
+            profile = await ProfileService.GetCurrentAsync();
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Could not load the current staff profile");
+            hasLoadError = true;
+        }
+        finally
+        {
+            isLoading = false;
+        }
+    }
+
+    private void OnPhotoError() => photoFailed = true;
+
+    private void BeginPhotoEdit()
+    {
+        if (IsPhotoBusy || isEditingPhoto || profile is null) return;
+        pendingPhoto = null;
+        removePhotoOnSave = false;
+        draftPhotoUrl = profile.PhotoUrl;
+        previewFailed = photoFailed;
+        photoError = null;
+        isEditingPhoto = true;
+    }
+
+    private void CancelPhotoEdit()
+    {
+        if (IsPhotoBusy) return;
+        isEditingPhoto = false;
+        pendingPhoto = null;
+        draftPhotoUrl = null;
+        removePhotoOnSave = false;
+        photoError = null;
+    }
+
+    private async Task OnPhotoSelected(InputFileChangeEventArgs args)
+    {
+        if (IsPhotoBusy) return;
+        isReadingPhoto = true;
+        photoError = null;
+        try
+        {
+            var file = args.File;
+            var bytes = await StaffPhotoStorage.ReadValidatedAsync(file);
+            pendingPhoto = new BufferedProfilePhoto(file, bytes);
+            draftPhotoUrl = $"data:{file.ContentType};base64,{Convert.ToBase64String(bytes)}";
+            removePhotoOnSave = false;
+            previewFailed = false;
+        }
+        catch (InvalidDataException ex) { photoError = ex.Message; photoInputVersion++; }
+        catch (Exception ex)
+        {
+            Logger.LogWarning(ex, "Could not read a selected profile photo");
+            photoError = "Could not read this photo. Please select it again.";
+            photoInputVersion++;
+        }
+        finally { isReadingPhoto = false; }
+    }
+
+    private void RemoveDraftPhoto()
+    {
+        if (IsPhotoBusy) return;
+        pendingPhoto = null;
+        draftPhotoUrl = null;
+        previewFailed = false;
+        removePhotoOnSave = !string.IsNullOrWhiteSpace(profile?.PhotoUrl);
+        photoInputVersion++;
+        photoError = null;
+    }
+
+    private void OnPreviewError()
+    {
+        previewFailed = true;
+        if (pendingPhoto is not null) photoError = "This photo cannot be displayed. Choose another image.";
+    }
+
+    private async Task SavePhotoAsync()
+    {
+        if (!CanSavePhoto || profile is null) return;
+        isSavingPhoto = true;
+        photoError = null;
+        try
+        {
+            var photoUrl = await PhotoService.UpdateCurrentAsync(pendingPhoto, removePhotoOnSave);
+            profile = profile with { PhotoUrl = photoUrl };
+            PhotoChanges.NotifySaved(profile);
+            photoFailed = false;
+            isEditingPhoto = false;
+            pendingPhoto = null;
+            draftPhotoUrl = null;
+            removePhotoOnSave = false;
+            NotifyPhotoMessage(NotificationSeverity.Success,
+                photoUrl is null ? "Photo removed" : "Photo updated",
+                photoUrl is null ? "Your initials are now shown." : "Your new photo is saved.", 3000);
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Could not update the current staff profile photo");
+            photoError = "Could not save your photo. Try again, or refresh your profile if it changed elsewhere.";
+        }
+        finally { isSavingPhoto = false; }
+    }
+    private void NotifyPhotoMessage(NotificationSeverity severity, string summary, string detail, double duration) =>
+        Notifications.Notify(new NotificationMessage
+        {
+            Severity = severity,
+            Summary = summary,
+            Detail = detail,
+            Duration = duration,
+            Style = "--pl-smoky-message: 1"
+        });
+
+    private static string DisplayValue(string? value) => string.IsNullOrWhiteSpace(value) ? "Not recorded" : value;
+    private static string OrganizationValue(string? value) => string.IsNullOrWhiteSpace(value) ? "Unassigned" : value;
+}

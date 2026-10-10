@@ -56,6 +56,8 @@ namespace ProjectLens.Infrastructure
         public DbSet<SystemSetting> SystemSettings
             => Set<SystemSetting>();
 
+        public DbSet<AuditLog> AuditLogs => Set<AuditLog>();
+
         protected override void OnModelCreating(
             ModelBuilder modelBuilder)
         {
@@ -87,6 +89,9 @@ namespace ProjectLens.Infrastructure
             modelBuilder.Entity<WorkingCalendar>()
                 .HasIndex(x => x.Date)
                 .IsUnique();
+
+            modelBuilder.Entity<AuditLog>()
+    .HasIndex(x => new { x.ProjectId, x.ChangedAt });
         }
     }
 }

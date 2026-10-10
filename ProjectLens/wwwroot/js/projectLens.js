@@ -32,6 +32,61 @@ window.projectLensUi = {
         }
     },
 
+    // Register before Radzen opens the panel. Its class mutation is observed in
+    // the same browser turn, so final placement happens before the first paint.
+    prepareWbsStatusPopup: function (anchor, popupId) {
+        const popup = document.getElementById(popupId);
+        if (!popup?.classList.contains("wbs-progress-status-popup")) return;
+        popup.__wbsPositionObserver?.disconnect();
+        popup.removeAttribute("data-wbs-positioned");
+        const observer = new MutationObserver(() => {
+            if (!popup.classList.contains("rz-open") || popup.classList.contains("rz-close")) return;
+            observer.disconnect();
+            delete popup.__wbsPositionObserver;
+            window.projectLensUi.positionWbsStatusPopup(anchor, popupId);
+        });
+        popup.__wbsPositionObserver = observer;
+        observer.observe(popup, { attributes: true, attributeFilter: ["class"] });
+    },
+
+    // Radzen portals these panels to body. Bound them to the visible workspace,
+    // excluding its scrollbars, rather than letting them extend beyond main.
+    positionWbsStatusPopup: function (anchor, popupId) {
+        const popup = document.getElementById(popupId);
+        if (!anchor?.isConnected || !popup?.classList.contains("wbs-progress-status-popup") ||
+            popup.classList.contains("rz-close") || popup.style.display === "none") return;
+
+        popup.style.position = "fixed";
+        const viewport = window.visualViewport;
+        const viewportLeft = viewport?.offsetLeft ?? 0;
+        const viewportTop = viewport?.offsetTop ?? 0;
+        const viewportRight = viewportLeft + (viewport?.width ?? document.documentElement.clientWidth);
+        const viewportBottom = viewportTop + (viewport?.height ?? document.documentElement.clientHeight);
+        const workspace = anchor.closest("#pl-content > main");
+        const bounds = workspace?.getBoundingClientRect();
+        const inset = 12;
+        const left = Math.max(viewportLeft, bounds ? bounds.left + workspace.clientLeft : viewportLeft) + inset;
+        const top = Math.max(viewportTop, bounds ? bounds.top + workspace.clientTop : viewportTop) + inset;
+        const right = Math.min(viewportRight, bounds ? bounds.left + workspace.clientLeft + workspace.clientWidth : viewportRight) - inset;
+        const bottom = Math.min(viewportBottom, bounds ? bounds.top + workspace.clientTop + workspace.clientHeight : viewportBottom) - inset;
+        if (right <= left || bottom <= top) return;
+
+        popup.style.maxWidth = `${right - left}px`;
+        popup.style.maxHeight = `${bottom - top}px`;
+        // offset sizes ignore entrance animation transforms.
+        const width = popup.offsetWidth;
+        const height = popup.offsetHeight;
+        const target = anchor.getBoundingClientRect();
+        const gap = 8;
+        const below = bottom - target.bottom - gap;
+        const above = target.top - gap - top;
+        const preferredTop = below >= height || below >= above
+            ? target.bottom + gap : target.top - gap - height;
+        popup.style.left = `${Math.max(left, Math.min(target.right - width, right - width))}px`;
+        popup.style.top = `${Math.max(top, Math.min(preferredTop, bottom - height))}px`;
+        popup.setAttribute("data-wbs-positioned", "true");
+    },
+
     // Radzen dates/numbers wrap their input; dropdowns focus their combobox.
     focusWbsEditor: function (editorId) {
         const editor = document.getElementById(editorId);
