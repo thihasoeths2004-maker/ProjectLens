@@ -9,5 +9,10 @@ namespace ProjectLens.Application.Interfaces.Repositories
     {
         Task AddAsync(MemberAssignedProject member);
         Task SaveChangesAsync();
+
+        Task EndAssignmentAsync(
+    int projectId,
+    int staffId,
+    DateOnly endDate);
     }
 }

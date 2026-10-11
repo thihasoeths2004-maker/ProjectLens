@@ -12,8 +12,8 @@ using ProjectLens.Infrastructure;
 namespace ProjectLens.Infrastructure.Migrations
 {
     [DbContext(typeof(ApplicationDbContext))]
-    [Migration("20261004111414_InitialCreate")]
-    partial class InitialCreate
+    [Migration("20261005222110_FirstMigration")]
+    partial class FirstMigration
     {
         /// <inheritdoc />
         protected override void BuildTargetModel(ModelBuilder modelBuilder)
@@ -351,6 +351,9 @@ namespace ProjectLens.Infrastructure.Migrations
 
                     b.Property<int>("TaskId")
                         .HasColumnType("int");
+
+                    b.Property<byte>("TaskStatus")
+                        .HasColumnType("tinyint");
 
                     b.HasKey("Id");
 

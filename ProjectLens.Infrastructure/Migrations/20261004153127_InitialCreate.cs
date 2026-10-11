@@ -300,6 +300,7 @@ namespace ProjectLens.Infrastructure.Migrations
                     InternalReviewerId = table.Column<int>(type: "int", nullable: true),
                     ManHours = table.Column<decimal>(type: "decimal(18,2)", precision: 18, scale: 2, nullable: true),
                     ActualManHours = table.Column<decimal>(type: "decimal(18,2)", precision: 18, scale: 2, nullable: true),
+                    TaskStatus = table.Column<byte>(type: "tinyint", nullable: false),
                     MemberAssignedProjectId = table.Column<int>(type: "int", nullable: true)
                 },
                 constraints: table =>

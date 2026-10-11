@@ -3,6 +3,7 @@
 @using ProjectLens.Application.Interfaces.Services
 @using ProjectLens.Shared.DTOs
 @using ProjectLens.Components.Features.Projects.Components
+@using ProjectLens.Components.Features.Auditing.Components
 
 @inject IProjectService ProjectService
 @inject NavigationManager Navigation
@@ -141,12 +142,17 @@ else
                     break;
 
                 case "phases":
+
                     <ProjectPhaseList ProjectId="Id" OnConfigure="OpenPhaseConfig" />
                     break;
 
                 case "tasks":
                     Navigation.NavigateTo($"/projects/{Id}/tasks/create");
                     break;
+
+                case "history":
+    <AuditHistory ProjectId="Id" />
+    break;
 
                 default:
                     <div class="pd-empty">
@@ -178,6 +184,7 @@ else
         new("members",  "Members",  "👤"),
         new("phases",   "Phases",   "▦"),
         new("tasks", "Tasks", "✓"),
+           new("history",  "History",  "↺"),
         new("reports",  "Reports",  "▤"),
         new("settings", "Settings", "⚙")
     };

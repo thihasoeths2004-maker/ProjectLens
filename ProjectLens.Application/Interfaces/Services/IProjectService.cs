@@ -23,5 +23,7 @@ namespace ProjectLens.Application.Interfaces.Services
         Task<IEnumerable<ProjectResponseDto>> GetProjectsByTeamIdAsync(int teamId);
         Task<List<int>> GetAssignedMemberIdsAsync(int projectId);
         Task<List<int>> GetAssignedPhaseIdsAsync(int projectId);
+
+        Task<IEnumerable<ProjectResponseDto>> GetProjectsByStaffIdAsync(int staffId);
     }
 }
