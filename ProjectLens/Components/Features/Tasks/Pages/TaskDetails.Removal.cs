@@ -12,6 +12,7 @@ public partial class TaskDetails
 
     private async Task RemoveRow(WBSGridRowDTO row)
     {
+        if (!await CheckTaskPermissionAsync("tasks.delete")) return;
         if (IsEditUnavailable || isPageLoading || DialogService == null || wbsGrid == null ||
             projectId <= 0 || row.TaskId <= 0 || allWBSTasks?.Contains(row) != true) return;
         CloseActionTooltip();
@@ -43,6 +44,7 @@ public partial class TaskDetails
                 },
                 "Remove task", new ConfirmOptions { OkButtonText = "Remove", CancelButtonText = "Cancel", Width = "460px", CssClass = "wbs-remove-dialog pl-smoky-glass pl-glass-dialog pl-glass-dialog--danger", WrapperCssClass = "pl-glass-dialog-wrapper", CloseDialogOnOverlayClick = false });
             if (confirmed != true) return;
+            if (!await CheckTaskPermissionAsync("tasks.delete", removalProjectId)) return;
             var removed = await IWBSService.RemoveWBSRowAsync(removalProjectId, removalTaskId);
             InvalidateFilteredExport();
             RemoveSavedProgress(removalProjectId, removalTaskId);
@@ -73,6 +75,11 @@ public partial class TaskDetails
                 NotifyTaskMessage(NotificationSeverity.Warning, "Refresh needed",
                     "The task is no longer in this project. Refresh the grid to load the latest data.", 5000);
             }
+        }
+        catch (UnauthorizedAccessException ex)
+        {
+            await RefreshTaskPermissionsAsync();
+            NotifyTaskMessage(NotificationSeverity.Warning, "Access denied", ex.Message, 4500);
         }
         catch (Exception ex)
         {

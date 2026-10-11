@@ -34,13 +34,7 @@ public partial class TaskDetails
 
     private async Task ExportClick(RadzenSplitButtonItem? item)
     {
-        var currentUser = (await AuthenticationStateProvider.GetAuthenticationStateAsync()).User;
-        if (!int.TryParse(currentUser.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value, out var currentStaffId) ||
-            !await PermissionService.HasPermissionAsync(currentStaffId, "tasks.export", projectId > 0 ? allProjects.FirstOrDefault(p => p.Id == projectId)?.TeamId : null))
-        {
-            NotifyTaskMessage(NotificationSeverity.Warning, "Export unavailable", "You do not have permission to export tasks for this team.", 4500);
-            return;
-        }
+        if (!await CheckTaskPermissionAsync("tasks.export")) return;
         if (BlockPendingEdit() || isExportInProgress || isLoading || isPageLoading) return;
         var filtered = string.Equals(item?.Value, "xlsx-filtered", StringComparison.OrdinalIgnoreCase);
         if (!filtered && !string.Equals(item?.Value, "xlsx", StringComparison.OrdinalIgnoreCase)) return;
@@ -63,10 +57,16 @@ public partial class TaskDetails
             // Snapshot before yielding: phase selection or a refresh may change while downloading.
             var snapshot = filtered ? CaptureFilteredExport() : null;
             await InvokeAsync(StateHasChanged);
-            var data = snapshot ?? await IWBSService.GetWBSGridDataAsync(exportProjectId);
+            var data = snapshot ?? await IWBSService.GetWBSExportDataAsync(exportProjectId);
             using var stream = await Task.Run(() => WBSExcelExporter.CreateWorkbook(data, projectName, preserveRowOrder: filtered));
             using var streamReference = new DotNetStreamReference(stream);
+            if (!await CheckTaskPermissionAsync("tasks.export", exportProjectId)) return;
             await JSRuntime.InvokeVoidAsync("projectLensUi.downloadExcel", fileName, streamReference);
+        }
+        catch (UnauthorizedAccessException ex)
+        {
+            await RefreshTaskPermissionsAsync();
+            NotifyTaskMessage(NotificationSeverity.Warning, "Access denied", ex.Message, 4500);
         }
         catch (Exception ex)
         {

@@ -39,6 +39,19 @@ public sealed class StaffDirectoryRepository(IDbContextFactory<ApplicationDbCont
         return await db.Teams.AsNoTracking().OrderBy(team => team.Name).ToListAsync(cancellationToken);
     }
 
+    public async Task<StaffManagementScope?> GetManagementScopeAsync(
+        int staffId, CancellationToken cancellationToken = default)
+    {
+        await using var db = await contextFactory.CreateDbContextAsync(cancellationToken);
+        return await db.Staffs.AsNoTracking().Where(x => x.Id == staffId)
+            .Select(x => new StaffManagementScope(x.StaffId,
+                x.StaffId == "Admin001" || x.TeamMemberships.Any(m => m.IsCurrent && m.Role.Name == "Administrator"),
+                x.TeamMemberships.Where(m => m.IsCurrent).Select(m => m.TeamId).ToList(),
+                x.TeamMemberships.Where(m => m.IsCurrent).Select(m => (int?)m.TeamId).FirstOrDefault(),
+                x.TeamMemberships.Where(m => m.IsCurrent).Select(m => (int?)m.RoleId).FirstOrDefault()))
+            .SingleOrDefaultAsync(cancellationToken);
+    }
+
     public async Task<List<Role>> GetRolesAsync(CancellationToken cancellationToken = default)
     {
         await using var db = await contextFactory.CreateDbContextAsync(cancellationToken);

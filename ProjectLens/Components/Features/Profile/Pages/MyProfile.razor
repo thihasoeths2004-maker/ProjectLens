@@ -3,6 +3,8 @@
 @using ProjectLens.Components.Features.Profile.Components
 @inject IStaffProfileService ProfileService
 @inject IStaffProfilePhotoService PhotoService
+@inject StaffProfilePhotoChanges PhotoChanges
+@inject NotificationService Notifications
 @inject ILogger<MyProfile> Logger
 @inject IJSRuntime JS
 @implements IAsyncDisposable
@@ -71,11 +73,6 @@
                 <span class="material-icons" aria-hidden="true">photo_camera</span>Edit photo
             </button>
         </section>
-
-        @if (!string.IsNullOrWhiteSpace(photoStatus))
-        {
-            <p class="profile-photo-status pl-smoky-glass pl-glass-message" role="status">@photoStatus</p>
-        }
 
         @if (isEditingPhoto)
         {
@@ -205,7 +202,6 @@
     private BufferedProfilePhoto? pendingPhoto;
     private string? draftPhotoUrl;
     private string? photoError;
-    private string? photoStatus;
     private int photoInputVersion;
     private ElementReference photoViewer;
     private IJSObjectReference? photoViewerModule;
@@ -247,8 +243,7 @@
         catch (Exception ex)
         {
             Logger.LogWarning(ex, "Could not open the profile photo viewer");
-            photoStatus = "Could not open your photo. Please try again.";
-            StateHasChanged();
+            NotifyPhotoMessage(NotificationSeverity.Error, "Could not open photo", "Please try again.", 4000);
         }
     }
 
@@ -307,7 +302,6 @@
         draftPhotoUrl = profile.PhotoUrl;
         previewFailed = photoFailed;
         photoError = null;
-        photoStatus = null;
         isEditingPhoto = true;
     }
 
@@ -371,12 +365,15 @@
         {
             var photoUrl = await PhotoService.UpdateCurrentAsync(pendingPhoto, removePhotoOnSave);
             profile = profile with { PhotoUrl = photoUrl };
+            PhotoChanges.NotifySaved(profile);
             photoFailed = false;
-            photoStatus = photoUrl is null ? "Profile photo removed." : "Profile photo updated.";
             isEditingPhoto = false;
             pendingPhoto = null;
             draftPhotoUrl = null;
             removePhotoOnSave = false;
+            NotifyPhotoMessage(NotificationSeverity.Success,
+                photoUrl is null ? "Photo removed" : "Photo updated",
+                photoUrl is null ? "Your initials are now shown." : "Your new photo is saved.", 3000);
         }
         catch (Exception ex)
         {
@@ -385,6 +382,17 @@
         }
         finally { isSavingPhoto = false; }
     }
+    private void NotifyPhotoMessage(NotificationSeverity severity, string summary, string detail, double duration) =>
+        Notifications.Notify(new NotificationMessage
+        {
+            Severity = severity,
+            Summary = summary,
+            Detail = detail,
+            Duration = duration,
+            Style = "--pl-smoky-message: 1"
+        });
+
     private static string DisplayValue(string? value) => string.IsNullOrWhiteSpace(value) ? "Not recorded" : value;
     private static string OrganizationValue(string? value) => string.IsNullOrWhiteSpace(value) ? "Unassigned" : value;
 }
+

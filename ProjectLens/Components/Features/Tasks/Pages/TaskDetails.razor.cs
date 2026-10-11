@@ -95,13 +95,20 @@ namespace ProjectLens.Components.Features.Tasks.Pages
             try
             {
                 var currentUser = (await AuthenticationStateProvider.GetAuthenticationStateAsync()).User;
-                if (!int.TryParse(currentUser.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value, out var currentStaffId) ||
+                if (currentUser.Identity?.IsAuthenticated != true ||
+                    !int.TryParse(currentUser.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value, out var currentStaffId) ||
                     !await PermissionService.HasPermissionAsync(currentStaffId, "tasks.view"))
                 {
                     NavigationManager?.NavigateTo("/access-denied");
                     return;
                 }
                 await LoadProjectData();
+                await RefreshTaskPermissionsAsync();
+                if (projectId > 0 && !taskPermissions.View)
+                {
+                    NavigationManager?.NavigateTo("/access-denied");
+                    return;
+                }
                 await LoadPhaseData();
 
                 await base.OnInitializedAsync();
@@ -217,6 +224,14 @@ namespace ProjectLens.Components.Features.Tasks.Pages
             {
                 // Use the metadata and phase order that produced these rows.
                 var gridProjectId = projectId;
+                await RefreshTaskPermissionsAsync();
+                if (!taskPermissions.View)
+                {
+                    allWBSTasks = [];
+                    count = 0;
+                    NavigationManager?.NavigateTo("/access-denied");
+                    return;
+                }
                 var gridData = await IWBSService.GetWBSGridDataAsync(gridProjectId);
                 if (gridProjectId != projectId) return;
                 var progressDate = await ResolveProgressDateAsync();
@@ -282,6 +297,12 @@ namespace ProjectLens.Components.Features.Tasks.Pages
             // update selection state
             selectedProject = newProjectId;
             projectId = newProjectId;
+            await RefreshTaskPermissionsAsync();
+            if (!taskPermissions.View)
+            {
+                NavigationManager?.NavigateTo("/access-denied");
+                return;
+            }
 
             // Clear old grid data
             InvalidateFilteredExport();
@@ -363,6 +384,7 @@ namespace ProjectLens.Components.Features.Tasks.Pages
         {
             CloseActionTooltip();
             if (BlockPendingEdit()) return;
+            await RefreshTaskPermissionsAsync();
             if (wbsGrid != null)
             {
                 try
@@ -1077,8 +1099,17 @@ namespace ProjectLens.Components.Features.Tasks.Pages
 
             try
             {
-                if (valObj is IFormattable fmt)
-                    return fmt.ToString(null, CultureInfo.InvariantCulture);
+                var rawValue = valObj is IFormattable fmt
+                    ? fmt.ToString(null, CultureInfo.InvariantCulture)
+                    : valObj.ToString();
+                if (decimal.TryParse(rawValue, NumberStyles.Float | NumberStyles.AllowThousands,
+                    CultureInfo.InvariantCulture, out var number))
+                {
+                    var decimalPlaces = (decimal.GetBits(number)[3] >> 16) & 0xff;
+                    return number.ToString($"N{decimalPlaces}", CultureInfo.InvariantCulture);
+                }
+
+                return rawValue ?? string.Empty;
             }
             catch
             {

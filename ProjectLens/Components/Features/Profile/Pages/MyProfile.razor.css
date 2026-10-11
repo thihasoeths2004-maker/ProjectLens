@@ -93,7 +93,6 @@
 .profile-photo-cancel:hover { background: var(--profile-wash); }
 .profile-photo-editor button:disabled, .profile-edit-photo:disabled { opacity: .55; cursor: not-allowed; }
 .profile-edit-photo:focus-visible, .profile-photo-editor button:focus-visible, .profile-photo-controls ::deep input:focus-visible { outline: 3px solid var(--profile-blue); outline-offset: 3px; }
-.profile-photo-status { color: var(--profile-green); background: var(--profile-success-wash); border-radius: 14px; padding: 12px 16px; margin: 0 0 24px; font-size: .85rem; }
 .profile-photo-error { color: var(--profile-danger); font-size: .8rem; line-height: 1.6; margin: 16px 0 0; padding: 12px 14px; border: 1px solid var(--profile-danger-line); border-radius: 14px; background: linear-gradient(145deg,var(--profile-surface),var(--profile-wash)); box-shadow: var(--profile-shadow); }
 @container photo-editor (max-width: 520px) {
     .profile-photo-draft { grid-template-columns: minmax(0,1fr); }
@@ -139,3 +138,4 @@
     .profile-details { padding: 22px 20px; }
     .profile-details-grid { grid-template-columns: minmax(0,1fr); gap: 26px; }
 }
+

@@ -2,7 +2,7 @@
 @attribute [Authorize]
 @using ProjectLens.Components.Features.Tasks.Components
 <link href="css/wbs-frosted-buttons.css" rel="stylesheet" />
-<link href="css/wbs-liquid-glass.css" rel="stylesheet" />
+<link href="@Assets["css/wbs-liquid-glass.css"]" rel="stylesheet" />
 <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded" rel="stylesheet" />
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 
@@ -15,16 +15,14 @@
 }
 <div class="wbs-toolbar-shell">
 <div class="wbs-header">
-<RadzenRow AlignItems="AlignItems.Center" class="wbs-bar">
-    <RadzenColumn Size="12" SizeMD="4" Style="display:flex; align-items:center; gap:0.75rem;">
+<div class="wbs-bar">
+    <div class="wbs-banner-title">
 
         <WBSPageTitle />
-            
-    </RadzenColumn>
+    </div>
 
-    <RadzenColumn Size="12" SizeMD="8">
-        <RadzenStack Orientation="Orientation.Horizontal" AlignItems="AlignItems.Center" JustifyContent="JustifyContent.End" Gap="0.75rem" Style="padding:4px; flex-wrap:wrap;">
-            <RadzenStack Orientation="Orientation.Horizontal"
+    <div class="wbs-banner-actions">
+            <RadzenStack class="wbs-photo-toggle" Orientation="Orientation.Horizontal"
                             AlignItems="AlignItems.Center"
                             Gap="0.75rem"
                             Style="padding:8px 14px;
@@ -35,30 +33,35 @@
 
                 <RadzenIcon Icon="photo_library" IconColor="#22D3EE" />
 
-                <RadzenLabel Text="Show Photos"
+                <RadzenLabel class="wbs-photo-label" Text="Show Photos" Component="wbs-photo-switch"
                                 Style="color:#fff; font-weight:600; font-size:0.95rem; letter-spacing:.2px;" />
 
-                <RadzenSwitch @bind-Value="showPhotoColumn" Disabled="@(countMain <= 0)" Style="transform:scale(1.05);" />
+                <RadzenSwitch Name="wbs-photo-switch" aria-label="Show task photos" @bind-Value="showPhotoColumn" Disabled="@(countMain <= 0)" Style="transform:scale(1.05);"
+                              MouseEnter="@(element => ShowActionTooltip(element, "Show or hide task photos"))" MouseLeave="@(_ => CloseActionTooltip())" />
 
             </RadzenStack>
 
-            @if (!isPageLoading)
+            @if (!isPageLoading && canCreateTasks)
             {
-                <RadzenButton class="wbs-add-task" Icon="add" Text="Add task"
+                <RadzenButton class="wbs-add-task wbs-banner-action" Icon="add" Text="Add task"
                               ButtonStyle="ButtonStyle.Primary" ButtonType="ButtonType.Button" aria-label="Add new task"
                               MouseEnter="@(element => ShowActionTooltip(element, "Add new task"))"
                               MouseLeave="@(_ => CloseActionTooltip())" />
             }
 
-            <RadzenButton Icon="refresh" Click="@RefreshClick" Disabled="@(HasPendingGridOperation || isLoading)" ButtonStyle="ButtonStyle.Primary" Variant="Variant.Filled" Shade="Shade.Dark"
+            <RadzenButton class="wbs-banner-action" Icon="refresh" Click="@RefreshClick" Disabled="@(HasPendingGridOperation || isLoading)" ButtonStyle="ButtonStyle.Primary" Variant="Variant.Filled" Shade="Shade.Dark"
                           MouseEnter="@(element => ShowActionTooltip(element, "Refresh (Ctrl+R)"))" MouseLeave="@(_ => CloseActionTooltip())" aria-label="Refresh (Ctrl+R)" />
 
-            <RadzenButton Icon="filter_alt_off" Text="Clear filters" Click="@ClearAllFiltersClick" ButtonStyle="ButtonStyle.Primary" Variant="Variant.Filled" Title="Clear all filters" Shade="Shade.Dark" Style="min-width:120px;" Disabled="@(HasPendingGridOperation || countMain <= 0 || columnFilters.Count == 0)" />
+            <RadzenButton class="wbs-banner-action" Icon="filter_alt_off" Text="Clear filters" Click="@ClearAllFiltersClick" ButtonStyle="ButtonStyle.Primary" Variant="Variant.Filled" Shade="Shade.Dark" aria-label="Clear all filters"
+                          MouseEnter="@(element => ShowActionTooltip(element, "Clear all filters"))" MouseLeave="@(_ => CloseActionTooltip())" Disabled="@(HasPendingGridOperation || countMain <= 0 || columnFilters.Count == 0)" />
 
-            <RadzenSplitButton Icon="download" Text="Export" AlwaysOpenPopup="true" IsBusy="@isExportInProgress" Disabled="@(HasPendingGridOperation || isLoading || isPageLoading || countMain <= 0 || isExportInProgress)"
+            @if (canExportTasks)
+            {
+            <RadzenSplitButton class="wbs-banner-export" Icon="download" Text="Export" AlwaysOpenPopup="true" IsBusy="@isExportInProgress" Disabled="@(HasPendingGridOperation || isLoading || isPageLoading || countMain <= 0 || isExportInProgress)"
                             Click="@(async (value) => await ExportClick(value))"
                             ButtonStyle="ButtonStyle.Primary" Variant="Variant.Filled" Shade="Shade.Dark"
-                            Style="min-width:135px;">
+                            ButtonAriaLabel="Export tasks to Excel" OpenAriaLabel="Choose Excel export option"
+                            aria-label="Export tasks to Excel" MouseEnter="@(element => ShowActionTooltip(element, "Export tasks to Excel"))" MouseLeave="@(_ => CloseActionTooltip())">
 
                 <ChildContent>
                     <WBSExportMenuItem Icon="table_view" Text="Excel — All project tasks" Value="xlsx"
@@ -68,10 +71,10 @@
                 </ChildContent>
 
             </RadzenSplitButton>
+            }
 
-        </RadzenStack>
-    </RadzenColumn>
-</RadzenRow>
+    </div>
+</div>
 
     <div class="wbs-settings-toggle">
         <RadzenButton Icon="settings" Click="@ToggleSettingsDrawer"
@@ -276,6 +279,7 @@
                                                 Property="@($"{property}_{index}")"
                                                 Reorderable="false"
                                                 Type="@column.DataType"
+                                                TextAlign="@(column.IsNumeric ? TextAlign.Right : TextAlign.Left)"
                                                 MinWidth="@column.Width"
                                                 Width="@column.Width"
                                                 MaxWidth="@(column.Col_Type == GridColumnType.Image ? column.Width : "")"
@@ -350,7 +354,7 @@
 
 
                                 <EditTemplate Context="row">
-                                    @if (editDraft != null)
+                                    @if (canEditTasks && editDraft != null)
                                     {
                                         <WBSCellEditor Phase="@editDraft.Phases[index]" Column="@column" StaffOptions="@staffOptions" PhaseName="@allWBSPhases[index].Name" Disabled="@isSavingRow" DatesOrStatusChanged="OnPhaseDatesOrStatusChanged" />
                                     }
@@ -383,7 +387,7 @@
                                                               MouseEnter="@(element => ShowActionTooltip(element, "Remove phase addition"))" MouseLeave="@(_ => CloseActionTooltip())" @onclick:stopPropagation="true" />
                                             </div>
                                         }
-                                        else
+                                        else if (canEditTasks)
                                         {
                                             <RadzenButton Icon="add" Text="Add phase" Size="ButtonSize.Small" ButtonStyle="ButtonStyle.Primary" Variant="Variant.Flat"
                                                           Disabled="@(IsRemovingRow || isSavingRow || (HasPendingEdit ? !ReferenceEquals(row, editingRow) : IsEditUnavailable))" Click="@(() => AddPhase(row, index))"
@@ -394,9 +398,12 @@
                                     {
                                         <div class="wbs-phase-task-cell">
                                             <span class="wbs-phase-task-name">@row.Phases[index].TaskName</span>
+                                            @if (canEditTasks && canDeleteTasks)
+                                            {
                                             <RadzenButton Icon="layers_clear" class="wbs-phase-remove" aria-label="Remove phase" Size="ButtonSize.Small" ButtonStyle="ButtonStyle.Warning" Variant="Variant.Flat"
                                                           Disabled="@(IsRemovingRow || isSavingRow || (HasPendingEdit ? !ReferenceEquals(row, editingRow) || isStartingEdit : IsEditUnavailable))" Click="@(() => RemovePhase(row, index))"
                                                           MouseEnter="@(element => ShowActionTooltip(element, $"Remove {allWBSPhases[index].Name} from this task on Save"))" MouseLeave="@(_ => CloseActionTooltip())" @onclick:stopPropagation="true" />
+                                            }
                                         </div>
                                     }
                                     else
@@ -447,7 +454,7 @@
                             </RadzenDataGridColumn>
                         }
                     }
-                    <RadzenDataGridColumn TItem="WBSGridRowDTO" Title="Actions" Visible="@selectedPhases.Any()" TextAlign="TextAlign.Center" CssClass="wbs-actions-cell" HeaderCssClass="wbs-actions-header" Width="@ActionsColumnWidth" MinWidth="@ActionsColumnWidth" MaxWidth="@ActionsColumnWidth" Frozen="true" FrozenPosition="FrozenColumnPosition.Right" Sortable="false" Filterable="false" Resizable="false" Reorderable="false">
+                    <RadzenDataGridColumn TItem="WBSGridRowDTO" Title="Actions" Visible="@(selectedPhases.Any() && (canEditTasks || canDeleteTasks || HasPendingEdit))" TextAlign="TextAlign.Center" CssClass="wbs-actions-cell" HeaderCssClass="wbs-actions-header" Width="@ActionsColumnWidth" MinWidth="@ActionsColumnWidth" MaxWidth="@ActionsColumnWidth" Frozen="true" FrozenPosition="FrozenColumnPosition.Right" Sortable="false" Filterable="false" Resizable="false" Reorderable="false">
                         <HeaderTemplate>
                             <span class="wbs-actions-header-icon" role="img" aria-label="Actions">
                                 <RadzenIcon Icon="more_horiz" aria-hidden="true" Style="font-size:20px;"
@@ -459,8 +466,11 @@
                             @if (ReferenceEquals(row, editingRow))
                             {
                                 <div style="display:flex; justify-content:center; align-items:center; gap:0.25rem;">
+                                    @if (canEditTasks)
+                                    {
                                     <RadzenButton Icon="save" aria-label="Save changes" Size="ButtonSize.Small" ButtonStyle="ButtonStyle.Success" IsBusy="@isSavingRow" Disabled="@isSavingRow" Click="@(() => SaveRow(row))"
                                                   MouseEnter="@(element => ShowActionTooltip(element, "Save changes"))" MouseLeave="@(_ => CloseActionTooltip())" @onclick:stopPropagation="true" />
+                                    }
                                     <RadzenButton Icon="close" aria-label="Cancel editing" Size="ButtonSize.Small" ButtonStyle="ButtonStyle.Light" Disabled="@isSavingRow" Click="@(() => CancelEdit(row))"
                                                   MouseEnter="@(element => ShowActionTooltip(element, "Cancel editing"))" MouseLeave="@(_ => CloseActionTooltip())" @onclick:stopPropagation="true" />
                                 </div>
@@ -468,10 +478,16 @@
                             else if (selectedPhases.Any())
                             {
                                 <div style="display:flex; justify-content:center; align-items:center; gap:0.25rem;">
+                                @if (canEditTasks)
+                                {
                                 <RadzenButton Icon="edit" aria-label="Edit row" Size="ButtonSize.Small" Disabled="@(IsEditUnavailable || !row.Phases.Where((p, i) => allWBSPhases[i].Status).Any(p => p.HasTaskDetail || p.ProjectPhaseId.GetValueOrDefault() > 0))" Click="@(() => EditRow(row))"
                                               MouseEnter="@(element => ShowActionTooltip(element, "Edit row"))" MouseLeave="@(_ => CloseActionTooltip())" @onclick:stopPropagation="true" />
+                                }
+                                @if (canDeleteTasks)
+                                {
                                 <RadzenButton Icon="delete_outline" aria-label="Remove task" Size="ButtonSize.Small" ButtonStyle="ButtonStyle.Danger" IsBusy="@(ReferenceEquals(row, removingRow))" Disabled="@IsEditUnavailable" Click="@(() => RemoveRow(row))"
                                               MouseEnter="@(element => ShowActionTooltip(element, "Remove task from this project"))" MouseLeave="@(_ => CloseActionTooltip())" @onclick:stopPropagation="true" />
+                                }
                                 </div>
                             }
                         </Template>

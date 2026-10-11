@@ -59,6 +59,7 @@ namespace ProjectLens.Infrastructure
         public DbSet<Permission> Permissions => Set<Permission>();
 
         public DbSet<RoleTeamPermission> RoleTeamPermissions => Set<RoleTeamPermission>();
+        public DbSet<AuditLog> AuditLogs => Set<AuditLog>();
 
         protected override void OnModelCreating(
             ModelBuilder modelBuilder)
@@ -102,6 +103,9 @@ namespace ProjectLens.Infrastructure
             modelBuilder.Entity<RoleTeamPermission>().HasOne(x => x.Team).WithMany().HasForeignKey(x => x.TeamId).OnDelete(DeleteBehavior.Cascade);
             modelBuilder.Entity<RoleTeamPermission>().HasOne(x => x.Permission).WithMany(x => x.RoleTeamPermissions).HasForeignKey(x => x.PermissionId).OnDelete(DeleteBehavior.Cascade);
             modelBuilder.Entity<RoleTeamPermission>().HasOne(x => x.AssignedByStaff).WithMany().HasForeignKey(x => x.AssignedByStaffId).OnDelete(DeleteBehavior.SetNull);
+            modelBuilder.Entity<AuditLog>()
+    .HasIndex(x => new { x.ProjectId, x.ChangedAt });
         }
     }
 }
+

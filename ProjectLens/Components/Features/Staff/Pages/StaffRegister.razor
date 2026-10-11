@@ -1,9 +1,11 @@
 @page "/staff/register"
 
-@attribute [Authorize(Policy = "AdminOnly")]
+@attribute [Authorize]
 
 <PageTitle>Add Employee</PageTitle>
 
+@if (canManageStaff)
+{
 <main class="register-page">
     <header class="register-header">
         <div>
@@ -125,3 +127,4 @@
         </section>
     </div>
 </main>
+}

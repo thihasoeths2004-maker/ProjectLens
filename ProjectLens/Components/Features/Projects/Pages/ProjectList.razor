@@ -2,6 +2,7 @@
 @using ProjectLens.Application.Interfaces.Services
 @using ProjectLens.Shared.DTOs
 @using ProjectLens.Components.Features.Projects.Components
+@using ProjectLens.Shared.Services;
 @implements IAsyncDisposable
 
 @inject Radzen.DialogService DialogService
@@ -11,8 +12,8 @@
 @inject IPhaseMasterService PhaseMasterService
 @inject IJSRuntime JS
 @inject NavigationManager Navigation
-@inject AuthenticationStateProvider AuthenticationStateProvider
 @inject IPermissionService PermissionService
+@inject ICurrentUserService CurrentUser
 
 <PageTitle>Projects · ProjectLens</PageTitle>
 
@@ -23,12 +24,15 @@
             <h1>Projects</h1>
             <p>Keep every delivery moving, from first milestone to final handoff.</p>
         </div>
-        <button type="button"
-                class="pd-create"
-                @onclick="OpenAddDialog">
-            <span class="pd-create__icon">+</span>
-            <span>New Project</span>
-        </button>
+        @if (canManageProjects)
+        {
+            <button type="button"
+                    class="pd-create"
+                    @onclick="OpenAddDialog">
+                <span class="pd-create__icon">+</span>
+                <span>New Project</span>
+            </button>
+        }
         <div class="project-list__hero-line" aria-hidden="true"></div>
     </header>
 
@@ -96,7 +100,7 @@
         <div class="project-list__empty">
             <span class="project-list__empty-icon"><span class="material-icons" aria-hidden="true">@(projects.Count == 0 ? "folder_open" : "search_off")</span></span>
             <h3>@(projects.Count == 0 ? "No projects yet" : "No matching projects")</h3>
-            <p>@(projects.Count == 0 ? "Create a project to start tracking your work." : "Try a different project name.")</p>
+            <p>@(projects.Count == 0 ? (canManageProjects ? "Create a project to start tracking your work." : "Your team's projects will appear here.") : "Try a different project name.")</p>
         </div>
     }
     else
@@ -145,14 +149,17 @@
                                         title="View @project.Name" aria-label="View @project.Name">
                                     <span class="material-icons" aria-hidden="true">visibility</span>
                                 </button>
-                                <button type="button" class="project-list__action" @onclick="() => OpenEditDialog(project)"
-                                        title="Edit @project.Name" aria-label="Edit @project.Name">
-                                    <span class="material-icons" aria-hidden="true">edit</span>
-                                </button>
-                                <button type="button" class="project-list__action project-list__action--delete" @onclick="() => ConfirmDelete(project)"
-                                        title="Delete @project.Name" aria-label="Delete @project.Name">
-                                    <span class="material-icons" aria-hidden="true">delete_outline</span>
-                                </button>
+                                @if (canManageProjects)
+                                {
+                                    <button type="button" class="project-list__action" @onclick="() => OpenEditDialog(project)"
+                                            title="Edit @project.Name" aria-label="Edit @project.Name">
+                                        <span class="material-icons" aria-hidden="true">edit</span>
+                                    </button>
+                                    <button type="button" class="project-list__action project-list__action--delete" @onclick="() => ConfirmDelete(project)"
+                                            title="Delete @project.Name" aria-label="Delete @project.Name">
+                                        <span class="material-icons" aria-hidden="true">delete_outline</span>
+                                    </button>
+                                }
                             </div>
                         </Template>
                     </RadzenDataGridColumn>
@@ -185,43 +192,52 @@
     private string searchText = "";
     private bool isLoading = true;
     private bool hasLoadedProjects;
+    private bool canManageProjects;
 
 
 
     protected override async Task OnInitializedAsync()
     {
-        var currentUser = (await AuthenticationStateProvider.GetAuthenticationStateAsync()).User;
-        if (!int.TryParse(currentUser.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value, out var currentStaffId) ||
-            !await PermissionService.HasPermissionAsync(currentStaffId, "projects.view"))
+        var userId = await CurrentUser.GetUserIdAsync();
+        if (userId is null)
+        {
+            Navigation.NavigateTo("/login");
+            return;
+        }
+
+        if (!await PermissionService.HasPermissionAsync(userId.Value, "projects.view"))
         {
             Navigation.NavigateTo("/access-denied");
             return;
         }
 
-        currentUserId = 1;
+        var teamId = await CurrentUser.GetTeamIdAsync();
+        if (teamId is null)
+        {
+            NotificationService.Notify(
+                NotificationSeverity.Error,
+                "Error",
+                "Your account is not assigned to a team.");
+            return;
+        }
 
-        currentTeamId = 1;
+        currentUserId = userId.Value;
+        currentTeamId = teamId.Value;
+    await LoadProjects();
 
+    myTeamMembers =
+        (await userService.GetMembersByTeamIdAsync(currentTeamId))
+        .ToList();
 
-        await LoadProjects();
-
-
-        myTeamMembers =
-            (await userService.GetMembersByTeamIdAsync(currentTeamId))
-            .ToList();
-
-
-        phases =
-            (await PhaseMasterService.GetAllAsync())
-            .Select(x => new PhaseLookupDto
-            {
-                Id = x.Id,
-                Name = x.Name
-            })
-            .ToList();
-
-    }
-
+    phases =
+        (await PhaseMasterService.GetAllAsync())
+        .Select(x => new PhaseLookupDto
+        {
+            Id = x.Id,
+            Name = x.Name
+        })
+        .ToList();
+}
 
 
 
@@ -232,6 +248,7 @@
         if (hasLoadedProjects) StateHasChanged();
         try
         {
+            await RefreshManagePermissionAsync();
             var result = await ProjectService.GetProjectsByTeamIdAsync(currentTeamId);
             projects = result?.ToList() ?? new List<ProjectResponseDto>();
             ApplyFilter();
@@ -243,6 +260,14 @@
         }
 
     }
+    private async Task<bool> RefreshManagePermissionAsync()
+    {
+        canManageProjects = false;
+        if (currentUserId > 0 && currentTeamId > 0)
+            canManageProjects = await PermissionService.HasPermissionAsync(currentUserId, "projects.manage", currentTeamId);
+        return canManageProjects;
+    }
+
     private IJSObjectReference? module;
     private ElementReference pageRef;
 
@@ -282,6 +307,7 @@
 
     private async Task OpenAddDialog()
     {
+        if (!await RefreshManagePermissionAsync()) return;
 
         var newRequest = new ProjectSaveRequestDto
         {
@@ -340,6 +366,7 @@
 
         if (result is ProjectSaveRequestDto dto)
         {
+            if (dto.TeamId != currentTeamId || !await RefreshManagePermissionAsync()) return;
 
             await ProjectService.CreateProjectAsync(dto, currentUserId);
 
@@ -364,6 +391,7 @@
 
     private async Task OpenEditDialog(ProjectResponseDto project)
     {
+        if (project.TeamId != currentTeamId || !await RefreshManagePermissionAsync()) return;
 
         var currentAssignedIds =
             await ProjectService.GetAssignedMemberIdsAsync(project.Id);
@@ -421,6 +449,8 @@
 
         if (result is ProjectSaveRequestDto updated)
         {
+            if (updated.Id != project.Id || updated.TeamId != currentTeamId
+                || !await RefreshManagePermissionAsync()) return;
 
             await ProjectService.UpdateProjectAsync(
                 updated.Id,
@@ -449,6 +479,7 @@
 
     private async Task ConfirmDelete(ProjectResponseDto project)
     {
+        if (project.TeamId != currentTeamId || !await RefreshManagePermissionAsync()) return;
 
         var confirm =
             await DialogService.Confirm(
@@ -488,3 +519,4 @@
     }
 
 }
+
