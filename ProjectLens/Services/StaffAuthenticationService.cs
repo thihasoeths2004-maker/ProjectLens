@@ -5,7 +5,7 @@ using ProjectLens.Infrastructure.Security;
 namespace ProjectLens.Services;
 
 public sealed record AuthenticatedStaff(
-    int Id, string StaffId, string Name, string Role, int? TeamId);
+    int Id, string StaffId, string Name, string Role, int? TeamId, int AuthenticationVersion);
 
 public sealed class StaffAuthenticationService(IDbContextFactory<ApplicationDbContext> contextFactory)
 {
@@ -22,6 +22,7 @@ public sealed class StaffAuthenticationService(IDbContextFactory<ApplicationDbCo
                 x.StaffId,
                 x.Name,
                 x.Password,
+                x.AuthenticationVersion,
                 Membership = x.TeamMemberships.Where(m => m.IsCurrent)
                     .Select(m => new { m.TeamId, Role = m.Role.Name })
                     .FirstOrDefault()
@@ -36,7 +37,8 @@ public sealed class StaffAuthenticationService(IDbContextFactory<ApplicationDbCo
             staff.StaffId,
             staff.Name,
             isAdmin ? AuthorizationRoles.Administrator : staff.Membership?.Role ?? AuthorizationRoles.Staff,
-            staff.Membership?.TeamId);
+            staff.Membership?.TeamId,
+            staff.AuthenticationVersion);
     }
 }
 

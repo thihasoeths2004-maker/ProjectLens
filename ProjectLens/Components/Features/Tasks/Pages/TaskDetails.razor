@@ -1,7 +1,7 @@
 @page "/task-details"
 @attribute [Authorize]
 @using ProjectLens.Components.Features.Tasks.Components
-<link href="css/wbs-frosted-buttons.css" rel="stylesheet" />
+<link href="@Assets["css/wbs-frosted-buttons.css"]" rel="stylesheet" />
 <link href="@Assets["css/wbs-liquid-glass.css"]" rel="stylesheet" />
 <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded" rel="stylesheet" />
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -493,7 +493,7 @@
 </div>
 @code {
     DataGridEditMode editMode = DataGridEditMode.Single;
-    bool showPhotoColumn = true;
+    bool showPhotoColumn = false;
 }
 <script>
     window.taskDetailsKeyHandler = {

@@ -28,6 +28,12 @@ public static class StaffProfilePasswordEndpoint
             options.OnRejected = (context, cancellationToken) =>
             {
                 context.HttpContext.Response.Headers.CacheControl = "no-store";
+                if (context.HttpContext.Request.Path.StartsWithSegments(PasswordRecovery.PasswordRecoveryEndpoint.BasePath))
+                {
+                    context.HttpContext.Response.StatusCode = StatusCodes.Status429TooManyRequests;
+                    context.HttpContext.Response.Headers.RetryAfter = "900";
+                    return new ValueTask(context.HttpContext.Response.WriteAsJsonAsync(new { code = "rate-limit" }, cancellationToken));
+                }
                 context.HttpContext.Response.Redirect("/profile?security=rate-limit#profile-security");
                 return ValueTask.CompletedTask;
             };

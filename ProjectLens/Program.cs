@@ -18,6 +18,8 @@ using ProjectLens.Services;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Authentication;
 using System.Security.Claims;
+using ProjectLens.Services.PasswordRecovery;
+using Microsoft.AspNetCore.Components.Authorization;
 
 
 var builder = WebApplication.CreateBuilder(args);
@@ -42,6 +44,7 @@ builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationSc
         options.Cookie.SameSite = SameSiteMode.Lax;
         options.ExpireTimeSpan = TimeSpan.FromHours(8);
         options.SlidingExpiration = true;
+        options.EventsType = typeof(StaffCookieAuthenticationEvents);
     });
 builder.Services.AddAuthorization(options =>
 {
@@ -135,7 +138,13 @@ builder.Services.AddScoped<ISystemSettingService, SystemSettingService>();
 builder.Services.AddScoped<IHolidayRepository, WorkingCalendarRepository>();
 builder.Services.AddScoped<IHolidayConfigurationService, HolidayConfigurationService>();
 builder.Services.AddScoped<StaffAuthenticationService>();
+builder.Services.AddScoped<StaffAuthenticationVersion>();
+builder.Services.AddScoped<StaffCookieAuthenticationEvents>();
+builder.Services.AddScoped<AuthenticationStateProvider, StaffRevalidatingAuthenticationStateProvider>();
+builder.Services.AddSingleton(TimeProvider.System);
+builder.Services.AddGmailEmailDelivery(builder.Configuration, builder.Environment);
 builder.Services.AddProfilePasswordSecurity();
+builder.Services.AddPasswordRecovery(builder.Configuration, builder.Environment);
 builder.Services.AddScoped<IStaffProfileService, StaffProfileService>();
 builder.Services.AddScoped<IStaffProfileProjectsRepository, StaffProfileProjectsRepository>();
 builder.Services.AddScoped<IStaffProfileProjectsService, StaffProfileProjectsService>();
@@ -243,7 +252,8 @@ app.MapPost("/auth/login", async (HttpContext context, StaffAuthenticationServic
         new(ClaimTypes.NameIdentifier, staff.Id.ToString()),
         new(ClaimTypes.Name, staff.Name),
         new(ClaimTypes.Role, staff.Role),
-        new("staff_id", staff.StaffId)
+        new("staff_id", staff.StaffId),
+        new(StaffAuthenticationVersion.ClaimName, staff.AuthenticationVersion.ToString(System.Globalization.CultureInfo.InvariantCulture))
     };
     if (staff.TeamId is int teamId) claims.Add(new Claim("team_id", teamId.ToString()));
 
@@ -263,6 +273,7 @@ app.MapPost("/auth/logout", async (HttpContext context,
 
 app.MapStaticAssets();
 app.MapProfilePasswordChange();
+app.MapPasswordRecovery();
 
 app.MapRazorComponents<App>()
     .AddInteractiveServerRenderMode();

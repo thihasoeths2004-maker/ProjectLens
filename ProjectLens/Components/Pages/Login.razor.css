@@ -34,6 +34,15 @@ h1 {
 .login-form { display: grid; gap: 19px; }
 .login-field { min-width: 0; }
 
+.login-recovery-link {
+    justify-self: end;
+    color: #c4d4ff;
+    font-size: 13px;
+    text-underline-offset: 4px;
+}
+.login-recovery-link:hover { color: #fff; }
+.login-recovery-link:focus-visible { outline: 2px solid #b8d8ff; outline-offset: 4px; border-radius: 3px; }
+
 label {
     display: block;
     margin-bottom: 8px;

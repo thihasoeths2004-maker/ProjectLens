@@ -19,6 +19,11 @@ packages/
 *.nupkg
 *.snupkg
 
+# Local folders excluded from the repository
+/ProjectLens.Infrastructure/Migrations/
+/docs/
+/.cursor/
+
 # Test results and coverage reports
 /tests/
 TestResults/

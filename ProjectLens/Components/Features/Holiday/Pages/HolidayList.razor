@@ -2,11 +2,11 @@
 @attribute [Authorize(Policy = "AdminOnly")]
 
 <PageTitle>Holiday configuration</PageTitle>
-<link rel="stylesheet" href="css/holiday-liquid-glass.css" />
+<link rel="stylesheet" href="@Assets["css/holiday-liquid-glass.css"]" />
 
 <section class="holiday-shell" aria-label="Holiday configuration">
     <header class="holiday-header">
-        <span class="holiday-header-icon"><RadzenIcon Icon="event_available" /></span>
+        <span class="holiday-header-icon" aria-hidden="true"><RadzenIcon Icon="event_available" /></span>
         <div class="holiday-heading"><h1>Holidays</h1><p>Working calendar configuration</p></div>
         <div class="holiday-header-actions">
             <button type="button" class="holiday-button holiday-add-button" disabled="@loading" @onclick="Add"><RadzenIcon Icon="add" />Add holiday</button>
@@ -16,7 +16,7 @@
     <div class="holiday-content">
         <nav class="holiday-tabs" aria-label="Holiday views">
             <button type="button" class="@(importView ? "" : "active")" aria-pressed="@(!importView)" @onclick="() => importView = false"><RadzenIcon Icon="calendar_month" />Holiday list</button>
-            <button type="button" class="@(importView ? "active" : "")" aria-pressed="@importView" @onclick="() => importView = true"><RadzenIcon Icon="upload_file" />Import Excel</button>
+            <button type="button" class="@(importView ? "active" : "")" aria-pressed="@importView" @onclick="ShowImport"><RadzenIcon Icon="upload_file" />Import Excel</button>
         </nav>
         @if (message != null) { <div class="pl-smoky-glass pl-glass-message holiday-alert success" role="status">@message</div> }
         @if (error != null) { <div class="pl-smoky-glass pl-glass-message holiday-alert danger" role="alert">@error</div> }
@@ -51,11 +51,11 @@
                     <ChildContent>
                         <HolidayExportMenuItem Icon="table_view" Text="Excel — All holidays" Value="xlsx"
                                               Summary="Exports all holidays across every year, regardless of filters, sorting or paging. Rows follow date order. Action buttons are excluded." />
-                        <HolidayExportMenuItem Icon="filter_alt" Text="Excel — Filtered rows" Value="xlsx-filtered" Disabled="@(!Filtered.Any())"
+                        <HolidayExportMenuItem Icon="filter_alt" Text="Excel — Filtered rows" Value="xlsx-filtered" Disabled="@(Filtered.Count == 0)"
                                               Summary="Exports all holidays matching the current search, year and Show filters across every page, in the current grid sort order. Action buttons are excluded." />
                     </ChildContent>
                 </RadzenSplitButton>
-                <span class="holiday-count">@Filtered.Count() of @entries.Count entries</span>
+                <span class="holiday-count">@Filtered.Count of @entries.Count entries</span>
             </div>
             <div class="holiday-glass holiday-grid holiday-list-grid" aria-busy="@loading">
                 <RadzenDataGrid @ref="grid" TItem="HolidayEntry" Data="@Filtered" AllowSorting="true" AllowPaging="true" PageSize="10" PageSizeOptions="@([5, 10, 20, 30])" ShowPagingSummary="true" IsLoading="@loading" EmptyText="No holidays match these filters." GridLines="DataGridGridLines.None">
@@ -75,7 +75,7 @@
                                     {
                                         <div class="holiday-empty-actions">
                                             <button type="button" class="holiday-button" @onclick="Add"><RadzenIcon Icon="add" />Add holiday</button>
-                                            <button type="button" class="holiday-button" @onclick="() => importView = true"><RadzenIcon Icon="upload_file" />Import Excel</button>
+                                            <button type="button" class="holiday-button" @onclick="ShowImport"><RadzenIcon Icon="upload_file" />Import Excel</button>
                                         </div>
                                     }
                                     else
@@ -102,7 +102,10 @@
             </div>
             <p class="holiday-footnote"><RadzenIcon Icon="info" aria-hidden="true" />Weekends are always excluded. Only weekday entries marked 1 are excluded from working-day calculations.</p>
         </div>
-        <div hidden="@(!importView)"><HolidayImport OnImported="Imported" /></div>
+        @if (importInitialized)
+        {
+            <div hidden="@(!importView)"><HolidayImport OnImported="Imported" /></div>
+        }
     </div>
 </section>
 

@@ -1,5 +1,7 @@
 @using System.Globalization
+@using Microsoft.JSInterop
 @inject TooltipService Tooltips
+@inject DialogService Dialogs
 @implements IDisposable
 
 <section class="wbs-progress-summary" aria-label="Project task progress" aria-busy="@(IsLoading ? "true" : "false")">
@@ -9,14 +11,14 @@
     }
     else
     {
-        <div class="wbs-progress-top @(showDetails ? "is-expanded" : "")">
+        @if (!DetailsOnly)
+        {
+        <div class="wbs-progress-top">
         <div class="wbs-progress-overview">
             <div class="wbs-progress-at-a-glance">
                 <span class="wbs-progress-title"><RadzenIcon Icon="insights" aria-hidden="true" />Project progress</span>
                 <span class="wbs-progress-scope">All tasks &amp; phases</span>
             </div>
-            @if (!showDetails)
-            {
             <div class="wbs-progress-completion">
                 <span><strong>@Summary.Overall.Total</strong> tasks <span aria-hidden="true">·</span> <strong>@Summary.Overall.CompletionPercent.ToString("0.#", CultureInfo.CurrentCulture)%</strong> complete</span>
                 <div class="wbs-progress-track" role="progressbar" aria-label="Completed project tasks"
@@ -24,33 +26,27 @@
                     <span style="@ProgressWidth(Summary.Overall)"></span>
                 </div>
             </div>
-            }
         </div>
-        @if (!showDetails)
-        {
         <div class="wbs-progress-quick-counts">
             <WBSProgressCounts Counts="@Summary.Overall" Compact="true" />
         </div>
-        }
         <div class="wbs-progress-split-bottom">
-            @if (!showDetails)
-            {
-                <WBSProgressOverruns Counts="@Summary.Overall" />
-            }
-            <button type="button" class="wbs-progress-details-toggle" aria-expanded="@(showDetails ? "true" : "false")"
-                    aria-controls="@detailsId" @onclick="ToggleDetails">
-                @(showDetails ? "Less detail" : "Details")
-                <RadzenIcon Icon="@(showDetails ? "expand_less" : "expand_more")" aria-hidden="true" />
+            <WBSProgressOverruns Counts="@Summary.Overall" />
+            <button type="button" class="wbs-progress-details-toggle" aria-haspopup="dialog"
+                    disabled="@detailsOpen" @ref="detailsTrigger" @onclick="OpenDetails">
+                Details
+                <RadzenIcon Icon="open_in_new" aria-hidden="true" />
             </button>
         </div>
         </div>
+        }
         @if (HasLoadError)
         {
             <span class="wbs-progress-refresh" role="status">Showing last saved data · Refresh needed</span>
         }
-        <div id="@detailsId" class="wbs-progress-details" hidden="@(!showDetails)">
-        @if (showDetails)
+        @if (DetailsOnly)
         {
+        <div class="wbs-progress-details">
         <RadzenTabs class="wbs-progress-tabs" @bind-SelectedIndex="selectedTab" Change="@(_ => CloseInfo())">
             <Tabs>
                 <RadzenTabsItem Text="Overall tasks" Icon="fact_check">
@@ -167,8 +163,8 @@
                 <RadzenIcon Icon="info" aria-hidden="true" />
             </button>
         </div>
-        }
         </div>
+        }
     }
 </section>
 
@@ -177,18 +173,54 @@
     [Parameter] public bool IsLoading { get; set; }
     [Parameter] public bool HasProject { get; set; }
     [Parameter] public bool HasLoadError { get; set; }
-    private bool showDetails;
+    // The same content is mounted separately by DialogService, never in the drawer.
+    [Parameter] public bool DetailsOnly { get; set; }
+    private bool detailsOpen;
+    private bool restoreDetailsFocus;
+    private ElementReference detailsTrigger;
     private int selectedTab;
-    private readonly string detailsId = $"wbs-progress-details-{Guid.NewGuid():N}";
     private bool tooltipOpen;
     private ElementReference statusInfo;
     private ElementReference completionInfo;
     private ElementReference scopeInfo;
     private static string ProgressWidth(WBSProgressCountsDTO counts) => $"width:{counts.CompletionPercent.ToString(CultureInfo.InvariantCulture)}%";
-    private void ToggleDetails()
+    private async Task OpenDetails()
     {
+        if (Summary == null || detailsOpen) return;
         CloseInfo();
-        showDetails = !showDetails;
+        detailsOpen = true;
+        try
+        {
+            await Dialogs.OpenAsync<WBSProgressSummary>("Project progress", new Dictionary<string, object?>
+            {
+                [nameof(Summary)] = Summary,
+                [nameof(DetailsOnly)] = true,
+                [nameof(HasProject)] = HasProject,
+                [nameof(HasLoadError)] = HasLoadError
+            }, new DialogOptions
+            {
+                Width = "1180px",
+                CssClass = "wbs-progress-dialog wbs-frosted pl-smoky-glass pl-glass-dialog",
+                WrapperCssClass = "wbs-progress-dialog-wrapper pl-glass-dialog-wrapper",
+                CloseDialogOnEsc = true,
+                CloseDialogOnOverlayClick = true,
+                AutoFocusFirstElement = true,
+                Draggable = false,
+                Resizable = false
+            });
+        }
+        finally
+        {
+            detailsOpen = false;
+            restoreDetailsFocus = true;
+        }
+    }
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!restoreDetailsFocus || DetailsOnly || Summary == null) return;
+        restoreDetailsFocus = false;
+        try { await detailsTrigger.FocusAsync(preventScroll: true); }
+        catch (JSDisconnectedException) { }
     }
     private void ShowCompletionInfo() => ShowInfo(completionInfo,
         "Completion is fully completed tasks divided by all saved tasks in the selected project. A task is fully completed only when every assigned phase is Completed. Cancelled tasks remain in the total. Grid filters, sorting and paging do not change these counts; edits are included after Save.");

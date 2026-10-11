@@ -228,7 +228,7 @@
     private async Task ToggleProfileMenu()
     {
         showProfileMenu = !showProfileMenu;
-        // Refresh after profile edits without delaying the popup animation.
+        // Refresh after profile edits without delaying menu opening.
         if (showProfileMenu)
         {
             StateHasChanged();
