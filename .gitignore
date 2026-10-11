@@ -20,6 +20,7 @@ packages/
 *.snupkg
 
 # Local folders excluded from the repository
+# Keep database migrations local and exclude them from commits.
 /ProjectLens.Infrastructure/Migrations/
 /docs/
 /.cursor/
