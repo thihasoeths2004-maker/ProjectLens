@@ -52,7 +52,7 @@ public sealed class PasswordRecoveryDeliveryWorker(PasswordRecoveryDispatch queu
     }
 }
 
-public sealed class PasswordRecoveryCleanupWorker(IDbContextFactory<ApplicationDbContext> factory,
+public sealed class PasswordRecoveryCleanupWorker(IServiceScopeFactory scopes,
     TimeProvider clock, ILogger<PasswordRecoveryCleanupWorker> logger) : BackgroundService
 {
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
@@ -62,6 +62,9 @@ public sealed class PasswordRecoveryCleanupWorker(IDbContextFactory<ApplicationD
         {
             try
             {
+                // The database factory and its audit interceptor belong to this cleanup scope.
+                await using var scope = scopes.CreateAsyncScope();
+                var factory = scope.ServiceProvider.GetRequiredService<IDbContextFactory<ApplicationDbContext>>();
                 await using var db = await factory.CreateDbContextAsync(stoppingToken);
                 var cutoff = clock.GetUtcNow() - TimeSpan.FromDays(1);
                 await db.PasswordRecoverySessions.Where(x => x.SessionExpiresAtUtc < cutoff).ExecuteDeleteAsync(stoppingToken);
