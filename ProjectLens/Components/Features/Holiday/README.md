@@ -2,7 +2,7 @@
 
 Route: `/holidays`. Administrators can open **Configuration → Holidays** in the sidebar.
 
-The feature uses `WorkingCalendars` and follows the existing `Pages`, `Components` and `Models` structure. The list includes year/search/working-day filters, date/name/flag sorting and paging. Add/Edit and confirmed Delete use focused, keyboard-accessible dialogs. Holiday-only Liquid Glass CSS follows the WBS navy, cyan and frosted blue palette, adapts to the application theme and honors reduced motion. Wide tables scroll inside their containers.
+The feature uses `WorkingCalendars` and follows the existing `Pages`, `Components` and `Models` structure. The list includes year/search/working-day filters, date/name/flag sorting and paging. Add/Edit and confirmed Delete use focused, keyboard-accessible dialogs. Holiday-only styling retains the navy banner and cyan/blue accents with opaque frosted surfaces, subtle borders and inset rims. Regular controls, filter menus and export menus use no backdrop blur. Dialogs and notifications retain the shared smoky glass design. Styling adapts to the application theme and honors reduced motion. Wide tables scroll inside their containers.
 
 All configuration operations and the template endpoint require `AdminOnly`. Shared validation trims Unicode text, normalizes dates to midnight and applies name/description limits of 200/1000 characters. Dates are unique by calendar day, including legacy rows with timestamps. Original-value snapshots prevent silent overwrites or deletes after a record changes.
 

@@ -232,10 +232,53 @@ html:has(#radzen-theme-link[href*="material"]:not([href*="-dark"]))
     padding: 12px;
     container: wbs-progress / inline-size;
 }
-:is(#wbs-settings-drawer, .wbs-progress-dialog) :is(.wbs-progress-hero, .wbs-phase-progress, .wbs-progress-count) {
+:is(#wbs-settings-drawer, .wbs-progress-dialog) :is(.wbs-progress-hero, .wbs-progress-count),
+#wbs-settings-drawer .wbs-phase-progress {
     border-radius: 18px;
     background: linear-gradient(145deg, var(--wbs-glass-surface), var(--wbs-glass-wash));
     transition: border-color 160ms ease;
+}
+/* By-phase cards only: static frost inside the existing glass dialog. */
+.wbs-progress-dialog .wbs-phase-progress-list {
+    /* Opaque washes retain the frost without blending the page into every card. */
+    --wbs-phase-frost-top: #f7fafd;
+    --wbs-phase-frost-bottom: #e2eaf2;
+    --wbs-phase-frost-edge: rgba(118, 138, 162, .38);
+    --wbs-phase-frost-rim: rgba(255, 255, 255, .72);
+    --wbs-phase-frost-detail: rgba(118, 138, 162, .07);
+    gap: 10px;
+}
+html:has(#radzen-theme-link[href*="-dark"]) .wbs-progress-dialog .wbs-phase-progress-list {
+    --wbs-phase-frost-top: #37485c;
+    --wbs-phase-frost-bottom: #2b3a4d;
+    --wbs-phase-frost-edge: rgba(172, 193, 218, .26);
+    --wbs-phase-frost-rim: rgba(227, 238, 251, .12);
+    --wbs-phase-frost-detail: rgba(172, 193, 218, .06);
+}
+.wbs-progress-dialog .wbs-phase-progress-list .wbs-phase-progress {
+    border: 1px solid var(--wbs-phase-frost-edge);
+    border-radius: 14px;
+    background: linear-gradient(180deg, var(--wbs-phase-frost-top), var(--wbs-phase-frost-bottom));
+    box-shadow: inset 0 1px 0 var(--wbs-phase-frost-rim);
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+}
+.wbs-progress-dialog .wbs-phase-progress-list .wbs-phase-row-details {
+    padding: 10px 14px 12px;
+    border-top: 1px solid var(--wbs-phase-frost-edge);
+    border-radius: 0 0 13px 13px;
+    background: var(--wbs-phase-frost-detail);
+}
+.wbs-progress-dialog .wbs-phase-progress-list .wbs-phase-row-header:hover {
+    background: var(--wbs-phase-frost-detail);
+}
+/* Keep colored fills and borders; skip repeated decorative shadow passes. */
+.wbs-progress-dialog .wbs-phase-progress-list :is(.wbs-progress-value,
+    .wbs-phase-alert strong, .wbs-progress-overrun > strong) {
+    box-shadow: none;
+}
+:is(#wbs-settings-drawer, .wbs-progress-dialog) .wbs-phase-progress-list .wbs-progress-track {
+    box-shadow: none;
 }
 :is(#wbs-settings-drawer, .wbs-progress-dialog) .wbs-progress-hero { padding: 10px 14px; gap: 12px; }
 :is(#wbs-settings-drawer, .wbs-progress-dialog) .wbs-progress-total { font-size: 28px; font-weight: 700; }

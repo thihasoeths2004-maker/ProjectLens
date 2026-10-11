@@ -2,7 +2,7 @@
 
 Implemented: current staff identity and workspace details, profile photo editing and enlargement, assigned projects, personal work summary, and password changes.
 
-Current UI: liquid glass styling aligned with TaskDetails and HolidayList, with light/dark theme palettes, responsive layouts, keyboard focus states and reduced-motion support.
+Current UI: static frosted cards and controls with the existing navy banner and blue accents, light/dark theme palettes, responsive layouts, keyboard focus states and reduced-motion support. Regular surfaces use opaque fills, subtle gradients and inset rims without backdrop blur or animated movement. Dialogs and feedback keep the shared smoky glass design.
 
 Profile identity and photo actions remain visible. Workspace details, work summary, projects and Account Security use accordions with compact previews. All panels start collapsed; one can be open at a time. Panels remain mounted to preserve filters, pagination and unsaved password fields while switching. Password validation feedback automatically opens Account Security.
 

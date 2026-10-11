@@ -74,31 +74,31 @@ html:has(#radzen-theme-link[href*="material"]:not([href*="-dark"])) :is(.holiday
 }
 
 .rz-dropdown-panel:has([style*="--holiday-liquid-menu"]) {
-    --hg-surface: rgba(28,44,66,.76);
-    --hg-wash: rgba(34,52,78,.58);
+    --hg-surface: #263a52;
+    --hg-wash: #1f3046;
     --hg-edge: rgba(205,227,255,.27);
     --hg-shine: rgba(232,244,255,.25);
     --hg-ink: #edf5ff;
     --hg-muted: #bbcee4;
     --hg-blue: #91c5ff;
-    --hg-shadow: inset 0 1px 0 var(--hg-shine), inset 0 -1px 0 rgba(90,118,153,.1), 0 4px 12px rgba(8,24,50,.09);
+    --hg-shadow: inset 0 1px 0 var(--hg-shine);
     box-sizing: border-box;
     /* Radzen sets an inline min-width equal to the compact trigger width. */
     min-width: min(220px, calc(100vw - 24px)) !important;
     max-width: calc(100vw - 24px);
     padding: 10px;
     border: 1px solid var(--hg-edge);
-    border-radius: 20px;
-    background: linear-gradient(145deg, var(--hg-surface), var(--hg-wash));
+    border-radius: 16px;
+    background: linear-gradient(180deg, var(--hg-surface), var(--hg-wash));
     color: var(--hg-ink);
-    box-shadow: var(--hg-shadow), 0 18px 45px rgba(20,51,94,.19);
-    backdrop-filter: blur(24px) saturate(155%);
-    -webkit-backdrop-filter: blur(24px) saturate(155%);
+    box-shadow: var(--hg-shadow), 0 2px 4px rgba(20,51,94,.12);
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
 }
 html:has(#radzen-theme-link[href*="material"]:not([href*="-dark"])) .rz-dropdown-panel:has([style*="--holiday-liquid-menu"]) {
-    --hg-surface: rgba(255,255,255,.62);
-    --hg-wash: rgba(240,247,255,.42);
-    --hg-edge: rgba(255,255,255,.92);
+    --hg-surface: #f7fafd;
+    --hg-wash: #edf3f9;
+    --hg-edge: #cbd8e6;
     --hg-shine: rgba(255,255,255,.96);
     --hg-ink: #183453;
     --hg-muted: #496383;
@@ -115,7 +115,7 @@ html:has(#radzen-theme-link[href*="material"]:not([href*="-dark"])) .rz-dropdown
     border-radius: 14px;
     background: var(--hg-surface);
     box-shadow: var(--hg-shadow);
-    transition: border-color 180ms ease, box-shadow 180ms ease;
+    transition: border-color 120ms ease;
 }
 .rz-dropdown-panel:has([style*="--holiday-liquid-menu"]) .rz-dropdown-filter {
     box-sizing: border-box;
@@ -176,11 +176,10 @@ html:has(#radzen-theme-link[href*="material"]:not([href*="-dark"])) .rz-dropdown
     padding: 8px;
     border: 1px solid var(--export-line);
     border-radius: 16px;
-    background: linear-gradient(135deg, color-mix(in srgb, #7189a7 9%, transparent), transparent 75%),
-        color-mix(in srgb, var(--export-surface) 93%, transparent);
-    box-shadow: inset 0 1px 0 rgba(255, 255, 255, .15), 0 10px 28px rgba(15, 23, 42, .18);
-    backdrop-filter: blur(18px) saturate(120%);
-    -webkit-backdrop-filter: blur(18px) saturate(120%);
+    background: linear-gradient(180deg, var(--export-surface), color-mix(in srgb, #7189a7 9%, var(--export-surface)));
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, .15), 0 2px 4px rgba(15, 23, 42, .12);
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
 }
 
 .rz-splitbutton-menu:has(.holiday-export-option) > .rz-menu-list {
@@ -277,22 +276,22 @@ html:has(#radzen-theme-link[href*="material"]:not([href*="-dark"])) .rz-dropdown
 
 /* Static frosted surfaces keep the compact layout without nested live blur. */
 .holiday-shell {
-    --hg-surface: color-mix(in srgb, var(--rz-base-background-color) 92%, transparent);
+    --hg-surface: var(--rz-base-background-color);
     --hg-wash: color-mix(in srgb, #aac0df 16%, var(--hg-surface));
     --hg-edge: rgba(124,150,187,.3);
     --hg-rim: rgba(255,255,255,.85);
-    --hg-frost: linear-gradient(145deg, color-mix(in srgb, var(--rz-base-background-color) 96%, transparent), var(--hg-wash));
-    --hg-control: linear-gradient(160deg, color-mix(in srgb, var(--rz-base-background-color) 85%, transparent), var(--hg-surface));
+    --hg-frost: linear-gradient(180deg, var(--hg-surface), var(--hg-wash));
+    --hg-control: var(--hg-frost);
     --hg-ink: var(--rz-text-color);
     --hg-muted: var(--rz-text-secondary-color);
     --hg-blue: #2768c4;
     --hg-green: #18734c;
     --hg-amber: #965b14;
-    --hg-shadow: inset 0 1px 0 var(--hg-rim), 0 3px 10px rgba(20,40,65,.05);
+    --hg-shadow: inset 0 1px 0 var(--hg-rim);
     width: 100%; min-width: 0; max-width: 100%; color: var(--hg-ink); box-sizing: border-box;
 }
 html:has(#radzen-theme-link[href*="-dark"]) .holiday-shell {
-    --hg-wash: rgba(53,70,94,.6); --hg-rim: rgba(225,237,255,.14);
+    --hg-wash: color-mix(in srgb, #35465e 70%, var(--hg-surface)); --hg-rim: rgba(225,237,255,.14);
     --hg-blue: #96bfff; --hg-green: #8fd9b3; --hg-amber: #f3c080;
 }
 .holiday-header {
@@ -313,36 +312,44 @@ html:has(#radzen-theme-link[href*="-dark"]) .holiday-shell {
 .holiday-heading h1 { margin: 0; font-size: 32px; font-weight: 750; letter-spacing: -1px; color: inherit; }
 .holiday-heading p { margin: 2px 0 0; color: #b7cbe2; font-size: 12px; }
 .holiday-header-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; margin-left: auto; }
-.holiday-shell .holiday-header .holiday-add-button {
-    padding: 9px 18px; border-radius: 999px; border-color: rgba(213,235,255,.5);
-    background: linear-gradient(135deg, rgba(232,246,255,.24), rgba(142,183,225,.16) 55%, rgba(126,175,221,.22));
-    color: #edf6ff; box-shadow: inset 0 1px 0 rgba(255,255,255,.55), inset 0 -1px 0 rgba(125,181,227,.18);
+.holiday-shell .holiday-header :is(.holiday-add-button, .holiday-icon-button) {
+    box-sizing: border-box; height: 40px; min-height: 40px; border-radius: 999px;
+    border-color: color-mix(in srgb, #c2b8ff 38%, #33445b);
+    background: color-mix(in srgb, #c9def3 24%, #172133);
+    color: #c2b8ff;
+    box-shadow: inset 0 1px 1px color-mix(in srgb, #c9def3 65%, transparent), 0 2px 4px rgba(15,23,42,.09);
 }
-.holiday-shell .holiday-header .holiday-add-button:hover:not(:disabled) {
-    border-color: rgba(150,220,255,.8);
-    background: linear-gradient(135deg, rgba(232,246,255,.31), rgba(142,183,225,.2) 55%, rgba(126,175,221,.28));
-    color: #fff;
+.holiday-shell .holiday-header .holiday-add-button {
+    padding: 8px 14px; gap: 6px; white-space: nowrap;
+    font-family: inherit; font-size: .875rem; font-weight: 500; line-height: 20px;
+    letter-spacing: var(--rz-button-letter-spacing, 1.25px); text-transform: uppercase;
 }
 .holiday-shell .holiday-header .holiday-icon-button {
-    width: 36px; min-height: 36px; padding: 6px; border-radius: 50%; border-color: rgba(216,235,255,.3);
-    background: linear-gradient(145deg, rgba(224,238,255,.2), rgba(205,226,255,.09));
-    color: #edf5ff; box-shadow: inset 0 1px 0 #ffffff26;
+    width: 40px; min-width: 40px; padding: 0; flex-shrink: 0;
 }
-.holiday-shell .holiday-header .holiday-icon-button:hover:not(:disabled) {
-    border-color: #82dfff; color: #82dfff;
-    background: linear-gradient(145deg, rgba(224,238,255,.28), rgba(205,226,255,.15));
+.holiday-shell .holiday-header :is(.holiday-add-button, .holiday-icon-button) .rzi {
+    width: 20px; height: 20px; font-size: 20px; line-height: 20px; flex-shrink: 0;
 }
-.holiday-content { padding: 0 20px 18px; border: 1px solid var(--hg-edge); border-radius: 16px; background: var(--hg-frost); box-shadow: var(--hg-shadow); min-width: 0; }
+.holiday-shell .holiday-header :is(.holiday-add-button, .holiday-icon-button):hover:not(:disabled) {
+    border-color: color-mix(in srgb, #c2b8ff 28%, #33445b);
+    background: color-mix(in srgb, #c2b8ff 10%, #172133);
+    color: #c2b8ff;
+}
+.holiday-shell .holiday-header :is(.holiday-add-button, .holiday-icon-button):focus-visible {
+    outline-color: #c2b8ff;
+}
+.holiday-content { padding: 0 20px 18px; border: 1px solid var(--hg-edge); border-radius: 22px; background: var(--hg-wash); box-shadow: var(--hg-shadow); min-width: 0; }
 .holiday-shell .holiday-glass { border: 0; border-radius: 12px; background: transparent; box-shadow: none; }
 .holiday-shell :is(.holiday-input, .holiday-button, .holiday-icon-button) {
-    border: 1px solid var(--hg-edge); border-radius: 10px; background: var(--hg-control);
+    border: 1px solid var(--hg-edge); border-radius: 12px; background: var(--hg-control);
     box-shadow: inset 0 1px 0 var(--hg-rim); color: var(--hg-ink); min-height: 40px;
+    transition: border-color .12s ease, color .12s ease;
 }
 .holiday-shell .holiday-button { font-weight: 600; }
 .holiday-shell .holiday-icon-button { width: 40px; }
 .holiday-shell :is(.holiday-button, .holiday-icon-button):hover:not(:disabled) { background: var(--hg-wash); color: var(--hg-blue); border-color: var(--hg-blue); }
-.holiday-shell :is(.holiday-add-button, .holiday-button.primary) { background: linear-gradient(145deg, #4b83d3, #2d5eaa); border-color: #4c7cbd; color: #fff; box-shadow: inset 0 1px 0 rgba(255,255,255,.3); }
-.holiday-shell :is(.holiday-add-button, .holiday-button.primary):hover:not(:disabled) { background: #2058a7; border-color: #2058a7; color: #fff; }
+.holiday-shell .holiday-button.primary { background: linear-gradient(145deg, #4b83d3, #2d5eaa); border-color: #4c7cbd; color: #fff; box-shadow: inset 0 1px 0 rgba(255,255,255,.3); }
+.holiday-shell .holiday-button.primary:hover:not(:disabled) { background: #2058a7; border-color: #2058a7; color: #fff; }
 .holiday-shell button:disabled, .holiday-modal button:disabled { opacity: .5; cursor: not-allowed; }
 .holiday-shell :focus-visible, .holiday-modal :focus-visible { outline: 2px solid #3c98ed; outline-offset: 3px; }
 .holiday-tabs {
@@ -361,7 +368,7 @@ html:has(#radzen-theme-link[href*="-dark"]) .holiday-shell {
 .holiday-tabs button.active {
     color: var(--hg-blue); border-color: #71a4ff9c; font-weight: 650;
     background: linear-gradient(145deg, color-mix(in srgb, var(--hg-blue) 6%, var(--hg-surface)), color-mix(in srgb, var(--hg-blue) 18%, var(--hg-surface)));
-    box-shadow: inset 0 1px 0 var(--hg-rim), 0 2px 4px rgba(45,88,155,.08);
+    box-shadow: inset 0 1px 0 var(--hg-rim);
 }
 .holiday-tabs button:hover { color: var(--hg-blue); }
 .holiday-tabs button:not(.active):hover { background: #4d96ff0c; border-color: var(--hg-edge); }
@@ -373,7 +380,7 @@ html:has(#radzen-theme-link[href*="-dark"]) .holiday-shell {
 .holiday-filter { display: flex; align-items: center; gap: 8px; min-width: 0; font-size: 12px; color: var(--hg-muted); }
 .holiday-count { color: var(--hg-muted); font-size: 12px; margin-left: auto; white-space: nowrap; }
 .holiday-shell .holiday-selector-dropdown {
-    min-width: 0; min-height: 40px; padding: 0; border: 1px solid var(--hg-edge); border-radius: 10px;
+    min-width: 0; min-height: 40px; padding: 0; border: 1px solid var(--hg-edge); border-radius: 12px;
     background: var(--hg-control); box-shadow: inset 0 1px 0 var(--hg-rim); backdrop-filter: none; -webkit-backdrop-filter: none;
 }
 .holiday-shell .holiday-year-dropdown { width: 108px; }
@@ -383,11 +390,11 @@ html:has(#radzen-theme-link[href*="-dark"]) .holiday-shell {
 .holiday-shell .holiday-selector-dropdown .rz-dropdown-trigger { color: var(--hg-muted); }
 .holiday-shell .holiday-selector-dropdown:not(.rz-state-disabled):hover { border-color: var(--hg-blue); }
 .holiday-shell .holiday-selector-dropdown:focus-within { outline: 2px solid #3c98ed; outline-offset: 2px; }
-.holiday-toolbar .holiday-export-button { flex-shrink: 0; border: 1px solid var(--hg-edge); border-radius: 10px; background: var(--hg-control); box-shadow: inset 0 1px 0 var(--hg-rim); overflow: hidden; }
+.holiday-toolbar .holiday-export-button { flex-shrink: 0; border: 1px solid var(--hg-edge); border-radius: 12px; background: var(--hg-control); box-shadow: inset 0 1px 0 var(--hg-rim); overflow: hidden; }
 .holiday-toolbar .holiday-export-button .rz-button { min-height: 40px; border: 0; border-radius: 0; background: transparent; color: var(--hg-ink); box-shadow: none; font-size: 13px; font-weight: 500; text-transform: none; letter-spacing: 0; }
 .holiday-toolbar .holiday-export-button .rz-button:hover:not(:disabled) { background: var(--hg-wash); }
 .holiday-grid { max-width: 100%; overflow: hidden; }
-.holiday-grid .rz-data-grid { max-width: 100%; border: 1px solid var(--hg-edge); border-radius: 12px; background: transparent; color: var(--hg-ink); }
+.holiday-grid .rz-data-grid { max-width: 100%; border: 1px solid var(--hg-edge); border-radius: 14px; background: var(--hg-frost); color: var(--hg-ink); }
 .holiday-grid .rz-data-grid-data { max-width: 100%; overflow: auto; }
 .holiday-grid .rz-grid-table { min-width: 790px; }
 .holiday-grid .rz-grid-table th { padding: 12px 14px; background: var(--hg-wash); border-color: var(--hg-edge); color: var(--hg-ink); }
@@ -424,49 +431,64 @@ html:has(#radzen-theme-link[href*="-dark"]) .holiday-shell {
 .holiday-empty-card p { font-size: 13px; line-height: 1.6; color: var(--hg-muted); margin: 0 0 16px; }
 .holiday-empty-actions { display: flex; justify-content: center; flex-wrap: wrap; gap: 8px; }
 .holiday-import { min-width: 0; }
-.holiday-import-intro { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; }
+.holiday-import-intro {
+    display: grid; grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas: "title download"; align-items: center; gap: 16px;
+    box-sizing: border-box; padding: 14px 16px;
+    border: 1px solid var(--hg-edge); border-radius: 16px;
+    background: var(--hg-frost); box-shadow: inset 0 1px 0 var(--hg-rim);
+}
 .holiday-shell .holiday-import-intro > .holiday-button {
+    grid-area: download; justify-self: end;
     box-sizing: border-box; flex-shrink: 0; max-width: 100%; min-height: 40px; padding: 8px 12px; gap: 8px;
     color: var(--hg-blue); border-color: color-mix(in srgb, var(--hg-blue) 24%, var(--hg-edge));
     background: var(--hg-control); font-family: inherit; font-size: 13px; font-weight: 500; line-height: 20px;
 }
 .holiday-shell .holiday-import-intro > .holiday-button .rzi { font-size: 18px; line-height: 1; }
 .holiday-shell .holiday-import-intro > .holiday-button:hover { background: var(--hg-wash); border-color: var(--hg-blue); }
-.holiday-import-copy { flex: 1 1 auto; min-width: 0; padding-left: 12px; border-left: 3px solid var(--hg-blue); }
-.holiday-import-copy h2 { font-size: 19px; font-weight: 600; margin: 0; }
+.holiday-import-copy { grid-area: title; min-width: 0; }
+.holiday-import-copy h2 { font-size: 17px; font-weight: 600; margin: 0; line-height: 1.4; }
 .holiday-import-track {
-    --holiday-step-size: 38px; --holiday-step-accent: #089bc2;
-    --holiday-step-line: color-mix(in srgb, var(--hg-muted) 35%, var(--hg-surface));
-    display: flex; list-style: none; gap: 0; padding: 0; margin: 18px 0;
-    width: 100%; max-width: 560px;
+    --holiday-step-size: 40px;
+    --holiday-step-line: color-mix(in srgb, var(--hg-muted) 22%, var(--hg-surface));
+    display: flex; list-style: none; gap: 0; padding: 12px; margin: 14px auto 18px;
+    box-sizing: border-box; width: 100%; max-width: 580px;
+    border: 1px solid var(--hg-edge); border-radius: 16px; background: var(--hg-frost);
+    box-shadow: inset 0 1px 0 var(--hg-rim);
 }
-html:has(#radzen-theme-link[href*="-dark"]) .holiday-import-track { --holiday-step-accent: #76dfff; }
 .holiday-import-track li {
     position: relative; display: flex; flex-direction: column; align-items: center;
-    flex: 1; min-width: 0; gap: 8px; padding: 0; color: var(--hg-muted);
+    flex: 1; min-width: 0; gap: 7px; padding: 0; color: var(--hg-muted);
 }
 .holiday-import-track li:not(:last-child)::after {
-    content: ""; position: absolute; pointer-events: none; height: 2px;
-    top: calc(var(--holiday-step-size) / 2 - 1px);
-    left: calc(50% + var(--holiday-step-size) / 2);
-    width: calc(100% - var(--holiday-step-size)); background: var(--holiday-step-line);
+    content: ""; position: absolute; pointer-events: none; height: 3px; border-radius: 999px;
+    top: calc(var(--holiday-step-size) / 2 - 1.5px);
+    left: calc(50% + var(--holiday-step-size) / 2 + 8px);
+    width: calc(100% - var(--holiday-step-size) - 16px); background: var(--holiday-step-line);
 }
-.holiday-import-track li.done::after { background: var(--holiday-step-accent); }
+.holiday-import-track li.done::after { background: var(--hg-green); }
 .holiday-step-marker {
     display: grid; place-items: center; box-sizing: border-box;
     width: var(--holiday-step-size); height: var(--holiday-step-size); flex-shrink: 0;
-    border: 2px solid var(--holiday-step-line); border-radius: 50%; background: var(--hg-surface);
+    border: 1px solid var(--hg-edge); border-radius: 12px; background: var(--hg-surface);
+    box-shadow: inset 0 1px 0 var(--hg-rim);
 }
 .holiday-step-marker .rzi { font-size: 21px; line-height: 1; color: inherit; }
 .holiday-step-label { font-size: 12px; font-weight: 500; line-height: 1.4; }
-.holiday-import-track :is(.current, .done) .holiday-step-marker { border-color: var(--holiday-step-accent); color: var(--holiday-step-accent); }
-.holiday-import-track .current .holiday-step-marker { background: color-mix(in srgb, var(--holiday-step-accent) 6%, var(--hg-surface)); }
-.holiday-import-track :is(.current, .done) .holiday-step-label { color: var(--hg-ink); }
-.holiday-import-track .current .holiday-step-label { font-weight: 650; }
+.holiday-import-track .current .holiday-step-marker {
+    border-color: color-mix(in srgb, var(--hg-blue) 50%, var(--hg-edge)); color: var(--hg-blue);
+    background: linear-gradient(180deg, color-mix(in srgb, var(--hg-blue) 4%, var(--hg-surface)), color-mix(in srgb, var(--hg-blue) 12%, var(--hg-surface)));
+}
+.holiday-import-track .current .holiday-step-label { color: var(--hg-blue); font-weight: 650; }
+.holiday-import-track .done .holiday-step-marker {
+    border-color: color-mix(in srgb, var(--hg-green) 45%, var(--hg-edge)); color: var(--hg-green);
+    background: color-mix(in srgb, var(--hg-green) 10%, var(--hg-surface));
+}
+.holiday-import-track .done .holiday-step-label { color: var(--hg-ink); font-weight: 600; }
 .holiday-shell .holiday-workbook-panel {
     display: flex; align-items: center; flex-wrap: wrap; gap: 12px; padding: 14px 16px;
     border: 1px solid var(--hg-edge); border-left: 3px solid color-mix(in srgb, var(--hg-blue) 55%, var(--hg-edge));
-    background: linear-gradient(135deg, var(--hg-surface), var(--hg-wash)); box-shadow: inset 0 1px 0 var(--hg-rim);
+    border-radius: 14px; background: var(--hg-frost); box-shadow: inset 0 1px 0 var(--hg-rim);
 }
 .holiday-workbook-copy { flex: 1 1 200px; min-width: 0; }
 .holiday-workbook-copy h3 { margin: 0; font-size: 14px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -519,16 +541,16 @@ html:has(#radzen-theme-link[href*="-dark"]) .holiday-import-track { --holiday-st
     .holiday-content { padding-inline: 14px; }
     .holiday-search { flex-basis: 100%; max-width: none; }
     .holiday-count { margin-left: 0; }
-    .holiday-import-track { --holiday-step-size: 32px; margin: 14px 0; }
-    .holiday-import-track li { gap: 6px; }
-    .holiday-step-marker .rzi { font-size: 18px; }
+    .holiday-import-track { --holiday-step-size: 36px; padding: 10px 6px; }
+    .holiday-step-marker { border-radius: 10px; }
+    .holiday-step-marker .rzi { font-size: 20px; }
     .holiday-step-label { font-size: 11px; }
 }
 @media (max-width: 540px) {
     .holiday-tabs button { padding: 8px 5px; gap: 5px; font-size: 12px; }
     .holiday-tabs .rzi { font-size: 18px; }
     .holiday-heading h1 { font-size: 27px; }
-    .holiday-shell .holiday-header .holiday-add-button { flex: 1; font-size: 12px; padding: 9px; }
+    .holiday-shell .holiday-header .holiday-add-button { flex: 1; font-size: 12px; padding: 8px 12px; }
     .holiday-filter { flex: 1 1 90px; align-items: flex-start; flex-direction: column; gap: 5px; }
     .holiday-shell .holiday-selector-dropdown { width: 100%; }
     .holiday-import-policy .holiday-filter { flex-basis: 100%; }
@@ -537,6 +559,14 @@ html:has(#radzen-theme-link[href*="-dark"]) .holiday-import-track { --holiday-st
     .holiday-import-actions .holiday-button { width: 100%; }
     .holiday-modal { padding: 20px; }
     .holiday-dialog-actions .holiday-button { flex: 1; }
+}
+@media (max-width: 420px) {
+    .holiday-import-intro {
+        grid-template-columns: minmax(0, 1fr);
+        grid-template-areas: "title" "download";
+        padding: 14px 12px;
+    }
+    .holiday-shell .holiday-import-intro > .holiday-button { justify-self: stretch; }
 }
 @media (prefers-reduced-motion: reduce) {
     .holiday-modal[open] { animation: none; }

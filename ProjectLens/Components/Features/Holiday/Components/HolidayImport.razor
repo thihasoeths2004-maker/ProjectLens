@@ -3,12 +3,12 @@
 @inject ILogger<HolidayImport> Logger
 
 <section class="holiday-import" aria-label="Import holidays from Excel" aria-busy="@busy">
-    <div class="holiday-import-intro holiday-glass">
+    <header class="holiday-import-intro holiday-import-header">
         <div class="holiday-import-copy">
             <h2>Import holidays</h2>
         </div>
         <a class="holiday-button" href="downloads/holiday-import-template" download><RadzenIcon Icon="download" />Download template</a>
-    </div>
+    </header>
     <ol class="holiday-steps holiday-import-track" aria-label="Import progress">
         @for (var step = 1; step <= 3; step++)
         {
