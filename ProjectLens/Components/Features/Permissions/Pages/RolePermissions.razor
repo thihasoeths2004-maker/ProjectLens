@@ -1,9 +1,8 @@
 @page "/role-permissions"
-@attribute [Authorize(Policy = "AdminOnly")]
+@attribute [Authorize(Policy = ConfigurationAuthorization.PermissionsAccess)]
 @using ProjectLens.Application.Interfaces.Services
 @using ProjectLens.Domain.Entities
-@inject IPermissionService PermissionService
-@inject AuthenticationStateProvider AuthenticationStateProvider
+@inject RolePermissionConfigurationService ConfigurationService
 @inject NotificationService NotificationService
 
 <PageTitle>Role permissions</PageTitle>
@@ -42,7 +41,7 @@
                                 Multiple="true" Chips="true" MaxSelectedLabels="3" AllowClear="true"
                                 SelectAllText="Select all teams" SelectedItemsText="teams selected"
                                 AllowFiltering="true" FilterPlaceholder="Search teams"
-                                SearchAriaLabel="Search teams" aria-label="Teams" Disabled="@(isLoading || isSaving)"
+                                SearchAriaLabel="Search teams" aria-label="Teams" Disabled="@(isLoading || isSaving || !isAdministrator)"
                                 FilterCaseSensitivity="FilterCaseSensitivity.CaseInsensitive" ClearSearchAfterSelection="true"
                                 PopupStyle="--holiday-liquid-menu: 1; --permission-liquid-menu: 1; max-height: 320px"
                                 Placeholder="Choose one or more teams" class="holiday-selector-dropdown permission-select" />
@@ -68,12 +67,12 @@
                 <span>Reading the selected role and team assignments…</span>
             </section>
         }
-        else if (!selectedTeamIds.Any())
+        else if (!selectedTeamIds.Any() || selectedRoleId <= 0)
         {
             <section class="holiday-glass permission-state">
                 <span class="permission-state-icon"><RadzenIcon Icon="groups" /></span>
-                <strong>Select teams to begin</strong>
-                <span>Choose one or more teams to compare and update their permissions together.</span>
+                <strong>@(selectedRoleId <= 0 ? "No eligible roles" : "Select teams to begin")</strong>
+                <span>@(selectedRoleId <= 0 ? "Only an Administrator can change your own role or roles with higher privileges." : "Choose one or more teams to compare and update their permissions together.")</span>
             </section>
         }
         else
@@ -85,8 +84,8 @@
                         <p>Mixed values are preserved until you make a deliberate change.</p>
                     </div>
                     <div class="permission-panel-actions">
-                        <button type="button" class="holiday-button permission-action" disabled="@(isSaving || !FilteredPermissions.Any())" @onclick="SelectAllVisible"><RadzenIcon Icon="done_all" />Select visible</button>
-                        <button type="button" class="holiday-button permission-action" disabled="@(isSaving || !FilteredPermissions.Any())" @onclick="ClearVisible"><RadzenIcon Icon="remove_done" />Clear visible</button>
+                        <button type="button" class="holiday-button permission-action" disabled="@(isSaving || !FilteredPermissions.Any(x => CanEdit(x.Id)))" @onclick="SelectAllVisible"><RadzenIcon Icon="done_all" />Select visible</button>
+                        <button type="button" class="holiday-button permission-action" disabled="@(isSaving || !FilteredPermissions.Any(x => CanEdit(x.Id)))" @onclick="ClearVisible"><RadzenIcon Icon="remove_done" />Clear visible</button>
                     </div>
                 </header>
 
@@ -105,15 +104,15 @@
                                     <div><h3>@module.Key</h3><p>@module.Count() permission@(module.Count() == 1 ? "" : "s")</p></div>
                                 </div>
                                 <div class="permission-module-actions">
-                                    <button type="button" class="holiday-button permission-action" disabled="@isSaving" aria-label="@($"Select all visible {module.Key} permissions")" @onclick="() => SetModule(module, true)">Select all</button>
-                                    <button type="button" class="holiday-button permission-action" disabled="@isSaving" aria-label="@($"Clear visible {module.Key} permissions")" @onclick="() => SetModule(module, false)">Clear</button>
+                                    <button type="button" class="holiday-button permission-action" disabled="@(isSaving || !module.Any(x => CanEdit(x.Id)))" aria-label="@($"Select all visible {module.Key} permissions")" @onclick="() => SetModule(module, true)">Select all</button>
+                                    <button type="button" class="holiday-button permission-action" disabled="@(isSaving || !module.Any(x => CanEdit(x.Id)))" aria-label="@($"Clear visible {module.Key} permissions")" @onclick="() => SetModule(module, false)">Clear</button>
                                 </div>
                             </header>
                             <div class="permission-grid">
                                 @foreach (var permission in module)
                                 {
                                     <label class="permission-card @(IsMixed(permission.Id) ? "is-mixed" : IsChecked(permission.Id) ? "is-selected" : "")" @key="permission.Id">
-                                        <RadzenCheckBox TValue="bool?" Value="@PermissionState(permission.Id)" TriState="false" Disabled="@isSaving"
+                                        <RadzenCheckBox TValue="bool?" Value="@PermissionState(permission.Id)" TriState="false" Disabled="@(isSaving || !CanEdit(permission.Id))"
                                                         Change="@((bool? value) => SetPermission(permission.Id, value == true))"
                                                         AriaLabel="@permission.Name"
                                                         aria-describedby="@($"permission-description-{permission.Id}")" />
@@ -138,7 +137,7 @@
                             <RadzenIcon Icon="@(HasUnsavedChanges ? "edit_note" : "check_circle")" aria-hidden="true" />
                             @(HasUnsavedChanges ? $"{ChangedPermissionCount} unsaved permission change{(ChangedPermissionCount == 1 ? "" : "s")}" : "No unsaved changes")
                         </span>
-                        <span class="holiday-footnote permission-hint">Changes apply to the selected role in every selected team.</span>
+                        <span class="holiday-footnote permission-hint">@(isAdministrator ? "Changes apply to the selected role in every selected team." : "Delegated changes are limited to this team and permissions you hold. Own, administrator and permission-manager roles are protected.")</span>
                     </div>
                     <div class="permission-footer-actions">
                         <button type="button" class="holiday-button" disabled="@isSaving" @onclick="ResetSelection">Cancel</button>
@@ -175,7 +174,8 @@
     private bool isSaving;
     private string? message;
     private string? error;
-    private int actorStaffId;
+    private IReadOnlySet<int> editablePermissionIds = new HashSet<int>();
+    private bool isAdministrator;
 
     private IEnumerable<PermissionDefinitionDto> FilteredPermissions =>
         permissions.Where(x => string.IsNullOrWhiteSpace(searchText)
@@ -190,13 +190,14 @@
 
     protected override async Task OnInitializedAsync()
     {
-        var user = (await AuthenticationStateProvider.GetAuthenticationStateAsync()).User;
-        int.TryParse(user.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value, out actorStaffId);
         try
         {
-            roles = await PermissionService.GetRolesAsync();
-            teams = await PermissionService.GetTeamsAsync();
-            permissions = await PermissionService.GetPermissionsAsync();
+            var data = await ConfigurationService.GetDataAsync();
+            roles = data.Roles;
+            teams = data.Teams;
+            permissions = data.Permissions;
+            editablePermissionIds = data.EditablePermissionIds;
+            isAdministrator = data.IsAdministrator;
             selectedRoleId = roles.FirstOrDefault()?.Id ?? 0;
             selectedTeamIds = teams.Take(1).Select(x => x.Id).ToArray();
             await LoadSelection();
@@ -221,7 +222,7 @@
         try
         {
             states.Clear();
-            foreach (var item in await PermissionService.GetSelectionAsync(selectedRoleId, selectedTeamIds.ToArray()))
+            foreach (var item in await ConfigurationService.GetSelectionAsync(selectedRoleId, selectedTeamIds.ToArray()))
                 states[item.PermissionId] = item.IsSelected;
             foreach (var item in states) savedStates[item.Key] = item.Value;
             selectionLoaded = true;
@@ -233,25 +234,26 @@
     private bool? PermissionState(int id) => states.TryGetValue(id, out var state) ? state : false;
     private bool IsChecked(int id) => PermissionState(id) == true;
     private bool IsMixed(int id) => states.TryGetValue(id, out var state) && state is null;
-    private void SetPermission(int id, bool value) => states[id] = value;
-    private void SetModule(IEnumerable<PermissionDefinitionDto> module, bool value) { foreach (var item in module) states[item.Id] = value; }
-    private void SelectAllVisible() { foreach (var item in FilteredPermissions) states[item.Id] = true; }
-    private void ClearVisible() { foreach (var item in FilteredPermissions) states[item.Id] = false; }
+    private bool CanEdit(int id) => editablePermissionIds.Contains(id);
+    private void SetPermission(int id, bool value) { if (CanEdit(id)) states[id] = value; }
+    private void SetModule(IEnumerable<PermissionDefinitionDto> module, bool value) { foreach (var item in module.Where(x => CanEdit(x.Id))) states[item.Id] = value; }
+    private void SelectAllVisible() => SetModule(FilteredPermissions, true);
+    private void ClearVisible() => SetModule(FilteredPermissions, false);
     private async Task ResetSelection() => await LoadSelection();
 
     private async Task Save()
     {
-        if (!CanSave || actorStaffId <= 0) return;
+        if (!CanSave) return;
         isSaving = true; message = null; error = null;
         try
         {
-            await PermissionService.SaveAsync(actorStaffId, selectedRoleId, selectedTeamIds.ToArray(), permissions.ToDictionary(x => x.Id, x => states.TryGetValue(x.Id, out var value) ? value : false));
+            await ConfigurationService.SaveAsync(selectedRoleId, selectedTeamIds.ToArray(), permissions.ToDictionary(x => x.Id, x => states.TryGetValue(x.Id, out var value) ? value : false));
             const string successMessage = "Permissions saved for the selected role and teams.";
             NotificationService.Notify(NotificationSeverity.Success, "Permissions saved", successMessage, 4000);
             await LoadSelection();
             if (error is null) message = successMessage;
         }
-        catch (UnauthorizedAccessException) { error = "Only an Administrator can change role permissions."; }
+        catch (UnauthorizedAccessException ex) { error = ex.Message; }
         catch (Exception ex) { error = "Permissions could not be saved."; NotificationService.Notify(NotificationSeverity.Error, "Permissions", ex.Message, 5000); }
         finally { isSaving = false; }
     }

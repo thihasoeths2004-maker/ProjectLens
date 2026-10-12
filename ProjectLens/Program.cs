@@ -48,6 +48,7 @@ builder.Services.AddAuthorization(options =>
     options.AddPolicy("AdminOnly", policy => policy.RequireRole(AuthorizationRoles.Administrator));
 });
 builder.Services.AddCascadingAuthenticationState();
+builder.Services.AddConfigurationAuthorization();
 
 
 // Radzen
@@ -142,6 +143,7 @@ builder.Services.AddScoped<IHolidayRepository, WorkingCalendarRepository>();
 builder.Services.AddScoped<IHolidayConfigurationService, HolidayConfigurationService>();
 builder.Services.AddScoped<StaffAuthenticationService>();
 builder.Services.AddScoped<IPermissionService, PermissionService>();
+builder.Services.AddScoped<RolePermissionConfigurationService>();
 builder.Services.AddScoped<ITaskAuthorization, TaskAuthorization>();
 builder.Services.AddProfilePasswordSecurity();
 builder.Services.AddScoped<IStaffProfileService, StaffProfileService>();
@@ -183,7 +185,7 @@ var app = builder.Build();
 
 app.MapGet("/downloads/holiday-import-template", () => Results.File(
     HolidayExcel.Template(), HolidayExcel.ContentType, "Holiday_Import_Template.xlsx"))
-    .RequireAuthorization("AdminOnly");
+    .RequireAuthorization(ConfigurationAuthorization.HolidaysAccess);
 
 using (var scope = app.Services.CreateScope())
 {

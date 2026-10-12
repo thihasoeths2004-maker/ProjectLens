@@ -17,7 +17,10 @@
 .permission-page .permission-field { display: flex; flex-direction: column; align-items: stretch; gap: 8px; min-width: 0; }
 .permission-page .permission-field > label { color: var(--hg-muted); font-size: 12px; font-weight: 650; }
 .permission-page .permission-select { width: 100%; max-width: 100%; }
-.permission-page .permission-select .rz-dropdown-label { white-space: normal; overflow-wrap: anywhere; }
+.permission-page .permission-select .rz-dropdown-label { line-height: 20px; white-space: normal; overflow-wrap: anywhere; }
+/* Holiday's zero outer padding leaves Radzen chips at the top of the control. */
+.permission-page .permission-select.rz-dropdown-chips { justify-content: center; }
+.permission-page .permission-select.rz-dropdown-chips:has(.rz-dropdown-chips-wrapper) { padding: 3px 13px; }
 .permission-page .permission-select .rz-chip {
     border: 1px solid color-mix(in srgb, var(--hg-blue) 30%, var(--hg-edge)); border-radius: 9px;
     background: color-mix(in srgb, var(--hg-blue) 10%, var(--hg-surface)); color: var(--hg-ink); font-size: 12px;

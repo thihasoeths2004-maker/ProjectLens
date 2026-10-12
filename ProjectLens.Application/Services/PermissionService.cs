@@ -51,13 +51,41 @@ public sealed class PermissionService(IDbContextFactory<ApplicationDbContext> co
         var actor = await db.Staffs.AsNoTracking().Where(x => x.Id == actorStaffId)
             .Select(x => new { x.StaffId, IsAdmin = x.StaffId == "Admin001" || x.TeamMemberships.Any(m => m.IsCurrent && m.Role.Name == "Administrator") })
             .SingleOrDefaultAsync(cancellationToken);
-        if (actor is null || !actor.IsAdmin) throw new UnauthorizedAccessException("Only an Administrator can manage permissions.");
-        if (!await db.Roles.AnyAsync(x => x.Id == roleId, cancellationToken)) throw new ArgumentException("The selected role is invalid.", nameof(roleId));
+        if (actor is null) throw new UnauthorizedAccessException("Permission management access is required.");
+        var role = await db.Roles.AsNoTracking().SingleOrDefaultAsync(x => x.Id == roleId, cancellationToken);
+        if (role is null) throw new ArgumentException("The selected role is invalid.", nameof(roleId));
         if (await db.Teams.CountAsync(x => teamSet.Contains(x.Id), cancellationToken) != teamSet.Count) throw new ArgumentException("One or more selected teams are invalid.", nameof(teamIds));
         var permissionIds = selections.Keys.ToHashSet();
         if (await db.Permissions.CountAsync(x => permissionIds.Contains(x.Id), cancellationToken) != permissionIds.Count) throw new ArgumentException("One or more selected permissions are invalid.", nameof(selections));
 
         var existing = await db.RoleTeamPermissions.Where(x => x.RoleId == roleId && teamSet.Contains(x.TeamId)).ToListAsync(cancellationToken);
+        if (!actor.IsAdmin)
+        {
+            // Delegation is bounded by actual current memberships and grants, never a role claim alone.
+            var memberships = await db.TeamMembers.AsNoTracking()
+                .Where(x => x.StaffId == actorStaffId && x.IsCurrent && teamSet.Contains(x.TeamId))
+                .Select(x => new { x.TeamId, x.RoleId }).ToListAsync(cancellationToken);
+            var actorGrants = await db.RoleTeamPermissions.AsNoTracking()
+                .Where(x => teamSet.Contains(x.TeamId) && db.TeamMembers.Any(m => m.StaffId == actorStaffId &&
+                    m.IsCurrent && m.TeamId == x.TeamId && m.RoleId == x.RoleId))
+                .Select(x => new { x.TeamId, x.PermissionId, x.Permission.Key }).ToListAsync(cancellationToken);
+            var configurationPermissionIds = await db.Permissions.AsNoTracking()
+                .Where(x => x.Module == "Configuration" || x.Key == "holidays.manage" || x.Key == "permissions.manage")
+                .Select(x => x.Id)
+                .ToListAsync(cancellationToken);
+            var managementId = await db.Permissions.Where(x => x.Key == "permissions.manage")
+                .Select(x => x.Id).SingleAsync(cancellationToken);
+            if (string.Equals(role.Name, "Administrator", StringComparison.OrdinalIgnoreCase) ||
+                memberships.Any(x => x.RoleId == roleId) ||
+                teamSet.Any(team => !actorGrants.Any(x => x.TeamId == team && x.Key == "permissions.manage")) ||
+                selections.Keys.Any(configurationPermissionIds.Contains) ||
+                existing.Any(x => configurationPermissionIds.Contains(x.PermissionId)) ||
+                existing.Any(x => x.PermissionId == managementId ||
+                    !actorGrants.Any(g => g.TeamId == x.TeamId && g.PermissionId == x.PermissionId)) ||
+                selections.Any(x => x.Value == true && (x.Key == managementId ||
+                    teamSet.Any(team => !actorGrants.Any(g => g.TeamId == team && g.PermissionId == x.Key)))))
+                throw new UnauthorizedAccessException("Delegated permission changes cannot affect your own role, administrator or permission-manager roles, or permissions beyond your grants in each selected team.");
+        }
         var now = DateTime.UtcNow;
         foreach (var selection in selections)
         {

@@ -1,5 +1,5 @@
 @page "/holidays"
-@attribute [Authorize(Policy = "AdminOnly")]
+@attribute [Authorize(Policy = ConfigurationAuthorization.HolidaysAccess)]
 
 <PageTitle>Holiday configuration</PageTitle>
 <link rel="stylesheet" href="css/holiday-liquid-glass.css" />

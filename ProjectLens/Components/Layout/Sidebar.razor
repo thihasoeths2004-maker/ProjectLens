@@ -3,6 +3,7 @@
 @using ProjectLens.Application.Interfaces.Services
 @inject AuthenticationStateProvider AuthenticationStateProvider
 @inject IPermissionService PermissionService
+@inject IAuthorizationService AuthorizationService
 @implements IAsyncDisposable
 @inject IJSRuntime JS
 
@@ -10,7 +11,7 @@
        class="pl-sidebar @(Expanded ? "sidebar-expanded" : "sidebar-collapsed")"
        aria-label="Primary navigation">
     <div class="pl-sidebar__brand">
-        <div class="pl-sidebar__mark" aria-hidden="true">PL</div>
+        <img class="pl-sidebar__mark" src="@Assets["images/projectlens-icon.png"]" width="40" height="40" alt="ProjectLens" />
         @if (Expanded)
         {
             <div class="pl-sidebar__brand-copy">
@@ -94,21 +95,28 @@
             }
         </nav>
 
-        <AuthorizeView Policy="AdminOnly">
+        @if (canManageHolidays || canViewPermissions)
+        {
             @if (Expanded) { <p class="pl-sidebar__section-label">Configuration</p> }
             <nav class="nav flex-column pl-sidebar__nav" aria-label="Configuration">
+                @if (canManageHolidays)
+                {
                 <NavLink href="/holidays" Match="NavLinkMatch.Prefix" class="nav-link pl-sidebar__link" ActiveClass="is-active" data-label="Holidays">
                     <span class="pl-sidebar__icon" aria-hidden="true"><span class="material-icons">event_available</span></span>
                     @if (Expanded)
                     { <span class="pl-sidebar__text">Holidays</span><span class="pl-sidebar__active-dot" aria-hidden="true"></span> }
                 </NavLink>
+                }
+                @if (canViewPermissions)
+                {
                 <NavLink href="/role-permissions" Match="NavLinkMatch.Prefix" class="nav-link pl-sidebar__link" ActiveClass="is-active" data-label="Role permissions">
                     <span class="pl-sidebar__icon" aria-hidden="true"><span class="material-icons">admin_panel_settings</span></span>
                     @if (Expanded)
                     { <span class="pl-sidebar__text">Role permissions</span><span class="pl-sidebar__active-dot" aria-hidden="true"></span> }
                 </NavLink>
+                }
             </nav>
-        </AuthorizeView>
+        }
 
         @if (Expanded)
         {
@@ -147,10 +155,14 @@
     private bool canViewProjects = true;
     private bool canViewTasks = true;
     private bool canViewStaff = true;
+    private bool canManageHolidays;
+    private bool canViewPermissions;
 
     protected override async Task OnInitializedAsync()
     {
         var user = (await AuthenticationStateProvider.GetAuthenticationStateAsync()).User;
+        canManageHolidays = (await AuthorizationService.AuthorizeAsync(user, null, ConfigurationAuthorization.HolidaysAccess)).Succeeded;
+        canViewPermissions = (await AuthorizationService.AuthorizeAsync(user, null, ConfigurationAuthorization.PermissionsAccess)).Succeeded;
         if (user.IsInRole(AuthorizationRoles.Administrator)) return;
         if (!int.TryParse(user.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value, out var staffId)) return;
         canViewProjects = await PermissionService.HasPermissionAsync(staffId, "projects.view");
