@@ -1,4 +1,4 @@
-/* User-approved smoky glass. Explicit markers keep other pages unchanged. */
+/* Shared smoky surfaces. Explicit dialog markers opt into static frost below. */
 .pl-smoky-glass.pl-glass-dialog,
 .pl-smoky-glass.pl-glass-message,
 [style*="--pl-smoky-message"] {
@@ -29,6 +29,39 @@ html:has(#radzen-theme-link[href*="-dark"]) :is(.pl-smoky-glass.pl-glass-dialog,
     --pl-glass-success: #94d6b0;
 }
 
+/* Frosted dialogs retain the smoky palette without filtering
+   the page or blending it through the panel and every nested control. */
+.pl-smoky-glass:is(.pl-glass-dialog--danger, .pl-glass-dialog--frosted) {
+    --pl-confirm-top: #dce3eb;
+    --pl-confirm-bottom: #becad6;
+    --pl-confirm-control-top: #e8eef4;
+    --pl-confirm-control-bottom: #cbd7e3;
+    --pl-confirm-control-line: #adbdcf;
+    --pl-confirm-rim: rgba(255, 255, 255, .72);
+    --pl-glass-solid: var(--pl-confirm-bottom);
+    --pl-glass-surface: linear-gradient(160deg, var(--pl-confirm-top), var(--pl-confirm-bottom));
+    --pl-glass-shadow: inset 0 1px 0 var(--pl-confirm-rim), 0 8px 24px rgba(24, 36, 54, .16);
+    --pl-glass-backdrop: none;
+    --pl-glass-enter-animation: pl-frost-confirmation-enter 160ms ease both;
+    --pl-glass-button-surface: linear-gradient(180deg, var(--pl-confirm-control-top), var(--pl-confirm-control-bottom));
+    --pl-glass-button-shadow: inset 0 1px 0 var(--pl-confirm-rim);
+    --pl-glass-button-transition: border-color .12s ease, color .12s ease;
+    --pl-glass-button-hover: var(--pl-confirm-control-top);
+    --pl-glass-button-hover-line: var(--pl-confirm-control-line);
+    --pl-glass-danger-surface: linear-gradient(180deg, #a74348, #96363e);
+    --pl-glass-danger-hover: #89313a;
+    --pl-glass-primary-surface: linear-gradient(180deg, #3d6597, #2b507f);
+}
+html:has(#radzen-theme-link[href*="-dark"]) .pl-smoky-glass:is(.pl-glass-dialog--danger, .pl-glass-dialog--frosted) {
+    --pl-confirm-top: #4a5a6d;
+    --pl-confirm-bottom: #37475a;
+    --pl-confirm-control-top: #536579;
+    --pl-confirm-control-bottom: #425367;
+    --pl-confirm-control-line: #73849a;
+    --pl-confirm-rim: rgba(227, 238, 251, .16);
+    --pl-glass-solid: var(--pl-confirm-bottom);
+}
+
 .pl-smoky-glass.pl-glass-dialog:is(dialog, .rz-dialog, .rz-popup),
 html:has(#radzen-theme-link) .pl-smoky-glass.pl-glass-dialog.rz-popup.wbs-progress-status-popup,
 .pl-smoky-glass.pl-glass-message,
@@ -40,8 +73,8 @@ html:has(#radzen-theme-link) .pl-smoky-glass.pl-glass-dialog.rz-popup.wbs-progre
     background: var(--pl-glass-surface);
     color: var(--pl-glass-ink);
     box-shadow: var(--pl-glass-shadow);
-    backdrop-filter: blur(20px) saturate(110%);
-    -webkit-backdrop-filter: blur(20px) saturate(110%);
+    backdrop-filter: var(--pl-glass-backdrop, blur(20px) saturate(110%));
+    -webkit-backdrop-filter: var(--pl-glass-backdrop, blur(20px) saturate(110%));
 }
 
 .pl-smoky-glass.pl-glass-dialog:is(dialog, .rz-dialog) { max-height: calc(100dvh - 32px); }
@@ -49,7 +82,7 @@ html:has(#radzen-theme-link) .pl-smoky-glass.pl-glass-dialog.rz-popup.wbs-progre
 .pl-smoky-glass.pl-glass-dialog.rz-dialog,
 .pl-smoky-glass.pl-glass-dialog.rz-popup,
 .rz-notification-item-wrapper[style*="--pl-smoky-message"] {
-    animation: pl-glass-message-enter .3s cubic-bezier(.22, 1, .36, 1) both;
+    animation: var(--pl-glass-enter-animation, pl-glass-message-enter .3s cubic-bezier(.22, 1, .36, 1) both);
 }
 
 .pl-smoky-glass.pl-glass-dialog::backdrop,
@@ -58,6 +91,12 @@ html:has(#radzen-theme-link) .pl-smoky-glass.pl-glass-dialog.rz-popup.wbs-progre
     backdrop-filter: blur(7px);
     -webkit-backdrop-filter: blur(7px);
     animation: pl-glass-backdrop-enter .2s ease both;
+}
+.pl-smoky-glass:is(.pl-glass-dialog--danger, .pl-glass-dialog--frosted)::backdrop,
+.pl-glass-dialog-wrapper:has(:is(.pl-glass-dialog--danger, .pl-glass-dialog--frosted)) .rz-dialog-mask {
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+    animation: pl-frost-confirmation-enter 160ms ease both;
 }
 
 .pl-smoky-glass.pl-glass-dialog :is(h2, h4, .rz-dialog-title, .wbs-status-help-section strong) {
@@ -80,8 +119,8 @@ html:has(#radzen-theme-link) .pl-smoky-glass.pl-glass-dialog.rz-popup.wbs-progre
 
 .pl-smoky-glass.pl-glass-dialog :is(.pl-header__logout-dialog-icon, .holiday-dialog-icon) {
     border: 1px solid var(--pl-glass-line);
-    background: linear-gradient(145deg, rgba(255, 255, 255, .14), rgba(255, 255, 255, .025));
-    box-shadow: inset 0 1px 0 rgba(255, 255, 255, .55), inset 0 -1px 0 rgba(28, 44, 66, .16), 0 3px 8px rgba(24, 36, 54, .08);
+    background: var(--pl-glass-button-surface, linear-gradient(145deg, rgba(255, 255, 255, .14), rgba(255, 255, 255, .025)));
+    box-shadow: var(--pl-glass-button-shadow, inset 0 1px 0 rgba(255, 255, 255, .55), inset 0 -1px 0 rgba(28, 44, 66, .16), 0 3px 8px rgba(24, 36, 54, .08));
     color: var(--pl-glass-ink);
 }
 
@@ -90,31 +129,31 @@ html:has(#radzen-theme-link) .pl-smoky-glass.pl-glass-dialog.rz-popup.wbs-progre
     min-height: 44px;
     border: 1px solid var(--pl-glass-line);
     border-radius: 14px;
-    background: linear-gradient(145deg, rgba(255, 255, 255, .14), rgba(255, 255, 255, .025));
-    box-shadow: inset 0 1px 0 rgba(255, 255, 255, .55), inset 0 -1px 0 rgba(28, 44, 66, .16), 0 3px 8px rgba(24, 36, 54, .08);
+    background: var(--pl-glass-button-surface, linear-gradient(145deg, rgba(255, 255, 255, .14), rgba(255, 255, 255, .025)));
+    box-shadow: var(--pl-glass-button-shadow, inset 0 1px 0 rgba(255, 255, 255, .55), inset 0 -1px 0 rgba(28, 44, 66, .16), 0 3px 8px rgba(24, 36, 54, .08));
     color: var(--pl-glass-ink);
     font-family: inherit;
-    transition: background .2s ease, border-color .2s ease, transform .2s cubic-bezier(.22, 1, .36, 1);
+    transition: var(--pl-glass-button-transition, background .2s ease, border-color .2s ease, transform .2s cubic-bezier(.22, 1, .36, 1));
 }
 .pl-smoky-glass.pl-glass-dialog :is(.pl-glass-button, .pl-header__logout-cancel, .holiday-button,
     .holiday-icon-button, .profile-viewer-close, .wbs-status-help-close, .rz-button.rz-variant-filled):hover:not(:disabled) {
-    background: rgba(255, 255, 255, .23);
-    border-color: rgba(255, 255, 255, .75);
+    background: var(--pl-glass-button-hover, rgba(255, 255, 255, .23));
+    border-color: var(--pl-glass-button-hover-line, rgba(255, 255, 255, .75));
 }
 .pl-smoky-glass.pl-glass-dialog :is(.pl-glass-button--danger, .pl-header__logout-confirm, .holiday-button.destructive),
 .pl-smoky-glass.pl-glass-dialog--danger .rz-button.rz-primary {
     border-color: rgba(255, 191, 183, .38);
-    background: linear-gradient(145deg, rgba(167, 56, 57, .9), rgba(153, 50, 56, .94));
+    background: var(--pl-glass-danger-surface, linear-gradient(145deg, rgba(167, 56, 57, .9), rgba(153, 50, 56, .94)));
     color: #fff;
 }
 .pl-smoky-glass.pl-glass-dialog :is(.pl-glass-button--danger, .pl-header__logout-confirm, .holiday-button.destructive):hover:not(:disabled),
 .pl-smoky-glass.pl-glass-dialog--danger .rz-button.rz-primary:hover:not(:disabled) {
-    background: linear-gradient(145deg, rgba(151, 43, 48, .96), rgba(132, 35, 44, .98));
+    background: var(--pl-glass-danger-hover, linear-gradient(145deg, rgba(151, 43, 48, .96), rgba(132, 35, 44, .98)));
     color: #fff;
 }
 .pl-smoky-glass.pl-glass-dialog .holiday-button.primary {
     border-color: rgba(177, 211, 255, .5);
-    background: linear-gradient(145deg, rgba(46, 93, 152, .85), rgba(35, 75, 128, .92));
+    background: var(--pl-glass-primary-surface, linear-gradient(145deg, rgba(46, 93, 152, .85), rgba(35, 75, 128, .92)));
     color: #fff;
 }
 .pl-smoky-glass.pl-glass-dialog .holiday-button.primary:hover:not(:disabled) { background: #234b80; color: #fff; }
@@ -147,6 +186,7 @@ html:has(#radzen-theme-link) .pl-smoky-glass.pl-glass-dialog.rz-popup.wbs-progre
     to { opacity: 1; transform: translateY(0) scale(1); }
 }
 @keyframes pl-glass-backdrop-enter { from { opacity: 0; } to { opacity: 1; } }
+@keyframes pl-frost-confirmation-enter { from { opacity: 0; } to { opacity: 1; } }
 
 @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
     .pl-smoky-glass.pl-glass-dialog:is(dialog, .rz-dialog, .rz-popup),
@@ -169,7 +209,9 @@ html:has(#radzen-theme-link) .pl-smoky-glass.pl-glass-dialog.rz-popup.wbs-progre
     .pl-smoky-glass.pl-glass-dialog.rz-dialog,
     .pl-smoky-glass.pl-glass-dialog.rz-popup,
     .pl-smoky-glass.pl-glass-dialog::backdrop,
+    .pl-smoky-glass:is(.pl-glass-dialog--danger, .pl-glass-dialog--frosted)::backdrop,
     .pl-glass-dialog-wrapper .rz-dialog-mask,
+    .pl-glass-dialog-wrapper:has(:is(.pl-glass-dialog--danger, .pl-glass-dialog--frosted)) .rz-dialog-mask,
     .rz-notification-item-wrapper[style*="--pl-smoky-message"] { animation: none; }
     .pl-smoky-glass.pl-glass-dialog button { transition: none; }
 }

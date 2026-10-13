@@ -4,8 +4,11 @@
 
 <section class="holiday-import" aria-label="Import holidays from Excel" aria-busy="@busy">
     <header class="holiday-import-intro holiday-import-header">
+        <span class="holiday-import-icon" aria-hidden="true"><RadzenIcon Icon="event_available" /></span>
         <div class="holiday-import-copy">
-            <h2>Import holidays</h2>
+            <span class="holiday-import-badge"><RadzenIcon Icon="table_view" aria-hidden="true" />Excel import</span>
+            <h2>Import your calendar</h2>
+            <p>Upload an Excel file, review every row, then import the validated records together.</p>
         </div>
         <a class="holiday-button" href="downloads/holiday-import-template" download><RadzenIcon Icon="download" />Download template</a>
     </header>
@@ -26,21 +29,26 @@
         }
     </ol>
     <div class="holiday-upload holiday-glass holiday-workbook-panel">
+        <span class="holiday-workbook-icon" aria-hidden="true"><RadzenIcon Icon="upload_file" /></span>
         <div class="holiday-workbook-copy">
-            <h3 title="@fileName">@(fileName ?? "Choose an Excel workbook")</h3>
-            <div class="holiday-file-specs"><span>.xlsx</span><span>Max 5 MB</span><span>Max 5,000 rows</span></div>
+            <span class="holiday-workbook-eyebrow">Holiday workbook</span>
+            <h3 title="@fileName">@(fileName ?? "Bring your calendar into one place")</h3>
+            <p>@(fileName == null ? "Choose your Excel file to get started. We'll check every row before importing." : "Choose another workbook to replace the current preview.")</p>
+            <div class="holiday-file-specs"><span>.xlsx workbook</span><span>Up to 5 MB</span><span>5,000 rows max</span></div>
         </div>
         <label class="holiday-workbook-picker @(busy ? "is-disabled" : "")">
-            <RadzenIcon Icon="folder_open" aria-hidden="true" />@(fileName != null ? "Replace file" : "Choose file")
+            <RadzenIcon Icon="folder_open" aria-hidden="true" />@(fileName != null ? "Replace file" : "Choose Excel file")
             <InputFile @key="fileKey" OnChange="Upload" accept=".xlsx" disabled="@busy" aria-label="Choose holiday Excel file" />
         </label>
     </div>
-    <details class="holiday-import-guide">
-        <summary>File format <span>Holidays sheet</span></summary>
-        <div class="holiday-guide-body"><p>Only the Holidays sheet is imported. Required columns:</p>
+    <section class="holiday-workbook-format" aria-label="Workbook format">
+        <span class="holiday-format-icon" aria-hidden="true"><RadzenIcon Icon="table_view" /></span>
+        <div class="holiday-format-copy">
+            <h3>Required sheet: Holidays</h3>
+            <p>Include these columns in your workbook. Examples in other sheets are not imported.</p>
             <div class="holiday-workbook-columns"><span>Date</span><span>Name</span><span>IsNonWorkingDay <small>1 or 0</small></span><span>Description</span></div>
         </div>
-    </details>
+    </section>
     @if (error != null)
     {
         <div class="holiday-import-feedback pl-smoky-glass pl-glass-message" role="alert">

@@ -90,11 +90,15 @@ public partial class ForgotPassword : IAsyncDisposable
                     if (step != RecoveryStep.Verify) break;
                     resendAfter = Clock.GetUtcNow().AddSeconds(60);
                     feedbackTitle = "Check your company inbox";
-                    feedbackText = "If this email is registered, a code will arrive when permitted. Use the latest code.";
+                    feedbackText = "A recovery code has been requested for your registered email. Delivery is subject to sending limits. Use the latest code.";
                     break;
                 case "verified": SetStep(RecoveryStep.Password, response.ExpiresAtUtc); break;
                 case "reset": SetStep(RecoveryStep.Complete, null); break;
                 case "company-email-required": SetError("Use your company email", "Enter the registered address ending in @diracetechnology.com.", "email"); break;
+                case "email-not-registered":
+                    SetStep(RecoveryStep.Email, null);
+                    resendAfter = null;
+                    SetError("Email not registered", "This email address is not registered. Check the address or contact your administrator.", "email"); break;
                 case "invalid-or-expired-code": SetError("Check your recovery code", "That code is invalid or expired. Use the latest code, or request a new one.", "otp"); break;
                 case "invalid-or-expired-session": Expire(); break;
                 case "password-rules": SetError("Check your new password", $"Use {StaffPasswordRules.MinimumLength}–{StaffPasswordRules.MaximumLength} characters, not only spaces.", "newPassword"); break;

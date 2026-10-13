@@ -40,9 +40,19 @@ public sealed class StaffCookieAuthenticationEvents(StaffAuthenticationVersion v
     }
 }
 
-public sealed class StaffRevalidatingAuthenticationStateProvider(ILoggerFactory loggerFactory, IServiceScopeFactory scopes)
-    : RevalidatingServerAuthenticationStateProvider(loggerFactory)
+public sealed class StaffRevalidatingAuthenticationStateProvider : RevalidatingServerAuthenticationStateProvider
 {
+    private readonly IServiceScopeFactory scopes;
+
+    public StaffRevalidatingAuthenticationStateProvider(ILoggerFactory loggerFactory, IServiceScopeFactory scopes)
+        : base(loggerFactory)
+    {
+        this.scopes = scopes;
+        AuthenticationStateChanged += _ => IsAuthenticationStateInitialized = true;
+    }
+
+    public bool IsAuthenticationStateInitialized { get; private set; }
+
     protected override TimeSpan RevalidationInterval => TimeSpan.FromSeconds(30);
 
     protected override async Task<bool> ValidateAuthenticationStateAsync(AuthenticationState state, CancellationToken cancellationToken)

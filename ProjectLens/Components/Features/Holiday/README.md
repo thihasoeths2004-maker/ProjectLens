@@ -6,7 +6,11 @@ The feature uses `WorkingCalendars` and follows the existing `Pages`, `Component
 
 All configuration operations and the template endpoint require `AdminOnly`. Shared validation trims Unicode text, normalizes dates to midnight and applies name/description limits of 200/1000 characters. Dates are unique by calendar day, including legacy rows with timestamps. Original-value snapshots prevent silent overwrites or deletes after a record changes.
 
+Add/Edit dialogs opt into `pl-glass-dialog--frosted` from the shared confirmation stylesheet. Their smoky grey panels, fields, header and controls use opaque gradients and inset rims, with no panel or backdrop blur and a short opacity entrance. The blue Save action, calendar behavior, validation, focus restoration and theme colors are preserved.
+
 ## Excel import
+
+The import content retains the navy introductory banner, teal workbook panel and warm required-sheet card from the previous design, using opaque frosted fills and inset rims. The existing step progress bar remains separate and unchanged.
 
 Download the runtime template at `/downloads/holiday-import-template`. Only the `Holidays` sheet is imported; row 1 must contain `Date`, `Name`, `IsNonWorkingDay`, `Description` in that order. Guidance and the sample New Year row are on separate sheets, so the import sheet starts empty. The database generates Id.
 

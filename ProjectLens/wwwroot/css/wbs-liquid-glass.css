@@ -1,4 +1,4 @@
-/* WBS drawer only. Radzen portals retain their explicit menu/help markers. */
+/* Scoped WBS surfaces. Radzen portals retain their explicit menu/help markers. */
 :where(.wbs-settings-drawer, .wbs-progress-dialog, .wbs-liquid-popup, :is(.rz-dropdown-panel, .rz-multiselect-panel):has([style*="--wbs-liquid-menu"]),
     [style*="--wbs-liquid-tooltip"], .rz-tooltip:is([style*="--wbs-liquid-tooltip"], :has([style*="--wbs-liquid-tooltip"]))) {
     --wbs-glass-surface: rgba(28, 44, 66, .76);
@@ -59,27 +59,45 @@ html:has(#radzen-theme-link[href*="material"]:not([href*="-dark"]))
 
 #wbs-settings-drawer[hidden] { display: none; pointer-events: none; }
 
-/* Keep detail cards sharp; softly blur the page behind the dialog. */
-.wbs-progress-dialog.pl-smoky-glass.pl-glass-dialog.rz-dialog {
+/* Progress details use static frost; confirmations and help retain smoky glass.
+   Match the theme selector so generic liquid tokens cannot replace opaque fills. */
+.wbs-progress-dialog.pl-smoky-glass.pl-glass-dialog.rz-dialog,
+html:has(#radzen-theme-link) .wbs-progress-dialog.pl-smoky-glass.pl-glass-dialog.rz-dialog {
     --wbs-frost-backdrop: none;
-    --wbs-glass-surface: rgba(128, 146, 166, .08);
-    --wbs-glass-wash: rgba(128, 146, 166, .04);
-    --wbs-glass-edge: var(--pl-glass-line);
-    --wbs-glass-shine: rgba(255, 255, 255, .28);
+    --wbs-dialog-frost-top: #e4eaf0;
+    --wbs-dialog-frost-bottom: #cbd5df;
+    --wbs-glass-surface: #f7fafd;
+    --wbs-glass-wash: #e2eaf2;
+    --wbs-glass-edge: #bcc9d8;
+    --wbs-glass-shine: rgba(255, 255, 255, .72);
+    --wbs-glass-shadow: inset 0 1px 0 var(--wbs-glass-shine);
     --wbs-glass-ink: var(--pl-glass-ink);
     --wbs-glass-muted: var(--pl-glass-muted);
-    --wbs-glass-blue: var(--pl-glass-focus);
+    --wbs-glass-blue: #1c61d2;
     --wbs-progress-status-columns: repeat(4, minmax(0, 1fr));
     box-sizing: border-box;
     height: calc(100dvh - 32px);
     max-height: calc(100dvh - 32px);
     inset-block-start: auto !important;
+    background: linear-gradient(180deg, var(--wbs-dialog-frost-top), var(--wbs-dialog-frost-bottom));
+    box-shadow: inset 0 1px 0 var(--wbs-glass-shine), 0 8px 24px rgba(24, 36, 54, .16);
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
     animation: wbs-progress-dialog-in 160ms ease both;
+}
+html:has(#radzen-theme-link[href*="-dark"]) .wbs-progress-dialog.pl-smoky-glass.pl-glass-dialog.rz-dialog {
+    --wbs-dialog-frost-top: #374557;
+    --wbs-dialog-frost-bottom: #293749;
+    --wbs-glass-surface: #37485c;
+    --wbs-glass-wash: #2b3a4d;
+    --wbs-glass-edge: #586a80;
+    --wbs-glass-shine: rgba(227, 238, 251, .12);
+    --wbs-glass-blue: #91c5ff;
 }
 .rz-dialog-wrapper.wbs-progress-dialog-wrapper { inset: 0; }
 .rz-dialog-wrapper.wbs-progress-dialog-wrapper .rz-dialog-mask {
-    backdrop-filter: blur(4px);
-    -webkit-backdrop-filter: blur(4px);
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
 }
 .wbs-progress-dialog .rz-dialog-titlebar { flex-shrink: 0; }
 .wbs-progress-dialog .rz-dialog-titlebar-close {
@@ -91,16 +109,16 @@ html:has(#radzen-theme-link[href*="material"]:not([href*="-dark"]))
     width: 38px;
     height: 38px;
     padding: 0;
-    border: 1px solid var(--pl-glass-line);
+    border: 1px solid var(--wbs-glass-edge);
     border-radius: 12px;
-    background: var(--pl-glass-solid);
+    background: var(--wbs-glass-wash);
     color: var(--pl-glass-ink);
     opacity: 1;
-    box-shadow: inset 0 1px 0 rgba(255, 255, 255, .25), 0 2px 6px rgba(24, 36, 54, .12);
+    box-shadow: var(--wbs-glass-shadow);
 }
 .wbs-progress-dialog .rz-dialog-titlebar-close .rzi { color: inherit; font-size: 22px; }
 .wbs-progress-dialog .rz-dialog-titlebar-close:hover {
-    background: color-mix(in srgb, var(--pl-glass-focus) 12%, var(--pl-glass-solid));
+    background: color-mix(in srgb, var(--pl-glass-focus) 12%, var(--wbs-glass-wash));
     border-color: var(--pl-glass-focus);
     color: var(--pl-glass-ink);
 }
@@ -115,12 +133,12 @@ html:has(#radzen-theme-link[href*="material"]:not([href*="-dark"]))
 .wbs-progress-dialog .wbs-progress-summary {
     --wbs-summary-ink: var(--pl-glass-ink);
     --wbs-summary-muted: var(--pl-glass-muted);
-    --wbs-summary-accent: var(--pl-glass-focus);
-    --wbs-summary-line: color-mix(in srgb, var(--pl-glass-ink) 18%, transparent);
+    --wbs-summary-accent: var(--wbs-glass-blue);
+    --wbs-summary-line: var(--wbs-glass-edge);
     --wbs-summary-tile: var(--wbs-glass-wash);
-    --wbs-summary-tab-ink: var(--pl-glass-focus);
-    --wbs-summary-tab-active: color-mix(in srgb, var(--pl-glass-focus) 9%, transparent);
-    --wbs-summary-tab-shadow: inset 0 0 0 1px var(--pl-glass-line);
+    --wbs-summary-tab-ink: var(--wbs-glass-blue);
+    --wbs-summary-tab-active: linear-gradient(180deg, color-mix(in srgb, var(--wbs-glass-blue) 5%, var(--wbs-glass-surface)), color-mix(in srgb, var(--wbs-glass-blue) 13%, var(--wbs-glass-surface)));
+    --wbs-summary-tab-shadow: inset 0 1px 0 var(--wbs-glass-shine);
     --wbs-status-deadline: var(--pl-glass-danger);
     container: wbs-progress / inline-size;
     margin: 0;
@@ -133,12 +151,12 @@ html:has(#radzen-theme-link[href*="material"]:not([href*="-dark"]))
     width: fit-content;
     max-width: 100%;
     padding: 6px 10px;
-    border: 1px solid var(--pl-glass-line);
+    border: 1px solid var(--wbs-glass-edge);
     border-radius: 12px;
-    background: var(--pl-glass-solid);
+    background: var(--wbs-glass-wash);
     color: var(--pl-glass-ink);
     line-height: 1.5;
-    box-shadow: inset 0 1px 0 rgba(255, 255, 255, .25);
+    box-shadow: var(--wbs-glass-shadow);
 }
 .wbs-progress-dialog.pl-smoky-glass .wbs-progress-assessment strong { font-weight: 650; }
 .wbs-progress-dialog.pl-smoky-glass .wbs-progress-footer { flex-wrap: nowrap; }
@@ -166,7 +184,8 @@ html:has(#radzen-theme-link[href*="material"]:not([href*="-dark"]))
     .wbs-progress-dialog.pl-glass-dialog .rz-dialog-content { padding: 8px 16px 18px; }
 }
 @media (prefers-reduced-motion: reduce) {
-    .wbs-progress-dialog.pl-smoky-glass.pl-glass-dialog.rz-dialog { animation: none; }
+    .wbs-progress-dialog.pl-smoky-glass.pl-glass-dialog.rz-dialog,
+    html:has(#radzen-theme-link) .wbs-progress-dialog.pl-smoky-glass.pl-glass-dialog.rz-dialog { animation: none; }
 }
 @media (prefers-reduced-transparency: reduce) {
     .wbs-progress-dialog.pl-smoky-glass.pl-glass-dialog.rz-dialog,
@@ -232,13 +251,13 @@ html:has(#radzen-theme-link[href*="material"]:not([href*="-dark"]))
     padding: 12px;
     container: wbs-progress / inline-size;
 }
-:is(#wbs-settings-drawer, .wbs-progress-dialog) :is(.wbs-progress-hero, .wbs-progress-count),
+#wbs-settings-drawer :is(.wbs-progress-hero, .wbs-progress-count),
 #wbs-settings-drawer .wbs-phase-progress {
     border-radius: 18px;
     background: linear-gradient(145deg, var(--wbs-glass-surface), var(--wbs-glass-wash));
     transition: border-color 160ms ease;
 }
-/* By-phase cards only: static frost inside the existing glass dialog. */
+/* By-phase cards retain their existing static frost. */
 .wbs-progress-dialog .wbs-phase-progress-list {
     /* Opaque washes retain the frost without blending the page into every card. */
     --wbs-phase-frost-top: #f7fafd;
@@ -283,7 +302,8 @@ html:has(#radzen-theme-link[href*="-dark"]) .wbs-progress-dialog .wbs-phase-prog
 :is(#wbs-settings-drawer, .wbs-progress-dialog) .wbs-progress-hero { padding: 10px 14px; gap: 12px; }
 :is(#wbs-settings-drawer, .wbs-progress-dialog) .wbs-progress-total { font-size: 28px; font-weight: 700; }
 :is(#wbs-settings-drawer, .wbs-progress-dialog) .wbs-progress-hero-content strong { font-weight: 600; }
-:is(#wbs-settings-drawer, .wbs-progress-dialog) .wbs-progress-track {
+#wbs-settings-drawer .wbs-progress-track,
+.wbs-progress-dialog .wbs-progress-track {
     height: 6px;
     border-radius: 999px;
     background: color-mix(in srgb, var(--wbs-glass-blue) 13%, transparent);
@@ -292,7 +312,7 @@ html:has(#radzen-theme-link[href*="-dark"]) .wbs-progress-dialog .wbs-phase-prog
 :is(#wbs-settings-drawer, .wbs-progress-dialog) .wbs-progress-track > span {
     background: linear-gradient(90deg, var(--wbs-status-completed), color-mix(in srgb, var(--wbs-status-completed) 65%, #9dd6c1));
 }
-:is(#wbs-settings-drawer, .wbs-progress-dialog) .wbs-progress-tabs .rz-tabview-nav {
+#wbs-settings-drawer .wbs-progress-tabs .rz-tabview-nav {
     width: min(100%, 360px);
     position: relative;
     isolation: isolate;
@@ -304,7 +324,7 @@ html:has(#radzen-theme-link[href*="-dark"]) .wbs-progress-dialog .wbs-phase-prog
     box-shadow: var(--wbs-glass-shadow);
 }
 /* One lens slides between the two tabs rather than flashing two backgrounds. */
-:is(#wbs-settings-drawer, .wbs-progress-dialog) .wbs-progress-tabs .rz-tabview-nav::before {
+#wbs-settings-drawer .wbs-progress-tabs .rz-tabview-nav::before {
     content: "";
     position: absolute;
     z-index: 0;
@@ -319,8 +339,8 @@ html:has(#radzen-theme-link[href*="-dark"]) .wbs-progress-dialog .wbs-phase-prog
     pointer-events: none;
     transition: transform 160ms var(--wbs-glass-ease);
 }
-:is(#wbs-settings-drawer, .wbs-progress-dialog) .wbs-progress-tabs .rz-tabview-nav:has(li:last-child.rz-tabview-selected)::before { transform: translateX(calc(100% + 4px)); }
-:is(#wbs-settings-drawer, .wbs-progress-dialog) .wbs-progress-tabs .rz-tabview-nav li {
+#wbs-settings-drawer .wbs-progress-tabs .rz-tabview-nav:has(li:last-child.rz-tabview-selected)::before { transform: translateX(calc(100% + 4px)); }
+#wbs-settings-drawer .wbs-progress-tabs .rz-tabview-nav li {
     position: relative;
     z-index: 1;
     background: transparent;
@@ -329,9 +349,68 @@ html:has(#radzen-theme-link[href*="-dark"]) .wbs-progress-dialog .wbs-phase-prog
 }
 :is(#wbs-settings-drawer, .wbs-progress-dialog) .wbs-progress-tabs .rz-tabview-nav li button { min-height: 36px; color: var(--wbs-glass-muted); transition: color 200ms ease; }
 :is(#wbs-settings-drawer, .wbs-progress-dialog) .wbs-progress-tabs .rz-tabview-nav li.rz-tabview-selected button { color: var(--wbs-glass-blue); }
-:is(#wbs-settings-drawer, .wbs-progress-dialog) .wbs-progress-tabs .rz-tabview-nav li:not(.rz-tabview-selected):hover { background: color-mix(in srgb, var(--wbs-glass-blue) 5%, transparent); }
+#wbs-settings-drawer .wbs-progress-tabs .rz-tabview-nav li:not(.rz-tabview-selected):hover { background: color-mix(in srgb, var(--wbs-glass-blue) 5%, transparent); }
+/* The dialog selects a static frosted tile, without a sliding glass layer. */
+.wbs-progress-dialog .wbs-progress-summary .wbs-progress-tabs .rz-tabview-nav {
+    width: min(100%, 360px);
+    gap: 4px;
+    padding: 4px;
+    border: 1px solid var(--wbs-glass-edge);
+    border-radius: 19px;
+    background: linear-gradient(180deg, var(--wbs-glass-surface), var(--wbs-glass-wash));
+    box-shadow: var(--wbs-glass-shadow);
+}
+.wbs-progress-dialog .wbs-progress-tabs .rz-tabview-nav::before { content: none; }
+.wbs-progress-dialog .wbs-progress-summary .wbs-progress-tabs .rz-tabview-nav li {
+    box-sizing: border-box;
+    border: 1px solid transparent;
+    border-radius: 15px;
+    background: transparent;
+    box-shadow: none;
+    transition: none;
+}
+.wbs-progress-dialog .wbs-progress-summary .wbs-progress-tabs .rz-tabview-nav li.rz-tabview-selected {
+    border-color: color-mix(in srgb, var(--wbs-glass-blue) 45%, var(--wbs-glass-edge));
+    background: var(--wbs-summary-tab-active);
+    box-shadow: var(--wbs-summary-tab-shadow);
+}
+.wbs-progress-dialog .wbs-progress-summary .wbs-progress-tabs .rz-tabview-nav li:not(.rz-tabview-selected):hover {
+    border-color: transparent;
+    background: color-mix(in srgb, var(--wbs-glass-blue) 6%, var(--wbs-glass-surface));
+    box-shadow: none;
+}
+.wbs-progress-dialog .wbs-overall-progress {
+    border: 1px solid var(--wbs-glass-edge);
+    border-radius: 18px;
+    background: linear-gradient(180deg, var(--wbs-glass-surface), var(--wbs-glass-wash));
+    box-shadow: var(--wbs-glass-shadow);
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+}
+.wbs-progress-dialog .wbs-overall-progress .wbs-progress-track {
+    background: color-mix(in srgb, var(--wbs-glass-blue) 13%, var(--wbs-glass-wash));
+    box-shadow: none;
+}
+.wbs-progress-dialog .wbs-progress-status-cards .wbs-progress-counts:not(.is-compact) .wbs-progress-count {
+    contain: paint;
+    padding: 10px 30px 10px 10px;
+    border: 1px solid var(--wbs-glass-edge);
+    border-left: 3px solid color-mix(in srgb, var(--wbs-summary-count-ink) 52%, var(--wbs-glass-edge));
+    border-radius: 17px;
+    background: linear-gradient(180deg, var(--wbs-glass-surface), color-mix(in srgb, var(--wbs-summary-count-ink) 4%, var(--wbs-glass-wash)));
+    box-shadow: var(--wbs-glass-shadow);
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+}
+.wbs-progress-dialog .wbs-progress-status-cards .wbs-progress-status-icon {
+    width: 30px;
+    height: 30px;
+    border-color: color-mix(in srgb, var(--wbs-summary-count-ink) 22%, var(--wbs-glass-edge));
+    background: color-mix(in srgb, var(--wbs-summary-count-ink) 8%, var(--wbs-glass-surface));
+    box-shadow: none;
+}
 :is(#wbs-settings-drawer, .wbs-progress-dialog) .wbs-progress-counts:not(.is-compact) { grid-template-columns: var(--wbs-progress-status-columns, repeat(auto-fit, minmax(min(100%, 170px), 1fr))); gap: 8px; margin-top: 8px; }
-:is(#wbs-settings-drawer, .wbs-progress-dialog) .wbs-progress-counts:not(.is-compact) .wbs-progress-count {
+#wbs-settings-drawer .wbs-progress-counts:not(.is-compact) .wbs-progress-count {
     /* These cards already clip the decorative wave and position the info icon. */
     contain: paint;
     padding: 10px 30px 10px 10px;
@@ -339,7 +418,7 @@ html:has(#radzen-theme-link[href*="-dark"]) .wbs-progress-dialog .wbs-phase-prog
     background: linear-gradient(150deg, var(--wbs-glass-surface) 20%, color-mix(in srgb, var(--wbs-summary-count-ink) 8%, var(--wbs-glass-wash)));
     box-shadow: inset 3px 0 0 color-mix(in srgb, var(--wbs-summary-count-ink) 52%, transparent), var(--wbs-glass-shadow);
 }
-:is(#wbs-settings-drawer, .wbs-progress-dialog) .wbs-progress-counts:not(.is-compact) .wbs-progress-status-icon {
+#wbs-settings-drawer .wbs-progress-counts:not(.is-compact) .wbs-progress-status-icon {
     width: 30px;
     height: 30px;
     border-color: var(--wbs-glass-edge);

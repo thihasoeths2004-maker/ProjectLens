@@ -98,7 +98,7 @@ public static class PasswordRecoveryEndpoint
             };
             if (result.Status == RecoveryStatus.Requested)
             {
-                // Hide normal SQL hit/miss timing as well as moving provider latency out of the request.
+                // Keep normal request timing stable; provider latency stays out of the request.
                 var remaining = TimeSpan.FromMilliseconds(300 + RandomNumberGenerator.GetInt32(25)) - Stopwatch.GetElapsedTime(started);
                 if (remaining > TimeSpan.Zero) await Task.Delay(remaining, context.RequestAborted);
             }
@@ -113,7 +113,7 @@ public static class PasswordRecoveryEndpoint
                 context.Response.Cookies.Delete(GrantCookie, cookie);
             }
             if (result.GrantToken is not null) context.Response.Cookies.Append(GrantCookie, result.GrantToken, cookie);
-            if (result.Status is RecoveryStatus.Reset or RecoveryStatus.InvalidSession)
+            if (result.Status is RecoveryStatus.Reset or RecoveryStatus.InvalidSession or RecoveryStatus.EmailNotRegistered)
             {
                 context.Response.Cookies.Delete(FlowCookie, cookie);
                 context.Response.Cookies.Delete(GrantCookie, cookie);
@@ -122,11 +122,12 @@ public static class PasswordRecoveryEndpoint
                 await context.SignOutAsync(CookieAuthenticationDefaults.AuthenticationScheme);
             return result.Status switch
             {
-                RecoveryStatus.Requested => Results.Json(new { code = "requested", message = "If this company email is registered, a recovery code will be sent when permitted.", expiresAtUtc = result.ExpiresAtUtc }),
+                RecoveryStatus.Requested => Results.Json(new { code = "requested", message = "A recovery code has been requested for this registered email. Delivery is subject to sending limits.", expiresAtUtc = result.ExpiresAtUtc }),
                 RecoveryStatus.Verified => Results.Json(new { code = "verified", expiresAtUtc = result.ExpiresAtUtc }),
                 RecoveryStatus.Reset => Results.Json(new { code = "reset", message = "Your password has been reset. Sign in with your new password." }),
                 RecoveryStatus.Unavailable => Results.Json(new { code = "unavailable" }, statusCode: 503),
                 RecoveryStatus.InvalidEmail => Results.Json(new { code = "company-email-required" }, statusCode: 400),
+                RecoveryStatus.EmailNotRegistered => Results.Json(new { code = "email-not-registered", message = "This email address is not registered. Check the address or contact your administrator." }, statusCode: 400),
                 RecoveryStatus.InvalidCode => Results.Json(new { code = "invalid-or-expired-code" }, statusCode: 400),
                 RecoveryStatus.InvalidPassword => Results.Json(new { code = "password-rules" }, statusCode: 400),
                 RecoveryStatus.ConfirmationMismatch => Results.Json(new { code = "confirmation" }, statusCode: 400),

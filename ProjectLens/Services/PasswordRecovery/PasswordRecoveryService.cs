@@ -4,7 +4,7 @@ using ProjectLens.Shared.Constants;
 
 namespace ProjectLens.Services.PasswordRecovery;
 
-public enum RecoveryStatus { Requested, Verified, Reset, InvalidEmail, InvalidCode, InvalidSession, InvalidPassword, ConfirmationMismatch, Unavailable }
+public enum RecoveryStatus { Requested, Verified, Reset, InvalidEmail, EmailNotRegistered, InvalidCode, InvalidSession, InvalidPassword, ConfirmationMismatch, Unavailable }
 public sealed record RecoveryResult(RecoveryStatus Status, string? FlowToken = null, string? GrantToken = null,
     DateTimeOffset? ExpiresAtUtc = null);
 public sealed record RecoveryPageState(string Code, DateTimeOffset? ExpiresAtUtc = null);
@@ -34,9 +34,11 @@ public sealed class PasswordRecoveryService(PasswordRecoveryStore store, Passwor
         try { address = CompanyEmailRules.Normalize(email); }
         catch (ArgumentException) { return new(RecoveryStatus.InvalidEmail); }
         if (address is null) return new(RecoveryStatus.InvalidEmail);
+        if (!await store.IsEmailRegisteredAsync(address, cancellationToken))
+            return new(RecoveryStatus.EmailNotRegistered);
         var flow = new RecoveryFlow(Guid.NewGuid(), address, clock.GetUtcNow() + PasswordRecoveryPolicy.SessionLifetime);
         await IssueAsync(flow, cancellationToken);
-        // Identical shape and deadline whether the address exists, is throttled, or delivery is unavailable.
+        // Registration is explicit; this response does not confirm SMTP delivery or bypass sending limits.
         return new(RecoveryStatus.Requested, FlowToken: secrets.ProtectFlow(flow), ExpiresAtUtc: flow.ExpiresAtUtc);
     }
 
@@ -45,6 +47,8 @@ public sealed class PasswordRecoveryService(PasswordRecoveryStore store, Passwor
         if (!options.Value.Enabled) return new(RecoveryStatus.Unavailable);
         var flow = secrets.ReadFlow(flowToken);
         if (flow is null) return new(RecoveryStatus.InvalidSession);
+        if (!await store.IsEmailRegisteredAsync(flow.Email, cancellationToken))
+            return new(RecoveryStatus.EmailNotRegistered);
         await IssueAsync(flow, cancellationToken);
         return new(RecoveryStatus.Requested, ExpiresAtUtc: flow.ExpiresAtUtc);
     }

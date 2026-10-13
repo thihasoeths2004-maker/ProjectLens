@@ -12,6 +12,12 @@ public sealed record RecoveryReset(bool Success, string? Email = null);
 // all flows for one address, including addresses that aren't assigned to an employee.
 public sealed class PasswordRecoveryStore(IDbContextFactory<ApplicationDbContext> factory, TimeProvider clock)
 {
+    public async Task<bool> IsEmailRegisteredAsync(string email, CancellationToken cancellationToken)
+    {
+        await using var db = await factory.CreateDbContextAsync(cancellationToken);
+        return await db.Staffs.AsNoTracking().AnyAsync(staff => staff.CompanyEmail == email, cancellationToken);
+    }
+
     public Task<RecoveryDelivery?> ReserveAsync(RecoveryFlow flow, string emailDigest, Guid issueId,
         CancellationToken cancellationToken) => InTransactionAsync<RecoveryDelivery?>(emailDigest, async db =>
     {

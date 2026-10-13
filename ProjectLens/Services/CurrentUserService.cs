@@ -18,19 +18,22 @@ namespace ProjectLens.Services
             _authenticationStateProvider = authenticationStateProvider;
         }
 
-        private ClaimsPrincipal? HttpUser =>
-            _httpContextAccessor.HttpContext?.User;
-
         private async Task<ClaimsPrincipal> GetUserAsync()
         {
-            // First try normal HTTP context.
-            if (HttpUser?.Identity?.IsAuthenticated == true)
+            // Anonymous HTTP requests (including password recovery) have a valid user too.
+            if (_httpContextAccessor.HttpContext is { } context)
             {
-                return HttpUser;
+                return context.User;
             }
 
-            // For Blazor interactive operations,
-            // use the Blazor authentication state.
+            // Background scopes have no component authentication state to query.
+            if (_authenticationStateProvider is not StaffRevalidatingAuthenticationStateProvider
+                { IsAuthenticationStateInitialized: true })
+            {
+                return new ClaimsPrincipal(new ClaimsIdentity());
+            }
+
+            // The initialized Blazor circuit supplies the user for interactive operations.
             var authenticationState =
                 await _authenticationStateProvider
                     .GetAuthenticationStateAsync();

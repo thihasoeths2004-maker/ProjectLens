@@ -1,6 +1,6 @@
 const allowedCodes = new Set([
     'email', 'verify', 'reset', 'expired', 'requested', 'verified', 'unavailable',
-    'company-email-required', 'invalid-or-expired-code', 'invalid-or-expired-session',
+    'company-email-required', 'email-not-registered', 'invalid-or-expired-code', 'invalid-or-expired-session',
     'password-rules', 'confirmation', 'form-expired', 'invalid-form', 'rate-limit'
 ]);
 

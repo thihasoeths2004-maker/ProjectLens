@@ -73,6 +73,30 @@ html:has(#radzen-theme-link[href*="material"]:not([href*="-dark"])) :is(.holiday
     box-shadow: 0 12px 32px rgba(15,35,64,.2); font-family: inherit;
 }
 
+/* Only the Add/Edit form opts into static frost; its layout remains shared. */
+.holiday-modal.holiday-editor-dialog,
+html:has(#radzen-theme-link) .holiday-modal.holiday-editor-dialog.pl-glass-dialog {
+    --hg-surface: var(--pl-confirm-control-top);
+    --hg-wash: var(--pl-confirm-control-bottom);
+    --hg-edge: var(--pl-confirm-control-line);
+    --hg-ink: var(--pl-glass-ink);
+    --hg-muted: var(--pl-glass-muted);
+    --hg-blue: #1c61d2;
+    --hg-shadow: var(--pl-glass-button-shadow);
+}
+html:has(#radzen-theme-link[href*="-dark"]) .holiday-modal.holiday-editor-dialog.pl-glass-dialog {
+    --hg-blue: #91c5ff;
+}
+.holiday-modal.holiday-editor-dialog.pl-glass-dialog .holiday-dialog-head {
+    background: linear-gradient(180deg, var(--hg-surface), var(--hg-wash));
+    box-shadow: var(--hg-shadow);
+}
+.holiday-modal.holiday-editor-dialog .holiday-date-picker .rz-datepicker-trigger { color: var(--hg-blue); }
+.holiday-modal.holiday-editor-dialog .holiday-calendar-popup {
+    background: linear-gradient(180deg, var(--hg-surface), var(--hg-wash));
+    box-shadow: var(--hg-shadow), 0 2px 6px rgba(24,36,54,.12);
+}
+
 .rz-dropdown-panel:has([style*="--holiday-liquid-menu"]) {
     --hg-surface: #263a52;
     --hg-wash: #1f3046;
@@ -432,22 +456,40 @@ html:has(#radzen-theme-link[href*="-dark"]) .holiday-shell {
 .holiday-empty-actions { display: flex; justify-content: center; flex-wrap: wrap; gap: 8px; }
 .holiday-import { min-width: 0; }
 .holiday-import-intro {
-    display: grid; grid-template-columns: minmax(0, 1fr) auto;
-    grid-template-areas: "title download"; align-items: center; gap: 16px;
-    box-sizing: border-box; padding: 14px 16px;
-    border: 1px solid var(--hg-edge); border-radius: 16px;
-    background: var(--hg-frost); box-shadow: inset 0 1px 0 var(--hg-rim);
+    --hg-ink: #edf5ff; --hg-muted: #c0d2e7; --hg-blue: #a6dcf5;
+    --hg-edge: #7897b4; --hg-rim: rgba(255,255,255,.18); --hg-wash: #365c80;
+    --hg-control: linear-gradient(180deg, #385d81, #2e5074);
+    display: grid; grid-template-columns: 44px minmax(0, 1fr) auto;
+    grid-template-areas: "icon title download"; align-items: center; gap: 14px;
+    box-sizing: border-box; padding: 20px 18px;
+    border: 1px solid rgba(213,232,252,.28); border-radius: 16px;
+    background: linear-gradient(115deg, #18253c, #284660);
+    color: var(--hg-ink); box-shadow: inset 0 1px 0 var(--hg-rim);
 }
+.holiday-import-icon {
+    grid-area: icon; display: grid; place-items: center; width: 44px; height: 44px;
+    border: 1px solid #7597b5; border-radius: 14px;
+    background: linear-gradient(180deg, #344c68, #263b55); color: #9addf3;
+    box-shadow: inset 0 1px 0 var(--hg-rim);
+}
+.holiday-import-icon .rzi { font-size: 25px; }
+.holiday-import-badge {
+    display: inline-flex; align-items: center; gap: 5px; padding: 3px 7px;
+    border: 1px solid #6487a5; border-radius: 999px; background: #304c66;
+    color: #c7edff; font-size: 10px; font-weight: 600; line-height: 1.2;
+}
+.holiday-import-badge .rzi { font-size: 13px; }
 .holiday-shell .holiday-import-intro > .holiday-button {
     grid-area: download; justify-self: end;
     box-sizing: border-box; flex-shrink: 0; max-width: 100%; min-height: 40px; padding: 8px 12px; gap: 8px;
-    color: var(--hg-blue); border-color: color-mix(in srgb, var(--hg-blue) 24%, var(--hg-edge));
-    background: var(--hg-control); font-family: inherit; font-size: 13px; font-weight: 500; line-height: 20px;
+    color: var(--hg-ink); border-color: var(--hg-edge);
+    background: var(--hg-control); font-family: inherit; font-size: 12px; font-weight: 600; line-height: 20px;
 }
 .holiday-shell .holiday-import-intro > .holiday-button .rzi { font-size: 18px; line-height: 1; }
 .holiday-shell .holiday-import-intro > .holiday-button:hover { background: var(--hg-wash); border-color: var(--hg-blue); }
 .holiday-import-copy { grid-area: title; min-width: 0; }
-.holiday-import-copy h2 { font-size: 17px; font-weight: 600; margin: 0; line-height: 1.4; }
+.holiday-import-copy h2 { font-size: 21px; font-weight: 650; margin: 6px 0; line-height: 1.3; color: inherit; }
+.holiday-import-copy p { margin: 0; font-size: 12px; line-height: 1.6; color: var(--hg-muted); }
 .holiday-import-track {
     --holiday-step-size: 40px;
     --holiday-step-line: color-mix(in srgb, var(--hg-muted) 22%, var(--hg-surface));
@@ -486,12 +528,25 @@ html:has(#radzen-theme-link[href*="-dark"]) .holiday-shell {
 }
 .holiday-import-track .done .holiday-step-label { color: var(--hg-ink); font-weight: 600; }
 .holiday-shell .holiday-workbook-panel {
-    display: flex; align-items: center; flex-wrap: wrap; gap: 12px; padding: 14px 16px;
-    border: 1px solid var(--hg-edge); border-left: 3px solid color-mix(in srgb, var(--hg-blue) 55%, var(--hg-edge));
-    border-radius: 14px; background: var(--hg-frost); box-shadow: inset 0 1px 0 var(--hg-rim);
+    --hg-surface: #e4f4f5; --hg-wash: #d8ebf1; --hg-edge: #b6d4dc; --hg-blue: #147f8d;
+    --hg-control: linear-gradient(180deg, var(--hg-surface), var(--hg-wash));
+    display: flex; align-items: center; flex-wrap: wrap; gap: 16px; padding: 20px 18px;
+    border: 1px solid var(--hg-edge);
+    border-radius: 16px; background: var(--hg-control); box-shadow: inset 0 1px 0 var(--hg-rim);
 }
+html:has(#radzen-theme-link[href*="-dark"]) .holiday-shell .holiday-workbook-panel {
+    --hg-surface: #29434f; --hg-wash: #203540; --hg-edge: #49656f; --hg-blue: #80d1d4;
+}
+.holiday-workbook-icon {
+    display: grid; place-items: center; flex-shrink: 0; width: 48px; height: 48px;
+    border: 1px solid var(--hg-edge); border-radius: 16px; color: var(--hg-blue);
+    background: var(--hg-surface); box-shadow: inset 0 1px 0 var(--hg-rim);
+}
+.holiday-workbook-icon .rzi { font-size: 27px; }
+.holiday-workbook-eyebrow { display: block; margin-bottom: 6px; color: var(--hg-blue); font-size: 11px; font-weight: 600; }
 .holiday-workbook-copy { flex: 1 1 200px; min-width: 0; }
-.holiday-workbook-copy h3 { margin: 0; font-size: 14px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.holiday-workbook-copy h3 { margin: 0; font-size: 17px; font-weight: 650; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--hg-ink); }
+.holiday-workbook-copy p { margin: 6px 0 10px; font-size: 12px; line-height: 1.6; color: var(--hg-muted); }
 .holiday-file-specs, .holiday-workbook-columns { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; font-size: 11px; color: var(--hg-muted); }
 .holiday-file-specs span { padding: 3px 7px; border-radius: 5px; background: var(--hg-surface); }
 .holiday-workbook-columns span {
@@ -505,6 +560,21 @@ html:has(#radzen-theme-link[href*="-dark"]) .holiday-shell {
 .holiday-workbook-picker:focus-within { outline: 2px solid #3c98ed; outline-offset: 3px; }
 .holiday-workbook-picker.is-disabled { opacity: .5; }
 .holiday-workbook-picker.is-disabled input { cursor: not-allowed; }
+.holiday-workbook-format {
+    --hg-surface: #faf9f5; --hg-wash: #efede7; --hg-edge: #ded8ca; --holiday-format-accent: #956222;
+    --hg-control: linear-gradient(180deg, var(--hg-surface), var(--hg-wash));
+    display: flex; align-items: flex-start; gap: 12px; padding: 16px 18px; margin-top: 14px;
+    border: 1px solid var(--hg-edge); border-left: 2px solid color-mix(in srgb, var(--holiday-format-accent) 35%, var(--hg-edge));
+    border-radius: 14px; background: var(--hg-control); box-shadow: inset 0 1px 0 var(--hg-rim);
+}
+html:has(#radzen-theme-link[href*="-dark"]) .holiday-workbook-format {
+    --hg-surface: #393c43; --hg-wash: #31343b; --hg-edge: #60616b; --holiday-format-accent: #e4be7c;
+}
+.holiday-format-icon { display: inline-flex; flex-shrink: 0; color: var(--holiday-format-accent); }
+.holiday-format-icon .rzi { font-size: 22px; }
+.holiday-format-copy { min-width: 0; }
+.holiday-format-copy h3 { margin: 0; font-size: 13px; font-weight: 600; color: var(--hg-ink); line-height: 1.6; }
+.holiday-format-copy p { margin: 6px 0; font-size: 12px; line-height: 1.6; color: var(--hg-muted); }
 .holiday-import-guide { margin: 10px 0; color: var(--hg-muted); }
 .holiday-import-guide > summary { padding: 6px 2px; color: var(--hg-blue); font-size: 12px; font-weight: 500; cursor: pointer; }
 .holiday-import-guide > summary::marker { color: var(--hg-blue); }
@@ -562,10 +632,15 @@ html:has(#radzen-theme-link[href*="-dark"]) .holiday-shell {
 }
 @media (max-width: 420px) {
     .holiday-import-intro {
-        grid-template-columns: minmax(0, 1fr);
-        grid-template-areas: "title" "download";
-        padding: 14px 12px;
+        grid-template-columns: 40px minmax(0, 1fr);
+        grid-template-areas: "icon title" "download download";
+        padding: 16px 12px; gap: 12px;
     }
+    .holiday-import-icon { width: 40px; height: 40px; }
+    .holiday-import-copy h2 { font-size: 19px; }
+    .holiday-shell .holiday-workbook-panel { padding: 16px 12px; gap: 12px; }
+    .holiday-workbook-copy h3 { white-space: normal; overflow-wrap: anywhere; }
+    .holiday-workbook-format { padding: 14px 12px; gap: 10px; }
     .holiday-shell .holiday-import-intro > .holiday-button { justify-self: stretch; }
 }
 @media (prefers-reduced-motion: reduce) {
