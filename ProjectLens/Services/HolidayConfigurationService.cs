@@ -22,8 +22,8 @@ public sealed class HolidayConfigurationService(IHolidayRepository repository,
     private async Task AuthorizeAsync()
     {
         var user = (await authentication.GetAuthenticationStateAsync()).User;
-        if (!(await authorization.AuthorizeAsync(user, null, "AdminOnly")).Succeeded)
-            throw new UnauthorizedAccessException("Administrator access is required to configure holidays.");
+        if (!(await authorization.AuthorizeAsync(user, null, ConfigurationAuthorization.HolidaysAccess)).Succeeded)
+            throw new UnauthorizedAccessException("Manage holidays permission is required for the current team.");
     }
     public async Task<List<HolidayEntry>> GetAllAsync() { await AuthorizeAsync(); return await repository.GetHolidaysAsync(); }
     public async Task<HolidayEntry> SaveAsync(HolidayValues values, HolidayEntry? original)

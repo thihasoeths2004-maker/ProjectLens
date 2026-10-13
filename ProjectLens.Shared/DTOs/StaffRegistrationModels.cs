@@ -28,3 +28,6 @@ public sealed record StaffDirectoryItem(int Id, string Name, string EmployeeId, 
 public sealed record StaffUpdateRequest(string Name, string EmployeeId, string Nrc,
     DateTime? DateOfBirth, DateTime? JoinDate, int DepartmentId, int TeamId, int RoleId,
     string? PhotoUrl);
+
+public sealed record StaffManagementScope(string EmployeeId, bool IsAdministrator,
+    IReadOnlyList<int> TeamIds, int? PrimaryTeamId, int? PrimaryRoleId);

@@ -8,6 +8,7 @@ public interface IStaffDirectoryRepository
     Task<List<StaffDirectoryItem>> GetAllAsync(CancellationToken cancellationToken = default);
     Task<List<StaffDirectoryItem>> GetByTeamAsync(int teamId, CancellationToken cancellationToken = default);
     Task<StaffDirectoryItem?> GetByIdAsync(int staffId, CancellationToken cancellationToken = default);
+    Task<StaffManagementScope?> GetManagementScopeAsync(int staffId, CancellationToken cancellationToken = default);
     Task<List<Team>> GetTeamsAsync(CancellationToken cancellationToken = default);
     Task<List<Role>> GetRolesAsync(CancellationToken cancellationToken = default);
     Task<List<Department>> GetDepartmentsAsync(CancellationToken cancellationToken = default);

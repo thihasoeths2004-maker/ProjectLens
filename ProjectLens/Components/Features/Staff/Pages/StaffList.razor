@@ -11,8 +11,11 @@
             <h1>Staff directory</h1>
             <p>Manage your people, teams and organization details in one place.</p>
         </div>
-        <RadzenButton Icon="person_add" Text="Add employee" Click="@NavigateToRegister"
-                      ButtonStyle="ButtonStyle.Primary" class="primary-action" />
+        @if (canManageStaff)
+        {
+            <RadzenButton Icon="person_add" Text="Add employee" Click="@NavigateToRegister"
+                          ButtonStyle="ButtonStyle.Primary" class="primary-action" />
+        }
     </section>
 
     <section class="metric-grid" aria-label="Staff overview">
@@ -110,12 +113,15 @@
                             <div><dt>Team</dt><dd>@staff.TeamName</dd></div>
                             <div><dt>Joined</dt><dd>@staff.JoinDate?.ToString("MMM yyyy")</dd></div>
                         </dl>
-                        <footer>
-                            <RadzenButton Icon="edit" Text="Edit profile" ButtonStyle="ButtonStyle.Light"
-                                          Variant="Variant.Text" Size="ButtonSize.Small" Click="@(() => OpenEditDialog(staff))" />
-                            <RadzenButton Icon="delete_outline" ButtonStyle="ButtonStyle.Danger" Variant="Variant.Text"
-                                          Size="ButtonSize.Small" Click="@(() => ConfirmDelete(staff))" Title="Delete employee" />
-                        </footer>
+                        @if (canManageStaff)
+                        {
+                            <footer>
+                                <RadzenButton Icon="edit" Text="Edit profile" ButtonStyle="ButtonStyle.Light"
+                                              Variant="Variant.Text" Size="ButtonSize.Small" Click="@(() => OpenEditDialog(staff))" />
+                                <RadzenButton Icon="delete_outline" ButtonStyle="ButtonStyle.Danger" Variant="Variant.Text"
+                                              Size="ButtonSize.Small" Click="@(() => ConfirmDelete(staff))" Title="Delete employee" />
+                            </footer>
+                        }
                     </article>
                 }
             </div>
@@ -140,7 +146,7 @@
                         <RadzenDataGridColumn TItem="StaffViewModel" Title="Status" Sortable="false">
                             <Template><span class="status"><i></i> Active</span></Template>
                         </RadzenDataGridColumn>
-                        <RadzenDataGridColumn TItem="StaffViewModel" Title="Actions" Sortable="false" Filterable="false" Width="120px">
+                        <RadzenDataGridColumn TItem="StaffViewModel" Title="Actions" Sortable="false" Filterable="false" Width="120px" Visible="@canManageStaff">
                             <Template Context="staff">
                                 <div class="table-actions">
                                     <RadzenButton Icon="edit" ButtonStyle="ButtonStyle.Light" Variant="Variant.Text" Size="ButtonSize.Small" Click="@(() => OpenEditDialog(staff))" Title="Edit" />

@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Authorization;
 using ProjectLens.Application.Interfaces;
+using ProjectLens.Application.Interfaces.Services;
 using ProjectLens.Application.Interfaces.Repositories;
 using ProjectLens.Application.Models;
 using ProjectLens.Components.Features.Staff.Components;
@@ -19,6 +20,8 @@ public partial class StaffList
     [Inject] protected IStaffDirectoryService StaffService { get; set; } = default!;
     [Inject] protected IStaffPhotoStorage PhotoStorage { get; set; } = default!;
     [Inject] protected AuthenticationStateProvider AuthenticationStateProvider { get; set; } = default!;
+    [Inject] protected IPermissionService PermissionService { get; set; } = default!;
+    [Inject] protected IStaffManagementAuthorization StaffAuthorization { get; set; } = default!;
 
     const string DefaultAvatarUrl = "/images/default-avatar.svg";
     string viewMode = "card";
@@ -26,6 +29,7 @@ public partial class StaffList
     string? selectedDepartment;
     string? selectedTeam;
     bool isLoading = true;
+    bool canManageStaff;
     readonly HashSet<int> deletingStaffIds = [];
     List<StaffViewModel> allStaff = [];
     List<Team> teamOptions = [];
@@ -43,11 +47,22 @@ public partial class StaffList
     async Task LoadDirectoryAsync()
     {
         isLoading = true;
+        canManageStaff = false;
         try
         {
             var user = (await AuthenticationStateProvider.GetAuthenticationStateAsync()).User;
-            var isAdmin = user.IsInRole(AuthorizationRoles.Administrator);
             var teamClaim = user.FindFirst("team_id")?.Value;
+            int? currentTeamId = int.TryParse(teamClaim, out var parsedTeamId) ? parsedTeamId : null;
+            if (user.Identity?.IsAuthenticated != true ||
+                (currentTeamId is null && !user.IsInRole(AuthorizationRoles.Administrator)) ||
+                !int.TryParse(user.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value, out var currentStaffId) ||
+                !await PermissionService.HasPermissionAsync(currentStaffId, "staff.view", currentTeamId))
+            {
+                NavigationManager.NavigateTo("/access-denied");
+                return;
+            }
+            var isAdmin = user.IsInRole(AuthorizationRoles.Administrator);
+            canManageStaff = await StaffAuthorization.CanManageAsync();
             var staffTask = isAdmin
                 ? StaffService.GetAllAsync()
                 : int.TryParse(teamClaim, out var teamId)
@@ -97,11 +112,24 @@ public partial class StaffList
         selectedTeam = null;
     }
 
-    void NavigateToRegister() => NavigationManager.NavigateTo("/staff/register");
+    async Task NavigateToRegister()
+    {
+        if (await CheckManagePermissionAsync()) NavigationManager.NavigateTo("/staff/register");
+    }
+
+    async Task<bool> CheckManagePermissionAsync(int? staffId = null)
+    {
+        canManageStaff = false;
+        canManageStaff = await StaffAuthorization.CanManageAsync();
+        if (canManageStaff && (!staffId.HasValue || await StaffAuthorization.CanManageAsync(staffId))) return true;
+        Notify(NotificationSeverity.Warning, "Access denied", "You do not have Manage Staff permission for this employee's teams.");
+        return false;
+    }
     string AvatarFor(StaffViewModel staff) => string.IsNullOrWhiteSpace(staff.AvatarUrl) ? DefaultAvatarUrl : staff.AvatarUrl;
 
     async Task OpenEditDialog(StaffViewModel staff)
     {
+        if (!await CheckManagePermissionAsync(staff.Id)) return;
         Console.WriteLine($"Opening edit dialog for {staff.Name} ({staff.EmployeeId})");
         var result = await DialogService.OpenAsync<StaffEditDialog>(
             "Edit employee profile",
@@ -120,6 +148,8 @@ public partial class StaffList
         var previousPhotoUrl = staff.AvatarUrl;
         try
         {
+            await StaffAuthorization.EnsureCanManageAsync(staff.Id, updated.TeamId, updated.RoleId, updated.EmployeeId);
+            if (updated.Id != staff.Id) throw new UnauthorizedAccessException("The employee selection cannot be changed.");
             var photoUrl = previousPhotoUrl;
             if (editResult.Photo is not null)
             {
@@ -146,6 +176,12 @@ public partial class StaffList
             PhotoStorage.Delete(newPhotoUrl);
             Notify(NotificationSeverity.Warning, "Duplicate employee information", "Employee ID and NRC must be unique.");
         }
+        catch (UnauthorizedAccessException ex)
+        {
+            PhotoStorage.Delete(newPhotoUrl);
+            canManageStaff = await StaffAuthorization.CanManageAsync();
+            Notify(NotificationSeverity.Warning, "Access denied", ex.Message);
+        }
         catch (Exception ex)
         {
             PhotoStorage.Delete(newPhotoUrl);
@@ -155,6 +191,7 @@ public partial class StaffList
 
     async Task ConfirmDelete(StaffViewModel staff)
     {
+        if (!await CheckManagePermissionAsync(staff.Id)) return;
         var confirmed = await DialogService.Confirm(
             $"Delete {staff.Name} ({staff.EmployeeId})? This permanently removes the employee record and cannot be undone.",
             "Delete employee",
@@ -166,6 +203,11 @@ public partial class StaffList
             allStaff.RemoveAll(x => x.Id == staff.Id);
             PhotoStorage.Delete(photoUrl);
             Notify(NotificationSeverity.Success, "Employee deleted", $"{staff.Name} was removed from the directory.");
+        }
+        catch (UnauthorizedAccessException ex)
+        {
+            canManageStaff = await StaffAuthorization.CanManageAsync();
+            Notify(NotificationSeverity.Warning, "Access denied", ex.Message);
         }
         catch (Exception ex)
         {
@@ -184,7 +226,8 @@ public partial class StaffList
     void Notify(NotificationSeverity severity, string summary, string detail) =>
         NotificationService.Notify(new NotificationMessage
         {
-            Severity = severity, Summary = summary, Detail = detail, Duration = 4500
+            Severity = severity, Summary = summary, Detail = detail, Duration = 4500,
+            Style = "--pl-smoky-message: 1"
         });
 
     static StaffViewModel ToViewModel(StaffDirectoryItem staff) => new()

@@ -3,12 +3,14 @@ using ProjectLens.Application.Interfaces.Repositories;
 using ProjectLens.Application.Models;
 using ProjectLens.Application.Validators;
 using ProjectLens.Domain.Entities;
+using ProjectLens.Application.Interfaces.Services;
 
 namespace ProjectLens.Application.Services;
 
 public sealed class StaffDirectoryService(
     IStaffDirectoryRepository repository,
-    StaffRegistrationValidator validator) : IStaffDirectoryService
+    StaffRegistrationValidator validator,
+    IStaffManagementAuthorization authorization) : IStaffDirectoryService
 {
     public Task<List<StaffDirectoryItem>> GetAllAsync(CancellationToken cancellationToken = default) =>
         repository.GetAllAsync(cancellationToken);
@@ -28,6 +30,8 @@ public sealed class StaffDirectoryService(
     public async Task<StaffDirectoryItem?> UpdateAsync(
         int staffId, StaffUpdateRequest request, CancellationToken cancellationToken = default)
     {
+        await authorization.EnsureCanManageAsync(staffId, request.TeamId, request.RoleId,
+            request.EmployeeId, cancellationToken);
         var validation = validator.Validate(
             new StaffRegistrationRequest(request.Name, request.EmployeeId, request.Nrc, request.DateOfBirth,
                 request.JoinDate, request.DepartmentId, request.TeamId, request.RoleId),
@@ -41,6 +45,9 @@ public sealed class StaffDirectoryService(
         return await repository.GetByIdAsync(staffId, cancellationToken);
     }
 
-    public Task<string?> DeleteAsync(int staffId, CancellationToken cancellationToken = default) =>
-        repository.DeleteAsync(staffId, cancellationToken);
+    public async Task<string?> DeleteAsync(int staffId, CancellationToken cancellationToken = default)
+    {
+        await authorization.EnsureCanManageAsync(staffId, cancellationToken: cancellationToken);
+        return await repository.DeleteAsync(staffId, cancellationToken);
+    }
 }

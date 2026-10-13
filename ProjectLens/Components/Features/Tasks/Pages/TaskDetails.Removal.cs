@@ -23,6 +23,7 @@ public partial class TaskDetails
         removingRow = row;
         try
         {
+            if (!await CheckTaskPermissionAsync(removalProjectId, "tasks.delete")) return;
             var confirmed = await DialogService.Confirm(
                 builder =>
                 {
@@ -73,6 +74,11 @@ public partial class TaskDetails
                 NotifyTaskMessage(NotificationSeverity.Warning, "Refresh needed",
                     "The task is no longer in this project. Refresh the grid to load the latest data.", 5000);
             }
+        }
+        catch (UnauthorizedAccessException ex)
+        {
+            if (await CheckTaskPermissionAsync(removalProjectId, "tasks.view"))
+                NotifyTaskMessage(NotificationSeverity.Warning, "Access denied", ex.Message, 4000);
         }
         catch (Exception ex)
         {

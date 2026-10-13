@@ -8,6 +8,7 @@ using ProjectLens.Application.Interfaces;
 using ProjectLens.Application.Models;
 using ProjectLens.Components.Features.Staff.Models;
 using ProjectLens.Domain.Entities;
+using ProjectLens.Application.Interfaces.Services;
 using Radzen;
 
 namespace ProjectLens.Components.Features.Staff.Pages;
@@ -18,6 +19,7 @@ public partial class StaffRegister
     [Inject] protected NotificationService NotificationService { get; set; } = default!;
     [Inject] protected DialogService DialogService { get; set; } = default!;
     [Inject] protected IStaffRegistrationService RegistrationService { get; set; } = default!;
+    [Inject] protected IStaffManagementAuthorization StaffAuthorization { get; set; } = default!;
 
     private const long MaxFileSize = 10 * 1024 * 1024;
     private static readonly string[] RequiredImportHeaders =
@@ -29,6 +31,7 @@ public partial class StaffRegister
     List<Department> departments = [];
     string registerMode = "manual";
     bool isSaving;
+    bool canManageStaff;
     bool isLoadingFile;
     bool showTemplateHelp;
     IReadOnlySet<int> DepartmentIds => departments.Select(x => x.Id).ToHashSet();
@@ -43,7 +46,10 @@ public partial class StaffRegister
     {
         try
         {
-            teams = await RegistrationService.GetTeamsAsync();
+            if (!await CheckManagePermissionAsync()) return;
+            var allTeams = await RegistrationService.GetTeamsAsync();
+            foreach (var team in allTeams)
+                if (await StaffAuthorization.CanManageAsync(teamId: team.Id)) teams.Add(team);
             roles = await RegistrationService.GetRolesAsync();
             departments = await RegistrationService.GetDepartmentsAsync();
         }
@@ -56,9 +62,17 @@ public partial class StaffRegister
     void GoBack() => NavigationManager.NavigateTo("/staff");
     void ResetForm() => model = NewModel();
 
+    async Task<bool> CheckManagePermissionAsync()
+    {
+        canManageStaff = false;
+        canManageStaff = await StaffAuthorization.CanManageAsync();
+        if (!canManageStaff) NavigationManager.NavigateTo("/access-denied");
+        return canManageStaff;
+    }
+
     async Task OnSubmit(StaffViewModel item)
     {
-        if (isSaving) return;
+        if (isSaving || !await CheckManagePermissionAsync()) return;
         isSaving = true;
         try
         {
@@ -74,6 +88,11 @@ public partial class StaffRegister
                     result.Duplicate ? "Employee already exists" : "Check the employee details", result.Error ?? "Registration failed.");
             }
         }
+        catch (UnauthorizedAccessException ex)
+        {
+            await CheckManagePermissionAsync();
+            Notify(NotificationSeverity.Warning, "Access denied", ex.Message);
+        }
         catch (Exception ex)
         {
             Notify(NotificationSeverity.Error, "Registration failed", ex.Message);
@@ -83,6 +102,7 @@ public partial class StaffRegister
 
     async Task OnFileSelected(InputFileChangeEventArgs args)
     {
+        if (!await CheckManagePermissionAsync()) return;
         isLoadingFile = true;
         importPreview = [];
         try
@@ -219,7 +239,7 @@ public partial class StaffRegister
 
     async Task ImportAll()
     {
-        if (isSaving) return;
+        if (isSaving || !await CheckManagePermissionAsync()) return;
         var readyRows = importPreview.Where(x => x.ImportStatus is "Ready" or "Update").ToList();
         if (readyRows.Count == 0)
         {
@@ -234,6 +254,11 @@ public partial class StaffRegister
             Notify(NotificationSeverity.Success, "Import complete", $"{result.Created} created, {result.Updated} updated, {result.Skipped + SkippedCount} skipped, {result.Invalid + InvalidCount} invalid.");
             importPreview = [];
         }
+        catch (UnauthorizedAccessException ex)
+        {
+            await CheckManagePermissionAsync();
+            Notify(NotificationSeverity.Warning, "Access denied", ex.Message);
+        }
         catch (Exception ex) { Notify(NotificationSeverity.Error, "Import failed", ex.Message); }
         finally { isSaving = false; }
     }
@@ -244,7 +269,7 @@ public partial class StaffRegister
     static StaffViewModel NewModel() => new() { JoinDate = DateTime.Today };
     static string Normalize(string? value) => value?.Trim().ToUpperInvariant() ?? string.Empty;
     void Notify(NotificationSeverity severity, string summary, string detail) => NotificationService.Notify(new()
-    { Severity = severity, Summary = summary, Detail = detail, Duration = 5000 });
+    { Severity = severity, Summary = summary, Detail = detail, Duration = 5000, Style = "--pl-smoky-message: 1" });
 
     static async Task<List<StaffViewModel>> ReadCsvAsync(Stream stream)
     {

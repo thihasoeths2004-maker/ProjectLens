@@ -92,9 +92,14 @@ namespace ProjectLens.Components.Features.Tasks.Pages
             try
             {
                 await LoadProjectData();
+                if (!taskPermissions.View) return;
                 await LoadPhaseData();
 
                 await base.OnInitializedAsync();
+            }
+            catch (UnauthorizedAccessException)
+            {
+                DenyTaskAccess();
             }
             catch (Exception ex)
             {
@@ -148,6 +153,7 @@ namespace ProjectLens.Components.Features.Tasks.Pages
                 BuildPhaseColumns();
                 return;
             }
+            if (!await CheckTaskPermissionAsync(projectId, "tasks.view")) return;
             // Get total distinct task count for the project (for accurate paging UI)
             countMain = await IWBSService.GetDistinctTaskCountByProjectAsync(projectId);
 
@@ -173,12 +179,14 @@ namespace ProjectLens.Components.Features.Tasks.Pages
             if (user.Identity?.IsAuthenticated == true &&
                 int.TryParse(user.FindFirst("team_id")?.Value, out var teamId) && teamId > 0)
             {
+                taskPermissions = await TaskAuthorization.GetTeamPermissionsAsync(teamId);
+                if (!taskPermissions.View) { DenyTaskAccess(); return; }
                 allProjects = await IWBSService.GetActiveProjectsByTeamAsync(teamId) ?? new List<ProjectResponseDto>();
             }
-            else if (user.Identity?.IsAuthenticated == true)
+            else
             {
-                NotifyTaskMessage(NotificationSeverity.Warning, "No team assigned",
-                    "Your account does not have a valid team assignment. No projects are available.", 5000);
+                DenyTaskAccess();
+                return;
             }
             selectedProject = allProjects.FirstOrDefault(p => p.Id == projectId)?.Id ?? allProjects.FirstOrDefault()?.Id ?? 0;
             projectId = selectedProject;
@@ -207,6 +215,7 @@ namespace ProjectLens.Components.Features.Tasks.Pages
             {
                 // Use the metadata and phase order that produced these rows.
                 var gridProjectId = projectId;
+                if (!await CheckTaskPermissionAsync(gridProjectId, "tasks.view")) return;
                 var gridData = await IWBSService.GetWBSGridDataAsync(gridProjectId);
                 if (gridProjectId != projectId) return;
                 var progressDate = await ResolveProgressDateAsync();
@@ -236,6 +245,10 @@ namespace ProjectLens.Components.Features.Tasks.Pages
                 filteredExportProjectId = gridProjectId;
                 CaptureProgress(gridData, gridProjectId, progressDate);
             }
+            catch (UnauthorizedAccessException)
+            {
+                DenyTaskAccess();
+            }
             catch (Exception ex)
             {
                 progressNeedsRefresh = true;
@@ -262,12 +275,18 @@ namespace ProjectLens.Components.Features.Tasks.Pages
         protected async Task HandleProjectChanged(object value)
         {
             if (BlockPendingEdit()) return;
+            if (isPageLoading || isLoading || isExportInProgress) return;
             if (value == null) return;
 
             if (!int.TryParse(value.ToString(), out var newProjectId))
                 return;
 
             if (newProjectId <= 0 || !allProjects.Any(p => p.Id == newProjectId)) return;
+
+            // Permission/phase queries yield and can render the new project key.
+            // Keep its grid unmounted until metadata is ready, then mount it with
+            // null Data so Radzen invokes its initial LoadData exactly once.
+            isPageLoading = true;
 
             // update selection state
             selectedProject = newProjectId;
@@ -276,23 +295,35 @@ namespace ProjectLens.Components.Features.Tasks.Pages
             // Clear old grid data
             InvalidateFilteredExport();
             ClearProgress();
-            allWBSTasks?.Clear();
+            allWBSTasks = null;
             count = 0;
             countMain = 0;
+            currentSkip = 0;
 
             // Clear custom filters dictionary
             if (columnFilters.Count > 0) columnFilters.Clear();
 
             // Reset phase visibility
             PhaseSetting(Array.Empty<int>());
+            allWBSPhases.Clear();
+            cachedPhaseColumns.Clear();
 
             // Load new project's phases first
-            await LoadPhaseData();
+            try { await LoadPhaseData(); }
+            catch (UnauthorizedAccessException) { DenyTaskAccess(); return; }
+            catch (Exception ex)
+            {
+                allWBSTasks = [];
+                progressNeedsRefresh = true;
+                NotifyTaskMessage(NotificationSeverity.Error, "Error loading WBS phases!", ex.Message, 4000);
+                return;
+            }
+            finally
+            {
+                isPageLoading = false;
+            }
+            if (!taskPermissions.View) return;
 
-
-            // A project-keyed grid resets its dynamic columns and loads once on first render.
-            currentSkip = 0;
-            allWBSTasks = null;
             await InvokeAsync(StateHasChanged);
         }
 
@@ -301,6 +332,7 @@ namespace ProjectLens.Components.Features.Tasks.Pages
         /// </summary>
         protected async Task OnSelectedPhasesChanged(IEnumerable<int> newSelected)
         {
+            if (isPageLoading || isLoading) return;
             if (BlockPendingEdit()) return;
             PhaseSetting(newSelected);
 
@@ -352,6 +384,7 @@ namespace ProjectLens.Components.Features.Tasks.Pages
         protected async Task RefreshClick()
         {
             CloseActionTooltip();
+            if (isPageLoading || isLoading) return;
             if (BlockPendingEdit()) return;
             if (wbsGrid != null)
             {

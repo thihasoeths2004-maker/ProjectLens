@@ -54,6 +54,9 @@ builder.Services.AddAuthorization(options =>
         policy.RequireRole(AuthorizationRoles.Administrator));
 });
 builder.Services.AddCascadingAuthenticationState();
+builder.Services.AddConfigurationAuthorization();
+
+
 // Radzen
 builder.Services.AddRadzenComponents()
    .AddRadzenCookieThemeService(options =>
@@ -139,6 +142,10 @@ builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddGmailEmailDelivery(
    builder.Configuration,
    builder.Environment);
+builder.Services.AddScoped<IPermissionService, PermissionService>();
+builder.Services.AddScoped<IStaffManagementAuthorization, StaffManagementAuthorization>();
+builder.Services.AddScoped<RolePermissionConfigurationService>();
+builder.Services.AddScoped<ITaskAuthorization, TaskAuthorization>();
 builder.Services.AddProfilePasswordSecurity();
 builder.Services.AddPasswordRecovery(
    builder.Configuration,
@@ -175,7 +182,7 @@ app.MapGet("/downloads/holiday-import-template", () =>
            HolidayExcel.Template(),
            HolidayExcel.ContentType,
            "Holiday_Import_Template.xlsx"))
-   .RequireAuthorization("AdminOnly");
+   .RequireAuthorization(ConfigurationAuthorization.HolidaysAccess);
 using (var scope = app.Services.CreateScope())
 {
     await StaffDataInitializer.InitializeAsync(

@@ -10,42 +10,61 @@ namespace ProjectLens.Application.Services
     public class WBSService : IWBSService
     {
         private readonly IWBSRepository _wBSRepository;
+        private readonly ITaskAuthorization _authorization;
 
-        public WBSService(IWBSRepository repository)
+        public WBSService(IWBSRepository repository, ITaskAuthorization authorization)
         {
             _wBSRepository = repository;
+            _authorization = authorization;
         }
         public async Task<List<CodePhaseDTO>> GetAllCodePhaseTaskDetailsAsync(int projectId)
         {
+            await _authorization.EnsurePermissionAsync(projectId, "tasks.view");
             return await _wBSRepository.GetAllCodePhaseAsync(projectId);
         }
 
         public async Task<List<UTCreationPhaseDTO>> GetAllUTCreationPhaseTaskDetailsAsync(int projectId)
         {
+            await _authorization.EnsurePermissionAsync(projectId, "tasks.view");
             return await _wBSRepository.GetAllUTCreationPhaseAsync(projectId);
         }
 
         public async Task<List<WBSGridRowDTO>> GetAllWBSTaskDetialAsync(int projectId)
         {
+            await _authorization.EnsurePermissionAsync(projectId, "tasks.view");
             return await _wBSRepository.GetAllWBSTaskDetialAsync(projectId);
         }
 
         public async Task<WBSGridDataDTO> GetWBSGridDataAsync(int projectId)
         {
+            await _authorization.EnsurePermissionAsync(projectId, "tasks.view");
             return await _wBSRepository.GetWBSGridDataAsync(projectId);
         }
 
         public Task<List<WBSStaffOptionDTO>> GetWBSStaffOptionsAsync() => _wBSRepository.GetWBSStaffOptionsAsync();
-        public Task<WBSRowSaveResultDTO> UpdateWBSRowAsync(WBSRowUpdateRequestDTO request) => _wBSRepository.UpdateWBSRowAsync(request);
-        public Task<bool> RemoveWBSRowAsync(int projectId, int taskId) => _wBSRepository.RemoveWBSRowAsync(projectId, taskId);
+        public async Task<WBSRowSaveResultDTO> UpdateWBSRowAsync(WBSRowUpdateRequestDTO request)
+        {
+            await _authorization.EnsurePermissionAsync(request.ProjectId, "tasks.edit");
+            if (request.Phases.Any(phase => phase.IsRemoved))
+                await _authorization.EnsurePermissionAsync(request.ProjectId, "tasks.delete");
+            return await _wBSRepository.UpdateWBSRowAsync(request);
+        }
+
+        public async Task<bool> RemoveWBSRowAsync(int projectId, int taskId)
+        {
+            await _authorization.EnsurePermissionAsync(projectId, "tasks.delete");
+            return await _wBSRepository.RemoveWBSRowAsync(projectId, taskId);
+        }
 
         public async Task<int> GetDistinctTaskCountByProjectAsync(int projectId)
         {
+            await _authorization.EnsurePermissionAsync(projectId, "tasks.view");
             return await _wBSRepository.GetDistinctTaskCountByProjectAsync(projectId);
         }
 
         public async Task<List<WBSPhaseDTO>> GetWBSPhasesByProjectIDAsync(int projectId)
         {
+            await _authorization.EnsurePermissionAsync(projectId, "tasks.view");
             return await _wBSRepository.GetWBSPhasesByProjectIDAsync(projectId);
         }
 
@@ -56,6 +75,7 @@ namespace ProjectLens.Application.Services
 
         public async Task<List<ProjectResponseDto>> GetActiveProjectsByTeamAsync(int teamId)
         {
+            await _authorization.EnsureTeamPermissionAsync(teamId, "tasks.view");
             return await _wBSRepository.GetActiveProjectsByTeamAsync(teamId);
         }
     }
