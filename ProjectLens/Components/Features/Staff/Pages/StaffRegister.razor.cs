@@ -34,6 +34,21 @@ public partial class StaffRegister
     bool canManageStaff;
     bool isLoadingFile;
     bool showTemplateHelp;
+    string? uploadedFileName;
+    string? uploadError;
+    int uploadInputVersion;
+    bool PersonalDetailsComplete =>
+        !string.IsNullOrEmpty(model.Name) &&
+        !string.IsNullOrEmpty(model.EmployeeId) &&
+        !string.IsNullOrEmpty(model.Nrc) &&
+        model.DateOfBirth.HasValue &&
+        model.JoinDate.HasValue;
+    bool WorkInformationComplete =>
+        PersonalDetailsComplete &&
+        model.RoleId.HasValue &&
+        model.DepartmentId.HasValue &&
+        model.TeamId.HasValue;
+    int ActiveStep => !PersonalDetailsComplete ? 1 : !WorkInformationComplete ? 2 : 3;
     IReadOnlySet<int> DepartmentIds => departments.Select(x => x.Id).ToHashSet();
     IReadOnlySet<int> TeamIds => teams.Select(x => x.Id).ToHashSet();
     IReadOnlySet<int> RoleIds => roles.Select(x => x.Id).ToHashSet();
@@ -41,6 +56,12 @@ public partial class StaffRegister
     int UpdateCount => importPreview.Count(x => x.ImportStatus == "Update");
     int SkippedCount => importPreview.Count(x => x.ImportStatus == "Skipped");
     int InvalidCount => importPreview.Count(x => x.ImportStatus == "Invalid");
+
+    string StepState(int step) =>
+        step == ActiveStep ? "active" :
+        step < ActiveStep ? "complete" : "upcoming";
+
+    void RefreshProgress() => StateHasChanged();
 
     protected override async Task OnInitializedAsync()
     {
@@ -59,12 +80,21 @@ public partial class StaffRegister
         }
     }
 
-    void GoBack() => NavigationManager.NavigateTo("/staff");
+    void GoBack()
+    {
+        if (!isLoadingFile) NavigationManager.NavigateTo("/staff");
+    }
+
+    void ChangeRegistrationMode(string mode)
+    {
+        if (!isLoadingFile && !isSaving) registerMode = mode;
+    }
     void ResetForm() => model = NewModel();
 
     async Task<bool> CheckManagePermissionAsync()
     {
-        canManageStaff = false;
+        // Keep the current page (and InputFile's JS element/file map) mounted
+        // while permission is checked. Only hide it after an actual denial.
         canManageStaff = await StaffAuthorization.CanManageAsync();
         if (!canManageStaff) NavigationManager.NavigateTo("/access-denied");
         return canManageStaff;
@@ -102,12 +132,20 @@ public partial class StaffRegister
 
     async Task OnFileSelected(InputFileChangeEventArgs args)
     {
-        if (!await CheckManagePermissionAsync()) return;
+        // Set the guard before the first await so another selection cannot
+        // replace the browser file map while this handler is using it.
+        if (isLoadingFile || isSaving) return;
         isLoadingFile = true;
         importPreview = [];
+        uploadedFileName = null;
+        uploadError = null;
+        showTemplateHelp = false;
         try
         {
+            if (!await CheckManagePermissionAsync()) return;
             var file = args.File;
+            if (file.Size > MaxFileSize)
+                throw new InvalidDataException("The file is too large. Choose a CSV or XLSX file up to 10 MB.");
             var extension = Path.GetExtension(file.Name).ToLowerInvariant();
             if (extension is not ".csv" and not ".xlsx")
                 throw new InvalidDataException("Choose a CSV or XLSX file.");
@@ -129,11 +167,13 @@ public partial class StaffRegister
             }
             await ClassifyRowsAsync(rows);
             importPreview = rows;
+            uploadedFileName = file.Name;
             showTemplateHelp = false;
             Notify(NotificationSeverity.Info, "File checked", $"{ReadyCount} ready, {SkippedCount} duplicate, {InvalidCount} invalid row(s).");
         }
         catch (ImportTemplateFormatException ex)
         {
+            uploadError = ex.Message;
             showTemplateHelp = true;
             Notify(NotificationSeverity.Warning, "Template format required", ex.Message);
             var download = await DialogService.Confirm(
@@ -148,9 +188,18 @@ public partial class StaffRegister
         }
         catch (Exception ex)
         {
-            Notify(NotificationSeverity.Error, "Could not read file", ex.Message);
+            uploadError = ex is InvalidDataException ? ex.Message :
+                "The file could not be processed. Choose a valid CSV or XLSX file using the staff import template and try again.";
+            Console.Error.WriteLine(ex);
+            Notify(NotificationSeverity.Error, "Could not read file", uploadError);
         }
-        finally { isLoadingFile = false; }
+        finally
+        {
+            isLoadingFile = false;
+            // Reading and stream disposal have finished. Reset the picker now,
+            // allowing the same corrected file to trigger OnChange again.
+            uploadInputVersion++;
+        }
     }
 
     void DownloadTemplate() =>
@@ -235,11 +284,18 @@ public partial class StaffRegister
     static string NormalizeEntityName(string? value) =>
         new((value ?? string.Empty).Where(char.IsLetterOrDigit).Select(char.ToUpperInvariant).ToArray());
 
-    void ClearImport() => importPreview = [];
+    void ClearImport()
+    {
+        if (isLoadingFile || isSaving) return;
+        importPreview = [];
+        uploadedFileName = null;
+        uploadError = null;
+        showTemplateHelp = false;
+    }
 
     async Task ImportAll()
     {
-        if (isSaving || !await CheckManagePermissionAsync()) return;
+        if (isLoadingFile || isSaving || !await CheckManagePermissionAsync()) return;
         var readyRows = importPreview.Where(x => x.ImportStatus is "Ready" or "Update").ToList();
         if (readyRows.Count == 0)
         {

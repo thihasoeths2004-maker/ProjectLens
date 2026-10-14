@@ -3,20 +3,21 @@
 @attribute [Authorize]
 
 <PageTitle>Staff Directory</PageTitle>
+<link rel="stylesheet" href="css/holiday-liquid-glass.css" />
 
-<main class="staff-page">
-    <section class="staff-hero">
+<main class="holiday-shell staff-page" aria-labelledby="staff-title">
+    <header class="staff-hero">
         <div>
-            <span class="eyebrow">People &amp; culture</span>
-            <h1>Staff directory</h1>
+            <span class="eyebrow"><RadzenIcon Icon="groups" aria-hidden="true" /> People &amp; culture</span>
+            <h1 id="staff-title">Staff directory</h1>
             <p>Manage your people, teams and organization details in one place.</p>
         </div>
         @if (canManageStaff)
         {
             <RadzenButton Icon="person_add" Text="Add employee" Click="@NavigateToRegister"
-                          ButtonStyle="ButtonStyle.Primary" class="primary-action" />
+                          ButtonStyle="ButtonStyle.Primary" class="staff-primary-action staff-add-action" />
         }
-    </section>
+    </header>
 
     <section class="metric-grid" aria-label="Staff overview">
         <article class="metric-card metric-primary">
@@ -37,17 +38,18 @@
         <article class="metric-card">
             <span class="metric-icon amber"><RadzenIcon Icon="person_add_alt" /></span>
             <div><strong>@NewJoinersCount</strong><span>Recent joiners</span></div>
-            <small>Since 2023</small>
+            <small>In the last 12 months</small>
         </article>
     </section>
 
     <section class="directory-panel">
         <header class="panel-header">
             <div>
+                <span class="section-kicker">STAFF DIRECTORY</span>
                 <h2>All employees</h2>
-                <p>@FilteredStaff.Count() people match your view</p>
+                <p role="status">@FilteredStaff.Count() people match your view</p>
             </div>
-            <RadzenSelectBar @bind-Value="viewMode" TValue="string" Size="ButtonSize.Small" class="view-switcher">
+            <RadzenSelectBar @bind-Value="viewMode" TValue="string" Size="ButtonSize.Small" class="view-switcher" aria-label="Staff directory view">
                 <Items>
                     <RadzenSelectBarItem Text="Cards" Value="@("card")" Icon="grid_view" />
                     <RadzenSelectBarItem Text="Table" Value="@("table")" Icon="table_rows" />
@@ -57,27 +59,27 @@
 
         <div class="filter-bar">
             <div class="search-field">
-                <RadzenIcon Icon="search" />
+                <RadzenIcon Icon="search" aria-hidden="true" />
                 <input @bind="searchText" @bind:event="oninput"
                        placeholder="Search name, role or employee ID..."
                        aria-label="Search staff" autocomplete="off" />
             </div>
             <RadzenDropDown TValue="string" Data="@departments" @bind-Value="selectedDepartment"
                             AllowClear="true" Placeholder="All departments" Change="@(_ => ApplyFilters())"
-                            class="filter-select" aria-label="Filter by department" />
+                            class="holiday-selector-dropdown filter-select" PopupStyle="--holiday-liquid-menu: 1; max-height: 320px" aria-label="Filter by department" />
             <RadzenDropDown TValue="string" Data="@teams" @bind-Value="selectedTeam"
                             AllowClear="true" Placeholder="All teams" Change="@(_ => ApplyFilters())"
-                            class="filter-select" aria-label="Filter by team" />
+                            class="holiday-selector-dropdown filter-select" PopupStyle="--holiday-liquid-menu: 1; max-height: 320px" aria-label="Filter by team" />
             @if (HasActiveFilters)
             {
                 <RadzenButton Icon="close" Text="Clear filters" ButtonStyle="ButtonStyle.Light"
-                              Variant="Variant.Text" Click="@ClearFilters" class="clear-filter" />
+                              Variant="Variant.Outlined" Click="@ClearFilters" class="clear-filter" />
             }
         </div>
 
         @if (isLoading)
         {
-            <div class="loading-state">
+            <div class="loading-state" role="status" aria-live="polite">
                 <RadzenProgressBarCircular Mode="ProgressBarMode.Indeterminate" Size="ProgressBarCircularSize.Large" />
                 <strong>Loading your staff directory</strong>
                 <span>Bringing employee profiles and teams together…</span>
@@ -85,11 +87,11 @@
         }
         else if (!FilteredStaff.Any())
         {
-            <div class="empty-state">
+            <div class="empty-state" role="status">
                 <span><RadzenIcon Icon="person_search" /></span>
                 <h3>No employees found</h3>
                 <p>Try a different search or clear your current filters.</p>
-                <RadzenButton Text="Clear filters" Icon="filter_alt_off" Click="@ClearFilters" ButtonStyle="ButtonStyle.Light" />
+                <RadzenButton Text="Clear filters" Icon="filter_alt_off" Click="@ClearFilters" ButtonStyle="ButtonStyle.Light" Variant="Variant.Outlined" class="clear-filter" />
             </div>
         }
         else if (viewMode == "card")
@@ -116,10 +118,12 @@
                         @if (canManageStaff)
                         {
                             <footer>
-                                <RadzenButton Icon="edit" Text="Edit profile" ButtonStyle="ButtonStyle.Light"
-                                              Variant="Variant.Text" Size="ButtonSize.Small" Click="@(() => OpenEditDialog(staff))" />
+                                <RadzenButton Icon="edit" Text="Edit profile" ButtonStyle="ButtonStyle.Primary"
+                                              class="staff-primary-action staff-edit-action" Size="ButtonSize.Small" Click="@(() => OpenEditDialog(staff))"
+                                              aria-label="@($"Edit profile for {staff.Name}")" />
                                 <RadzenButton Icon="delete_outline" ButtonStyle="ButtonStyle.Danger" Variant="Variant.Text"
-                                              Size="ButtonSize.Small" Click="@(() => ConfirmDelete(staff))" Title="Delete employee" />
+                                              class="staff-delete-action" Size="ButtonSize.Small" Click="@(() => ConfirmDelete(staff))" Title="Delete employee"
+                                              aria-label="@($"Delete {staff.Name}")" />
                             </footer>
                         }
                     </article>
@@ -128,7 +132,7 @@
         }
         else
         {
-            <div class="table-shell">
+            <div class="holiday-grid table-shell">
                 <RadzenDataGrid Data="@FilteredStaff" TItem="StaffViewModel" AllowPaging="true" PageSize="10"
                                 AllowSorting="true" Density="Density.Compact" class="staff-table">
                     <Columns>
@@ -146,11 +150,14 @@
                         <RadzenDataGridColumn TItem="StaffViewModel" Title="Status" Sortable="false">
                             <Template><span class="status"><i></i> Active</span></Template>
                         </RadzenDataGridColumn>
-                        <RadzenDataGridColumn TItem="StaffViewModel" Title="Actions" Sortable="false" Filterable="false" Width="120px" Visible="@canManageStaff">
+                        <RadzenDataGridColumn TItem="StaffViewModel" Title="Actions" Sortable="false" Filterable="false" Width="210px" Visible="@canManageStaff">
                             <Template Context="staff">
                                 <div class="table-actions">
-                                    <RadzenButton Icon="edit" ButtonStyle="ButtonStyle.Light" Variant="Variant.Text" Size="ButtonSize.Small" Click="@(() => OpenEditDialog(staff))" Title="Edit" />
-                                    <RadzenButton Icon="delete_outline" ButtonStyle="ButtonStyle.Danger" Variant="Variant.Text" Size="ButtonSize.Small" Disabled="@deletingStaffIds.Contains(staff.Id)" Click="@(() => ConfirmDelete(staff))" Title="Delete" />
+                                    <RadzenButton Icon="edit" Text="Edit profile" ButtonStyle="ButtonStyle.Primary" class="staff-primary-action staff-edit-action"
+                                                  Size="ButtonSize.Small" Click="@(() => OpenEditDialog(staff))" Title="Edit" aria-label="@($"Edit profile for {staff.Name}")" />
+                                    <RadzenButton Icon="delete_outline" ButtonStyle="ButtonStyle.Danger" Variant="Variant.Text" class="staff-delete-action"
+                                                  Size="ButtonSize.Small" Disabled="@deletingStaffIds.Contains(staff.Id)" Click="@(() => ConfirmDelete(staff))" Title="Delete"
+                                                  aria-label="@($"Delete {staff.Name}")" />
                                 </div>
                             </Template>
                         </RadzenDataGridColumn>
