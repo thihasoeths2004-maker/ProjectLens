@@ -16,6 +16,7 @@
     cursor: pointer;
 }
 .wbs-progress-card-info ::deep .rzi { width: 14px; height: 14px; font-size: 14px; line-height: 14px; }
+.wbs-progress-card-info.is-inline { position: static; flex-shrink: 0; }
 .wbs-progress-card-info:hover, .wbs-progress-card-info[aria-expanded="true"] {
     color: var(--wbs-summary-accent);
     border-color: var(--wbs-summary-accent);

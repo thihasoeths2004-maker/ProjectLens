@@ -10,10 +10,12 @@ namespace ProjectLens.Application.Services
     public class WBSService : IWBSService
     {
         private readonly IWBSRepository _wBSRepository;
+        private readonly ITaskAuthorization _authorization;
 
-        public WBSService(IWBSRepository repository)
+        public WBSService(IWBSRepository repository, ITaskAuthorization authorization)
         {
             _wBSRepository = repository;
+            _authorization = authorization;
         }
         public async Task<List<CodePhaseDTO>> GetAllCodePhaseTaskDetailsAsync(int projectId)
         {
@@ -36,8 +38,23 @@ namespace ProjectLens.Application.Services
         }
 
         public Task<List<WBSStaffOptionDTO>> GetWBSStaffOptionsAsync() => _wBSRepository.GetWBSStaffOptionsAsync();
-        public Task<WBSRowSaveResultDTO> UpdateWBSRowAsync(WBSRowUpdateRequestDTO request) => _wBSRepository.UpdateWBSRowAsync(request);
-        public Task<bool> RemoveWBSRowAsync(int projectId, int taskId) => _wBSRepository.RemoveWBSRowAsync(projectId, taskId);
+        public async Task<WBSRowSaveResultDTO> UpdateWBSRowAsync(WBSRowUpdateRequestDTO request)
+        {
+            await _authorization.EnsurePermissionAsync(request.ProjectId, "tasks.edit");
+            if (request.Phases.Any(p => p.IsRemoved))
+                await _authorization.EnsurePermissionAsync(request.ProjectId, "tasks.delete");
+            return await _wBSRepository.UpdateWBSRowAsync(request);
+        }
+        public async Task<bool> RemoveWBSRowAsync(int projectId, int taskId)
+        {
+            await _authorization.EnsurePermissionAsync(projectId, "tasks.delete");
+            return await _wBSRepository.RemoveWBSRowAsync(projectId, taskId);
+        }
+        public async Task<WBSGridDataDTO> GetWBSExportDataAsync(int projectId)
+        {
+            await _authorization.EnsurePermissionAsync(projectId, "tasks.export");
+            return await _wBSRepository.GetWBSGridDataAsync(projectId);
+        }
 
         public async Task<int> GetDistinctTaskCountByProjectAsync(int projectId)
         {

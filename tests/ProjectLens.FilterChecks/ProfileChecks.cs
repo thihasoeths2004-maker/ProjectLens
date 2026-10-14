@@ -148,3 +148,4 @@ internal static class ProfileChecks
         public Task<ApplicationDbContext> CreateDbContextAsync(CancellationToken cancellationToken = default) => Task.FromResult(CreateDbContext());
     }
 }
+

@@ -282,3 +282,4 @@ internal static class ProfilePasswordChecks
     }
 #pragma warning restore BL0006
 }
+

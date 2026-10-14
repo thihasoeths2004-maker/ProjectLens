@@ -1,0 +1,13 @@
+---
+description: User-approved ProjectLens blur and opening animation optimizations
+alwaysApply: true
+---
+
+# UI performance
+
+Apply these preferences when developing ProjectLens UI within the requested scope.
+
+- **Reduce nested blur:** Prefer one backdrop blur on the outer panel. Inner selectors, chips, cards, and buttons should reuse the glass appearance through gradients, translucent fills, borders, and shadows without additional backdrop filters. For example, the WBS drawer retains its outer 22px blur while its inner surfaces use `backdrop-filter: none` and `-webkit-backdrop-filter: none`.
+- **Simplify opening animations:** Apply the expanded layout once, then use a short opacity/transform entrance, such as the WBS drawer's 160ms fade with a 3px vertical slide. Avoid animating height or padding and avoid staggered entrances across nested panel content.
+
+Preserve the approved smoky glass dialog/message design, keyboard behavior, reduced-motion support, and popup close completion events. These preferences do not authorize unrelated redesigns of existing pages.

@@ -1,9 +1,89 @@
-/* CSS for LoginLayout component */
 .login-layout {
+    --login-ink: #f5f7fc;
+    --login-muted: #bac5d8;
+    --login-line: rgba(255, 255, 255, .2);
+    --login-accent: #3565dc;
+    position: relative;
+    isolation: isolate;
     min-height: 100vh;
+    min-height: 100svh;
+    display: grid;
+    grid-template-rows: auto 1fr;
+    padding: 28px 38px 24px;
+    background: radial-gradient(ellipse at 50% 56%, rgba(77, 101, 172, .21), transparent 58%),
+        radial-gradient(ellipse at 3% 100%, rgba(70, 91, 152, .12), transparent 40%), #131c2e;
+    color: var(--login-ink);
+    color-scheme: dark;
+    font-family: Inter, "Segoe UI", system-ui, sans-serif;
+}
+
+.login-backdrop {
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    overflow: hidden;
+    pointer-events: none;
+}
+
+.login-halo {
+    position: absolute;
+    width: clamp(580px, 62vw, 820px);
+    aspect-ratio: 1;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%) rotate(-18deg);
+    border: 1px solid rgba(164, 189, 246, .11);
+    border-radius: 50%;
+    background: radial-gradient(ellipse at 50% 5%, rgba(154, 181, 245, .08), transparent 52%);
+    box-shadow: inset 1px 0 0 rgba(255, 255, 255, .05);
+}
+
+.login-halo::before,
+.login-halo::after {
+    content: "";
+    position: absolute;
+    border-radius: 50%;
+}
+
+.login-halo::before { inset: 34px; border: 1px solid rgba(164, 189, 246, .07); }
+.login-halo::after { inset: -57px; border: 1px solid rgba(164, 189, 246, .035); }
+
+.login-header {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+}
+
+.login-brand {
+    display: flex;
+    align-items: center;
+    gap: 11px;
+    font-size: 17px;
+    font-weight: 650;
+    letter-spacing: -.4px;
+}
+
+.login-brand-mark {
+    width: 35px;
+    height: 35px;
+    display: block;
+    flex: 0 0 35px;
+    object-fit: contain;
+}
+
+.login-content {
     display: flex;
     align-items: center;
     justify-content: center;
-    padding: 2rem;
-    background: rgb(19, 28, 46);
+    min-width: 0;
+    padding: 48px 0;
+}
+
+@media (max-width: 580px) {
+    .login-layout { padding: 22px 20px; }
+    .login-content { padding: 36px 0; }
+}
+
+@media (prefers-reduced-transparency: reduce) {
+    .login-halo { display: none; }
 }

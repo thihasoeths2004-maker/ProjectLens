@@ -20,6 +20,7 @@ packages/
 *.snupkg
 
 # Test results and coverage reports
+/tests/
 TestResults/
 test-results/
 coverage/

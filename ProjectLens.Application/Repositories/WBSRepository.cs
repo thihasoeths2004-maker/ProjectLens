@@ -103,9 +103,6 @@ namespace ProjectLens.Application.Repositories
                         .Where(v => v.TaskId == request.TaskId && fieldIds.Contains(v.CustomFieldId)).ToListAsync();
                     var requestedStaff = request.Phases.Where(p => !p.IsRemoved)
                         .SelectMany(p => new[] { p.Values.AssigneeId.GetValueOrDefault(), p.Values.InternalReviewerId.GetValueOrDefault() }).ToList();
-                    // Cancellation can restore the saved assignee after a cleared input.
-                    requestedStaff.AddRange(details.Where(d => request.Phases.Any(p => !p.IsRemoved && p.ProjectPhaseId == d.ProjectPhaseId))
-                        .Select(d => d.StaffId.GetValueOrDefault()));
                     var staffOptions = await context.Staffs.AsNoTracking().Where(s => requestedStaff.Contains(s.Id))
                         .Select(StaffOptionProjection).ToListAsync();
                     var staffIds = staffOptions.Select(s => s.Id).ToHashSet();

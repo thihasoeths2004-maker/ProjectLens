@@ -1,0 +1,411 @@
+﻿@using System.Globalization
+@using System.Text.Json
+@using System.Text.RegularExpressions
+@using ProjectLens.Application.Interfaces.Services
+@using ProjectLens.Shared.DTOs
+
+@inject IAuditLogService AuditLogService
+
+<div class="ah-root">
+    <div class="ah-header">
+        <div>
+            <h2>History</h2>
+            <p>
+                @if (ProjectId.HasValue)
+                {
+                    <span>Project and configuration changes</span>
+                }
+                else
+                {
+                    <span>Changes recorded for this item</span>
+                }
+            </p>
+        </div>
+
+        @if (!loading && errorMessage is null && logs.Count > 0)
+        {
+            <span class="ah-count">
+                @logs.Count @(logs.Count == 1 ? "event" : "events")
+            </span>
+        }
+    </div>
+
+    @if (loading)
+    {
+        <div class="ah-state">
+            <div class="ah-spinner"></div>
+            <span>Loading history...</span>
+        </div>
+    }
+    else if (errorMessage is not null)
+    {
+        <div class="ah-state ah-state--error">
+            <strong>Couldn't load history</strong>
+            <p>@errorMessage</p>
+        </div>
+    }
+    else if (logs.Count == 0)
+    {
+        <div class="ah-state">
+            <div class="ah-empty-icon">↺</div>
+            <strong>No history yet</strong>
+            <p>Changes will appear here after they are recorded.</p>
+        </div>
+    }
+    else
+    {
+        <div class="ah-timeline">
+            @foreach (var log in logs)
+            {
+                var changes = ParseChanges(
+    log.DisplayChangesJson ?? log.ChangesJson);
+
+                if (log.EntityName == "MemberAssignedProject" &&
+                    log.Action == "Create")
+                {
+                    changes = changes
+                        .Where(x =>
+                            x.Field != "AssignedById" &&
+                            x.Field != "CreatedDate" &&
+                            x.Field != "StaffId")
+                        .ToList();
+                }
+
+                if (IsMembershipRemoval(log))
+                {
+                    changes = changes
+                        .Where(x => x.Field != "EndDate")
+                        .ToList();
+                }
+
+                <article class="ah-event" @key="log.Id">
+                    <div class="ah-event__top">
+                        <div class="ah-event__heading">
+                            <span class="ah-action @GetActionClass(log.Action)">
+                                @GetActionIcon(log.Action)
+                            </span>
+
+                            <div>
+                                <h3>@GetSummary(log)</h3>
+                                <p class="ah-actor">
+                                    @(log.ChangedByName
+                                        ?? (log.ChangedByStaffId is int id
+                                            ? $"Staff #{id}"
+                                            : "Unknown user"))
+                                </p>
+                            </div>
+                        </div>
+
+                        <time class="ah-time">
+                            @FormatTimestamp(log.ChangedAt)
+                        </time>
+                    </div>
+
+                    @if (changes.Count > 0)
+                    {
+                        <div class="ah-changes">
+                            @foreach (var change in changes)
+                            {
+                                <div class="ah-change" @key="change.Field">
+                                    <span class="ah-change__field">
+                                        @FormatFieldName(change.Field)
+                                    </span>
+
+                                    <div class="ah-change__values">
+                                        @if (log.Action == "Delete")
+                                        {
+                                            <span class="ah-value ah-value--old">
+                                                @change.OldValue
+                                            </span>
+                                        }
+                                        else
+                                        {
+                                            <span class="ah-value ah-value--old">
+                                                @change.OldValue
+                                            </span>
+
+                                            <span class="ah-value__arrow">→</span>
+
+                                            <span class="ah-value ah-value--new">
+                                                @change.NewValue
+                                            </span>
+                                        }
+                                    </div>
+                                </div>
+                            }
+                        </div>
+                    }
+                </article>
+            }
+        </div>
+
+        @if (logs.Count == 50)
+        {
+            <p class="ah-limit">
+                Showing the latest 50 events.
+            </p>
+        }
+    }
+</div>
+
+@code {
+    [Parameter] public int? ProjectId { get; set; }
+
+    [Parameter] public string? EntityName { get; set; }
+
+    [Parameter] public int? EntityId { get; set; }
+
+    private List<AuditLogResponseDto> logs = new();
+
+    private bool loading;
+    private string? errorMessage;
+
+    private sealed record ChangeItem(
+        string Field,
+        string OldValue,
+        string NewValue);
+
+    protected override async Task OnParametersSetAsync()
+    {
+        loading = true;
+        errorMessage = null;
+
+        try
+        {
+            if (ProjectId is > 0)
+            {
+                logs = await AuditLogService.GetProjectHistoryAsync(
+                    ProjectId.Value,
+                    take: 50);
+            }
+            else if (!string.IsNullOrWhiteSpace(EntityName) &&
+                     EntityId is > 0)
+            {
+                logs = await AuditLogService.GetEntityHistoryAsync(
+                    EntityName,
+                    EntityId.Value,
+                    take: 50);
+            }
+            else
+            {
+                logs = new List<AuditLogResponseDto>();
+            }
+        }
+        catch
+        {
+            logs = new List<AuditLogResponseDto>();
+            errorMessage =
+                "Please try again. If the problem continues, check the application logs.";
+        }
+        finally
+        {
+            loading = false;
+        }
+    }
+
+    private static string GetSummary(AuditLogResponseDto log)
+    {
+        if (IsMembershipRemoval(log))
+        {
+            var memberName = log.RelatedEntityName ?? "member";
+            return $"Removed {memberName} from project";
+        }
+
+        if (log.EntityName == "MemberAssignedProject" &&
+            log.Action == "Create")
+        {
+            var memberName = log.RelatedEntityName ?? "member";
+            return $"Added {memberName} to project";
+        }
+
+        var action = log.Action switch
+        {
+            "Create" => "Created",
+            "Update" => "Updated",
+            "Delete" => "Deleted",
+            _ => log.Action
+        };
+
+        return $"{action} {GetEntityLabel(log.EntityName)}";
+    }
+
+    private static string GetEntityLabel(string entityName)
+    {
+        return entityName switch
+        {
+            "Project" => "project",
+            "ProjectPhase" => "project phase",
+            "ProjectPhaseCustomField" => "phase custom field",
+            "MemberAssignedProject" => "project membership",
+            "TaskDetail" => "task",
+            "TaskPhaseEntry" => "task field value",
+            _ => Regex.Replace(entityName, "(\\B[A-Z])", " $1")
+                .ToLowerInvariant()
+        };
+    }
+
+    private static string GetActionIcon(string action)
+    {
+        return action switch
+        {
+            "Create" => "+",
+            "Update" => "↻",
+            "Delete" => "−",
+            _ => "•"
+        };
+    }
+
+    private static string FormatTimestamp(DateTime value)
+    {
+        // SQL Server datetime2 doesn't preserve DateTime.Kind.
+        // AuditSaveChangesInterceptor stores timestamps using DateTime.UtcNow.
+        var utc = value.Kind == DateTimeKind.Utc
+            ? value
+            : DateTime.SpecifyKind(value, DateTimeKind.Utc);
+
+        return utc.ToLocalTime().ToString("dd MMM yyyy, HH:mm");
+    }
+
+    private static string GetActionClass(string action)
+    {
+        return action.ToLowerInvariant() switch
+        {
+            "create" => "ah-action--create",
+            "update" => "ah-action--update",
+            "delete" => "ah-action--delete",
+            _ => string.Empty
+        };
+    }
+
+    private static string FormatFieldName(string field)
+    {
+        return Regex.Replace(field, "(\\B[A-Z])", " $1");
+    }
+
+    private static List<ChangeItem> ParseChanges(string? json)
+    {
+        var result = new List<ChangeItem>();
+
+        if (string.IsNullOrWhiteSpace(json))
+            return result;
+
+        try
+        {
+            using var document = JsonDocument.Parse(json);
+
+            if (document.RootElement.ValueKind != JsonValueKind.Object)
+                return result;
+
+            foreach (var property in document.RootElement.EnumerateObject())
+            {
+                // These are technical identifiers, not useful change descriptions.
+                if (property.Name.Equals("Id", StringComparison.OrdinalIgnoreCase) ||
+                    property.Name.Equals("ProjectId", StringComparison.OrdinalIgnoreCase))
+                {
+                    continue;
+                }
+                if (property.Value.ValueKind != JsonValueKind.Object)
+                    continue;
+
+                var oldValue = property.Value.TryGetProperty(
+                    "old", out var oldElement)
+                    ? FormatJsonValue(oldElement)
+                    : "—";
+
+                var newValue = property.Value.TryGetProperty(
+                    "new", out var newElement)
+                    ? FormatJsonValue(newElement)
+                    : "—";
+
+                result.Add(new ChangeItem(
+                    property.Name,
+                    oldValue,
+                    newValue));
+            }
+        }
+        catch (JsonException)
+        {
+            // Keep the history entry visible even if its JSON is malformed.
+        }
+
+        return result;
+    }
+
+    private static string FormatJsonValue(JsonElement value)
+    {
+        switch (value.ValueKind)
+        {
+            case JsonValueKind.Null:
+            case JsonValueKind.Undefined:
+                return "—";
+
+            case JsonValueKind.True:
+                return "Yes";
+
+            case JsonValueKind.False:
+                return "No";
+
+            case JsonValueKind.String:
+                {
+                    var text = value.GetString();
+
+                    if (string.IsNullOrEmpty(text))
+                        return "—";
+
+                    // Format ISO dates without changing ordinary text values.
+                    if ((text.Contains('-') || text.Contains('T')) &&
+                        DateTime.TryParse(
+                            text,
+                            CultureInfo.InvariantCulture,
+                            DateTimeStyles.RoundtripKind,
+                            out var date))
+                    {
+                        return date.TimeOfDay == TimeSpan.Zero
+                            ? date.ToString("dd MMM yyyy")
+                            : date.ToString("dd MMM yyyy, HH:mm");
+                    }
+
+                    return text;
+                }
+
+            default:
+                return value.ToString();
+        }
+    }
+
+    private static bool IsMembershipRemoval(AuditLogResponseDto log)
+    {
+        if (log.EntityName != "MemberAssignedProject" ||
+            log.Action != "Update" ||
+            string.IsNullOrWhiteSpace(log.ChangesJson))
+        {
+            return false;
+        }
+
+        try
+        {
+            using var document = JsonDocument.Parse(log.ChangesJson);
+
+            if (!document.RootElement.TryGetProperty(
+                    "EndDate", out var endDate))
+            {
+                return false;
+            }
+
+            var oldIsNull =
+                endDate.TryGetProperty("old", out var oldValue) &&
+                oldValue.ValueKind == JsonValueKind.Null;
+
+            var newHasValue =
+                endDate.TryGetProperty("new", out var newValue) &&
+                newValue.ValueKind != JsonValueKind.Null &&
+                newValue.ValueKind != JsonValueKind.Undefined;
+
+            return oldIsNull && newHasValue;
+        }
+        catch (JsonException)
+        {
+            return false;
+        }
+    }
+}

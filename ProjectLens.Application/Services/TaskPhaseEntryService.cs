@@ -12,17 +12,21 @@ namespace ProjectLens.Application.Services
     {
         private readonly ITaskPhaseEntryRepository _repository;
         private readonly IDbContextFactory<ApplicationDbContext> _factory;
+        private readonly ITaskAuthorization _authorization;
 
         public TaskPhaseEntryService(
             ITaskPhaseEntryRepository repository,
-            IDbContextFactory<ApplicationDbContext> factory)
+            IDbContextFactory<ApplicationDbContext> factory,
+            ITaskAuthorization authorization)
         {
             _repository = repository;
             _factory = factory;
+            _authorization = authorization;
         }
 
         public async Task<int> CreateAsync(TaskCreateDto dto)
         {
+            await _authorization.EnsurePermissionAsync(dto.ProjectId, "tasks.create");
             await using var context =
                 await _factory.CreateDbContextAsync();
 
@@ -37,6 +41,9 @@ namespace ProjectLens.Application.Services
                 try
                 {
                     var phaseIds = dto.Phases.Select(phase => phase.ProjectPhaseId).ToList();
+                    if (phaseIds.Count == 0 || phaseIds.Distinct().Count() != phaseIds.Count ||
+                        await context.ProjectPhases.CountAsync(p => p.ProjectId == dto.ProjectId && phaseIds.Contains(p.Id)) != phaseIds.Count)
+                        throw new UnauthorizedAccessException("All task phases must belong to the selected project.");
                     var fields = await context.ProjectPhaseCustomFields
                         .Where(field => phaseIds.Contains(field.ProjectPhaseId))
                         .Select(field => new WBSPhaseCustomColumnDto

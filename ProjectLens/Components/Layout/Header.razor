@@ -3,6 +3,7 @@
 @inject IJSRuntime JS
 @inject NavigationManager Navigation
 @inject IStaffProfileService ProfileService
+@inject StaffProfilePhotoChanges PhotoChanges
 @inject ILogger<Header> Logger
 
 <header class="pl-header" @ref="headerElement">
@@ -105,6 +106,7 @@
     private StaffProfile? profile;
     private bool photoFailed;
     private bool disposed;
+    private int photoUpdateVersion;
 
     private bool showProfileMenu = false;
     private bool IsProfilePage => Navigation.ToBaseRelativePath(Navigation.Uri)
@@ -113,6 +115,7 @@
     protected override async Task OnInitializedAsync()
     {
         Navigation.LocationChanged += OnLocationChanged;
+        PhotoChanges.Saved += OnPhotoSaved;
         await LoadProfileAsync();
     }
 
@@ -156,16 +159,32 @@
         name.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries).Take(2)
             .Select(part => System.Globalization.StringInfo.GetNextTextElement(part))).ToUpperInvariant();
 
+    private void OnPhotoSaved(StaffProfile updatedProfile)
+    {
+        _ = InvokeAsync(() =>
+        {
+            if (disposed) return;
+            photoUpdateVersion++;
+            profile = updatedProfile;
+            photoFailed = false;
+            StateHasChanged();
+        });
+    }
+
     private async Task LoadProfileAsync()
     {
+        var version = photoUpdateVersion;
         try
         {
             var currentProfile = await ProfileService.GetCurrentAsync();
+            // An earlier read must not replace a photo that was saved while it was in flight.
+            if (disposed || version != photoUpdateVersion) return;
             if (profile?.PhotoUrl != currentProfile?.PhotoUrl) photoFailed = false;
             profile = currentProfile;
         }
         catch (Exception ex)
         {
+            if (disposed || version != photoUpdateVersion) return;
             profile = null;
             Logger.LogWarning(ex, "Could not load the current user's header profile");
         }
@@ -193,6 +212,7 @@
     {
         disposed = true;
         Navigation.LocationChanged -= OnLocationChanged;
+        PhotoChanges.Saved -= OnPhotoSaved;
         if (module is not null)
         {
             try
@@ -216,3 +236,4 @@
         }
     }
 }
+

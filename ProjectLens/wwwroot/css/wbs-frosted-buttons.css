@@ -16,6 +16,7 @@
     --wbs-status-on-hold: #c4a4e3;
     --wbs-status-cancelled: #adb5c2;
     --wbs-status-overdue: color-mix(in srgb, var(--rz-warning) 65%, var(--rz-text-title-color));
+    --wbs-status-deadline: color-mix(in srgb, var(--rz-danger) 55%, var(--rz-text-title-color));
 }
 
 html:has(#radzen-theme-link[href*="material"]:not([href*="-dark"])) .wbs-frosted {
@@ -37,6 +38,7 @@ html:has(#radzen-theme-link[href*="material"]:not([href*="-dark"])) .wbs-frosted
 .wbs-frosted :is(.wbs-status-badge, .wbs-progress-count).is-on-hold { --wbs-status-ink: var(--wbs-status-on-hold); }
 .wbs-frosted :is(.wbs-status-badge, .wbs-progress-count).is-cancelled { --wbs-status-ink: var(--wbs-status-cancelled); }
 .wbs-frosted :is(.wbs-status-badge, .wbs-progress-count).is-overdue { --wbs-status-ink: var(--wbs-status-overdue); }
+.wbs-frosted .wbs-progress-count.is-deadline { --wbs-status-ink: var(--wbs-status-deadline, var(--rz-danger)); }
 
 .wbs-frosted .rz-badge.wbs-status-badge {
     padding: 3px 7px;
