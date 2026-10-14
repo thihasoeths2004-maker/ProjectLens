@@ -77,7 +77,7 @@ public partial class TaskDetails
             nameof(WBSTaskDetailDTO.ActualManHour) or nameof(WBSTaskDetailDTO.Remark);
 
     private bool CanEditCell(WBSGridRowDTO row, int index, GridColumn column) =>
-        canEditTasks && ReferenceEquals(row, editingRow) && editDraft != null && index >= 0 && index < editDraft.Phases.Count &&
+        taskPermissions.Edit && ReferenceEquals(row, editingRow) && editDraft != null && index >= 0 && index < editDraft.Phases.Count &&
         !IsPendingPhaseRemoval(row, index) &&
         (editDraft.Phases[index].HasTaskDetail || IsPendingPhase(row, index)) && IsEditableColumn(column);
 
@@ -91,10 +91,10 @@ public partial class TaskDetails
 
     private async Task RemovePhase(WBSGridRowDTO row, int index)
     {
-        if (!await CheckTaskPermissionAsync("tasks.edit") || !await CheckTaskPermissionAsync("tasks.delete")) return;
         if (IsRemovingRow || isSavingRow || index < 0 || index >= row.Phases.Count || index >= allWBSPhases.Count ||
             !allWBSPhases[index].Status || !row.Phases[index].HasTaskDetail ||
             row.Phases[index].ProjectPhaseId is not int phaseId || phaseId <= 0) return;
+        if (!await CheckTaskPermissionAsync(projectId, "tasks.delete")) return;
         if (!ReferenceEquals(row, editingRow)) await EditRow(row);
         if (!ReferenceEquals(row, editingRow) || editDraft == null || removedPhaseIds.Contains(phaseId)) return;
         CloseActionTooltip();
@@ -116,10 +116,10 @@ public partial class TaskDetails
 
     private async Task AddPhase(WBSGridRowDTO row, int index)
     {
-        if (!await CheckTaskPermissionAsync("tasks.edit")) return;
         if (isSavingRow || index < 0 || index >= row.Phases.Count || index >= allWBSPhases.Count ||
             !allWBSPhases[index].Status || row.Phases[index].HasTaskDetail ||
             row.Phases[index].ProjectPhaseId is not int phaseId || phaseId <= 0) return;
+        if (!await CheckTaskPermissionAsync(projectId, "tasks.edit")) return;
         if (!ReferenceEquals(row, editingRow)) await EditRow(row);
         if (!ReferenceEquals(row, editingRow) || editDraft == null || !newPhaseIds.Add(phaseId)) return;
         CloseActionTooltip();
@@ -146,7 +146,6 @@ public partial class TaskDetails
 
     private async Task EditRow(WBSGridRowDTO row)
     {
-        if (!await CheckTaskPermissionAsync("tasks.edit")) return;
         if (IsEditUnavailable || wbsGrid == null) return;
         CloseActionTooltip();
         isStartingEdit = true;
@@ -154,6 +153,7 @@ public partial class TaskDetails
         CancelPendingFilterReload();
         try
         {
+            if (!await CheckTaskPermissionAsync(projectId, "tasks.edit")) return;
             staffOptions = await IWBSService.GetWBSStaffOptionsAsync();
             originalSnapshot = row.Clone();
             editDraft = row.Clone();
@@ -170,8 +170,9 @@ public partial class TaskDetails
 
     private async Task SaveRow(WBSGridRowDTO row)
     {
-        if (!await CheckTaskPermissionAsync("tasks.edit")) return;
         if (!ReferenceEquals(row, editingRow) || editDraft == null || originalSnapshot == null || isSavingRow) return;
+        if (!await CheckTaskPermissionAsync(projectId, "tasks.edit")) return;
+        if (removedPhaseIds.Count > 0 && !await CheckTaskPermissionAsync(projectId, "tasks.delete")) return;
         CloseActionTooltip();
         editErrors.Clear();
         WBSRowUpdateRequestDTO request;
@@ -190,7 +191,6 @@ public partial class TaskDetails
 
     private async Task OnUpdateRow(WBSGridRowDTO row)
     {
-        if (!await CheckTaskPermissionAsync("tasks.edit")) return;
         if (!ReferenceEquals(row, editingRow) || editDraft == null || originalSnapshot == null || isSavingRow) return;
         isSavingRow = true;
         try
@@ -228,9 +228,11 @@ public partial class TaskDetails
         }
         catch (UnauthorizedAccessException ex)
         {
-            await RefreshTaskPermissionsAsync();
-            editErrors = [new(ex.Message)];
-            await wbsGrid.EditRow(row);
+            if (await CheckTaskPermissionAsync(projectId, "tasks.view"))
+            {
+                editErrors = [new(ex.Message)];
+                await wbsGrid.EditRow(row);
+            }
         }
         catch (Exception ex)
         {
@@ -239,7 +241,7 @@ public partial class TaskDetails
             await wbsGrid.EditRow(row);
         }
         finally { isSavingRow = false; }
-        if (!HasPendingEdit)
+        if (taskPermissions.View && !HasPendingEdit)
         {
             try { await wbsGrid.Reload(); }
             catch (Exception ex)
@@ -293,7 +295,7 @@ public partial class TaskDetails
 
     private Task OnBeforeInternalNavigation(LocationChangingContext context)
     {
-        if (BlockPendingEdit()) context.PreventNavigation();
+        if (taskPermissions.View && BlockPendingEdit()) context.PreventNavigation();
         return Task.CompletedTask;
     }
 

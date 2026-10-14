@@ -14,6 +14,15 @@ namespace ProjectLens.Domain.Entities
 
         public string Password { get; set; } = string.Empty;
 
+        // Optional until an administrator assigns this staff member's company mailbox.
+        public string? CompanyEmail { get; set; }
+
+        public int RecoveryEmailVersion { get; set; }
+
+        public Guid? RecoveryEmailChangeId { get; set; }
+
+        public int AuthenticationVersion { get; set; }
+
         public string NRC { get; set; } = string.Empty;
 
         public DateTime BtithDay { get; set; }

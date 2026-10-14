@@ -1,37 +1,28 @@
 ﻿@inject TooltipService tooltipService
     
-<RadzenStack Orientation="Orientation.Vertical" AlignItems="AlignItems.Start" Style="overflow: visible;">
+<div class="wbs-column-header">
 
     <div class="phase-metadata">
-        <RadzenStack Orientation="Orientation.Vertical" class="phase-badge"
-                     AlignItems="AlignItems.Center"
-                     Style="@($"--wbs-phase-color:{PhaseColor};")"
-                     MouseEnter="@(args => ShowTooltip(args, new TooltipOptions() { Position = TooltipPosition.Bottom , Style = "background-color: #1F2937; color: #ffffff; font-size: 11px;", Duration=null, Text=Phase}))">
-            <RadzenText Text="@GenerateShortName(Phase)" TextStyle="TextStyle.Subtitle2" TextAlign="TextAlign.Center"
-                        Style="color: var(--wbs-phase-ink);font-size: 12px;font-weight: 600;letter-spacing:0.5px;" />
-        </RadzenStack>
+        <span class="phase-badge" style="@($"--wbs-phase-color:{PhaseColor};")" @ref="phaseBadge"
+              @onmouseenter="@(_ => ShowTooltip(phaseBadge, Phase))" @onmouseleave="CloseTooltip">@shortPhaseName</span>
         @if (IsCustomField)
         {
             <span class="custom-field-indicator" role="img" aria-label="Custom field" title="Custom field">
-                <RadzenIcon Icon="tune" aria-hidden="true" />
+                <i class="notranslate rzi" aria-hidden="true">tune</i>
             </span>
         }
     </div>
     
-    <RadzenStack Orientation="Orientation.Horizontal"
-                 AlignItems="AlignItems.Center"
-                 JustifyContent="JustifyContent.Center"
-                 Gap="0.35rem">
-        <RadzenText Text="@Title" TextStyle="TextStyle.Subtitle2" TextAlign="TextAlign.Left" Style="font-size: 14px;font-weight: 800;" />
+    <div class="wbs-column-label">
+        <span class="wbs-column-title">@Title</span>
         @if(ColType != GridColumnType.Image)
         {
-            <RadzenIcon Icon="@(IsColumnFiltered(ColKey) ? "filter_alt" : "filter_alt_off")"
-                        IconColor="@(IsColumnFiltered(ColKey)? "var(--rz-primary)": "var(--rz-text-secondary-color)")"
-                        MouseEnter="@(args => ShowTooltip(args, new TooltipOptions() { Position = TooltipPosition.Bottom , Style = "background-color: #1F2937; color: #ffffff; font-size: 11px;", Duration=null, Text=IsColumnFiltered(ColKey) ? "Filtered" : "Not filtered"}))"
-                        Style="@($"font-size:15px; transition:color 0.2s ease;")" />
+            <i class="notranslate rzi wbs-filter-indicator @(isFiltered ? "is-filtered" : "")" aria-hidden="true" @ref="filterIndicator"
+               @onmouseenter="@(_ => ShowTooltip(filterIndicator, isFiltered ? "Filtered" : "Not filtered"))"
+               @onmouseleave="CloseTooltip">@(isFiltered ? "filter_alt" : "filter_alt_off")</i>
         }
-    </RadzenStack>
-</RadzenStack>
+    </div>
+</div>
 
 
 @code {
@@ -69,14 +60,28 @@
         "#475569"  // Slate    
     };
     private string PhaseColor = "#2563EB";
+    private string? cachedPhase;
+    private string shortPhaseName = string.Empty;
+    private bool isFiltered;
+    private ElementReference phaseBadge;
+    private ElementReference filterIndicator;
 
-    // Avoid repeatedly resolving the phase color during rendering.
+    // Responsive cells reuse this header; resolve display values once per update.
     protected override void OnParametersSet()
     {
-        PhaseColor = GetPhaseColor(Phase);
+        if (cachedPhase != Phase)
+        {
+            cachedPhase = Phase;
+            PhaseColor = GetPhaseColor(Phase);
+            shortPhaseName = GenerateShortName(Phase);
+        }
+        isFiltered = IsColumnFiltered(ColKey);
     }
 
-    private void ShowTooltip(ElementReference elementReference, TooltipOptions options = null) => tooltipService.Open(elementReference, options.Text, options);
+    private void ShowTooltip(ElementReference elementReference, string text) => tooltipService.Open(elementReference, text,
+        new TooltipOptions { Position = TooltipPosition.Bottom, Style = "background-color: #1F2937; color: #ffffff; font-size: 11px;", Duration = null });
+
+    private void CloseTooltip() => tooltipService.Close();
 
     public static string GetPhaseColor(string? phase)
     {

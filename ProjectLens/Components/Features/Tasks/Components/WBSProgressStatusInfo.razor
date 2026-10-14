@@ -6,8 +6,9 @@
     <RadzenIcon Icon="info" aria-hidden="true" />
 </button>
 
+@* Radzen checks inline display before allowing Escape to close a parent dialog. *@
 <RadzenPopup @ref="popup" id="@popoverId" class="rz-popup wbs-progress-status-popup wbs-frosted wbs-liquid-popup pl-smoky-glass pl-glass-dialog"
-             style="@($"--wbs-help-accent:var({StatusColor});")"
+             style="@($"display:none;--wbs-help-accent:var({StatusColor});")"
              role="dialog" aria-labelledby="@($"{popoverId}-heading")" Lazy="true"
              AutoFocusFirstElement="true" PreventDefault="false" CloseOnClickOutside="true"
              Open="PrepareInfo" Close="RefreshExpandedState">

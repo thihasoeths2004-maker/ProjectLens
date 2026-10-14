@@ -24,7 +24,6 @@
     background: linear-gradient( 135deg, #2563EB, #7C3AED );
     box-shadow: 0 4px 10px rgba(37,99,235,0.25);
     margin-bottom: 18px;
-    animation: floatIcon 3s ease-in-out infinite;
 }
 
 
@@ -44,7 +43,6 @@
     -webkit-background-clip: text;
     background-clip: text;
     color: transparent;
-    animation: fadeUp .5s ease;
 }
 
 
@@ -54,32 +52,8 @@
     font-weight: 450;
     color: var(--rz-text-secondary-color);
     letter-spacing: .25px;
-    animation: fadeUp .7s ease;
 }
 
-
-@keyframes floatIcon {
-    0%, 100% {
-        transform: translateY(0);
-    }
-
-    50% {
-        transform: translateY(-6px);
-    }
-}
-
-
-@keyframes fadeUp {
-    from {
-        opacity: 0;
-        transform: translateY(8px);
-    }
-
-    to {
-        opacity: 1;
-        transform: translateY(0);
-    }
-}
 
 /* designFlg = 1 */
 

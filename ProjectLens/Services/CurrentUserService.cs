@@ -1,4 +1,4 @@
-using System.Security.Claims;
+﻿using System.Security.Claims;
 using Microsoft.AspNetCore.Components.Authorization;
 using Microsoft.AspNetCore.Http;
 using ProjectLens.Shared.Services;
@@ -18,39 +18,29 @@ namespace ProjectLens.Services
             _authenticationStateProvider = authenticationStateProvider;
         }
 
-        private ClaimsPrincipal? HttpUser =>
-            _httpContextAccessor.HttpContext?.User;
-
         private async Task<ClaimsPrincipal> GetUserAsync()
         {
-            // Request-bound services, including the startup database initializer,
-            // have an HttpContext but no Razor component authentication scope.
-            var httpUser = HttpUser;
-            if (httpUser?.Identity?.IsAuthenticated == true)
+            // Anonymous HTTP requests (including password recovery) have a valid user too.
+            if (_httpContextAccessor.HttpContext is { } context)
             {
-                return httpUser;
+                return context.User;
             }
 
-            // Interactive Razor components obtain their user from the cascading
-            // authentication state provider. This provider is unavailable during
-            // application startup and other non-component scopes, so treat those
-            // calls as anonymous instead of throwing from the interceptor.
-            try
+            // Background scopes have no component authentication state to query.
+            if (_authenticationStateProvider is not StaffRevalidatingAuthenticationStateProvider
+                { IsAuthenticationStateInitialized: true })
             {
-                var authenticationState =
-                    await _authenticationStateProvider
-                        .GetAuthenticationStateAsync();
+                return new ClaimsPrincipal(new ClaimsIdentity());
+            }
 
-                return authenticationState.User;
-            }
-            catch (InvalidOperationException ex) when (
-                ex.Message.Contains(
-                    "outside of the DI scope for a Razor component",
-                    StringComparison.Ordinal))
-            {
-                return httpUser ?? new ClaimsPrincipal(new ClaimsIdentity());
-            }
+            // The initialized Blazor circuit supplies the user for interactive operations.
+            var authenticationState =
+                await _authenticationStateProvider
+                    .GetAuthenticationStateAsync();
+
+            return authenticationState.User;
         }
+
         public async Task<int?> GetUserIdAsync()
         {
             var user = await GetUserAsync();

@@ -105,14 +105,13 @@ public sealed class PermissionService(IDbContextFactory<ApplicationDbContext> co
     {
         await using var db = await contextFactory.CreateDbContextAsync(cancellationToken);
         var staff = await db.Staffs.AsNoTracking().Where(x => x.Id == staffId)
-            .Select(x => new { x.StaffId, IsAdmin = x.StaffId == "Admin001" || x.TeamMemberships.Any(m => m.IsCurrent && m.Role.Name == "Administrator"), Memberships = x.TeamMemberships.Where(m => m.IsCurrent).Select(m => new { m.TeamId, m.RoleId }) })
+            .Select(x => new { IsAdmin = x.StaffId == "Admin001" || x.TeamMemberships.Any(m => m.IsCurrent && m.Role.Name == "Administrator") })
             .SingleOrDefaultAsync(cancellationToken);
         if (staff is null || staff.IsAdmin) return staff?.IsAdmin == true;
-        var memberships = staff.Memberships.AsEnumerable();
-        if (targetTeamId.HasValue) memberships = memberships.Where(x => x.TeamId == targetTeamId.Value);
-        var roleIds = memberships.Select(x => x.RoleId).ToHashSet();
-        var teamIds = memberships.Select(x => x.TeamId).ToHashSet();
-        return roleIds.Count > 0 && await db.RoleTeamPermissions.AsNoTracking()
-            .AnyAsync(x => teamIds.Contains(x.TeamId) && roleIds.Contains(x.RoleId) && x.Permission.Key == permissionKey, cancellationToken);
+        // The role and team must come from the same current membership.
+        return await db.RoleTeamPermissions.AsNoTracking()
+            .AnyAsync(x => (!targetTeamId.HasValue || x.TeamId == targetTeamId.Value) &&
+                x.Permission.Key == permissionKey && db.TeamMembers.Any(m =>
+                    m.StaffId == staffId && m.IsCurrent && m.TeamId == x.TeamId && m.RoleId == x.RoleId), cancellationToken);
     }
 }

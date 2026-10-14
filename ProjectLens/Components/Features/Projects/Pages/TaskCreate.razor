@@ -1,6 +1,7 @@
 ﻿@page "/projects/{ProjectId:int}/tasks/create"
 
 @using ProjectLens.Application.Interfaces.Services
+@attribute [Authorize]
 @using ProjectLens.Shared.DTOs
 @using System.Globalization
 
@@ -8,6 +9,7 @@
 @inject IProjectPhaseService PhaseService
 @inject IProjectPhaseCustomFieldService CustomFieldService
 @inject ITaskPhaseEntryService TaskPhaseEntryService
+@inject ITaskAuthorization TaskAuthorization
 @inject IWorkingCalendarService WorkingCalendarService
 @inject ISystemSettingService SystemSettingService
 @inject IUserService UserService
@@ -21,6 +23,8 @@
 
 <PageTitle>Create Task</PageTitle>
 
+@if (canCreateTask)
+{
 <div class="tc-shell" @ref="shellRef">
     <header class="tc-header reveal">
         <button type="button" class="tc-back" @onclick="Back" aria-label="Back to project">
@@ -357,6 +361,7 @@
         </footer>
     }
 </div>
+}
 
 @code {
     [Parameter] public int ProjectId { get; set; }
@@ -369,6 +374,7 @@
     private HashSet<DateTime> NonWorkingDates { get; set; } = new();
     private decimal WorkingHoursPerDay { get; set; } = 7.5m;
     private bool IsLoading = true;
+    private bool canCreateTask;
     private bool IsSaving;
     private bool Submitted;
     private ElementReference shellRef;
@@ -379,6 +385,7 @@
         IsLoading = true;
         try
         {
+            if (!await CheckCreatePermissionAsync()) return;
             var project = await ProjectService.GetProjectByIdAsync(ProjectId);
             if (project is null) { Navigation.NavigateTo("/projects"); return; }
 
@@ -410,9 +417,25 @@
         finally { IsLoading = false; }
     }
 
+    private async Task<bool> CheckCreatePermissionAsync()
+    {
+        try
+        {
+            await TaskAuthorization.EnsurePermissionAsync(ProjectId, "tasks.create");
+            canCreateTask = true;
+            return true;
+        }
+        catch (UnauthorizedAccessException)
+        {
+            canCreateTask = false;
+            Navigation.NavigateTo("/access-denied");
+            return false;
+        }
+    }
+
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
-        if (IsLoading) return;
+        if (IsLoading || !canCreateTask) return;
         module ??= await JS.InvokeAsync<IJSObjectReference>("import", "./Components/Features/Projects/Pages/TaskCreate.razor.js");
         await module.InvokeVoidAsync("init", shellRef);
     }
@@ -485,6 +508,7 @@
 
     private async Task Save()
     {
+        if (IsSaving || !await CheckCreatePermissionAsync()) return;
         Submitted = true;
         if (string.IsNullOrWhiteSpace(Model.Name))
         {
@@ -544,6 +568,11 @@
             await TaskPhaseEntryService.CreateAsync(Model);
             NotificationService.Notify(NotificationSeverity.Success, "Task created", $"{Model.Name} was created successfully.");
             Navigation.NavigateTo($"/projects/{ProjectId}");
+        }
+        catch (UnauthorizedAccessException)
+        {
+            canCreateTask = false;
+            Navigation.NavigateTo("/access-denied");
         }
         catch (Exception ex) { NotificationService.Notify(NotificationSeverity.Error, "Creation failed", ex.Message); }
         finally { IsSaving = false; }

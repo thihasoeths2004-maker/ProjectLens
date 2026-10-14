@@ -7,6 +7,8 @@ public sealed record TaskPermissionSet(bool View, bool Create, bool Edit, bool D
 
 public interface ITaskAuthorization
 {
+    Task<TaskPermissionSet> GetTeamPermissionsAsync(int teamId);
     Task<TaskPermissionSet> GetPermissionsAsync(int projectId);
+    Task EnsureTeamPermissionAsync(int teamId, string permissionKey);
     Task EnsurePermissionAsync(int projectId, string permissionKey);
 }

@@ -12,7 +12,7 @@ public partial class TaskDetails
     [Inject] private ILogger<TaskDetails> ExportLogger { get; set; } = default!;
     private List<WBSGridRowDTO>? filteredExportRows;
     private int filteredExportProjectId;
-    private bool IsFilteredExportUnavailable => HasPendingGridOperation || isExportInProgress || isLoading || isPageLoading ||
+    private bool IsFilteredExportUnavailable => !taskPermissions.Export || HasPendingGridOperation || isExportInProgress || isLoading || isPageLoading ||
         filterDebounceCts != null || filteredExportProjectId != projectId || filteredExportRows?.Count is not > 0 ||
         !selectedPhases.Any() || !allWBSPhases.Any(phase => phase.Status);
 
@@ -34,7 +34,6 @@ public partial class TaskDetails
 
     private async Task ExportClick(RadzenSplitButtonItem? item)
     {
-        if (!await CheckTaskPermissionAsync("tasks.export")) return;
         if (BlockPendingEdit() || isExportInProgress || isLoading || isPageLoading) return;
         var filtered = string.Equals(item?.Value, "xlsx-filtered", StringComparison.OrdinalIgnoreCase);
         if (!filtered && !string.Equals(item?.Value, "xlsx", StringComparison.OrdinalIgnoreCase)) return;
@@ -56,17 +55,18 @@ public partial class TaskDetails
         {
             // Snapshot before yielding: phase selection or a refresh may change while downloading.
             var snapshot = filtered ? CaptureFilteredExport() : null;
+            if (!await CheckTaskPermissionAsync(exportProjectId, "tasks.export")) return;
             await InvokeAsync(StateHasChanged);
-            var data = snapshot ?? await IWBSService.GetWBSExportDataAsync(exportProjectId);
+            var data = snapshot ?? await IWBSService.GetWBSGridDataAsync(exportProjectId);
             using var stream = await Task.Run(() => WBSExcelExporter.CreateWorkbook(data, projectName, preserveRowOrder: filtered));
+            await TaskAuthorization.EnsurePermissionAsync(exportProjectId, "tasks.export");
             using var streamReference = new DotNetStreamReference(stream);
-            if (!await CheckTaskPermissionAsync("tasks.export", exportProjectId)) return;
             await JSRuntime.InvokeVoidAsync("projectLensUi.downloadExcel", fileName, streamReference);
         }
         catch (UnauthorizedAccessException ex)
         {
-            await RefreshTaskPermissionsAsync();
-            NotifyTaskMessage(NotificationSeverity.Warning, "Access denied", ex.Message, 4500);
+            if (await CheckTaskPermissionAsync(exportProjectId, "tasks.view"))
+                NotifyTaskMessage(NotificationSeverity.Warning, "Access denied", ex.Message, 4000);
         }
         catch (Exception ex)
         {

@@ -1,4 +1,4 @@
-using Microsoft.EntityFrameworkCore;
+﻿using Microsoft.EntityFrameworkCore;
 using ProjectLens.Domain.Entities;
 
 namespace ProjectLens.Infrastructure
@@ -35,6 +35,12 @@ namespace ProjectLens.Infrastructure
         public DbSet<Staff> Staffs
             => Set<Staff>();
 
+        public DbSet<PasswordRecoverySession> PasswordRecoverySessions
+            => Set<PasswordRecoverySession>();
+
+        public DbSet<PasswordRecoveryRateLimit> PasswordRecoveryRateLimits
+            => Set<PasswordRecoveryRateLimit>();
+
         public DbSet<Tasks> Tasks
             => Set<Tasks>();
 
@@ -59,12 +65,46 @@ namespace ProjectLens.Infrastructure
         public DbSet<Permission> Permissions => Set<Permission>();
 
         public DbSet<RoleTeamPermission> RoleTeamPermissions => Set<RoleTeamPermission>();
+
         public DbSet<AuditLog> AuditLogs => Set<AuditLog>();
 
         protected override void OnModelCreating(
             ModelBuilder modelBuilder)
         {
             base.OnModelCreating(modelBuilder);
+
+            modelBuilder.Entity<Staff>(staff =>
+            {
+                staff.Property(x => x.CompanyEmail).HasMaxLength(254).IsUnicode(false);
+                staff.HasIndex(x => x.CompanyEmail).IsUnique().HasFilter("[CompanyEmail] IS NOT NULL");
+                staff.Property(x => x.RecoveryEmailVersion).IsConcurrencyToken().HasDefaultValue(0);
+                staff.Property(x => x.AuthenticationVersion).IsConcurrencyToken().HasDefaultValue(0);
+            });
+
+            modelBuilder.Entity<PasswordRecoverySession>(session =>
+            {
+                session.Property(x => x.Id).ValueGeneratedNever();
+                session.Property(x => x.CompanyEmail).HasMaxLength(254).IsUnicode(false);
+                session.Property(x => x.OtpDigest).HasMaxLength(64).IsUnicode(false);
+                session.Property(x => x.ResetTokenDigest).HasMaxLength(64).IsUnicode(false);
+                session.Property(x => x.RowVersion).IsRowVersion();
+                session.HasOne(x => x.Staff).WithMany().HasForeignKey(x => x.StaffId)
+                    .OnDelete(DeleteBehavior.Cascade);
+                session.HasIndex(x => new { x.StaffId, x.SessionExpiresAtUtc });
+                session.HasIndex(x => x.SessionExpiresAtUtc);
+                session.ToTable(table => table.HasCheckConstraint("CK_PasswordRecoverySessions_Counters",
+                    "[SendCount] >= 0 AND [FailedAttempts] >= 0"));
+            });
+
+            modelBuilder.Entity<PasswordRecoveryRateLimit>(limit =>
+            {
+                limit.HasKey(x => x.EmailDigest);
+                limit.Property(x => x.EmailDigest).HasMaxLength(64).IsUnicode(false);
+                limit.Property(x => x.RowVersion).IsRowVersion();
+                limit.HasIndex(x => x.WindowStartedAtUtc);
+                limit.ToTable(table => table.HasCheckConstraint("CK_PasswordRecoveryRateLimits_Counters",
+                    "[SendCount] >= 0 AND [FailedAttempts] >= 0"));
+            });
 
             modelBuilder.Entity<MemberAssignedProject>()
                 .HasOne(m => m.Staff)
@@ -92,7 +132,7 @@ namespace ProjectLens.Infrastructure
             modelBuilder.Entity<WorkingCalendar>()
                 .HasIndex(x => x.Date)
                 .IsUnique();
-
+            
             modelBuilder.Entity<Permission>().Property(x => x.Key).HasMaxLength(200);
             modelBuilder.Entity<Permission>().Property(x => x.Name).HasMaxLength(200);
             modelBuilder.Entity<Permission>().Property(x => x.Module).HasMaxLength(100);
@@ -108,4 +148,3 @@ namespace ProjectLens.Infrastructure
         }
     }
 }
-

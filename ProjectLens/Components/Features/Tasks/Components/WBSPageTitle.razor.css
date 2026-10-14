@@ -27,7 +27,7 @@
 .page-title-mark ::deep .rzi {
     font-size: 24px;
     color: inherit;
-    filter: drop-shadow(0 0 3px rgba(56, 189, 248, .2));
+    text-shadow: 0 0 3px rgba(56, 189, 248, .2);
 }
 
 .page-title-copy {

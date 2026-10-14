@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Components;
 using Microsoft.JSInterop;
 using ProjectLens.Services;
 using ProjectLens.Shared.DTOs;
+using Radzen;
 using Radzen.Blazor;
 
 namespace ProjectLens.Components.Features.Holiday.Pages;
@@ -11,23 +12,39 @@ public partial class HolidayList
     [Inject] public IHolidayConfigurationService Service { get; set; } = default!;
     [Inject] public IJSRuntime JS { get; set; } = default!;
     [Inject] public ILogger<HolidayList> Logger { get; set; } = default!;
+    [Inject] public NotificationService NotificationService { get; set; } = default!;
     private List<HolidayEntry> entries = [];
     private RadzenDataGrid<HolidayEntry>? grid;
-    private bool loading, importView, editorOpen, deletingBusy;
+    private bool loading, importView, importInitialized, editorOpen, deletingBusy;
     private HolidayEntry? editing, deleting;
     private string search = "", filter = "all";
     private int year = DateTime.Today.Year, localYear = DateTime.Today.Year;
     private string? error, message, deleteError;
-    private IEnumerable<int> Years => entries.Select(r => r.Date.Year).Append(localYear).Distinct().OrderDescending();
     private sealed record FilterOption<T>(T Value, string Text);
-    private IEnumerable<FilterOption<int>> YearOptions => new[] { new FilterOption<int>(0, "All years") }
-        .Concat(Years.Select(value => new FilterOption<int>(value, value.ToString(System.Globalization.CultureInfo.InvariantCulture))));
+    private IReadOnlyList<FilterOption<int>> YearOptions { get; set; } = [];
     private static readonly FilterOption<string>[] ShowOptions =
         [new("all", "All entries"), new("nonworking", "Non-working days"), new("working", "Not excluded")];
-    private IEnumerable<HolidayEntry> Filtered => entries.Where(r => (year == 0 || r.Date.Year == year) &&
-        (filter == "all" || r.IsNonWorkingDay == (filter == "nonworking")) &&
-        (string.IsNullOrWhiteSpace(search) || r.Name.Contains(search.Trim(), StringComparison.OrdinalIgnoreCase) ||
-         (r.Description?.Contains(search.Trim(), StringComparison.OrdinalIgnoreCase) ?? false)));
+    private IReadOnlyList<HolidayEntry> Filtered { get; set; } = [];
+
+    private void RefreshFiltered()
+    {
+        // Keep the grid's data reference stable during unrelated page updates.
+        var term = search.Trim();
+        Filtered = entries.Where(r => (year == 0 || r.Date.Year == year) &&
+            (filter == "all" || r.IsNonWorkingDay == (filter == "nonworking")) &&
+            (term.Length == 0 || r.Name.Contains(term, StringComparison.OrdinalIgnoreCase) ||
+             (r.Description?.Contains(term, StringComparison.OrdinalIgnoreCase) ?? false))).ToList();
+    }
+
+    private void RefreshYearOptions() => YearOptions = new[] { new FilterOption<int>(0, "All years") }
+        .Concat(entries.Select(r => r.Date.Year).Append(localYear).Distinct().OrderDescending()
+            .Select(value => new FilterOption<int>(value, value.ToString(System.Globalization.CultureInfo.InvariantCulture)))).ToArray();
+
+    private void ShowImport()
+    {
+        // Mount on first use, then retain uploaded files and validation across tabs.
+        importInitialized = importView = true;
+    }
     protected override Task OnInitializedAsync() => Load();
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
@@ -36,12 +53,16 @@ public partial class HolidayList
         {
             var date = await JS.InvokeAsync<string>("projectLensUi.getLocalDate");
             if (DateTime.TryParseExact(date, "yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture,
-                System.Globalization.DateTimeStyles.None, out var today))
-            { year = localYear = today.Year; StateHasChanged(); }
+                System.Globalization.DateTimeStyles.None, out var today) && today.Year != localYear)
+            { year = localYear = today.Year; RefreshYearOptions(); RefreshFiltered(); StateHasChanged(); }
         }
         catch (JSDisconnectedException) { }
     }
-    private async Task ResetPaging() { if (grid != null) await grid.FirstPage(true); }
+    private async Task ResetPaging()
+    {
+        RefreshFiltered();
+        if (grid != null) await grid.FirstPage(true);
+    }
     private async Task ClearFilters()
     {
         search = ""; year = 0; filter = "all";
@@ -54,7 +75,7 @@ public partial class HolidayList
         try { entries = await Service.GetAllAsync(); }
         catch (UnauthorizedAccessException ex) { error = ex.Message; }
         catch (Exception ex) { Logger.LogError(ex, "Could not load holidays"); error = "Holidays could not be loaded. Use Refresh to try again."; }
-        finally { loading = false; }
+        finally { loading = false; RefreshYearOptions(); RefreshFiltered(); }
     }
     private void Add() { editing = null; editorOpen = true; }
     private void Edit(HolidayEntry row) { editing = row; editorOpen = true; }
@@ -62,12 +83,31 @@ public partial class HolidayList
     private async Task Saved(HolidayEntry row)
     {
         editorOpen = false;
-        message = $"{row.Name} was saved.";
+        message = null;
+        NotificationService.Notify(new NotificationMessage
+        {
+            Severity = NotificationSeverity.Success,
+            Summary = "Holiday saved",
+            Detail = $"{row.Name} was saved.",
+            Duration = 6000,
+            Style = "--pl-smoky-message: 1"
+        });
         year = row.Date.Year; search = ""; filter = "all"; importView = false;
         await Load(); await ResetPaging();
     }
     private async Task Imported(HolidayImportResult result)
-    { message = $"Import complete: {result.Created} created, {result.Updated} updated, {result.Skipped} skipped."; await Load(); }
+    {
+        message = null;
+        NotificationService.Notify(new NotificationMessage
+        {
+            Severity = NotificationSeverity.Success,
+            Summary = "Import complete",
+            Detail = $"{result.Created} created · {result.Updated} updated · {result.Skipped} skipped.",
+            Duration = 6000,
+            Style = "--pl-smoky-message: 1"
+        });
+        await Load();
+    }
     private void ConfirmDelete(HolidayEntry row) { deleting = row; deleteError = null; }
     private void CloseDelete() { if (!deletingBusy) deleting = null; }
     private async Task Delete()

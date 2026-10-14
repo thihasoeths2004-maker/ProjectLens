@@ -25,7 +25,7 @@
             <div class="profile-security-field"><label for="profile-confirm-password">Confirm new password</label>
                 <input id="profile-confirm-password" name="confirmPassword" type="@PasswordType" autocomplete="new-password" required maxlength="@StaffProfilePasswordService.MaximumLength" aria-invalid="@InvalidFieldAttribute("confirm")" aria-describedby="@FeedbackFor("confirm")" /></div>
             <button type="button" class="profile-security-show" @onclick="() => showPasswords = !showPasswords" aria-pressed="@showPasswords.ToString().ToLowerInvariant()">@(showPasswords ? "Hide passwords" : "Show passwords")</button>
-            <p class="profile-security-note">After saving, you'll sign in again in this browser. Other signed-in devices remain signed in.</p>
+            <p class="profile-security-note">After saving, sign in again with your new password. Other sign-ins will also expire; an open page may take up to 30 seconds to update.</p>
             <div class="profile-security-actions"><button type="button" class="profile-security-cancel" @onclick="CancelEdit">Cancel</button>
                 <button type="submit" class="profile-security-primary">Save password</button></div>
         </form>

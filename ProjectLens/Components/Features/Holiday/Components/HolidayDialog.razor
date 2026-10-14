@@ -1,7 +1,7 @@
 @implements IAsyncDisposable
 @inject IJSRuntime JS
 
-<dialog @ref="element" class="holiday-modal pl-smoky-glass pl-glass-dialog" aria-labelledby="@titleId" aria-busy="@Busy">
+<dialog @ref="element" class="holiday-modal pl-smoky-glass pl-glass-dialog @CssClass" aria-labelledby="@titleId" aria-busy="@Busy">
     <div class="holiday-dialog-head">
         <div class="holiday-dialog-heading"><span class="holiday-dialog-icon" aria-hidden="true"><RadzenIcon Icon="event_available" /></span><div><span class="holiday-eyebrow">Working calendar</span><h2 id="@titleId">@Title</h2></div></div>
         <button type="button" class="holiday-icon-button" aria-label="Close dialog" disabled="@Busy" @onclick="Close"><RadzenIcon Icon="close" /></button>
@@ -11,6 +11,7 @@
 
 @code {
     [Parameter] public string Title { get; set; } = "";
+    [Parameter] public string? CssClass { get; set; }
     [Parameter] public bool Busy { get; set; }
     [Parameter] public RenderFragment? ChildContent { get; set; }
     [Parameter] public EventCallback OnClose { get; set; }

@@ -42,8 +42,8 @@ namespace ProjectLens.Application.Services
                 {
                     var phaseIds = dto.Phases.Select(phase => phase.ProjectPhaseId).ToList();
                     if (phaseIds.Count == 0 || phaseIds.Distinct().Count() != phaseIds.Count ||
-                        await context.ProjectPhases.CountAsync(p => p.ProjectId == dto.ProjectId && phaseIds.Contains(p.Id)) != phaseIds.Count)
-                        throw new UnauthorizedAccessException("All task phases must belong to the selected project.");
+                        await context.ProjectPhases.CountAsync(phase => phase.ProjectId == dto.ProjectId && phaseIds.Contains(phase.Id)) != phaseIds.Count)
+                        throw new ArgumentException("Every task phase must belong to the selected project.", nameof(dto));
                     var fields = await context.ProjectPhaseCustomFields
                         .Where(field => phaseIds.Contains(field.ProjectPhaseId))
                         .Select(field => new WBSPhaseCustomColumnDto

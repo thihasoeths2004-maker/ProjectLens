@@ -1,7 +1,7 @@
 @inject IHolidayConfigurationService Service
 @inject ILogger<HolidayEditor> Logger
 
-<HolidayDialog Title="@(Original == null ? "Add holiday" : "Edit holiday")" Busy="busy" OnClose="OnClose">
+<HolidayDialog Title="@(Original == null ? "Add holiday" : "Edit holiday")" CssClass="holiday-editor-dialog pl-glass-dialog--frosted" Busy="busy" OnClose="OnClose">
     <p class="holiday-help">Configure one calendar date. Only dates marked as non-working are excluded from weekday calculations.</p>
     @if (error != null) { <div class="pl-smoky-glass pl-glass-message holiday-alert danger" role="alert">@error</div> }
     <EditForm Model="model" OnValidSubmit="Save">
