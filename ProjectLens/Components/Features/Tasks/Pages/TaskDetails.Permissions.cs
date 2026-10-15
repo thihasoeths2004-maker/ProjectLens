@@ -6,8 +6,6 @@ namespace ProjectLens.Components.Features.Tasks.Pages;
 
 public partial class TaskDetails
 {
-    [Inject] protected ITaskAuthorization TaskAuthorization { get; set; } = default!;
-    private TaskPermissionSet taskPermissions = TaskPermissionSet.None;
     private bool canCreateTasks => taskPermissions.Create;
     private bool canEditTasks => taskPermissions.Edit;
     private bool canDeleteTasks => taskPermissions.Delete;

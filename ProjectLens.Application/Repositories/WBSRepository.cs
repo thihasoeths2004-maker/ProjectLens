@@ -17,7 +17,10 @@ namespace ProjectLens.Application.Repositories
         private readonly IDbContextFactory<ApplicationDbContext> _dbContextFactory;
         private static readonly Expression<Func<Staff, WBSStaffOptionDTO>> StaffOptionProjection = s => new()
         {
-            Id = s.Id, StaffId = s.StaffId, Name = s.Name, PhotoUrl = s.PhotoUrl,
+            Id = s.Id,
+            StaffId = s.StaffId,
+            Name = s.Name,
+            PhotoUrl = s.PhotoUrl,
             HasAdministratorRole = s.TeamMemberships.Any(member => member.IsCurrent &&
                 member.Role.Name.Trim().ToUpper() == WBSAssigneeEligibility.NormalizedAdministratorRoleName)
         };
@@ -166,7 +169,7 @@ namespace ProjectLens.Application.Repositories
                     QaReportHours = 99,
                     Internal_Support_ReviewerHours = 99,
                     ExternalReviewHours = 99,
-                    TotalManHours = (1+2+3+4+5),
+                    TotalManHours = (1 + 2 + 3 + 4 + 5),
                     Days = (decimal?)1.5,
                     QANumbers = "12,1,9",
                     Remark = e.Remark

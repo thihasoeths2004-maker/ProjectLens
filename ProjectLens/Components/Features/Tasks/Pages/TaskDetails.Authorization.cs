@@ -23,7 +23,7 @@ public partial class TaskDetails
         count = countMain = 0;
         InvalidateFilteredExport();
         ClearProgress();
-        NavigationManager?.NavigateTo("/access-denied");
+        //NavigationManager?.NavigateTo("/access-denied");
     }
 
     private async Task<bool> CheckTaskPermissionAsync(int targetProjectId, string permissionKey)

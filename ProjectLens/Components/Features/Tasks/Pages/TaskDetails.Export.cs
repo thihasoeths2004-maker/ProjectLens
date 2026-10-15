@@ -27,7 +27,10 @@ public partial class TaskDetails
         Rows = filteredExportRows!.Select(row => row.Clone()).ToList(),
         Phases = allWBSPhases.Where(phase => phase.Status).Select(phase => new WBSPhaseDTO
         {
-            PhaseId = phase.PhaseId, ProjectPhaseId = phase.ProjectPhaseId, Name = phase.Name, Status = phase.Status,
+            PhaseId = phase.PhaseId,
+            ProjectPhaseId = phase.ProjectPhaseId,
+            Name = phase.Name,
+            Status = phase.Status,
             CustomColumns = phase.CustomColumns.Select(field => field.Clone()).ToList()
         }).ToList()
     };
