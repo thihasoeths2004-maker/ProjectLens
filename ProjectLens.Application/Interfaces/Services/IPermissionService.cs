@@ -7,6 +7,7 @@ public sealed record PermissionSelectionDto(int PermissionId, bool? IsSelected);
 
 public interface IPermissionService
 {
+    Task<bool> IsAdministratorAsync(int staffId, CancellationToken cancellationToken = default);
     Task<IReadOnlyList<Role>> GetRolesAsync(CancellationToken cancellationToken = default);
     Task<IReadOnlyList<Team>> GetTeamsAsync(CancellationToken cancellationToken = default);
     Task<IReadOnlyList<PermissionDefinitionDto>> GetPermissionsAsync(CancellationToken cancellationToken = default);

@@ -1,0 +1,238 @@
+@using System.Globalization
+@inject IJSRuntime JS
+@implements IDisposable
+
+<section class="wbs-progress-task-list" aria-label="Matching tasks" @ref="root">
+    <header class="wbs-task-list-heading">
+        <div class="wbs-task-list-nav">
+        <button type="button" class="wbs-task-back" @ref="backButton" @onclick="Back" disabled="@(locatingTaskId != null)">
+            <RadzenIcon Icon="arrow_back" aria-hidden="true" />Back to progress
+        </button>
+        <span class="wbs-task-breadcrumb">@(Selection.ProjectPhaseId.HasValue ? $"By phase / {PhaseName}" : "Overall tasks")</span>
+        </div>
+        <div class="wbs-task-list-title">
+            <h3>@WBSProgressTaskQuery.Label(Selection.Category) tasks</h3>
+            <span class="wbs-task-list-count">@matching.Count</span>
+        </div>
+    </header>
+    <div class="wbs-task-search">
+        <label for="@searchId">Find a task in this list</label>
+        <input id="@searchId" type="search" placeholder="Task name or ID" value="@search" @oninput="SearchChanged" disabled="@(locatingTaskId != null)" />
+    </div>
+    <div class="wbs-progress-task-items" role="region" aria-label="Scrollable matching tasks">
+        @if (filtered.Count == 0)
+        {
+            <div class="wbs-task-empty" role="status">@(matching.Count == 0 ? "No saved tasks in this category." : "No tasks match your search.")</div>
+        }
+        else
+        {
+            <ul class="wbs-task-rows">
+                @foreach (var task in filtered.Skip(page * PageSize).Take(PageSize))
+                {
+                    var phase = Selection.ProjectPhaseId.HasValue ? task.Phases.First(p => p.ProjectPhaseId == Selection.ProjectPhaseId) : null;
+                    var status = WBSProgressTaskQuery.StatusCategory(phase == null ? task.Status : phase.Status);
+                    <li class="@($"wbs-task-row{(LocateTask != null ? " has-locate" : "")}")" @key="task.TaskId">
+                        <div class="wbs-task-identity">
+                            <strong>@task.TaskName</strong>
+                            <span>Task ID @task.TaskId</span>
+                        </div>
+                        <div class="wbs-task-context">
+                            <span class="wbs-task-status @($"is-{status.ToString().ToLowerInvariant()}")">@WBSProgressTaskQuery.Label(status)</span>
+                            @if (Selection.Category == WBSProgressCategory.ManHourOverrun)
+                            {
+                                @foreach (var overrun in task.Phases.Where(p => p.HasManHourOverrun && (phase == null || p.ProjectPhaseId == phase.ProjectPhaseId)))
+                                {
+                                    <span class="wbs-task-evidence">@overrun.Name · @Hours(overrun.ActualManHour) h actual / @Hours(overrun.PlanManHour) h planned</span>
+                                    <span class="wbs-task-evidence is-overrun">@Hours(overrun.ActualManHour - overrun.PlanManHour) h over plan</span>
+                                }
+                            }
+                            else if (Selection.Category == WBSProgressCategory.DeadlineOverdue)
+                            {
+                                var planned = phase == null ? task.PlannedDeliveryDate : phase.PlanEndDate;
+                                var usesToday = phase == null ? task.UsesTodayForDeadline : phase.UsesTodayForDeadline;
+                                var comparison = phase == null ? task.DeadlineComparisonDate ?? task.ActualDeliveryDate : phase.DeadlineComparisonDate ?? phase.ActualEndDate;
+                                <span class="wbs-task-evidence">@(phase == null ? "Final target" : "Planned end") @Date(planned) · @(usesToday ? "As of" : phase == null ? "Delivered" : "Actual end") @Date(comparison)</span>
+                                @if (usesToday)
+                                {
+                                    <span class="wbs-task-evidence">Still in progress · using today's date for assessment</span>
+                                }
+                                @if (planned.HasValue && comparison.HasValue)
+                                {
+                                    var lateDays = (comparison.Value.Date - planned.Value.Date).Days;
+                                    <span class="wbs-task-evidence is-late">@lateDays calendar @(lateDays == 1 ? "day" : "days") late</span>
+                                }
+                            }
+                            else if (phase != null)
+                            {
+                                <span class="wbs-task-evidence">Assignee: @(string.IsNullOrWhiteSpace(phase.AssigneeName) ? "Unassigned" : phase.AssigneeName)</span>
+                            }
+                            else
+                            {
+                                <span class="wbs-task-evidence">@task.Phases.Count(p => p.Status == WBSDefaults.TASK_STATUS_COMPLETED) of @task.Phases.Count assigned phases completed</span>
+                            }
+                        </div>
+                        @if (LocateTask != null)
+                        {
+                            <button type="button" class="wbs-task-locate" data-wbs-locate-task="@task.TaskId" disabled="@(locatingTaskId != null)"
+                                    aria-label="@($"Locate {task.TaskName} (task {task.TaskId}) in grid")" @onclick="@(() => LocateAsync(task, false))">
+                                <RadzenIcon Icon="my_location" aria-hidden="true" />@(locatingTaskId == task.TaskId ? "Locating…" : "Locate")
+                            </button>
+                        }
+                        @if (feedbackTaskId == task.TaskId && feedback?.Message != null)
+                        {
+                            <div class="wbs-locate-feedback pl-smoky-glass pl-glass-message" role="status" aria-live="polite">
+                                <span>@feedback.Message</span>
+                                @if (feedback.NeedsClearFilters)
+                                {
+                                    <div class="wbs-locate-feedback-actions">
+                                        <button type="button" class="wbs-task-locate pl-glass-button" disabled="@(locatingTaskId != null)" @onclick="@(() => LocateAsync(task, true))">Clear filters and locate</button>
+                                        <button type="button" class="wbs-task-locate pl-glass-button" disabled="@(locatingTaskId != null)" @onclick="@(() => KeepFilters(task.TaskId))">Keep filters</button>
+                                    </div>
+                                }
+                            </div>
+                        }
+                    </li>
+                }
+            </ul>
+        }
+    </div>
+    <footer class="wbs-task-pager">
+        <span role="status" aria-live="polite" aria-atomic="true">
+            @if (filtered.Count > 0) { <span>@(page * PageSize + 1)–@Math.Min((page + 1) * PageSize, filtered.Count) of @filtered.Count</span> }
+            else { <span>0 tasks</span> }
+            @if (!string.IsNullOrWhiteSpace(search)) { <span> · @matching.Count in category</span> }
+        </span>
+        @if (filtered.Count > PageSize)
+        {
+            <div class="wbs-task-page-actions">
+                <button type="button" aria-label="Previous task page" disabled="@(page == 0 || locatingTaskId != null)" @onclick="@(() => ChangePage(page - 1))"><RadzenIcon Icon="chevron_left" aria-hidden="true" /></button>
+                <span>Page @(page + 1) of @((filtered.Count + PageSize - 1) / PageSize)</span>
+                <button type="button" aria-label="Next task page" disabled="@((page + 1) * PageSize >= filtered.Count || locatingTaskId != null)" @onclick="@(() => ChangePage(page + 1))"><RadzenIcon Icon="chevron_right" aria-hidden="true" /></button>
+            </div>
+        }
+    </footer>
+</section>
+
+@code {
+    [Parameter, EditorRequired] public WBSProgressSummaryDTO Summary { get; set; } = default!;
+    [Parameter, EditorRequired] public WBSProgressTaskSelection Selection { get; set; } = default!;
+    [Parameter] public EventCallback Back { get; set; }
+    [Parameter] public int ProjectId { get; set; }
+    [Parameter] public Func<WBSGridLocateRequest, CancellationToken, Task<WBSGridLocateResult>>? LocateTask { get; set; }
+    private int? locatingTaskId;
+    private int? feedbackTaskId;
+    private int? restoreLocateFocus;
+    private WBSGridLocateResult? feedback;
+    private CancellationTokenSource? locateCancellation;
+    private bool disposed;
+    private const int PageSize = 20;
+    private readonly string searchId = $"wbs-task-search-{Guid.NewGuid():N}";
+    private WBSProgressSummaryDTO? lastSummary;
+    private WBSProgressTaskSelection? lastSelection;
+    private List<WBSProgressTaskDTO> matching = [];
+    private List<WBSProgressTaskDTO> filtered = [];
+    private string search = "";
+    private int page;
+    private bool resetScroll;
+    private ElementReference root;
+    private ElementReference backButton;
+    private string PhaseName => Summary.Phases.FirstOrDefault(p => p.ProjectPhaseId == Selection.ProjectPhaseId)?.Name ?? "Phase";
+
+    protected override void OnParametersSet()
+    {
+        if (ReferenceEquals(lastSummary, Summary) && lastSelection == Selection) return;
+        lastSummary = Summary;
+        lastSelection = Selection;
+        matching = WBSProgressTaskQuery.Select(Summary, Selection)
+            .OrderBy(t => t.TaskName, StringComparer.CurrentCultureIgnoreCase).ThenBy(t => t.TaskId).ToList();
+        search = "";
+        FilterTasks();
+    }
+
+    private void SearchChanged(ChangeEventArgs args)
+    {
+        search = args.Value?.ToString() ?? "";
+        FilterTasks();
+    }
+
+    private void FilterTasks()
+    {
+        feedback = null;
+        feedbackTaskId = null;
+        var term = search.Trim();
+        filtered = term.Length == 0 ? matching : matching.Where(t =>
+            t.TaskName.Contains(term, StringComparison.CurrentCultureIgnoreCase) ||
+            t.TaskId.ToString(CultureInfo.InvariantCulture).Contains(term, StringComparison.Ordinal)).ToList();
+        page = 0;
+        resetScroll = true;
+    }
+
+    private void ChangePage(int next)
+    {
+        feedback = null;
+        feedbackTaskId = null;
+        page = Math.Clamp(next, 0, Math.Max(0, (filtered.Count - 1) / PageSize));
+        resetScroll = true;
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (disposed) return;
+        try
+        {
+            if (firstRender) await backButton.FocusAsync(preventScroll: true);
+            if (restoreLocateFocus is int taskId)
+            {
+                restoreLocateFocus = null;
+                await JS.InvokeVoidAsync("projectLensUi.focusWbsLocateButton", root, taskId);
+            }
+            if (resetScroll)
+            {
+                resetScroll = false;
+                await JS.InvokeVoidAsync("projectLensUi.resetWbsProgressTaskScroll", root);
+            }
+        }
+        catch (JSDisconnectedException) { }
+    }
+
+    private async Task LocateAsync(WBSProgressTaskDTO task, bool clearFilters)
+    {
+        if (disposed || LocateTask == null || locatingTaskId != null) return;
+        locatingTaskId = task.TaskId;
+        feedback = null;
+        feedbackTaskId = task.TaskId;
+        using var cancellation = new CancellationTokenSource();
+        locateCancellation = cancellation;
+        try
+        {
+            var result = await LocateTask(new(ProjectId, task.TaskId, Selection.ProjectPhaseId, Selection.Category, clearFilters), cancellation.Token);
+            if (!disposed && !cancellation.IsCancellationRequested) feedback = result;
+        }
+        catch (OperationCanceledException) { }
+        catch (Exception)
+        {
+            if (!disposed) feedback = new(false, "Unable to locate this task. Please try again.");
+        }
+        finally
+        {
+            locateCancellation = null;
+            locatingTaskId = null;
+        }
+    }
+
+    private void KeepFilters(int taskId)
+    {
+        feedback = null;
+        feedbackTaskId = null;
+        restoreLocateFocus = taskId;
+    }
+
+    public void Dispose()
+    {
+        disposed = true;
+        locateCancellation?.Cancel();
+    }
+
+    private static string Hours(decimal? value) => value?.ToString("#,0.############################", CultureInfo.CurrentCulture) ?? "—";
+    private static string Date(DateTime? value) => value?.ToString("dd MMM yyyy", CultureInfo.CurrentCulture) ?? "—";
+}

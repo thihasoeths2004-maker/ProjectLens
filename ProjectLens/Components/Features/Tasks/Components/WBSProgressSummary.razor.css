@@ -84,6 +84,7 @@
 .wbs-progress-details-toggle:hover { background: color-mix(in srgb, var(--wbs-summary-accent) 9%, var(--wbs-glass-wash, var(--wbs-summary-tile))); }
 .wbs-progress-details-toggle:focus-visible { outline: 2px solid var(--wbs-summary-accent); outline-offset: 3px; }
 .wbs-progress-details { margin-top: 10px; }
+.wbs-progress-browser[hidden] { display: none !important; }
 .wbs-progress-quick-counts ::deep .wbs-progress-counts.is-compact {
     display: flex;
     flex-wrap: wrap;
@@ -201,6 +202,8 @@
 .wbs-phase-row-header ::deep .wbs-phase-chevron { font-size: 20px; color: var(--wbs-summary-muted); }
 .wbs-phase-disclosure[open] > .wbs-phase-row-header ::deep .wbs-phase-chevron { transform: rotate(180deg); }
 .wbs-phase-row-details { padding: 0 14px 12px; }
+.wbs-phase-task-hint { display: flex; align-items: center; gap: 6px; margin-bottom: 8px; color: var(--wbs-summary-muted); font-size: 12px; }
+.wbs-phase-task-hint ::deep .rzi { font-size: 16px; color: var(--wbs-summary-accent); }
 .wbs-phase-empty-heading { padding: 12px 14px 8px; }
 .wbs-phase-meter { min-width: 0; }
 .wbs-phase-alerts { display: flex; flex-wrap: wrap; gap: 6px 12px; }

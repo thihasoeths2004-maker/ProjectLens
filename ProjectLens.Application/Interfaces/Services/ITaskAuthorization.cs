@@ -1,12 +1,14 @@
 namespace ProjectLens.Application.Interfaces.Services;
 
-public sealed record TaskPermissionSet(bool View, bool Create, bool Edit, bool Delete, bool Export)
+public sealed record TaskPermissionSet(bool View, bool Create, bool Edit, bool Delete, bool Export, bool Progress = false)
 {
     public static TaskPermissionSet None { get; } = new(false, false, false, false, false);
 }
 
 public interface ITaskAuthorization
 {
+    // A null team means a database-verified administrator; denied users throw.
+    Task<int?> GetProjectSelectionTeamAsync();
     Task<TaskPermissionSet> GetTeamPermissionsAsync(int teamId);
     Task<TaskPermissionSet> GetPermissionsAsync(int projectId);
     Task EnsureTeamPermissionAsync(int teamId, string permissionKey);

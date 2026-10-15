@@ -2,20 +2,42 @@
 @implements IDisposable
 
 <div class="wbs-progress-overruns @(Minimal ? "is-minimal" : "")" aria-label="@($"{(ByPhase ? "Phase" : "Task")} overrun indicators")">
-    <div class="wbs-progress-overrun is-hours @(Counts.Overdue > 0 ? "has-overrun" : "")">
+    <div class="wbs-progress-overrun is-hours @(Counts.Overdue > 0 ? "has-overrun" : "is-empty") @(ViewTasks.HasDelegate ? "has-task-action" : "")">
         <RadzenIcon Icon="timer" aria-hidden="true" />
         <span>Man-hour overrun</span>
         <strong>@Counts.Overdue</strong>
+        @if (ViewTasks.HasDelegate && Counts.Overdue > 0)
+        {
+            <span class="wbs-overrun-open" aria-hidden="true"><RadzenIcon Icon="chevron_right" /></span>
+        }
+        @if (ViewTasks.HasDelegate)
+        {
+            <button type="button" class="wbs-overrun-task-trigger" @ref="hoursTrigger" disabled="@(Counts.Overdue == 0 || Disabled)"
+                    data-wbs-task-category="ManHourOverrun" data-wbs-project-phase="@(ProjectPhaseId?.ToString() ?? "overall")"
+                    aria-label="@($"View {Counts.Overdue} Man-hour overrun tasks{(ByPhase ? " in this phase" : " overall")}")"
+                    @onclick="@(() => ViewTasks.InvokeAsync(new(new(WBSProgressCategory.ManHourOverrun, ProjectPhaseId), hoursTrigger)))"></button>
+        }
         <button type="button" class="wbs-overrun-info" aria-label="About man-hour overrun" @ref="hoursInfo"
                 @onmouseenter="ShowHoursInfo" @onmouseleave="CloseInfo" @onfocus="ShowHoursInfo" @onblur="CloseInfo"
                 @onclick="ShowHoursInfo" @onkeydown="OnInfoKeyDown">
             <RadzenIcon Icon="info" aria-hidden="true" />
         </button>
     </div>
-    <div class="wbs-progress-overrun is-deadline @(Counts.DeadlineOverdue > 0 ? "has-overrun" : "")">
+    <div class="wbs-progress-overrun is-deadline @(Counts.DeadlineOverdue > 0 ? "has-overrun" : "is-empty") @(ViewTasks.HasDelegate ? "has-task-action" : "")">
         <RadzenIcon Icon="event_busy" aria-hidden="true" />
         <span>Deadline overdue</span>
         <strong>@Counts.DeadlineOverdue</strong>
+        @if (ViewTasks.HasDelegate && Counts.DeadlineOverdue > 0)
+        {
+            <span class="wbs-overrun-open" aria-hidden="true"><RadzenIcon Icon="chevron_right" /></span>
+        }
+        @if (ViewTasks.HasDelegate)
+        {
+            <button type="button" class="wbs-overrun-task-trigger" @ref="deadlineTrigger" disabled="@(Counts.DeadlineOverdue == 0 || Disabled)"
+                    data-wbs-task-category="DeadlineOverdue" data-wbs-project-phase="@(ProjectPhaseId?.ToString() ?? "overall")"
+                    aria-label="@($"View {Counts.DeadlineOverdue} Deadline overdue tasks{(ByPhase ? " in this phase" : " overall")}")"
+                    @onclick="@(() => ViewTasks.InvokeAsync(new(new(WBSProgressCategory.DeadlineOverdue, ProjectPhaseId), deadlineTrigger)))"></button>
+        }
         <button type="button" class="wbs-overrun-info" aria-label="About deadline overdue" @ref="deadlineInfo"
                 @onmouseenter="ShowDeadlineInfo" @onmouseleave="CloseInfo" @onfocus="ShowDeadlineInfo" @onblur="CloseInfo"
                 @onclick="ShowDeadlineInfo" @onkeydown="OnInfoKeyDown">
@@ -28,6 +50,11 @@
     [Parameter, EditorRequired] public WBSProgressCountsDTO Counts { get; set; } = default!;
     [Parameter] public bool ByPhase { get; set; }
     [Parameter] public bool Minimal { get; set; }
+    [Parameter] public int? ProjectPhaseId { get; set; }
+    [Parameter] public bool Disabled { get; set; }
+    [Parameter] public EventCallback<WBSProgressTaskRequest> ViewTasks { get; set; }
+    private ElementReference hoursTrigger;
+    private ElementReference deadlineTrigger;
     private ElementReference hoursInfo;
     private ElementReference deadlineInfo;
     private bool tooltipOpen;
@@ -36,8 +63,8 @@
         ? "Actual man-hours exceed planned man-hours in this phase. Both values must be present and nonnegative. This flag can overlap any saved status, including Completed or Cancelled."
         : "A task is counted once when any assigned phase has actual man-hours above planned man-hours. Both values must be present and nonnegative. This flag can overlap any status, including Completed or Cancelled.");
     private void ShowDeadlineInfo() => ShowInfo(deadlineInfo, ByPhase
-        ? "Actual End Date is later than Plan End Date, comparing calendar dates. Equal dates are on time. Cancelled and empty phases are excluded; missing dates are pending assessment."
-        : "Final delivery is assessed after all assigned, non-cancelled phases are Completed and have planned and actual end dates. The latest actual end is compared with the latest planned end. Earlier phase delays can be recovered. Cancelled and empty phases are excluded; unfinished tasks or missing dates are pending assessment.");
+        ? "Compare Actual End Date with Plan End Date by calendar date. If an In progress phase has no actual end, use today's date. Equal dates are not overdue. Cancelled and empty phases are excluded; other missing dates remain pending."
+        : "Completed final delivery compares the latest actual end with the latest non-cancelled planned end. For a task with an open In progress phase, today's date is compared with that final target. An earlier phase delay does not shorten the final target. Cancelled and empty phases are excluded; missing planned dates and other unassessable tasks remain pending.");
     private void ShowInfo(ElementReference element, string text)
     {
         tooltipOpen = true;

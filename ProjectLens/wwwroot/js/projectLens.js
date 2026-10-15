@@ -5,6 +5,96 @@
 
 
 window.projectLensUi = {
+    focusWbsTaskProfileButton: async function (gridId, projectId, taskId) {
+        if (!Number.isInteger(projectId) || !Number.isInteger(taskId)) return;
+        const deadline = Date.now() + 1000;
+        do {
+            const grid = document.getElementById(gridId);
+            if (!grid?.closest('.task-details-page') || Number(grid.dataset.wbsProjectId) !== projectId) return;
+            const button = grid.querySelector(`button[data-wbs-task-profile="${taskId}"]`);
+            if (!document.querySelector('.wbs-task-profile-dialog') && button && !button.disabled) {
+                button.focus({ preventScroll: true });
+                return;
+            }
+            await new Promise(resolve => setTimeout(resolve, 20));
+        } while (Date.now() < deadline);
+    },
+    // Progress navigation does not edit saved task data.
+    captureWbsProgressScroll: function (root) {
+        return {
+            phaseTop: root?.querySelector(".wbs-phase-progress-list")?.scrollTop ?? 0,
+            dialogTop: root?.closest(".rz-dialog-content")?.scrollTop ?? 0
+        };
+    },
+    restoreWbsProgressScroll: function (root, state, trigger, category, phaseId) {
+        if (!root?.isConnected || !root.closest(".wbs-progress-dialog")) return;
+        const phaseList = root.querySelector(".wbs-phase-progress-list");
+        const content = root.closest(".rz-dialog-content");
+        if (phaseList) phaseList.scrollTop = state?.phaseTop ?? 0;
+        if (content) content.scrollTop = state?.dialogTop ?? 0;
+        window.projectLensUi.focusWbsProgressTrigger(root, trigger, category, phaseId);
+    },
+    focusWbsProgressTrigger: function (root, trigger, category, phaseId) {
+        if (!root?.isConnected || !root.classList.contains("wbs-progress-summary")) return;
+        const fallback = category
+            ? Array.from(root.querySelectorAll("[data-wbs-task-category]")).find(button =>
+                button.dataset.wbsTaskCategory === category && button.dataset.wbsProjectPhase === phaseId)
+            : root.querySelector(".wbs-progress-details-toggle");
+        const candidate = trigger?.isConnected && !trigger.disabled ? trigger : fallback;
+        const target = candidate && !candidate.disabled ? candidate : root.querySelector(".wbs-progress-details-toggle:not(:disabled)");
+        const disclosure = target?.closest("details");
+        if (disclosure && !disclosure.open) disclosure.open = true;
+        target?.focus({ preventScroll: true });
+    },
+    resetWbsProgressTaskScroll: function (root) {
+        const items = root?.querySelector(".wbs-progress-task-items");
+        if (items) items.scrollTop = 0;
+    },
+    focusWbsLocateButton: function (root, taskId) {
+        if (!root?.isConnected || !root.classList.contains("wbs-progress-task-list")) return;
+        root.querySelector(`button[data-wbs-locate-task="${Number(taskId)}"]`)?.focus({ preventScroll: true });
+    },
+    locateWbsGridTask: async function (gridId, projectId, taskId, phaseId) {
+        if (!Number.isInteger(projectId) || !Number.isInteger(taskId) || !Number.isInteger(phaseId)) return false;
+        const deadline = Date.now() + 1500;
+        let grid, target;
+        // Allow the dialog close and newly revealed columns to finish rendering.
+        do {
+            await new Promise(resolve => setTimeout(resolve, 20));
+            grid = document.getElementById(gridId);
+            if (!grid?.closest(".task-details-page") || Number(grid.dataset.wbsProjectId) !== projectId) return false;
+            target = grid.querySelector(`[data-wbs-locate-task-id="${taskId}"][data-wbs-locate-phase-id="${phaseId}"]`);
+            if (!document.querySelector(".wbs-progress-dialog") && target?.getClientRects().length) break;
+            target = null;
+        } while (Date.now() < deadline);
+        if (!target) return false;
+
+        grid.__wbsLocateCleanup?.();
+        target.scrollIntoView({ behavior: "instant", block: "center", inline: "center" });
+        const viewport = target.closest(".rz-data-grid-data");
+        const row = target.closest("tr");
+        if (viewport && row) {
+            const bounds = viewport.getBoundingClientRect();
+            let left = bounds.left + 12, right = bounds.right - 12;
+            row.querySelectorAll('.rz-frozen-cell-left, .rz-frozen-cell-left-end, .rz-frozen-cell-left-inner')
+                .forEach(cell => { left = Math.max(left, cell.getBoundingClientRect().right + 12); });
+            row.querySelectorAll('.rz-frozen-cell-right, .rz-frozen-cell-right-end, .rz-frozen-cell-right-inner')
+                .forEach(cell => { right = Math.min(right, cell.getBoundingClientRect().left - 12); });
+            const top = Math.max(bounds.top, viewport.querySelector("thead")?.getBoundingClientRect().bottom ?? bounds.top) + 12;
+            const bottom = bounds.bottom - 12;
+            const rect = target.getBoundingClientRect();
+            const horizontal = right <= left ? 0 : rect.left < left ? rect.left - left
+                : rect.right > right ? Math.min(rect.right - right, rect.left - left) : 0;
+            const vertical = bottom <= top ? 0 : rect.top < top ? rect.top - top
+                : rect.bottom > bottom ? Math.min(rect.bottom - bottom, rect.top - top) : 0;
+            viewport.scrollBy({ left: horizontal, top: vertical, behavior: "instant" });
+        }
+        row?.classList.add("wbs-located-row");
+        const timer = setTimeout(() => row?.classList.remove("wbs-located-row"), 6000);
+        grid.__wbsLocateCleanup = () => { clearTimeout(timer); row?.classList.remove("wbs-located-row"); };
+        target.focus({ preventScroll: true });
+        return document.activeElement === target;
+    },
 
     getLocalDate: function () {
         const today = new Date();

@@ -2,9 +2,10 @@
 @using Microsoft.JSInterop
 @inject TooltipService Tooltips
 @inject DialogService Dialogs
+@inject IJSRuntime JS
 @implements IDisposable
 
-<section class="wbs-progress-summary" aria-label="Project task progress" aria-busy="@(IsLoading ? "true" : "false")">
+<section class="wbs-progress-summary" aria-label="Project task progress" aria-busy="@(IsLoading ? "true" : "false")" @ref="progressRoot">
     @if (Summary == null)
     {
         <div class="wbs-progress-state" role="status">@(IsLoading ? "Loading project progress…" : HasLoadError ? "Progress unavailable. Refresh to try again." : HasProject ? "Loading project progress…" : "Select a project to see its progress.")</div>
@@ -28,10 +29,10 @@
             </div>
         </div>
         <div class="wbs-progress-quick-counts">
-            <WBSProgressCounts Counts="@Summary.Overall" Compact="true" />
+            <WBSProgressCounts Counts="@Summary.Overall" Compact="true" ViewTasks="OpenTasks" Disabled="@(detailsOpen || IsLoading)" />
         </div>
         <div class="wbs-progress-split-bottom">
-            <WBSProgressOverruns Counts="@Summary.Overall" />
+            <WBSProgressOverruns Counts="@Summary.Overall" ViewTasks="OpenTasks" Disabled="@(detailsOpen || IsLoading)" />
             <button type="button" class="wbs-progress-details-toggle" aria-haspopup="dialog"
                     disabled="@detailsOpen" @ref="detailsTrigger" @onclick="OpenDetails">
                 Details
@@ -47,7 +48,9 @@
         @if (DetailsOnly)
         {
         <div class="wbs-progress-details">
-        <RadzenTabs class="wbs-progress-tabs" @bind-SelectedIndex="selectedTab" Change="@(_ => CloseInfo())">
+        @* Preserve native phase disclosure and scrolling while inspecting tasks. *@
+        <div class="wbs-progress-browser" hidden="@(taskSelection != null)">
+        <RadzenTabs class="wbs-progress-tabs" @bind-SelectedIndex="selectedTab" Change="ProgressTabChanged">
             <Tabs>
                 <RadzenTabsItem Text="Overall tasks" Icon="fact_check">
                     <section class="wbs-progress-hero wbs-overall-progress" aria-label="Overall task completion">
@@ -72,7 +75,7 @@
                         </div>
                     </section>
                     <div class="wbs-progress-status-cards">
-                        <WBSProgressCounts Counts="@Summary.Overall" IncludeOverruns="true" />
+                        <WBSProgressCounts Counts="@Summary.Overall" IncludeOverruns="true" ViewTasks="OpenTasks" />
                     </div>
                     <div class="wbs-progress-assessment">
                         <span>Deadline assessment: <strong>@Summary.Overall.DeadlineAssessed</strong> assessed · <strong>@Summary.Overall.DeadlinePending</strong> pending · <strong>@Summary.Overall.DeadlineCancelled</strong> cancelled</span>
@@ -139,8 +142,9 @@
                                                 <RadzenIcon Icon="expand_more" class="wbs-phase-chevron" aria-hidden="true" />
                                             </summary>
                                             <div class="wbs-phase-row-details">
-                                                <div class="wbs-phase-statuses"><WBSProgressCounts Counts="@phase.Counts" Compact="true" /></div>
-                                                <div class="wbs-phase-overruns"><WBSProgressOverruns Counts="@phase.Counts" ByPhase="true" Minimal="true" /></div>
+                                                <span class="wbs-phase-task-hint"><RadzenIcon Icon="ads_click" aria-hidden="true" />Select a status to view tasks</span>
+                                                <div class="wbs-phase-statuses"><WBSProgressCounts Counts="@phase.Counts" Compact="true" ProjectPhaseId="@phase.ProjectPhaseId" ViewTasks="OpenTasks" /></div>
+                                                <div class="wbs-phase-overruns"><WBSProgressOverruns Counts="@phase.Counts" ByPhase="true" Minimal="true" ProjectPhaseId="@phase.ProjectPhaseId" ViewTasks="OpenTasks" /></div>
                                                 <div class="wbs-phase-assessment">
                                                     <span class="wbs-phase-assessment-label">Deadline assessment</span>
                                                     <span class="wbs-phase-deadline-pending">@phase.Counts.DeadlineAssessed assessed · @phase.Counts.DeadlinePending pending · @phase.Counts.DeadlineCancelled cancelled</span>
@@ -155,6 +159,12 @@
                 </RadzenTabsItem>
             </Tabs>
         </RadzenTabs>
+        </div>
+        @if (taskSelection != null)
+        {
+            <WBSProgressTaskList Summary="@Summary" Selection="@taskSelection" Back="BackToProgress" ProjectId="@ProjectId"
+                                 LocateTask="@(LocateTask == null ? null : LocateFromListAsync)" />
+        }
         <div class="wbs-progress-footer">
             <span><RadzenIcon Icon="calendar_today" aria-hidden="true" />All project records · Saved data · @Summary.AsOfDate.ToString("dd MMM yyyy", CultureInfo.CurrentCulture)</span>
             <button type="button" class="wbs-progress-info" aria-label="About progress scope" @ref="scopeInfo"
@@ -175,28 +185,70 @@
     [Parameter] public bool HasLoadError { get; set; }
     // The same content is mounted separately by DialogService, never in the drawer.
     [Parameter] public bool DetailsOnly { get; set; }
+    [Parameter] public WBSProgressTaskSelection? InitialSelection { get; set; }
+    [Parameter] public Func<Task<bool>>? CanOpen { get; set; }
+    [Parameter] public Func<Task<WBSProgressSummaryDTO?>>? RefreshSummary { get; set; }
+    [Parameter] public int ProjectId { get; set; }
+    [Parameter] public Func<WBSGridLocateRequest, CancellationToken, Task<WBSGridLocateResult>>? LocateTask { get; set; }
+    [Parameter] public EventCallback GridLocated { get; set; }
     private bool detailsOpen;
     private bool restoreDetailsFocus;
     private ElementReference detailsTrigger;
+    private ElementReference dialogReturnTrigger;
+    private WBSProgressTaskSelection? dialogReturnSelection;
+    private ElementReference taskTrigger;
+    private ElementReference progressRoot;
+    private WBSProgressTaskSelection? taskSelection;
+    private WBSProgressTaskSelection? returnSelection;
+    private Dictionary<string, double>? savedScroll;
+    private bool selectionInitialized;
+    private bool changingView;
+    private bool restoreProgressView;
+    private bool disposed;
     private int selectedTab;
     private bool tooltipOpen;
     private ElementReference statusInfo;
     private ElementReference completionInfo;
     private ElementReference scopeInfo;
     private static string ProgressWidth(WBSProgressCountsDTO counts) => $"width:{counts.CompletionPercent.ToString(CultureInfo.InvariantCulture)}%";
-    private async Task OpenDetails()
+    protected override void OnParametersSet()
     {
-        if (Summary == null || detailsOpen) return;
+        if (selectionInitialized) return;
+        selectionInitialized = true;
+        taskSelection = DetailsOnly ? InitialSelection : null;
+        if (taskSelection?.ProjectPhaseId != null) selectedTab = 1;
+    }
+
+    private Task OpenDetails() => OpenDetailsFor(null);
+    private async Task OpenDetailsFor(WBSProgressTaskRequest? request)
+    {
+        if (Summary == null || detailsOpen || IsLoading) return;
+        var snapshot = Summary;
+        var openingProjectId = ProjectId;
         CloseInfo();
         detailsOpen = true;
+        dialogReturnTrigger = request?.Trigger ?? detailsTrigger;
+        dialogReturnSelection = request?.Selection;
+        var opened = false;
+        var located = false;
         try
         {
-            await Dialogs.OpenAsync<WBSProgressSummary>("Project progress", new Dictionary<string, object?>
+            if (!await CheckProgressAccessAsync()) return;
+            if (disposed || ProjectId != openingProjectId || !ReferenceEquals(snapshot, Summary)) return;
+            if (RefreshSummary != null) Summary = await RefreshSummary();
+            if (Summary == null) return;
+            if (disposed || ProjectId != openingProjectId) return;
+            opened = true;
+            var result = await Dialogs.OpenAsync<WBSProgressSummary>("Project progress", new Dictionary<string, object?>
             {
                 [nameof(Summary)] = Summary,
                 [nameof(DetailsOnly)] = true,
+                [nameof(InitialSelection)] = request?.Selection,
                 [nameof(HasProject)] = HasProject,
-                [nameof(HasLoadError)] = HasLoadError
+                [nameof(HasLoadError)] = HasLoadError,
+                [nameof(CanOpen)] = CanOpen,
+                [nameof(ProjectId)] = ProjectId,
+                [nameof(LocateTask)] = LocateTask
             }, new DialogOptions
             {
                 Width = "1180px",
@@ -208,24 +260,87 @@
                 Draggable = false,
                 Resizable = false
             });
+            if (result is WBSGridLocateResult { Located: true })
+            {
+                located = true;
+                if (!disposed) await GridLocated.InvokeAsync();
+            }
         }
         finally
         {
             detailsOpen = false;
-            restoreDetailsFocus = true;
+            restoreDetailsFocus = opened && !disposed && !located;
         }
+    }
+    private async Task<WBSGridLocateResult> LocateFromListAsync(WBSGridLocateRequest request, CancellationToken cancellation)
+    {
+        if (disposed || LocateTask == null || request.ProjectId != ProjectId) return new(false, "This project is no longer available.");
+        CloseInfo();
+        var result = await LocateTask(request, cancellation);
+        // Closing the list cancels its request. Never close an unrelated, newer dialog.
+        if (result.Located && !disposed && !cancellation.IsCancellationRequested && DetailsOnly) Dialogs.Close(result);
+        return result;
+    }
+    private async Task OpenTasks(WBSProgressTaskRequest request)
+    {
+        if (!DetailsOnly) { await OpenDetailsFor(request); return; }
+        if (Summary == null || taskSelection != null || changingView) return;
+        changingView = true;
+        CloseInfo();
+        try
+        {
+            if (!await CheckProgressAccessAsync()) return;
+            savedScroll = await JS.InvokeAsync<Dictionary<string, double>>("projectLensUi.captureWbsProgressScroll", progressRoot);
+            if (disposed) return;
+            taskTrigger = request.Trigger;
+            taskSelection = request.Selection;
+        }
+        catch (JSDisconnectedException) { }
+        finally { changingView = false; }
+    }
+    private async Task<bool> CheckProgressAccessAsync()
+    {
+        if (disposed) return false;
+        if (CanOpen == null || await CanOpen()) return !disposed;
+        if (DetailsOnly && !disposed) Dialogs.Close();
+        return false;
+    }
+    private async Task ProgressTabChanged(int index)
+    {
+        CloseInfo();
+        await CheckProgressAccessAsync();
+    }
+    private void BackToProgress()
+    {
+        returnSelection = taskSelection;
+        taskSelection = null;
+        restoreProgressView = true;
     }
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
-        if (!restoreDetailsFocus || DetailsOnly || Summary == null) return;
+        if (restoreProgressView)
+        {
+            restoreProgressView = false;
+            try
+            {
+                await JS.InvokeVoidAsync("projectLensUi.restoreWbsProgressScroll", progressRoot, savedScroll, taskTrigger,
+                    returnSelection?.Category.ToString(), returnSelection?.ProjectPhaseId?.ToString() ?? "overall");
+            }
+            catch (JSDisconnectedException) { }
+        }
+        if (!restoreDetailsFocus || DetailsOnly || Summary == null || IsLoading) return;
         restoreDetailsFocus = false;
-        try { await detailsTrigger.FocusAsync(preventScroll: true); }
+        try
+        {
+            await JS.InvokeVoidAsync("projectLensUi.focusWbsProgressTrigger", progressRoot, dialogReturnTrigger,
+                dialogReturnSelection?.Category.ToString(), dialogReturnSelection?.ProjectPhaseId?.ToString() ?? "overall");
+        }
         catch (JSDisconnectedException) { }
     }
     private void ShowCompletionInfo() => ShowInfo(completionInfo,
         "Completion is fully completed tasks divided by all saved tasks in the selected project. A task is fully completed only when every assigned phase is Completed. Cancelled tasks remain in the total. Grid filters, sorting and paging do not change these counts; edits are included after Save.");
     private void ShowStatusInfo() => ShowInfo(statusInfo,
-        "Lifecycle status is unchanged: Completed means all assigned phases are Completed; Cancelled means all are Cancelled. Deadline assessment excludes cancelled phases. A task is assessed only when every remaining phase is Completed with valid planned and actual end dates. Other tasks are pending; wholly cancelled tasks are excluded. A task with completed and cancelled phases can be assessed while its existing lifecycle status remains In progress.");
+        "Lifecycle status is unchanged. Deadline assessed includes completed deliveries with valid dates and tasks with an open In progress phase checked against today's date. Missing planned dates and other unassessable tasks are pending; wholly cancelled tasks are excluded. The final target is the latest planned end among non-cancelled phases. A task with completed and cancelled phases can be assessed while its lifecycle remains In progress.");
     private void ShowScopeInfo() => ShowInfo(scopeInfo,
         "Counts include all saved tasks and assigned phases in the selected project, including hidden phase groups. Grid filters, sorting and paging do not change them. Man-hour overrun and Deadline overdue are separate flags that overlap lifecycle statuses; do not add them to the task total. Unsaved row edits are included only after Save.");
     private void ShowInfo(ElementReference element, string text)
@@ -244,5 +359,5 @@
         Tooltips.Close();
     }
     private void OnInfoKeyDown(KeyboardEventArgs args) { if (args.Key == "Escape") CloseInfo(); }
-    public void Dispose() => CloseInfo();
+    public void Dispose() { disposed = true; CloseInfo(); }
 }

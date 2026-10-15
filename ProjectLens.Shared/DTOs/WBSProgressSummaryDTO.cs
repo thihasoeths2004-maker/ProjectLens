@@ -5,6 +5,7 @@ public sealed class WBSProgressSummaryDTO
     public DateTime AsOfDate { get; init; }
     public WBSProgressCountsDTO Overall { get; init; } = new();
     public IReadOnlyList<WBSPhaseProgressDTO> Phases { get; init; } = [];
+    public IReadOnlyList<WBSProgressTaskDTO> Tasks { get; init; } = [];
 }
 
 public sealed class WBSPhaseProgressDTO

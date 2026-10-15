@@ -90,9 +90,9 @@
             "Counts assigned tasks whose actual man-hours exceed planned man-hours in this phase. An hour overrun is sufficient, including when working days also overrun.",
             "Plan: 8 man-hours. Actual: 10 man-hours → Overdue, even if actual working days are equal to or fewer than planned working days. Dates are not required for this calculation. Exceeding only days is not overdue. Equal hours are not overdue. Both hour values must be present and nonnegative."),
         "is-deadline" => new(
-            "After all assigned, non-cancelled phases are Completed with valid planned and actual end dates, the latest actual end is compared with the latest planned end. A task is counted once when final delivery is late. Unfinished tasks or missing dates remain pending assessment.",
-            "Actual End Date is later than Plan End Date, comparing calendar dates. Cancelled and empty phases are excluded. Missing dates remain pending assessment; equal dates are on time.",
-            "Development planned 10 Oct, finished 12 Oct; Testing planned 20 Oct, finished 19 Oct: Development is late, but final task delivery is on time. Testing finishing 22 Oct would make final delivery late."),
+            "Completed final delivery compares the latest actual end with the latest non-cancelled planned end. A task with an open In progress phase uses today's date against that final target. The task is counted once; an earlier milestone delay does not shorten its target. Missing planned dates or other unassessable tasks remain pending.",
+            "Compare Actual End Date with Plan End Date by calendar date. An In progress phase without an actual end uses today's date. Equal dates are not overdue. Cancelled and empty phases are excluded; other missing dates remain pending.",
+            "Testing planned 14 Oct, still In progress with no actual end on 15 Oct: overdue by one calendar day. A later task final target of 20 Oct is not overdue yet. An earlier completed milestone delay can still be recovered before final delivery."),
         _ => new(
             "At least one assigned phase has a missing or unrecognized status. The task is counted separately instead of guessing its overall status.",
             "Counts tasks with a missing or unrecognized saved status in this phase.",

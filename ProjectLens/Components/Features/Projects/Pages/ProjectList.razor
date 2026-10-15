@@ -7,6 +7,7 @@
 @inject Radzen.DialogService DialogService
 @inject NotificationService NotificationService
 @inject IProjectService ProjectService
+@inject IPermissionService PermissionService
 @inject IUserService userService
 @inject IPhaseMasterService PhaseMasterService
 @inject IJSRuntime JS
@@ -202,7 +203,7 @@
 
         var userIdClaim = user.FindFirst(ClaimTypes.NameIdentifier)?.Value;
 
-        if (!int.TryParse(userIdClaim, out currentUserId))
+        if (!int.TryParse(userIdClaim, out currentUserId) || currentUserId <= 0)
         {
             Navigation.NavigateTo("/login");
             return;
@@ -241,7 +242,11 @@
         if (hasLoadedProjects) StateHasChanged();
         try
         {
-            var result = await ProjectService.GetProjectsByStaffIdAsync(currentUserId);
+            // Recheck persisted administrator scope when refreshing the list.
+            var isAdministrator = await PermissionService.IsAdministratorAsync(currentUserId);
+            var result = isAdministrator
+                ? await ProjectService.GetAllProjectsAsync()
+                : await ProjectService.GetProjectsByStaffIdAsync(currentUserId);
             projects = result?.ToList() ?? new List<ProjectResponseDto>();
             ApplyFilter();
             hasLoadedProjects = true;
@@ -387,7 +392,7 @@
         {
             Id = project.Id,
             Name = project.Name,
-            TeamId = currentTeamId,
+            TeamId = project.TeamId,
             PlanStartDate = project.PlanStartDate,
             PlanEndDate = project.PlanEndDate,
             IsActive = project.IsActive,
@@ -411,7 +416,7 @@
 
                     {
                         "TeamMembers",
-                        myTeamMembers
+                        (await userService.GetMembersByTeamIdAsync(project.TeamId)).ToList()
                     },
 
                     {

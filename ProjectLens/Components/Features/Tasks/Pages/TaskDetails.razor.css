@@ -179,6 +179,31 @@
     --rz-pager-numeric-button-selected-border: 1px solid color-mix(in srgb, #7189a7 32%, transparent);
 }
 
+/* Halve the pager buttons without shrinking its summary or page-size selector. */
+.wbs-grid-shell ::deep .wbs-data-grid .rz-pager {
+    --wbs-pager-button-size: calc(var(--rz-button-size-lg, 3rem) / 2);
+}
+
+.wbs-grid-shell ::deep .wbs-data-grid .rz-pager .rz-pager-element {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: var(--wbs-pager-button-size);
+    min-width: var(--wbs-pager-button-size);
+    height: var(--wbs-pager-button-size);
+    min-height: var(--wbs-pager-button-size);
+    padding: 0;
+    font-size: .75rem;
+    line-height: 1;
+}
+
+.wbs-grid-shell ::deep .wbs-data-grid .rz-pager .rz-pager-element .rzi {
+    width: 1rem;
+    height: 1rem;
+    font-size: 1rem;
+    line-height: 1rem;
+}
+
 .wbs-edit-notice {
     --edit-notice-accent: color-mix(in srgb, var(--rz-primary) 65%, var(--rz-text-title-color));
     display: flex;
@@ -451,6 +476,8 @@
     min-width: 0;
     overflow-wrap: anywhere;
 }
+.wbs-grid-shell ::deep .wbs-grid-locate-target:focus { outline: 2px solid var(--wbs-frost-primary, var(--rz-primary)); outline-offset: 3px; border-radius: 4px; }
+.wbs-grid-shell ::deep .wbs-located-row > td { background: color-mix(in srgb, var(--rz-primary) 12%, var(--rz-base-background-color)) !important; }
 
 .wbs-phase-removal-cell .wbs-phase-task-name {
     color: var(--rz-text-secondary-color);

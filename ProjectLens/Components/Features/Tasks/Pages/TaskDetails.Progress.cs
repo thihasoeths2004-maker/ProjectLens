@@ -11,6 +11,25 @@ public partial class TaskDetails
     private WBSProgressSummaryDTO? progressSummary;
     private int progressProjectId;
     private bool progressNeedsRefresh;
+    private async Task<bool> CanViewProgressAsync()
+    {
+        if (taskProfileOpen) return false;
+        if (projectId <= 0) return false;
+        try
+        {
+            var allowed = await CheckTaskPermissionAsync(projectId, "tasks.progress.view");
+            // This callback runs in the separately mounted progress component.
+            // Render the page too, so revoked access removes its summary.
+            if (!locatePageDisposed) await InvokeAsync(StateHasChanged);
+            return allowed;
+        }
+        catch (Exception)
+        {
+            NotifyTaskMessage(Radzen.NotificationSeverity.Error, "Progress unavailable",
+                "Project access could not be verified. Please refresh and try again.", 4000);
+            return false;
+        }
+    }
 
     private async Task<DateTime> ResolveProgressDateAsync()
     {
@@ -27,7 +46,18 @@ public partial class TaskDetails
         {
             // Keep saved status counts available during an interop disconnect.
         }
-        return progressSummary?.AsOfDate ?? DateTime.Today;
+        return DateTime.Today;
+    }
+
+    private async Task<WBSProgressSummaryDTO?> RefreshProgressDateAsync()
+    {
+        var refreshingProjectId = projectId;
+        var today = await ResolveProgressDateAsync();
+        if (locatePageDisposed || projectId != refreshingProjectId || progressProjectId != projectId || progressNeedsRefresh)
+            return null;
+        if (progressData != null && progressSummary?.AsOfDate != today)
+            progressSummary = WBSProgressCalculator.Calculate(progressData, today);
+        return progressSummary;
     }
 
     private void CaptureProgress(WBSGridDataDTO data, int loadedProjectId, DateTime today)
@@ -52,6 +82,7 @@ public partial class TaskDetails
         Phases = row.Phases.Select(phase => new WBSTaskDetailDTO
         {
             TaskDetialId = phase.TaskDetialId, ProjectPhaseId = phase.ProjectPhaseId,
+            TaskName = phase.TaskName, AssigneeName = phase.AssigneeName,
             TaskStatus = phase.TaskStatus, PlanStartDate = phase.PlanStartDate, PlanEndDate = phase.PlanEndDate,
             ActualStartDate = phase.ActualStartDate, ActualEndDate = phase.ActualEndDate,
             PlanManHour = phase.PlanManHour, ActualManHour = phase.ActualManHour, CustomColumns = null

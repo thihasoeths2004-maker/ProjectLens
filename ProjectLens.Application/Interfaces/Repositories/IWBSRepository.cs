@@ -8,6 +8,7 @@ namespace ProjectLens.Application.Interfaces.Repositories
 {
     public interface IWBSRepository
     {
+        Task<List<ProjectResponseDto>> GetActiveProjectsAsync();
         Task<List<CodePhaseDTO>> GetAllCodePhaseAsync(int projectId);
 
         Task<List<UTCreationPhaseDTO>> GetAllUTCreationPhaseAsync(int projectId);

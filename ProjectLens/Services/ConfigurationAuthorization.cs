@@ -39,7 +39,7 @@ internal sealed class ConfigurationPermissionHandler(IPermissionService permissi
         // A non-administrator must have a current team context. Administrators may be
         // unassigned, so their database-backed administrator record is checked with no
         // team restriction instead of trusting a potentially stale role claim.
-        if (!hasTeam && !context.User.IsInRole(AuthorizationRoles.Administrator)) return;
+        if (!hasTeam && !await permissions.IsAdministratorAsync(staffId)) return;
 
         // PermissionService owns the persisted Administrator and role/team checks.
         // Keeping this lookup at the selected team prevents a grant in another team

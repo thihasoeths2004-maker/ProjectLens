@@ -11,6 +11,7 @@ public static class StaffDataInitializer
         ("projects.view", "View projects", "Projects", "Open project lists and details.", 10),
         ("projects.manage", "Manage projects", "Projects", "Create, edit, and archive projects.", 20),
         ("tasks.view", "View tasks", "Tasks", "Open the task workspace.", 10),
+        ("tasks.progress.view", "View project progress", "Tasks", "View project progress summaries, phase progress, and matching-task lists.", 15),
         ("tasks.create", "Create tasks", "Tasks", "Create new tasks.", 20),
         ("tasks.edit", "Edit tasks", "Tasks", "Edit task rows and phase data.", 30),
         ("tasks.delete", "Delete tasks", "Tasks", "Remove tasks and task details.", 40),
