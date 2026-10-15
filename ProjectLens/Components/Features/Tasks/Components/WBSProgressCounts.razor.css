@@ -46,6 +46,30 @@
 }
 .wbs-progress-wave-back { fill: color-mix(in srgb, var(--wbs-summary-count-ink) 6%, transparent); }
 .wbs-progress-wave-front { fill: color-mix(in srgb, var(--wbs-summary-count-ink) 8%, transparent); }
+.has-task-action .wbs-progress-status-icon, .has-task-action .wbs-progress-copy { pointer-events: none; }
+.wbs-progress-count-trigger {
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    display: flex;
+    align-items: flex-end;
+    justify-content: flex-end;
+    width: 100%;
+    padding: 10px 7px;
+    border: 0;
+    border-radius: inherit;
+    background: transparent;
+    color: var(--wbs-summary-muted);
+    cursor: pointer;
+}
+.wbs-progress-count-trigger ::deep .rzi { font-size: 16px; }
+.is-compact .wbs-progress-count-trigger { align-items: center; padding: 4px 7px; color: var(--wbs-summary-accent); }
+.wbs-progress-count-trigger:hover:not(:disabled) { background: color-mix(in srgb, var(--wbs-summary-accent) 7%, transparent); }
+.wbs-progress-count-trigger:focus-visible { outline: 2px solid var(--wbs-summary-accent); outline-offset: -3px; }
+.wbs-progress-count-trigger:disabled { cursor: default; }
+.wbs-progress-count-trigger:disabled ::deep .rzi { visibility: hidden; }
+.wbs-progress-counts:not(.is-compact) .has-task-action { padding-right: 28px; }
+.has-task-action ::deep .wbs-progress-card-info { z-index: 2; }
 .wbs-progress-value {
     color: var(--wbs-summary-count-ink, var(--wbs-summary-ink, var(--rz-text-title-color)));
     font-size: 22px;
@@ -92,6 +116,9 @@
     font-size: 12px;
     font-weight: 600;
     line-height: 1;
+}
+@media (pointer: coarse) {
+    .is-compact .has-task-action { min-height: 44px; }
 }
 @media (max-width: 480px) {
     .wbs-progress-counts { grid-template-columns: repeat(2, minmax(0, 1fr)); }

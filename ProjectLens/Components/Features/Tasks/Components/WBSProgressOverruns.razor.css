@@ -1,5 +1,6 @@
 .wbs-progress-overruns { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; min-width: 0; }
 .wbs-progress-overrun {
+    position: relative;
     display: inline-flex;
     align-items: center;
     gap: 8px;
@@ -42,6 +43,8 @@
     color: var(--wbs-overrun-accent);
 }
 .wbs-overrun-info {
+    position: relative;
+    z-index: 2;
     display: inline-flex;
     align-items: center;
     justify-content: center;
@@ -58,6 +61,13 @@
 .wbs-overrun-info ::deep .rzi { font-size: 15px; width: 15px; height: 15px; line-height: 15px; }
 .wbs-overrun-info:hover { color: var(--wbs-summary-ink, var(--rz-text-title-color)); }
 .wbs-overrun-info:focus-visible { outline: 2px solid var(--wbs-summary-accent); outline-offset: 2px; }
+.wbs-overrun-task-trigger { position: absolute; inset: 0; z-index: 1; width: 100%; border: 0; border-radius: inherit; background: transparent; cursor: pointer; }
+.wbs-overrun-task-trigger:hover:not(:disabled) { background: color-mix(in srgb, var(--wbs-summary-accent) 7%, transparent); }
+.wbs-overrun-task-trigger:focus-visible { outline: 2px solid var(--wbs-summary-accent); outline-offset: 2px; }
+.wbs-overrun-task-trigger:disabled { cursor: default; }
+.wbs-overrun-open { display: inline-flex; align-items: center; flex-shrink: 0; width: 16px; color: var(--wbs-summary-accent); }
+.wbs-overrun-open ::deep .rzi { font-size: 16px; }
+.has-task-action > span, .has-task-action > strong { pointer-events: none; }
 .wbs-progress-overruns.is-minimal { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px 14px; }
 .is-minimal .wbs-progress-overrun {
     display: grid;

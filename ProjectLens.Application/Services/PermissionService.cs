@@ -48,10 +48,8 @@ public sealed class PermissionService(IDbContextFactory<ApplicationDbContext> co
         var teamSet = teamIds.Distinct().ToHashSet();
         if (teamSet.Count == 0) throw new ArgumentException("Select at least one team.", nameof(teamIds));
         await using var db = await contextFactory.CreateDbContextAsync(cancellationToken);
-        var actor = await db.Staffs.AsNoTracking().Where(x => x.Id == actorStaffId)
-            .Select(x => new { x.StaffId, IsAdmin = x.StaffId == "Admin001" || x.TeamMemberships.Any(m => m.IsCurrent && m.Role.Name == "Administrator") })
-            .SingleOrDefaultAsync(cancellationToken);
-        if (actor is null) throw new UnauthorizedAccessException("Permission management access is required.");
+        var isAdministrator = await GetAdministratorStatusAsync(db, actorStaffId, cancellationToken);
+        if (isAdministrator is null) throw new UnauthorizedAccessException("Permission management access is required.");
         var role = await db.Roles.AsNoTracking().SingleOrDefaultAsync(x => x.Id == roleId, cancellationToken);
         if (role is null) throw new ArgumentException("The selected role is invalid.", nameof(roleId));
         if (await db.Teams.CountAsync(x => teamSet.Contains(x.Id), cancellationToken) != teamSet.Count) throw new ArgumentException("One or more selected teams are invalid.", nameof(teamIds));
@@ -59,7 +57,7 @@ public sealed class PermissionService(IDbContextFactory<ApplicationDbContext> co
         if (await db.Permissions.CountAsync(x => permissionIds.Contains(x.Id), cancellationToken) != permissionIds.Count) throw new ArgumentException("One or more selected permissions are invalid.", nameof(selections));
 
         var existing = await db.RoleTeamPermissions.Where(x => x.RoleId == roleId && teamSet.Contains(x.TeamId)).ToListAsync(cancellationToken);
-        if (!actor.IsAdmin)
+        if (isAdministrator == false)
         {
             // Delegation is bounded by actual current memberships and grants, never a role claim alone.
             var memberships = await db.TeamMembers.AsNoTracking()
@@ -101,17 +99,31 @@ public sealed class PermissionService(IDbContextFactory<ApplicationDbContext> co
         await db.SaveChangesAsync(cancellationToken);
     }
 
+    public async Task<bool> IsAdministratorAsync(int staffId, CancellationToken cancellationToken = default)
+    {
+        if (staffId <= 0) return false;
+        await using var db = await contextFactory.CreateDbContextAsync(cancellationToken);
+        return await GetAdministratorStatusAsync(db, staffId, cancellationToken) == true;
+    }
+
     public async Task<bool> HasPermissionAsync(int staffId, string permissionKey, int? targetTeamId = null, CancellationToken cancellationToken = default)
     {
         await using var db = await contextFactory.CreateDbContextAsync(cancellationToken);
-        var staff = await db.Staffs.AsNoTracking().Where(x => x.Id == staffId)
-            .Select(x => new { IsAdmin = x.StaffId == "Admin001" || x.TeamMemberships.Any(m => m.IsCurrent && m.Role.Name == "Administrator") })
-            .SingleOrDefaultAsync(cancellationToken);
-        if (staff is null || staff.IsAdmin) return staff?.IsAdmin == true;
+        var isAdministrator = await GetAdministratorStatusAsync(db, staffId, cancellationToken);
+        if (isAdministrator is null or true) return isAdministrator == true;
         // The role and team must come from the same current membership.
         return await db.RoleTeamPermissions.AsNoTracking()
             .AnyAsync(x => (!targetTeamId.HasValue || x.TeamId == targetTeamId.Value) &&
                 x.Permission.Key == permissionKey && db.TeamMembers.Any(m =>
                     m.StaffId == staffId && m.IsCurrent && m.TeamId == x.TeamId && m.RoleId == x.RoleId), cancellationToken);
     }
+
+    // Null distinguishes missing staff from ordinary members, so callers can
+    // deny unknown actors before evaluating grants. Reuse the caller's context
+    // to keep the lookup server-side without an extra query or connection.
+    private static Task<bool?> GetAdministratorStatusAsync(ApplicationDbContext db, int staffId, CancellationToken cancellationToken) =>
+        db.Staffs.AsNoTracking().Where(staff => staff.Id == staffId)
+            .Select(staff => (bool?)(staff.StaffId == "Admin001" ||
+                staff.TeamMemberships.Any(member => member.IsCurrent && member.Role.Name == "Administrator")))
+            .SingleOrDefaultAsync(cancellationToken);
 }

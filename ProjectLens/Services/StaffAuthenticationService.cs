@@ -24,6 +24,8 @@ public sealed class StaffAuthenticationService(IDbContextFactory<ApplicationDbCo
                 x.Password,
                 x.AuthenticationVersion,
                 Membership = x.TeamMemberships.Where(m => m.IsCurrent)
+                    .OrderByDescending(m => m.Role.Name == AuthorizationRoles.Administrator)
+                    .ThenBy(m => m.Id)
                     .Select(m => new { m.TeamId, Role = m.Role.Name })
                     .FirstOrDefault()
             })

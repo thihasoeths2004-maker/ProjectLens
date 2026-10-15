@@ -1,12 +1,22 @@
 <div class="wbs-progress-counts @(Compact ? "is-compact" : "")">
     @foreach (var card in StatusCards())
     {
-        <div class="wbs-progress-count @card.Class">
+        ElementReference trigger = default;
+        <div class="wbs-progress-count @card.Class @(ViewTasks.HasDelegate ? "has-task-action" : "") @(card.Value > 0 ? "has-tasks" : "is-empty")">
             <span class="wbs-progress-status-icon" aria-hidden="true"><RadzenIcon Icon="@card.Icon" /></span>
-            <span class="wbs-progress-copy">
+            <span class="wbs-progress-copy" aria-hidden="@(ViewTasks.HasDelegate ? "true" : null)">
                 <span class="wbs-progress-value" @key="card.Value">@card.Value</span>
                 <span class="wbs-progress-label">@card.Label</span>
             </span>
+            @if (ViewTasks.HasDelegate)
+            {
+                <button type="button" class="wbs-progress-count-trigger" @ref="trigger" disabled="@(card.Value == 0 || Disabled)"
+                        data-wbs-task-category="@card.Category" data-wbs-project-phase="@(ProjectPhaseId?.ToString() ?? "overall")"
+                        aria-label="@($"View {card.Value} {card.Label} tasks{(ProjectPhaseId.HasValue ? " in this phase" : " overall")}")"
+                        @onclick="@(() => ViewTasks.InvokeAsync(new(new(card.Category, ProjectPhaseId), trigger)))">
+                    @if (card.Value > 0) { <RadzenIcon Icon="chevron_right" aria-hidden="true" /> }
+                </button>
+            }
             @if (!Compact || ShowInfo)
             {
                 <WBSProgressStatusInfo Category="@card.Class" Label="@card.Label" Icon="@card.Icon" Inline="@Compact" />
@@ -27,22 +37,25 @@
     [Parameter] public bool Compact { get; set; }
     [Parameter] public bool ShowInfo { get; set; }
     [Parameter] public bool IncludeOverruns { get; set; }
+    [Parameter] public int? ProjectPhaseId { get; set; }
+    [Parameter] public bool Disabled { get; set; }
+    [Parameter] public EventCallback<WBSProgressTaskRequest> ViewTasks { get; set; }
 
-    private IEnumerable<(string Class, string Icon, int Value, string Label)> StatusCards()
+    private IEnumerable<(string Class, string Icon, int Value, string Label, WBSProgressCategory Category)> StatusCards()
     {
-        yield return ("is-completed", "check_circle", Counts.Completed, "Completed");
-        yield return ("is-in-progress", "autorenew", Counts.InProgress, "In progress");
-        yield return ("is-not-started", "schedule", Counts.NotStarted, "Not started");
-        yield return ("is-on-hold", "pause_circle", Counts.OnHold, "On hold");
-        yield return ("is-cancelled", "cancel", Counts.Cancelled, "Cancelled");
+        yield return ("is-completed", "check_circle", Counts.Completed, "Completed", WBSProgressCategory.Completed);
+        yield return ("is-in-progress", "autorenew", Counts.InProgress, "In progress", WBSProgressCategory.InProgress);
+        yield return ("is-not-started", "schedule", Counts.NotStarted, "Not started", WBSProgressCategory.NotStarted);
+        yield return ("is-on-hold", "pause_circle", Counts.OnHold, "On hold", WBSProgressCategory.OnHold);
+        yield return ("is-cancelled", "cancel", Counts.Cancelled, "Cancelled", WBSProgressCategory.Cancelled);
         if (IncludeOverruns)
         {
-            yield return ("is-overdue", "warning_amber", Counts.Overdue, "Man-hour overrun");
-            yield return ("is-deadline", "event_busy", Counts.DeadlineOverdue, "Deadline overdue");
+            yield return ("is-overdue", "warning_amber", Counts.Overdue, "Man-hour overrun", WBSProgressCategory.ManHourOverrun);
+            yield return ("is-deadline", "event_busy", Counts.DeadlineOverdue, "Deadline overdue", WBSProgressCategory.DeadlineOverdue);
         }
         if (Counts.Unknown > 0)
         {
-            yield return ("is-unknown", "help_outline", Counts.Unknown, "Unknown status");
+            yield return ("is-unknown", "help_outline", Counts.Unknown, "Unknown status", WBSProgressCategory.Unknown);
         }
     }
 }

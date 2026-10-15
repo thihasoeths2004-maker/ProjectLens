@@ -410,13 +410,18 @@ namespace ProjectLens.Application.Repositories
                 .ToListAsync();
         }
 
-        public async Task<List<ProjectResponseDto>> GetActiveProjectsByTeamAsync(int teamId)
+        public Task<List<ProjectResponseDto>> GetActiveProjectsAsync() => GetActiveProjectsAsync(null);
+
+        public Task<List<ProjectResponseDto>> GetActiveProjectsByTeamAsync(int teamId) => GetActiveProjectsAsync(teamId);
+
+        private async Task<List<ProjectResponseDto>> GetActiveProjectsAsync(int? teamId)
         {
             using var _context = _dbContextFactory.CreateDbContext();
 
-            // Only return projects that are active, belong to the team and have related ProjectPhases and TaskDetails
+            // The service authorizes all-team access before choosing a null team.
+            // Retain active/configured-phase eligibility for both scopes.
             return await _context.Projects
-                .Where(p => p.TeamId == teamId && p.IsActive)
+                .Where(p => (!teamId.HasValue || p.TeamId == teamId.Value) && p.IsActive)
                 .Where(p => _context.ProjectPhases.Any(pp => pp.ProjectId == p.Id))
                 /*.Where(p => _context.TaskDetails.Any(td => td.ProjectPhase != null && td.ProjectPhase.ProjectId == p.Id))*/
                 .Select(p => new ProjectResponseDto

@@ -170,27 +170,26 @@ namespace ProjectLens.Components.Features.Tasks.Pages
         }
 
         /// <summary>
-        /// Loads active projects for the signed-in user's team and selects an available project.
+        /// Loads authorized active projects; administrators may access every team.
         /// </summary>
         protected async Task LoadProjectData()
         {
-            var user = (await AuthenticationStateProvider.GetAuthenticationStateAsync()).User;
             allProjects = new List<ProjectResponseDto>();
-            if (user.Identity?.IsAuthenticated == true &&
-                int.TryParse(user.FindFirst("team_id")?.Value, out var teamId) && teamId > 0)
+            // The service resolves authenticated staff and verifies administrator
+            // scope in the database, including administrators without a team claim.
+            allProjects = await IWBSService.GetAccessibleActiveProjectsAsync() ?? new List<ProjectResponseDto>();
+            selectedProject = allProjects.FirstOrDefault(p => p.Id == projectId)?.Id ?? allProjects.FirstOrDefault()?.Id ?? 0;
+            projectId = selectedProject;
+            if (projectId > 0)
             {
-                taskPermissions = await TaskAuthorization.GetTeamPermissionsAsync(teamId);
-                if (!taskPermissions.View) { DenyTaskAccess(); return; }
-                allProjects = await IWBSService.GetActiveProjectsByTeamAsync(teamId) ?? new List<ProjectResponseDto>();
+                if (!await CheckTaskPermissionAsync(projectId, "tasks.view")) return;
             }
             else
             {
-                DenyTaskAccess();
-                return;
+                // Successful selector authorization can legitimately return no projects.
+                taskPermissions = new(true, false, false, false, false);
+                allWBSTasks = new List<WBSGridRowDTO>();
             }
-            selectedProject = allProjects.FirstOrDefault(p => p.Id == projectId)?.Id ?? allProjects.FirstOrDefault()?.Id ?? 0;
-            projectId = selectedProject;
-            if (projectId == 0) allWBSTasks = new List<WBSGridRowDTO>();
         }
 
         /// <summary>
@@ -410,6 +409,8 @@ namespace ProjectLens.Components.Features.Tasks.Pages
         protected override async Task OnAfterRenderAsync(bool firstRender)
         {
             await base.OnAfterRenderAsync(firstRender);
+            await RestoreTaskProfileFocusAsync();
+            await FocusLocatedGridTaskAsync();
             if (firstRender)
             {
                 dotNetRef = DotNetObjectReference.Create(this);
@@ -428,6 +429,12 @@ namespace ProjectLens.Components.Features.Tasks.Pages
 
         public async ValueTask DisposeAsync()
         {
+            locatePageDisposed = true;
+            if (taskProfileOpen && DialogService != null)
+            {
+                try { await DialogService.CloseSideAsync(); }
+                catch (JSDisconnectedException) { }
+            }
             CancelPendingFilterReload();
             try
             {
@@ -913,29 +920,24 @@ namespace ProjectLens.Components.Features.Tasks.Pages
         protected async Task ClearAllFiltersClick()
         {
             if (BlockPendingEdit()) return;
-            CancelPendingFilterReload();
-            // Clear custom filters dictionary
-            if (columnFilters.Count > 0)
-                columnFilters.Clear();
-
-            // Clear Radzen column-level filter UI values
+            ResetGridFilterValues();
             if (wbsGrid != null)
             {
-                foreach (var col in wbsGrid.ColumnsCollection)
-                {
-                    try
-                    {
-                        col.FilterValue = null;
-                    }
-                    catch
-                    {
-                        // ignore any columns that don't support filter value assignment
-                    }
-                }
-
                 currentSkip = 0;
                 wbsGrid.CurrentPage = 0;
                 await wbsGrid.Reload();
+            }
+        }
+
+        private void ResetGridFilterValues()
+        {
+            CancelPendingFilterReload();
+            columnFilters.Clear();
+            if (wbsGrid == null) return;
+            foreach (var col in wbsGrid.ColumnsCollection)
+            {
+                col.SetFilterValue(null, true);
+                col.SetFilterValue(null, false);
             }
         }
 

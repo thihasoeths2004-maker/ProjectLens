@@ -8,6 +8,7 @@ namespace ProjectLens.Application.Interfaces.Services
 {
     public interface IWBSService
     {
+        Task<List<ProjectResponseDto>> GetAccessibleActiveProjectsAsync();
         Task<List<CodePhaseDTO>> GetAllCodePhaseTaskDetailsAsync(int projectId);
 
         Task<List<UTCreationPhaseDTO>> GetAllUTCreationPhaseTaskDetailsAsync(int projectId);

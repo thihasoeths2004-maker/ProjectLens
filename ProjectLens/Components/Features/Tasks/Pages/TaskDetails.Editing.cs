@@ -25,8 +25,21 @@ public partial class TaskDetails
         phase.ProjectPhaseId is int id && !removedPhaseIds.Contains(id) &&
         (phase.HasTaskDetail || newPhaseIds.Contains(id))) ?? 0;
     private bool HasPendingEdit => isStartingEdit || editingRow != null;
-    private string ActionsColumnWidth => "80px";
-    private bool IsEditUnavailable => HasPendingGridOperation || isLoading || isExportInProgress || filterDebounceCts != null;
+    private string ActionsColumnWidth
+    {
+        get
+        {
+            var buttons = 1; // Profile is available to every user of this project grid.
+            if (HasPendingEdit) buttons += 2;
+            else if (selectedPhases.Any())
+            {
+                if (taskPermissions.Edit) buttons++;
+                if (taskPermissions.Delete) buttons++;
+            }
+            return $"{20 + 36 * buttons}px";
+        }
+    }
+    private bool IsEditUnavailable => HasPendingGridOperation || taskProfileOpen || isLoading || isExportInProgress || filterDebounceCts != null;
 
     private void ShowActionTooltip(ElementReference element, string text) =>
         TooltipService?.Open(element, text, new TooltipOptions
@@ -283,6 +296,16 @@ public partial class TaskDetails
 
     private bool BlockPendingEdit()
     {
+        if (taskProfileOpen)
+        {
+            NotifyTaskMessage(NotificationSeverity.Info, "Task profile open", "Close the task profile before changing the grid.", 3000);
+            return true;
+        }
+        if (isLocatingTask)
+        {
+            NotifyTaskMessage(NotificationSeverity.Info, "Locating task", "Wait for Locate to finish before continuing.", 3000);
+            return true;
+        }
         if (IsRemovingRow)
         {
             NotifyTaskMessage(NotificationSeverity.Info, "Task removal in progress", "Finish removing the task before continuing.", 3000);

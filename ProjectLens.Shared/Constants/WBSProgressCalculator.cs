@@ -12,6 +12,7 @@ public static class WBSProgressCalculator
         }).ToList();
         var byPhaseId = phases.ToDictionary(phase => phase.ProjectPhaseId);
         var overall = new WBSProgressCountsDTO();
+        var tasks = new List<WBSProgressTaskDTO>();
         foreach (var row in data.Rows)
         {
             var assigned = row.Phases.Where(phase => phase.HasTaskDetail &&
@@ -19,18 +20,41 @@ public static class WBSProgressCalculator
             // A task belongs to this project through its saved phase details.
             if (assigned.Length == 0) continue;
             var taskOverdue = false;
+            var taskPhases = new List<WBSProgressTaskPhaseDTO>();
             foreach (var phase in assigned)
             {
                 var overdue = IsOverdue(phase, today);
+                var deadline = PhaseDeadlineResult(phase, today);
                 Add(byPhaseId[phase.ProjectPhaseId!.Value].Counts, phase.TaskStatus, overdue,
-                    PhaseDeadlineResult(phase), phase.TaskStatus == WBSDefaults.TASK_STATUS_CANCELLED);
+                    deadline.IsOverdue, phase.TaskStatus == WBSDefaults.TASK_STATUS_CANCELLED);
+                taskPhases.Add(new()
+                {
+                    ProjectPhaseId = phase.ProjectPhaseId.Value, Name = byPhaseId[phase.ProjectPhaseId.Value].Name,
+                    AssigneeName = phase.AssigneeName, Status = phase.TaskStatus,
+                    HasManHourOverrun = overdue, IsDeadlineOverdue = deadline.IsOverdue,
+                    DeadlineComparisonDate = deadline.ComparisonDate, UsesTodayForDeadline = deadline.UsesToday,
+                    PlanManHour = phase.PlanManHour, ActualManHour = phase.ActualManHour,
+                    PlanEndDate = phase.PlanEndDate, ActualEndDate = phase.ActualEndDate
+                });
                 taskOverdue |= overdue;
             }
             var deliveryPhases = assigned.Where(phase => phase.TaskStatus != WBSDefaults.TASK_STATUS_CANCELLED).ToArray();
-            Add(overall, OverallStatus(assigned), taskOverdue, TaskDeadlineResult(deliveryPhases), deliveryPhases.Length == 0);
+            var status = OverallStatus(assigned);
+            var taskDeadline = TaskDeadlineResult(deliveryPhases, status, today);
+            Add(overall, status, taskOverdue, taskDeadline.IsOverdue, deliveryPhases.Length == 0);
+            tasks.Add(new()
+            {
+                TaskId = row.TaskId,
+                TaskName = assigned.Select(p => p.TaskName).FirstOrDefault(name => !string.IsNullOrWhiteSpace(name)) ?? "Unnamed task",
+                Status = status, HasManHourOverrun = taskOverdue, IsDeadlineOverdue = taskDeadline.IsOverdue,
+                PlannedDeliveryDate = taskDeadline.IsOverdue.HasValue ? deliveryPhases.Max(p => p.PlanEndDate!.Value.Date) : null,
+                ActualDeliveryDate = taskDeadline.UsesToday ? null : taskDeadline.ComparisonDate,
+                DeadlineComparisonDate = taskDeadline.ComparisonDate, UsesTodayForDeadline = taskDeadline.UsesToday,
+                Phases = taskPhases.AsReadOnly()
+            });
         }
         foreach (var phase in phases) phase.Unassigned = overall.Total - phase.Counts.Total;
-        return new() { AsOfDate = today.Date, Overall = overall, Phases = phases };
+        return new() { AsOfDate = today.Date, Overall = overall, Phases = phases, Tasks = tasks.AsReadOnly() };
     }
 
     public static int CountWorkingDays(DateTime start, DateTime end,
@@ -46,27 +70,43 @@ public static class WBSProgressCalculator
             actualHours > planHours;
     }
 
-    // Null means delivery cannot be assessed yet, rather than implying it was on time.
-    private static bool? PhaseDeadlineResult(WBSTaskDetailDTO phase)
+    // Comparison dates are assessment evidence, never replacements for saved actual dates.
+    private readonly record struct DeadlineAssessment(bool? IsOverdue, DateTime? ComparisonDate, bool UsesToday = false);
+
+    private static DeadlineAssessment PhaseDeadlineResult(WBSTaskDetailDTO phase, DateTime today)
     {
-        if (phase.TaskStatus == WBSDefaults.TASK_STATUS_CANCELLED || !HasDeadlineDates(phase)) return null;
-        return phase.ActualEndDate!.Value.Date > phase.PlanEndDate!.Value.Date;
+        if (phase.TaskStatus == WBSDefaults.TASK_STATUS_CANCELLED || !HasDate(phase.PlanEndDate)) return default;
+        if (HasDate(phase.ActualEndDate))
+            return new(phase.ActualEndDate!.Value.Date > phase.PlanEndDate!.Value.Date, phase.ActualEndDate.Value.Date);
+        if (phase.TaskStatus == WBSDefaults.TASK_STATUS_IN_PROGRESS && HasDate(today))
+            return new(today.Date > phase.PlanEndDate!.Value.Date, today.Date, true);
+        return default;
     }
 
-    private static bool? TaskDeadlineResult(WBSTaskDetailDTO[] deliveryPhases)
+    private static DeadlineAssessment TaskDeadlineResult(WBSTaskDetailDTO[] deliveryPhases, byte? status, DateTime today)
     {
-        if (deliveryPhases.Length == 0 || deliveryPhases.Any(phase =>
-            phase.TaskStatus != WBSDefaults.TASK_STATUS_COMPLETED || !HasDeadlineDates(phase))) return null;
+        if (deliveryPhases.Length == 0 || deliveryPhases.Any(phase => !HasDate(phase.PlanEndDate))) return default;
         // There is no separate task deadline: infer final delivery from all applicable phases,
         // independently of display order. An earlier milestone delay may be recovered.
         var target = deliveryPhases.Max(phase => phase.PlanEndDate!.Value.Date);
-        var delivered = deliveryPhases.Max(phase => phase.ActualEndDate!.Value.Date);
-        return delivered > target;
+        if (deliveryPhases.All(phase => phase.TaskStatus == WBSDefaults.TASK_STATUS_COMPLETED && HasDeadlineDates(phase)))
+        {
+            var delivered = deliveryPhases.Max(phase => phase.ActualEndDate!.Value.Date);
+            return new(delivered > target, delivered);
+        }
+        // An explicitly running, open phase makes the task eligible for today's
+        // final-target check. A past earlier milestone cannot shorten that target.
+        if (status == WBSDefaults.TASK_STATUS_IN_PROGRESS && HasDate(today) &&
+            deliveryPhases.Any(phase => phase.TaskStatus == WBSDefaults.TASK_STATUS_IN_PROGRESS && !HasDate(phase.ActualEndDate)) &&
+            deliveryPhases.All(phase => phase.TaskStatus != WBSDefaults.TASK_STATUS_COMPLETED || HasDeadlineDates(phase)))
+            return new(today.Date > target, today.Date, true);
+        return default;
     }
 
     private static bool HasDeadlineDates(WBSTaskDetailDTO phase) =>
-        phase.PlanEndDate is DateTime plan && plan.Date != DateTime.MinValue.Date &&
-        phase.ActualEndDate is DateTime actual && actual.Date != DateTime.MinValue.Date;
+        HasDate(phase.PlanEndDate) && HasDate(phase.ActualEndDate);
+
+    private static bool HasDate(DateTime? date) => date.HasValue && date.Value.Date != DateTime.MinValue.Date;
 
     private static byte? OverallStatus(WBSTaskDetailDTO[] phases)
     {

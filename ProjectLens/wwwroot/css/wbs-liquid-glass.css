@@ -163,14 +163,14 @@ html:has(#radzen-theme-link[href*="-dark"]) .wbs-progress-dialog.pl-smoky-glass.
 .wbs-progress-dialog .wbs-progress-footer > span { min-width: 0; }
 .wbs-progress-dialog .wbs-progress-footer > span > .rzi { flex-shrink: 0; }
 /* Let the phase list consume the space between its tabs and saved-data footer. */
-.wbs-progress-dialog:has(.wbs-phase-progress-list) :is(.rz-dialog-content, .wbs-progress-summary,
-    .wbs-progress-details, .wbs-progress-tabs, .rz-tabview-panels, .rz-tabview-panel) {
+.wbs-progress-dialog:has(.wbs-progress-browser:not([hidden]) .wbs-phase-progress-list) :is(.rz-dialog-content, .wbs-progress-summary,
+    .wbs-progress-details, .wbs-progress-browser, .wbs-progress-tabs, .rz-tabview-panels, .rz-tabview-panel) {
     display: flex;
     flex-direction: column;
     flex: 1;
     min-height: 0;
 }
-.wbs-progress-dialog:has(.wbs-phase-progress-list) :is(.rz-tabview-nav, .wbs-progress-footer, .wbs-progress-refresh) {
+.wbs-progress-dialog:has(.wbs-progress-browser:not([hidden]) .wbs-phase-progress-list) :is(.rz-tabview-nav, .wbs-progress-footer, .wbs-progress-refresh) {
     flex-shrink: 0;
 }
 .wbs-progress-dialog .wbs-phase-progress-list {
@@ -178,6 +178,13 @@ html:has(#radzen-theme-link[href*="-dark"]) .wbs-progress-dialog.pl-smoky-glass.
     min-height: 0;
     max-height: none;
 }
+.wbs-progress-dialog:has(.wbs-progress-task-list) :is(.rz-dialog-content, .wbs-progress-summary, .wbs-progress-details) {
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+    min-height: 0;
+}
+.wbs-progress-dialog:has(.wbs-progress-task-list) :is(.wbs-progress-footer, .wbs-progress-refresh) { flex-shrink: 0; }
 @keyframes wbs-progress-dialog-in { from { opacity: 0; } to { opacity: 1; } }
 @media (max-width: 480px) {
     .wbs-progress-dialog.pl-glass-dialog .rz-dialog-titlebar { padding: 18px 16px 10px; }
@@ -451,6 +458,49 @@ html:has(#radzen-theme-link[href*="-dark"]) .wbs-progress-dialog .wbs-phase-prog
 }
 #wbs-settings-drawer .wbs-progress-quick-counts .wbs-progress-label { order: 1; white-space: nowrap; }
 #wbs-settings-drawer .wbs-progress-quick-counts .wbs-progress-value { order: 2; }
+/* Task inspection should read as an action, including in compact phase rows. */
+:is(#wbs-settings-drawer, .wbs-progress-dialog) .wbs-progress-counts.is-compact .wbs-progress-count.has-task-action {
+    box-sizing: border-box;
+    min-height: 34px;
+    padding: 5px 28px 5px 9px;
+    gap: 7px;
+    border: 1px solid var(--wbs-summary-line);
+    border-radius: 10px;
+    background: var(--wbs-glass-surface);
+    box-shadow: inset 0 1px 0 var(--wbs-glass-shine);
+}
+:is(#wbs-settings-drawer, .wbs-progress-dialog) .wbs-progress-counts.is-compact .has-task-action.has-tasks:has(.wbs-progress-count-trigger:hover:not(:disabled)) {
+    border-color: color-mix(in srgb, var(--wbs-summary-accent) 65%, var(--wbs-summary-line));
+}
+:is(#wbs-settings-drawer, .wbs-progress-dialog) .wbs-progress-counts.is-compact .has-task-action.is-empty {
+    background: transparent;
+    border-color: color-mix(in srgb, var(--wbs-summary-line) 55%, transparent);
+    box-shadow: none;
+}
+:is(#wbs-settings-drawer, .wbs-progress-dialog) .wbs-progress-counts.is-compact .is-empty :is(.wbs-progress-label, .wbs-progress-status-icon, .wbs-progress-value) {
+    color: var(--wbs-summary-muted);
+}
+.wbs-progress-dialog .wbs-phase-statuses .wbs-progress-counts.is-compact { gap: 8px; }
+.wbs-progress-dialog .wbs-phase-overruns .wbs-progress-overrun.has-task-action {
+    padding: 5px 8px;
+    border: 1px solid var(--wbs-summary-line);
+    border-radius: 10px;
+    background: var(--wbs-glass-surface);
+    box-shadow: inset 0 1px 0 var(--wbs-glass-shine);
+    font-size: 12px;
+}
+.wbs-progress-dialog .wbs-phase-overruns .wbs-progress-overrun.has-task-action.is-empty {
+    border-color: color-mix(in srgb, var(--wbs-summary-line) 55%, transparent);
+    background: transparent;
+    box-shadow: none;
+}
+.wbs-progress-dialog .wbs-phase-overruns .has-task-action.has-overrun:has(.wbs-overrun-task-trigger:hover:not(:disabled)) {
+    border-color: color-mix(in srgb, var(--wbs-summary-accent) 65%, var(--wbs-summary-line));
+}
+.wbs-progress-dialog .wbs-phase-overruns .wbs-overrun-open { color: var(--wbs-summary-accent); }
+@media (pointer: coarse) {
+    :is(#wbs-settings-drawer, .wbs-progress-dialog) .wbs-progress-counts.is-compact .wbs-progress-count.has-task-action { min-height: 44px; }
+}
 :is(#wbs-settings-drawer, .wbs-progress-dialog) .wbs-progress-footer { margin-top: 8px; }
 
 :is(#wbs-settings-drawer, .wbs-progress-dialog) :is(.wbs-progress-info, .wbs-progress-card-info), .wbs-liquid-popup .wbs-status-help-close {

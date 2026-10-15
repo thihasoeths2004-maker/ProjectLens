@@ -17,6 +17,13 @@ namespace ProjectLens.Application.Services
             _wBSRepository = repository;
             _authorization = authorization;
         }
+        public async Task<List<ProjectResponseDto>> GetAccessibleActiveProjectsAsync()
+        {
+            var teamId = await _authorization.GetProjectSelectionTeamAsync();
+            return teamId.HasValue
+                ? await _wBSRepository.GetActiveProjectsByTeamAsync(teamId.Value)
+                : await _wBSRepository.GetActiveProjectsAsync();
+        }
         public async Task<List<CodePhaseDTO>> GetAllCodePhaseTaskDetailsAsync(int projectId)
         {
             await _authorization.EnsurePermissionAsync(projectId, "tasks.view");

@@ -1,0 +1,152 @@
+@using System.Globalization
+@inject DialogService Dialogs
+@implements IDisposable
+
+<section class="wbs-task-profile" aria-label="@($"Profile for {Profile.Task.TaskName}, task {Profile.Task.TaskId}")" @onkeydown="OnKeyDown">
+    <header class="wbs-task-profile-header">
+        <div>
+            <div class="wbs-task-profile-eyebrow">Task profile <span><RadzenIcon Icon="visibility" aria-hidden="true" />Read only</span></div>
+            <h2>@Profile.Task.TaskName</h2>
+            <div class="wbs-task-profile-subtitle">Task ID @Profile.Task.TaskId · @Profile.ProjectName</div>
+        </div>
+        <button type="button" class="wbs-task-profile-close pl-glass-button" aria-label="Close task profile" @ref="closeButton" @onclick="Close">
+            <RadzenIcon Icon="close" aria-hidden="true" />
+        </button>
+    </header>
+    <div class="wbs-task-profile-scroll" role="region" aria-label="Scrollable task profile">
+        @if (HasUnsavedEdits)
+        {
+            <div class="wbs-task-profile-saved-note">Showing saved values. Your unsaved grid edits are retained.</div>
+        }
+        <section class="wbs-task-profile-overview" aria-label="Overall task status">
+            <div class="wbs-task-profile-overview-line">
+                <span class="wbs-task-profile-status @StatusClass(Profile.Task.Status)">@StatusLabel(Profile.Task.Status)</span>
+                <span><strong>@Profile.Completed of @Profile.Phases.Count</strong> assigned phases completed · <strong>@Profile.CompletionPercent.ToString("0.#", CultureInfo.CurrentCulture)%</strong></span>
+            </div>
+            <div class="wbs-task-profile-track" role="progressbar" aria-label="Completed assigned phases" aria-valuemin="0" aria-valuemax="@Profile.Phases.Count" aria-valuenow="@Profile.Completed">
+                <span style="@($"width:{Profile.CompletionPercent.ToString(CultureInfo.InvariantCulture)}%")"></span>
+            </div>
+            <div class="wbs-task-profile-flags">
+                @if (Profile.Task.HasManHourOverrun)
+                {
+                    var overrunPhases = Profile.Phases.Count(p => p.Assessment.HasManHourOverrun);
+                    <span class="is-hours"><RadzenIcon Icon="timer" aria-hidden="true" />Man-hour overrun · @overrunPhases @(overrunPhases == 1 ? "phase" : "phases")</span>
+                }
+                <span class="@(Profile.Task.IsDeadlineOverdue == true ? "is-deadline" : "")"><RadzenIcon Icon="event" aria-hidden="true" />@TaskDeliveryLabel</span>
+            </div>
+            @if (Profile.Task.IsDeadlineOverdue.HasValue)
+            {
+                <div class="wbs-task-profile-delivery-dates">Final target @WBSTaskProfileFormat.Date(Profile.Task.PlannedDeliveryDate) · @(Profile.Task.UsesTodayForDeadline ? "As of" : "Delivered") @WBSTaskProfileFormat.Date(Profile.Task.DeadlineComparisonDate ?? Profile.Task.ActualDeliveryDate)</div>
+                @if (Profile.Task.UsesTodayForDeadline)
+                {
+                    <div class="wbs-task-profile-delivery-dates">Still in progress · using today's date for deadline assessment.</div>
+                }
+            }
+            else if (Profile.Task.Phases.Any(p => p.Status != WBSDefaults.TASK_STATUS_CANCELLED))
+            {
+                <div class="wbs-task-profile-delivery-dates">Final delivery uses recorded dates after all non-cancelled phases are Completed. An open In progress phase enables today's check against the final target; missing planned dates remain pending.</div>
+            }
+        </section>
+        <div class="wbs-task-profile-phases-heading"><h3>Phases</h3><span>@Profile.Phases.Count assigned</span></div>
+        @foreach (var phase in Profile.Phases)
+        {
+            var assessment = phase.Assessment;
+            var detail = phase.Detail;
+            <details class="wbs-task-profile-phase" @key="assessment.ProjectPhaseId">
+                <summary>
+                    <div class="wbs-task-profile-phase-heading">
+                        <strong>@assessment.Name</strong>
+                        <div class="wbs-task-profile-phase-flags">
+                            @if (assessment.HasManHourOverrun)
+                            {
+                                <span class="is-hours"><RadzenIcon Icon="timer" aria-hidden="true" />Man-hour overrun · @WBSTaskProfileFormat.Hours(detail.ActualManHour!.Value - detail.PlanManHour!.Value)</span>
+                            }
+                            <span class="@(assessment.IsDeadlineOverdue == true ? "is-deadline" : "")">@PhaseDeliveryLabel(assessment)</span>
+                        </div>
+                    </div>
+                    <span class="wbs-task-profile-status @StatusClass(assessment.Status)">@StatusLabel(assessment.Status)</span>
+                    <RadzenIcon Icon="expand_more" class="wbs-task-profile-chevron" aria-hidden="true" />
+                </summary>
+                <div class="wbs-task-profile-phase-body">
+                    <dl class="wbs-task-profile-people">
+                        <div><dt>Assignee</dt><dd>@WBSTaskProfileFormat.Person(detail.AssigneeName)</dd></div>
+                        <div><dt>Internal reviewer</dt><dd>@WBSTaskProfileFormat.Person(detail.InternalReviewerName)</dd></div>
+                    </dl>
+                    <table class="wbs-task-profile-values">
+                        <caption>Dates and man-hours</caption>
+                        <thead><tr><th scope="col"><span class="wbs-task-profile-sr-only">Field</span></th><th scope="col">Planned</th><th scope="col">Actual</th></tr></thead>
+                        <tbody>
+                            <tr><th scope="row">Start</th><td>@WBSTaskProfileFormat.Date(detail.PlanStartDate)</td><td>@WBSTaskProfileFormat.Date(detail.ActualStartDate)</td></tr>
+                            <tr><th scope="row">End</th><td>@WBSTaskProfileFormat.Date(detail.PlanEndDate)</td><td>@WBSTaskProfileFormat.Date(detail.ActualEndDate)</td></tr>
+                            <tr><th scope="row">Man-hours</th><td>@WBSTaskProfileFormat.Hours(detail.PlanManHour)</td><td>@WBSTaskProfileFormat.Hours(detail.ActualManHour)</td></tr>
+                        </tbody>
+                    </table>
+                    @if (assessment.UsesTodayForDeadline)
+                    {
+                        <div class="wbs-task-profile-phase-pending">Actual end not recorded · using @WBSTaskProfileFormat.Date(assessment.DeadlineComparisonDate) (today) for deadline assessment.</div>
+                    }
+                    else if (assessment.IsDeadlineOverdue == null && assessment.Status != WBSDefaults.TASK_STATUS_CANCELLED)
+                    {
+                        <div class="wbs-task-profile-phase-pending">Deadline assessment pending · planned or actual end not recorded.</div>
+                    }
+                    <dl class="wbs-task-profile-extra">
+                        <dt>Remark</dt><dd>@WBSTaskProfileFormat.Remark(detail.Remark)</dd>
+                    </dl>
+                    @if (detail.CustomColumns?.Count > 0)
+                    {
+                        <h4 class="wbs-task-profile-custom-heading">Custom fields</h4>
+                        <dl class="wbs-task-profile-custom">
+                            @foreach (var field in detail.CustomColumns)
+                            {
+                                <div><dt>@field.FieldName</dt><dd class="@(CustomFieldTypes.Normalize(field.DataType) == CustomFieldTypes.Number ? "is-numeric" : "")">@WBSTaskProfileFormat.Custom(field)</dd></div>
+                            }
+                        </dl>
+                    }
+                </div>
+            </details>
+        }
+        @if (Profile.UnassignedPhases.Count > 0)
+        {
+            <section class="wbs-task-profile-unassigned" aria-label="Project phases not assigned to this task">
+                <h3>Not assigned to this task</h3>
+                @foreach (var name in Profile.UnassignedPhases) { <span>@name</span> }
+            </section>
+        }
+    </div>
+    <footer class="wbs-task-profile-footer"><RadzenIcon Icon="storage" aria-hidden="true" />Saved data · All project phases</footer>
+</section>
+
+@code {
+    [Parameter, EditorRequired] public WBSTaskProfileSnapshot Profile { get; set; } = default!;
+    [Parameter] public bool HasUnsavedEdits { get; set; }
+    private ElementReference closeButton;
+    private bool disposed;
+    private bool closing;
+    private string TaskDeliveryLabel => Profile.Task.IsDeadlineOverdue switch
+    {
+        true => "Final delivery overdue", false => Profile.Task.UsesTodayForDeadline ? "Final target not overdue as of today" : "Final delivery on time",
+        _ => Profile.Task.Phases.All(p => p.Status == WBSDefaults.TASK_STATUS_CANCELLED) ? "Final delivery excluded · Cancelled" : "Final delivery pending"
+    };
+    private static string StatusLabel(byte? status) => WBSProgressTaskQuery.Label(WBSProgressTaskQuery.StatusCategory(status));
+    private static string StatusClass(byte? status) => "is-" + WBSProgressTaskQuery.StatusCategory(status).ToString().ToLowerInvariant();
+    private static string PhaseDeliveryLabel(WBSProgressTaskPhaseDTO phase) => phase.Status == WBSDefaults.TASK_STATUS_CANCELLED
+        ? "Deadline assessment excluded · Cancelled" : phase.IsDeadlineOverdue switch
+        {
+            true => $"Deadline overdue · {((phase.DeadlineComparisonDate ?? phase.ActualEndDate)!.Value.Date - phase.PlanEndDate!.Value.Date).Days} calendar {(((phase.DeadlineComparisonDate ?? phase.ActualEndDate)!.Value.Date - phase.PlanEndDate.Value.Date).Days == 1 ? "day" : "days")}",
+            false => phase.UsesTodayForDeadline ? "Not overdue as of today" : "Delivery on time", _ => "Delivery assessment pending"
+        };
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender || disposed) return;
+        try { await closeButton.FocusAsync(preventScroll: true); }
+        catch (JSDisconnectedException) { }
+    }
+    private Task OnKeyDown(KeyboardEventArgs args) => args.Key == "Escape" ? Close() : Task.CompletedTask;
+    private async Task Close()
+    {
+        if (closing || disposed) return;
+        closing = true;
+        await Dialogs.CloseSideAsync();
+    }
+    public void Dispose() => disposed = true;
+}

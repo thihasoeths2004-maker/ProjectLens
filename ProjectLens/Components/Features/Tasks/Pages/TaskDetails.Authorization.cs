@@ -10,7 +10,7 @@ public partial class TaskDetails
     private TaskPermissionSet taskPermissions = TaskPermissionSet.None;
 
     private void DenyTaskAccess()
-    {
+      {
         taskPermissions = TaskPermissionSet.None;
         CancelPendingFilterReload();
         if (editingRow != null) wbsGrid?.CancelEditRow(editingRow);
@@ -40,6 +40,7 @@ public partial class TaskDetails
         var allowed = permissionKey switch
         {
             "tasks.view" => permissions.View,
+            "tasks.progress.view" => permissions.Progress,
             "tasks.create" => permissions.Create,
             "tasks.edit" => permissions.Edit,
             "tasks.delete" => permissions.Delete,

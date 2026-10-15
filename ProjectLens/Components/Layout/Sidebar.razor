@@ -152,9 +152,9 @@
     [Parameter]
     public bool Expanded { get; set; } = true;
 
-    private bool canViewProjects = true;
-    private bool canViewTasks = true;
-    private bool canViewStaff = true;
+    private bool canViewProjects;
+    private bool canViewTasks;
+    private bool canViewStaff;
     private bool canManageHolidays;
     private bool canViewPermissions;
 
@@ -163,8 +163,8 @@
         var user = (await AuthenticationStateProvider.GetAuthenticationStateAsync()).User;
         canManageHolidays = (await AuthorizationService.AuthorizeAsync(user, null, ConfigurationAuthorization.HolidaysAccess)).Succeeded;
         canViewPermissions = (await AuthorizationService.AuthorizeAsync(user, null, ConfigurationAuthorization.PermissionsAccess)).Succeeded;
-        if (user.IsInRole(AuthorizationRoles.Administrator)) return;
-        if (!int.TryParse(user.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value, out var staffId)) return;
+        if (user.Identity?.IsAuthenticated != true ||
+            !int.TryParse(user.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value, out var staffId) || staffId <= 0) return;
         canViewProjects = await PermissionService.HasPermissionAsync(staffId, "projects.view");
         canViewTasks = await PermissionService.HasPermissionAsync(staffId, "tasks.view");
         canViewStaff = await PermissionService.HasPermissionAsync(staffId, "staff.view");

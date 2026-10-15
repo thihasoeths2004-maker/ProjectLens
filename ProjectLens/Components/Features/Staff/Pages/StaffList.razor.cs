@@ -54,14 +54,18 @@ public partial class StaffList
             var teamClaim = user.FindFirst("team_id")?.Value;
             int? currentTeamId = int.TryParse(teamClaim, out var parsedTeamId) ? parsedTeamId : null;
             if (user.Identity?.IsAuthenticated != true ||
-                (currentTeamId is null && !user.IsInRole(AuthorizationRoles.Administrator)) ||
-                !int.TryParse(user.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value, out var currentStaffId) ||
+                !int.TryParse(user.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value, out var currentStaffId) || currentStaffId <= 0)
+            {
+                NavigationManager.NavigateTo("/access-denied");
+                return;
+            }
+            var isAdmin = await PermissionService.IsAdministratorAsync(currentStaffId);
+            if (((currentTeamId is null or <= 0) && !isAdmin) ||
                 !await PermissionService.HasPermissionAsync(currentStaffId, "staff.view", currentTeamId))
             {
                 NavigationManager.NavigateTo("/access-denied");
                 return;
             }
-            var isAdmin = user.IsInRole(AuthorizationRoles.Administrator);
             canManageStaff = await StaffAuthorization.CanManageAsync();
             var staffTask = isAdmin
                 ? StaffService.GetAllAsync()

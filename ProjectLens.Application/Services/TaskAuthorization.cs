@@ -8,6 +8,20 @@ namespace ProjectLens.Application.Services;
 public sealed class TaskAuthorization(ICurrentUserService currentUser, IPermissionService permissions,
     IDbContextFactory<ApplicationDbContext> contextFactory) : ITaskAuthorization
 {
+    public async Task<int?> GetProjectSelectionTeamAsync()
+    {
+        if (!await currentUser.IsAuthenticatedAsync()) throw Denied();
+        var staffId = await currentUser.GetUserIdAsync();
+        if (staffId is null or <= 0) throw Denied();
+        // Administrator scope comes from current persisted roles, never a team
+        // claim or a caller-supplied null/zero team ID.
+        if (await permissions.IsAdministratorAsync(staffId.Value)) return null;
+        var teamId = await currentUser.GetTeamIdAsync();
+        if (teamId is null or <= 0) throw Denied();
+        await EnsureStaffPermissionAsync(staffId.Value, teamId.Value, "tasks.view");
+        return teamId.Value;
+    }
+
     private async Task<(int StaffId, int TeamId)?> GetContextAsync(int projectId)
     {
         if (projectId <= 0 || !await currentUser.IsAuthenticatedAsync()) return null;
@@ -42,7 +56,8 @@ public sealed class TaskAuthorization(ICurrentUserService currentUser, IPermissi
             await permissions.HasPermissionAsync(staffId, "tasks.create", teamId),
             await permissions.HasPermissionAsync(staffId, "tasks.edit", teamId),
             await permissions.HasPermissionAsync(staffId, "tasks.delete", teamId),
-            await permissions.HasPermissionAsync(staffId, "tasks.export", teamId));
+            await permissions.HasPermissionAsync(staffId, "tasks.export", teamId),
+            await permissions.HasPermissionAsync(staffId, "tasks.progress.view", teamId));
     }
 
     public async Task EnsurePermissionAsync(int projectId, string permissionKey)
@@ -70,7 +85,7 @@ public sealed class TaskAuthorization(ICurrentUserService currentUser, IPermissi
 
     private static void ValidatePermissionKey(string permissionKey)
     {
-        if (permissionKey is not ("tasks.view" or "tasks.create" or "tasks.edit" or "tasks.delete" or "tasks.export"))
+        if (permissionKey is not ("tasks.view" or "tasks.create" or "tasks.edit" or "tasks.delete" or "tasks.export" or "tasks.progress.view"))
             throw new ArgumentException("Unknown task permission.", nameof(permissionKey));
     }
 
