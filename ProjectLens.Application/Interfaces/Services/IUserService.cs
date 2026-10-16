@@ -8,6 +8,10 @@ namespace ProjectLens.Application.Interfaces.Services
     public interface IUserService
     {
         Task<IEnumerable<TeamMemberLookupDto>> GetMembersByTeamIdAsync(int teamId);
+
+
+        Task<Dictionary<int, string>>
+            GetStaffNamesByIdsAsync(IEnumerable<int> staffIds);
     }
 }
 

@@ -1,8 +1,10 @@
 using CurrieTechnologies.Razor.SweetAlert2;
+using GitHub.Copilot;
+using Microsoft.AspNetCore.Antiforgery;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Components.Authorization;
-using Microsoft.AspNetCore.Antiforgery;
+using Microsoft.AspNetCore.DataProtection;
 using Microsoft.EntityFrameworkCore;
 using ProjectLens.Application.Interfaces;
 using ProjectLens.Application.Interfaces.Repositories;
@@ -11,18 +13,21 @@ using ProjectLens.Application.Repositories;
 using ProjectLens.Application.Services;
 using ProjectLens.Application.Validators;
 using ProjectLens.Components;
+using ProjectLens.Domain.Entities;
 using ProjectLens.Infrastructure;
 using ProjectLens.Infrastructure.Auditing;
 using ProjectLens.Infrastructure.Repositories;
+using ProjectLens.Infrastructure.Services;
 using ProjectLens.Services;
 using ProjectLens.Services.PasswordRecovery;
 using ProjectLens.Shared.Services;
 using Radzen;
+using System.Net.Http.Headers;
 using System.Security.Claims;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
-using System.Net.Http.Headers;
+
 var builder = WebApplication.CreateBuilder(args);
 // Blazor Server
 builder.Services.AddRazorComponents()
@@ -157,6 +162,10 @@ builder.Services.AddScoped<IStaffProfilePhotoRepository,
 builder.Services.AddScoped<IStaffProfilePhotoService,
    StaffProfilePhotoService>();
 builder.Services.AddScoped<StaffProfilePhotoChanges>();
+
+builder.Services.AddScoped<
+    IGitHubCopilotService,
+    GitHubCopilotService>();
 // Services
 builder.Services.AddScoped<IProjectService, ProjectService>();
 builder.Services.AddScoped<IUserService, UserService>();
@@ -290,12 +299,15 @@ app.MapPost("/auth/logout", async (
     return Results.LocalRedirect("/login");
 }).RequireAuthorization();
 // GitHub OAuth login
+
 app.MapGet("/auth/github/login", (
-   IConfiguration config,
-   HttpContext context) =>
+    IConfiguration config,
+    HttpContext context,
+    IDataProtectionProvider dataProtectionProvider) =>
 {
     var clientId = config["GitHubOAuth:ClientId"];
     var redirectUri = config["GitHubOAuth:RedirectUri"];
+
     if (string.IsNullOrWhiteSpace(clientId) ||
         !Uri.TryCreate(redirectUri, UriKind.Absolute, out var callbackUri) ||
         callbackUri.Scheme != Uri.UriSchemeHttps)
@@ -303,8 +315,27 @@ app.MapGet("/auth/github/login", (
         return Results.Problem(
             "GitHub OAuth configuration is missing or invalid.");
     }
+
+    // Get the currently logged-in ProjectLens user.
+    var staffIdValue = context.User.FindFirstValue(
+        ClaimTypes.NameIdentifier);
+
+    if (!int.TryParse(staffIdValue, out var staffId))
+    {
+        return Results.Unauthorized();
+    }
+
+    // Generate a random OAuth state value.
     var state = Convert.ToHexString(
         RandomNumberGenerator.GetBytes(32));
+
+    // Bind the state to this ProjectLens user and protect it.
+    var protector = dataProtectionProvider.CreateProtector(
+        "ProjectLens.GitHubOAuth.State.v1");
+
+    var protectedState = protector.Protect(
+        $"{staffId}|{state}|{DateTimeOffset.UtcNow.AddMinutes(10).ToUnixTimeSeconds()}");
+
     context.Response.Cookies.Append(
         "ProjectLens.GitHubOAuth.State",
         state,
@@ -317,26 +348,36 @@ app.MapGet("/auth/github/login", (
             MaxAge = TimeSpan.FromMinutes(10),
             Path = "/"
         });
+
+
     var url =
         "https://github.com/login/oauth/authorize" +
         $"?client_id={Uri.EscapeDataString(clientId)}" +
         $"&redirect_uri={Uri.EscapeDataString(callbackUri.AbsoluteUri)}" +
-        $"&scope={Uri.EscapeDataString("read:user")}" +
-        $"&state={Uri.EscapeDataString(state)}";
+        $"&scope={Uri.EscapeDataString("read:user offline_access")}" +
+        $"&state={Uri.EscapeDataString(protectedState)}" +
+        "&prompt=select_account";
+
+
     return Results.Redirect(url);
-}).AllowAnonymous();
+}).RequireAuthorization();
+
 // GitHub OAuth callback
+
 app.MapGet("/auth/github/callback", async (
-   HttpContext context,
-   IConfiguration config,
-   IHttpClientFactory httpClientFactory,
-   string? code,
-   string? state,
-   string? error) =>
+    HttpContext context,
+    IConfiguration config,
+    IHttpClientFactory httpClientFactory,
+    IDbContextFactory<ApplicationDbContext> dbContextFactory,
+    IDataProtectionProvider dataProtectionProvider,
+    string? code,
+    string? state,
+    string? error) =>
 {
     const string stateCookieName = "ProjectLens.GitHubOAuth.State";
-    var expectedState =
-        context.Request.Cookies[stateCookieName];
+
+    var expectedState = context.Request.Cookies[stateCookieName];
+
     context.Response.Cookies.Delete(
         stateCookieName,
         new CookieOptions
@@ -346,51 +387,94 @@ app.MapGet("/auth/github/callback", async (
             SameSite = SameSiteMode.Lax,
             Path = "/"
         });
+
     if (!string.IsNullOrWhiteSpace(error))
-    {
         return Results.BadRequest(
             "GitHub authorization was denied or cancelled.");
-    }
-    if (string.IsNullOrWhiteSpace(code))
+
+    if (string.IsNullOrWhiteSpace(code) ||
+        string.IsNullOrWhiteSpace(state) ||
+        string.IsNullOrWhiteSpace(expectedState))
     {
         return Results.BadRequest(
-            "Missing authorization code. Start the GitHub login flow again.");
+            "OAuth information is missing. Start the GitHub connection again.");
     }
-    if (string.IsNullOrWhiteSpace(state))
+
+    // Unprotect the state generated by the login endpoint.
+    string statePayload;
+
+    try
+    {
+        var stateProtector = dataProtectionProvider.CreateProtector(
+            "ProjectLens.GitHubOAuth.State.v1");
+
+        statePayload = stateProtector.Unprotect(state);
+    }
+    catch (CryptographicException)
     {
         return Results.BadRequest(
-            "Missing OAuth state in the callback URL.");
+            "Invalid OAuth state. Start the GitHub connection again.");
     }
-    if (string.IsNullOrWhiteSpace(expectedState))
+
+    var stateParts = statePayload.Split('|');
+
+    if (stateParts.Length != 3 ||
+        !int.TryParse(stateParts[0], out var initiatingStaffId) ||
+        !long.TryParse(stateParts[2], out var expiryTimestamp))
+    {
+        return Results.BadRequest("Invalid OAuth state payload.");
+    }
+
+    var stateBytes = Encoding.UTF8.GetBytes(stateParts[1]);
+    var cookieBytes = Encoding.UTF8.GetBytes(expectedState);
+
+    if (stateBytes.Length != cookieBytes.Length ||
+        !CryptographicOperations.FixedTimeEquals(
+            stateBytes, cookieBytes))
     {
         return Results.BadRequest(
-            "OAuth state cookie was not received. Check HTTPS and browser cookies.");
+            "OAuth state mismatch. Start the GitHub connection again.");
     }
-    var suppliedBytes = Encoding.UTF8.GetBytes(state);
-    var expectedBytes = Encoding.UTF8.GetBytes(expectedState);
-    if (!CryptographicOperations.FixedTimeEquals(
-            suppliedBytes, expectedBytes))
+
+    if (DateTimeOffset.UtcNow.ToUnixTimeSeconds() > expiryTimestamp)
     {
         return Results.BadRequest(
-            "OAuth state mismatch. Start a fresh GitHub login.");
+            "GitHub connection expired. Please try again.");
     }
+
+    // The callback must belong to the same logged-in ProjectLens user.
+    var currentStaffIdValue = context.User.FindFirstValue(
+        ClaimTypes.NameIdentifier);
+
+    if (!int.TryParse(currentStaffIdValue, out var currentStaffId) ||
+        currentStaffId != initiatingStaffId)
+    {
+        return Results.BadRequest(
+            "The logged-in ProjectLens account changed. Start again.");
+    }
+
     var clientId = config["GitHubOAuth:ClientId"];
     var clientSecret = config["GitHubOAuth:ClientSecret"];
     var redirectUri = config["GitHubOAuth:RedirectUri"];
+
     if (string.IsNullOrWhiteSpace(clientId) ||
         string.IsNullOrWhiteSpace(clientSecret) ||
         string.IsNullOrWhiteSpace(redirectUri))
     {
         return Results.Problem(
-            "GitHub OAuth credentials or callback configuration are missing.");
+            "GitHub OAuth configuration is missing.");
     }
+
     var http = httpClientFactory.CreateClient();
-    // Exchange authorization code for an access token.
+
+    // Exchange the authorization code for a GitHub access token.
     using var tokenRequest = new HttpRequestMessage(
         HttpMethod.Post,
         "https://github.com/login/oauth/access_token");
+
     tokenRequest.Headers.Accept.Add(
         new MediaTypeWithQualityHeaderValue("application/json"));
+
     tokenRequest.Content = new FormUrlEncodedContent(
         new Dictionary<string, string>
         {
@@ -399,82 +483,241 @@ app.MapGet("/auth/github/callback", async (
             ["code"] = code,
             ["redirect_uri"] = redirectUri
         });
-    using var tokenResponse =
-        await http.SendAsync(tokenRequest, context.RequestAborted);
+
+    using var tokenResponse = await http.SendAsync(
+        tokenRequest, context.RequestAborted);
+
     if (!tokenResponse.IsSuccessStatusCode)
     {
         return Results.Problem(
             "GitHub token exchange failed.",
             statusCode: StatusCodes.Status502BadGateway);
     }
-    var tokenBody =
-        await tokenResponse.Content.ReadAsStringAsync(
-            context.RequestAborted);
-    string? accessToken;
+
+    var tokenBody = await tokenResponse.Content.ReadAsStringAsync(
+        context.RequestAborted);
+
+string? accessToken;
+    string? refreshToken = null;
+    long? expiresInSeconds = null;
+    long? refreshTokenExpiresInSeconds = null;
+
     try
     {
         using var tokenJson = JsonDocument.Parse(tokenBody);
-        if (tokenJson.RootElement.TryGetProperty(
-                "error", out _))
+        var root = tokenJson.RootElement;
+
+        if (root.TryGetProperty("error", out _))
         {
             return Results.BadRequest(
-                "GitHub rejected the authorization code. Start a fresh login.");
+                "GitHub rejected the authorization code. Please try again.");
         }
-        if (!tokenJson.RootElement.TryGetProperty(
-                "access_token", out var accessTokenElement))
+
+        if (!root.TryGetProperty("access_token", out var accessTokenElement))
         {
             return Results.Problem(
                 "GitHub did not return an access token.",
                 statusCode: StatusCodes.Status502BadGateway);
         }
+
         accessToken = accessTokenElement.GetString();
+
+        if (root.TryGetProperty("refresh_token", out var refreshTokenElement))
+            refreshToken = refreshTokenElement.GetString();
+
+        if (root.TryGetProperty("expires_in", out var expiresElement) &&
+            expiresElement.TryGetInt64(out var expiresValue))
+        {
+            expiresInSeconds = expiresValue;
+        }
+
+        if (root.TryGetProperty(
+                "refresh_token_expires_in", out var refreshExpiresElement) &&
+            refreshExpiresElement.TryGetInt64(out var refreshExpiresValue))
+        {
+            refreshTokenExpiresInSeconds = refreshExpiresValue;
+        }
     }
     catch (JsonException)
     {
-        // Do not expose the raw response, which may contain sensitive data.
         return Results.Problem(
             "GitHub returned an unexpected token response.",
             statusCode: StatusCodes.Status502BadGateway);
     }
+
+
     if (string.IsNullOrWhiteSpace(accessToken))
     {
         return Results.Problem(
             "GitHub returned an empty access token.",
             statusCode: StatusCodes.Status502BadGateway);
     }
-    // Retrieve the authenticated GitHub user's profile.
+
+    if (string.IsNullOrWhiteSpace(refreshToken) ||
+        expiresInSeconds is not > 0 ||
+        refreshTokenExpiresInSeconds is not > 0)
+    {
+        return Results.Problem(
+            "GitHub did not provide the required expiring-token information. " +
+            "Check your GitHub OAuth app settings and reconnect.",
+            statusCode: StatusCodes.Status502BadGateway);
+    }
+
+    // Retrieve the GitHub account associated with this token.
+
+
+    // Retrieve the GitHub account associated with this token.
     using var userRequest = new HttpRequestMessage(
         HttpMethod.Get,
         "https://api.github.com/user");
+
     userRequest.Headers.Authorization =
         new AuthenticationHeaderValue("Bearer", accessToken);
+
     userRequest.Headers.UserAgent.ParseAdd("ProjectLens");
-    using var userResponse =
-        await http.SendAsync(userRequest, context.RequestAborted);
+
+    using var userResponse = await http.SendAsync(
+        userRequest, context.RequestAborted);
+
     if (!userResponse.IsSuccessStatusCode)
     {
         return Results.Problem(
             "Could not retrieve the GitHub user.",
             statusCode: StatusCodes.Status502BadGateway);
     }
-    using var userJson = JsonDocument.Parse(
-        await userResponse.Content.ReadAsStringAsync(
-            context.RequestAborted));
-    if (!userJson.RootElement.TryGetProperty(
-            "login", out var loginElement))
+
+    string? githubLogin;
+
+    try
+    {
+        using var userJson = JsonDocument.Parse(
+            await userResponse.Content.ReadAsStringAsync(
+                context.RequestAborted));
+
+        if (!userJson.RootElement.TryGetProperty(
+                "login", out var loginElement))
+        {
+            return Results.Problem(
+                "GitHub user response did not contain a login.");
+        }
+
+        githubLogin = loginElement.GetString();
+    }
+    catch (JsonException)
     {
         return Results.Problem(
-            "GitHub user response did not contain a login.");
+            "GitHub returned an unexpected user response.",
+            statusCode: StatusCodes.Status502BadGateway);
     }
-    var githubLogin = loginElement.GetString();
-    // Verification only. No token is returned to the browser.
-    // This does not authenticate the user into ProjectLens
-    // or grant Copilot model access.
-    return Results.Content(
-        $"GitHub OAuth successful. Connected account: {githubLogin}. " +
-        "No Copilot token has been saved.",
-        "text/plain");
-}).AllowAnonymous();
+
+    if (string.IsNullOrWhiteSpace(githubLogin))
+    {
+        return Results.Problem("GitHub username is empty.");
+    }
+
+    await using var db = await dbContextFactory.CreateDbContextAsync(
+        context.RequestAborted);
+
+    // Encrypt the access token before storing it.
+    var tokenProtector = dataProtectionProvider.CreateProtector(
+        "ProjectLens.GitHubCopilotConnection.AccessToken.v1");
+
+    var protectedAccessToken = tokenProtector.Protect(accessToken);
+
+    // Encrypt the refresh token before storing it.
+    var refreshTokenProtector = dataProtectionProvider.CreateProtector(
+        "ProjectLens.GitHubCopilotConnection.RefreshToken.v1");
+
+    var protectedRefreshToken = string.IsNullOrWhiteSpace(refreshToken)
+        ? null
+        : refreshTokenProtector.Protect(refreshToken);
+
+
+
+    var connection = await db.GitHubCopilotConnections
+        .SingleOrDefaultAsync(
+            x => x.StaffId == currentStaffId,
+            context.RequestAborted);
+
+    var now = DateTime.UtcNow;
+
+    var accessTokenExpiresAtUtc = expiresInSeconds is > 0
+        ? now.AddSeconds(expiresInSeconds.Value)
+        : (DateTime?)null;
+
+    var refreshTokenExpiresAtUtc = refreshTokenExpiresInSeconds is > 0
+        ? now.AddSeconds(refreshTokenExpiresInSeconds.Value)
+        : (DateTime?)null;
+
+    if (connection is null)
+    {
+        connection = new GitHubCopilotConnection
+        {
+            StaffId = currentStaffId,
+            GitHubLogin = githubLogin,
+            ProtectedAccessToken = protectedAccessToken,
+            ConnectedAtUtc = now,
+            UpdatedAtUtc = now,
+            ProtectedRefreshToken = protectedRefreshToken,
+            AccessTokenExpiresAtUtc = accessTokenExpiresAtUtc,
+            RefreshTokenExpiresAtUtc = refreshTokenExpiresAtUtc,
+        };
+
+        db.GitHubCopilotConnections.Add(connection);
+    }
+    else
+    {
+        connection.GitHubLogin = githubLogin;
+        connection.ProtectedAccessToken = protectedAccessToken;
+        connection.UpdatedAtUtc = now;
+        connection.ProtectedRefreshToken = protectedRefreshToken;
+        connection.AccessTokenExpiresAtUtc = accessTokenExpiresAtUtc;
+        connection.RefreshTokenExpiresAtUtc = refreshTokenExpiresAtUtc;
+    }
+
+    await db.SaveChangesAsync(context.RequestAborted);
+
+    // Never return the access token to the browser.
+    // Return to Atlas after GitHub connects successfully.
+    return Results.LocalRedirect("/atlas?github=connected");
+}).RequireAuthorization();
+
+
+app.MapPost("/auth/github/disconnect", async (
+    HttpContext context,
+    IAntiforgery antiforgery,
+    IDbContextFactory<ApplicationDbContext> dbContextFactory) =>
+{
+    await antiforgery.ValidateRequestAsync(context);
+
+    var staffIdValue = context.User.FindFirstValue(
+        ClaimTypes.NameIdentifier);
+
+    if (!int.TryParse(staffIdValue, out var staffId))
+    {
+        return Results.Unauthorized();
+    }
+
+    await using var db =
+        await dbContextFactory.CreateDbContextAsync(
+            context.RequestAborted);
+
+    var connection = await db.GitHubCopilotConnections
+        .SingleOrDefaultAsync(
+            x => x.StaffId == staffId,
+            context.RequestAborted);
+
+    if (connection is not null)
+    {
+        db.GitHubCopilotConnections.Remove(connection);
+
+        await db.SaveChangesAsync(context.RequestAborted);
+    }
+
+    return Results.LocalRedirect("/atlas?github=disconnected");
+}).RequireAuthorization();
+
+
 app.MapStaticAssets();
 app.MapProfilePasswordChange();
 app.MapPasswordRecovery();

@@ -64,6 +64,9 @@ namespace ProjectLens.Infrastructure
 
         public DbSet<AuditLog> AuditLogs => Set<AuditLog>();
 
+        public DbSet<GitHubCopilotConnection> GitHubCopilotConnections
+    => Set<GitHubCopilotConnection>();
+
         protected override void OnModelCreating(
             ModelBuilder modelBuilder)
         {
@@ -131,6 +134,26 @@ namespace ProjectLens.Infrastructure
 
             modelBuilder.Entity<AuditLog>()
     .HasIndex(x => new { x.ProjectId, x.ChangedAt });
+
+            modelBuilder.Entity<GitHubCopilotConnection>(connection =>
+            {
+                connection.HasKey(x => x.Id);
+
+                connection.Property(x => x.GitHubLogin)
+                    .HasMaxLength(100)
+                    .IsRequired();
+
+                connection.Property(x => x.ProtectedAccessToken)
+                    .IsRequired();
+
+                connection.HasIndex(x => x.StaffId)
+                    .IsUnique();
+
+                connection.HasOne(x => x.Staff)
+                    .WithMany()
+                    .HasForeignKey(x => x.StaffId)
+                    .OnDelete(DeleteBehavior.Cascade);
+            });
         }
     }
 }

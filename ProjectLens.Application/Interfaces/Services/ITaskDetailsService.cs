@@ -18,5 +18,7 @@ namespace ProjectLens.Application.Interfaces.Services
         Task UpdateTaskDetailAsync(TaskDetail taskDetail);
 
         Task DeleteTaskDetailAsync(int id);
+
+        Task<List<TaskDetail>> GetTaskDetailsByProjectIdAsync(int projectId);
     }
 }
