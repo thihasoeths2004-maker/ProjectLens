@@ -1,5 +1,6 @@
 ﻿@page "/atlas"
 @using Microsoft.AspNetCore.Authorization
+@using Microsoft.AspNetCore.Components
 @using Microsoft.JSInterop
 @using System.Text.Json
 @using System.Linq
@@ -63,66 +64,51 @@
             <span class="atlas-status"><i aria-hidden="true"></i> AI assistant</span>
         </header>
 
-        
-        <div class="atlas-github-connection"
-             aria-label="GitHub Copilot connection">
-
-            <div class="atlas-github-identity">
-                <span class="atlas-github-mark" aria-hidden="true">
-                    <svg viewBox="0 0 24 24" fill="currentColor">
-                        <path d="M12 .9a11.1 11.1 0 0 0-3.51 21.63c.55.1.76-.24.76-.54v-2.08c-3.1.67-3.75-1.32-3.75-1.32-.5-1.29-1.24-1.63-1.24-1.63-1.01-.69.08-.68.08-.68 1.12.08 1.71 1.15 1.71 1.15.99 1.7 2.6 1.21 3.23.92.1-.72.39-1.21.7-1.49-2.48-.28-5.09-1.24-5.09-5.52 0-1.22.44-2.21 1.15-2.99-.12-.28-.5-1.42.11-2.95 0 0 .94-.3 3.05 1.14a10.58 10.58 0 0 1 5.55 0c2.11-1.44 3.04-1.14 3.04-1.14.61 1.53.23 2.67.12 2.95.71.78 1.14 1.77 1.14 2.99 0 4.29-2.62 5.23-5.11 5.51.4.35.75 1.03.75 2.08v3.06c0 .3.2.65.77.54A11.1 11.1 0 0 0 12 .9Z" />
-                    </svg>
-                </span>
-
-                <div class="atlas-github-copy">
-                    <strong>GitHub Copilot</strong>
-
-                    
-                    @if (isLoadingGitHubConnection)
-                    {
-                        <span class="atlas-github-status">Checking…</span>
-                    }
-                    else if (IsGitHubConnected)
-                    {
-                        <span class="atlas-github-status is-connected">
-                            <i aria-hidden="true"></i>
-                            Connected
-                        </span>
-
-                        <a href="/auth/github/login"
-                           class="atlas-github-button atlas-github-button--secondary">
-                            Reconnect
-                        </a>
-
-                        <form method="post"
-                              action="/auth/github/disconnect"
-                              class="atlas-github-disconnect-form"
-                              onsubmit="return confirm('Disconnect GitHub from Atlas? You will remain signed in to ProjectLens.');">
-                            <AntiforgeryToken />
-                            <button type="submit"
-                                    class="atlas-github-button atlas-github-button--danger">
-                                Disconnect
-                            </button>
-                        </form>
-                    }
-                    else
-                    {
-                        <a href="/auth/github/login"
-                           class="atlas-github-button">
-                            Connect GitHub
-                        </a>
-                    }
-
-                </div>
+        @if (!string.IsNullOrWhiteSpace(connectionNotice))
+        {
+            <div class="atlas-connection-notice" role="status">
+                @connectionNotice
             </div>
+        }
 
-            <div class="atlas-github-actions">
-                @if (isLoadingGitHubConnection)
-                {
-                    <span class="atlas-github-status">Checking…</span>
-                }
-                else if (IsGitHubConnected)
-                {
+        @if (isLoadingGitHubConnection)
+        {
+            <div class="atlas-connect-loading" role="status" aria-live="polite">
+                Checking your GitHub connection…
+            </div>
+        }
+        else if (!string.IsNullOrWhiteSpace(githubConnectionError))
+        {
+            <div class="atlas-connect-loading atlas-connect-load-error" role="alert">
+                <p>@githubConnectionError</p>
+                <button type="button"
+                        class="atlas-github-button atlas-github-button--secondary"
+                        @onclick="RetryLoadGitHubConnectionAsync">
+                    Try again
+                </button>
+            </div>
+        }
+        else if (!IsGitHubConnected)
+        {
+            <AtlasConnectWelcome />
+        }
+        else
+        {
+            <div class="atlas-github-connection" aria-label="GitHub Copilot connection">
+                <div class="atlas-github-identity">
+                    <span class="atlas-github-mark" aria-hidden="true">
+                        <svg viewBox="0 0 24 24" fill="currentColor">
+                            <path d="M12 .9a11.1 11.1 0 0 0-3.51 21.63c.55.1.76-.24.76-.54v-2.08c-3.1.67-3.75-1.32-3.75-1.32-.5-1.29-1.24-1.63-1.24-1.63-1.01-.69.08-.68.08-.68 1.12.08 1.71 1.15 1.71 1.15.99 1.7 2.6 1.21 3.23.92.1-.72.39-1.21.7-1.49-2.48-.28-5.09-1.24-5.09-5.52 0-1.22.44-2.21 1.15-2.99-.12-.28-.5-1.42.11-2.95 0 0 .94-.3 3.05 1.14a10.58 10.58 0 0 1 5.55 0c2.11-1.44 3.04-1.14 3.04-1.14.61 1.53.23 2.67.12 2.95.71.78 1.14 1.77 1.14 2.99 0 4.29-2.62 5.23-5.11 5.51.4.35.75 1.03.75 2.08v3.06c0 .3.2.65.77.54A11.1 11.1 0 0 0 12 .9Z" />
+                        </svg>
+                    </span>
+
+                    <div class="atlas-github-copy">
+                        <strong>GitHub Copilot</strong>
+                        <span>Connected as <strong>@githubLogin</strong></span>
+                    </div>
+                </div>
+
+                <div class="atlas-github-actions">
                     <span class="atlas-github-status is-connected">
                         <i aria-hidden="true"></i>
                         Connected
@@ -132,468 +118,460 @@
                        class="atlas-github-button atlas-github-button--secondary">
                         Reconnect
                     </a>
-                }
-                else
-                {
-                    <a href="/auth/github/login"
-                       class="atlas-github-button">
-                        Connect GitHub
-                    </a>
-                }
+
+                    <form method="post"
+                          action="/auth/github/disconnect"
+                          class="atlas-github-disconnect-form"
+                          onsubmit="return confirm('Disconnect GitHub from Atlas? You will remain signed in to ProjectLens.');">
+                        <AntiforgeryToken />
+                        <button type="submit"
+                                class="atlas-github-button atlas-github-button--danger">
+                            Disconnect
+                        </button>
+                    </form>
+                </div>
             </div>
 
-            @if (!string.IsNullOrWhiteSpace(githubConnectionError))
-            {
-                <p class="atlas-github-error">
-                    @githubConnectionError
-                </p>
-            }
-        </div>
-
-
-        <div class="atlas-transcript" data-chat-transcript tabindex="0"
-             aria-label="Conversation">
-            @if (messages.Count == 0)
-            {
-                <div class="atlas-welcome">
-                    <div class="atlas-welcome-mark" aria-hidden="true">@AtlasIcon</div>
-                    <p class="atlas-eyebrow">A CLEARER VIEW OF YOUR PROJECTS</p>
-                    <h1>Big picture.<br /><span>Clear next steps.</span></h1>
-                    <p class="atlas-welcome-description">
-                        Hey, I'm Atlas. What’s on your project radar today?
-                    </p>
-
-                    <div class="atlas-suggestions">
-                        <button type="button" class="atlas-suggestion"
-                                @onclick='() => SetPromptAsync("Help me assess my project’s current situation. Ask me for the progress, milestones, risks, and blockers you need.")'>
-                            <span class="atlas-suggestion-icon">@ChartIcon</span>
-                            <strong>Get the big picture</strong>
-                            <span>Review progress &amp; project health</span>
-                            <span class="atlas-suggestion-arrow">@ArrowIcon</span>
-                        </button>
-
-                        <button type="button" class="atlas-suggestion"
-                                @onclick='() => SetPromptAsync("Help me identify and prioritize project risks and blockers. Ask me for the relevant project details first.")'>
-                            <span class="atlas-suggestion-icon atlas-suggestion-icon--risk">@BlockerIcon</span>
-                            <strong>Unblock your team</strong>
-                            <span>Find risks &amp; decide what’s next</span>
-                            <span class="atlas-suggestion-arrow">@ArrowIcon</span>
-                        </button>
-
-                        <button type="button" class="atlas-suggestion"
-                                @onclick='() => SetPromptAsync("Help me write a concise project status update. Ask me for the details you need before drafting it.")'>
-                            <span class="atlas-suggestion-icon atlas-suggestion-icon--note">@NoteIcon</span>
-                            <strong>Make an update</strong>
-                            <span>Turn progress into a clear summary</span>
-                            <span class="atlas-suggestion-arrow">@ArrowIcon</span>
-                        </button>
-                    </div>
-                </div>
-            }
-
-            <div class="atlas-thread" role="log" aria-label="Chat messages"
-                 aria-live="polite" aria-relevant="additions text" aria-busy="@isBusy">
-                @foreach (var message in messages)
+            <div class="atlas-transcript" data-chat-transcript tabindex="0"
+                 aria-label="Conversation">
+                @if (messages.Count == 0)
                 {
-                    <article @key="message.Id"
-                             class="atlas-message @(message.IsUser ? "atlas-message--user" : "") @(message.IsError ? "atlas-message--error" : "")">
-                        <span class="atlas-avatar" aria-hidden="true">
-                            @if (message.IsUser)
-                            {
-                                @UserIcon
-                            }
-                            else
-                            {
-                                @AtlasIcon
-                            }
-                        </span>
+                    <div class="atlas-welcome">
+                        <div class="atlas-welcome-mark" aria-hidden="true">@AtlasIcon</div>
+                        <p class="atlas-eyebrow">A CLEARER VIEW OF YOUR PROJECTS</p>
+                        <h1>Big picture.<br /><span>Clear next steps.</span></h1>
+                        <p class="atlas-welcome-description">
+                            Hey, I'm Atlas. What’s on your project radar today?
+                        </p>
 
-                        <div class="atlas-message-body">
-                            <div class="atlas-message-head">
-                                <strong>@(message.IsUser ? "You" : "Atlas")</strong>
-                                <time datetime="@message.CreatedAt.ToString("o")">
-                                    @message.CreatedAt.ToString("HH:mm")
-                                </time>
-                            </div>
+                        <div class="atlas-suggestions">
+                            <button type="button" class="atlas-suggestion"
+                                    @onclick='() => SetPromptAsync("Help me assess my project’s current situation. Ask me for the progress, milestones, risks, and blockers you need.")'>
+                                <span class="atlas-suggestion-icon">@ChartIcon</span>
+                                <strong>Get the big picture</strong>
+                                <span>Review progress &amp; project health</span>
+                                <span class="atlas-suggestion-arrow">@ArrowIcon</span>
+                            </button>
 
-                            @if (message.IsPending)
-                            {
-                                <div class="atlas-pending">
-                                    <span class="atlas-dots" aria-hidden="true">
-                                        <i></i><i></i><i></i>
-                                    </span>
-                                    <span>Thinking…</span>
-                                </div>
-                            }
-                            else if (message.IsError)
-                            {
-                                <p class="atlas-message-text">@message.Text</p>
-                                <button type="button" class="atlas-message-action"
-                                        disabled="@isBusy"
-                                        @onclick="() => RetryAsync(message)">
-                                    @RetryIcon <span>Try again</span>
-                                </button>
-                            }
-                            else
-                            {
-                                @if (message.TaskCards is { Count: > 0 } tasks)
+                            <button type="button" class="atlas-suggestion"
+                                    @onclick='() => SetPromptAsync("Help me identify and prioritize project risks and blockers. Ask me for the relevant project details first.")'>
+                                <span class="atlas-suggestion-icon atlas-suggestion-icon--risk">@BlockerIcon</span>
+                                <strong>Unblock your team</strong>
+                                <span>Find risks &amp; decide what’s next</span>
+                                <span class="atlas-suggestion-arrow">@ArrowIcon</span>
+                            </button>
+
+                            <button type="button" class="atlas-suggestion"
+                                    @onclick='() => SetPromptAsync("Help me write a concise project status update. Ask me for the details you need before drafting it.")'>
+                                <span class="atlas-suggestion-icon atlas-suggestion-icon--note">@NoteIcon</span>
+                                <strong>Make an update</strong>
+                                <span>Turn progress into a clear summary</span>
+                                <span class="atlas-suggestion-arrow">@ArrowIcon</span>
+                            </button>
+                        </div>
+                    </div>
+                }
+
+                <div class="atlas-thread" role="log" aria-label="Chat messages"
+                     aria-live="polite" aria-relevant="additions text" aria-busy="@isBusy">
+                    @foreach (var message in messages)
+                    {
+                        <article @key="message.Id"
+                                 class="atlas-message @(message.IsUser ? "atlas-message--user" : "") @(message.IsError ? "atlas-message--error" : "")">
+                            <span class="atlas-avatar" aria-hidden="true">
+                                @if (message.IsUser)
                                 {
-                                    <div class="atlas-message-text">@message.Text</div>
-
-                                    @if (tasks.Count <= 5 &&
-      tasks.Sum(task => task.Phases.Count) <= 5)
-                                    {
-                                        @* One card per unique task. Each card contains its phases. *@
-                                        <div class="atlas-task-list">
-                                            @foreach (var task in tasks)
-                                            {
-                                                <article @key="task.TaskId" class="atlas-task-card">
-                                                    <div class="atlas-task-card-header">
-                                                        <div>
-                                                            <span class="atlas-task-label">TASK</span>
-                                                            <h3>@task.TaskName</h3>
-                                                        </div>
-                                                        <span class="atlas-task-phase-count">
-                                                            @task.Phases.Count
-                                                            @(task.Phases.Count == 1 ? "phase" : "phases")
-                                                        </span>
-                                                    </div>
-
-                                                    @if (task.Phases.Count == 0)
-                                                    {
-                                                        <p>No phase details recorded.</p>
-                                                    }
-                                                    else
-                                                    {
-                                                        @foreach (var phase in task.Phases)
-                                                        {
-                                                            <section @key="phase.TaskDetailId"
-                                                                     class="atlas-task-phase-section">
-                                                                <div class="atlas-task-phase-heading">
-                                                                    <h4>@phase.PhaseName</h4>
-                                                                    <span class="atlas-task-status @GetTaskStatusClass(phase.StatusCode)">
-                                                                        @FormatTaskStatus(phase.StatusCode)
-                                                                    </span>
-                                                                </div>
-
-                                                                <div class="atlas-task-dates">
-                                                                    <div>
-                                                                        <span>Planned dates</span>
-                                                                        <strong>@FormatDateRange(phase.PlannedStartDate, phase.PlannedEndDate)</strong>
-                                                                    </div>
-                                                                    <div>
-                                                                        <span>Recorded actual dates</span>
-                                                                        <strong>@FormatDateRange(phase.ActualStartDate, phase.ActualEndDate)</strong>
-                                                                    </div>
-                                                                </div>
-
-                                                                <div class="atlas-task-effort">
-                                                                    <div>
-                                                                        <span>Planned effort</span>
-                                                                        <strong>@FormatHours(phase.PlannedHours)</strong>
-                                                                    </div>
-                                                                    <div>
-                                                                        <span>Actual effort</span>
-                                                                        <strong>@FormatHours(phase.ActualHours)</strong>
-                                                                    </div>
-                                                                    <div>
-                                                                        <span>Effort variance</span>
-                                                                        <strong>@FormatEffortVariance(phase.PlannedHours, phase.ActualHours)</strong>
-                                                                    </div>
-                                                                </div>
-
-                                                                <div class="atlas-task-meta">
-                                                                    <span>
-                                                                        Reviewer: @(string.IsNullOrWhiteSpace(phase.ReviewerName)
-                                                                                ? "Not assigned"
-                                                                                : phase.ReviewerName)
-                                                                    </span>
-                                                                </div>
-
-                                                                @if (phase.ScheduleVarianceDays.HasValue)
-                                                                {
-                                                                    <div class="atlas-task-variance">
-                                                                        @FormatScheduleVariance(phase.ScheduleVarianceDays.Value)
-                                                                    </div>
-                                                                }
-
-                                                                @if (phase.CustomFields.Count > 0)
-                                                                {
-                                                                    <div class="atlas-task-custom-fields">
-                                                                        <span class="atlas-task-custom-title">Custom fields</span>
-                                                                        @foreach (var field in phase.CustomFields)
-                                                                        {
-                                                                            <div @key="field.CustomFieldId"
-                                                                                 class="atlas-task-custom-field">
-                                                                                <span>
-                                                                                    @field.FieldName
-                                                                                    <small>(@field.DataType)</small>
-                                                                                </span>
-                                                                                <strong>
-                                                                                    @(string.IsNullOrWhiteSpace(field.Value)
-                                                                                        ? "Not provided"
-                                                                                        : field.Value)
-                                                                                    @if (!string.IsNullOrWhiteSpace(field.Unit))
-                                                                                    {
-                                                                                        <text> @field.Unit</text>
-                                                                                    }
-                                                                                </strong>
-                                                                            </div>
-                                                                        }
-                                                                    </div>
-                                                                }
-
-                                                                @if (!string.IsNullOrWhiteSpace(phase.Remark))
-                                                                {
-                                                                    <div class="atlas-task-remark">
-                                                                        <span>Remark</span>
-                                                                        <p>@phase.Remark</p>
-                                                                    </div>
-                                                                }
-                                                                else
-                                                                {
-                                                                    <p class="atlas-task-no-remark">No remark recorded</p>
-                                                                }
-                                                            </section>
-                                                        }
-                                                    }
-                                                </article>
-                                            }
-                                        </div>
-                                    }
-                                    else
-                                    {
-                                        @* Table rows now represent tasks, not task-phase records. *@
-                                        <div class="atlas-task-table-wrap">
-                                            <table class="atlas-task-table">
-                                                <thead>
-                                                    <tr>
-                                                        <th>Task</th>
-                                                        <th>Phases</th>
-                                                        <th>Overall status</th>
-                                                        <th>Planned effort</th>
-                                                        <th>Actual effort</th>
-                                                        <th></th>
-                                                    </tr>
-                                                </thead>
-                                                <tbody>
-                                                    @foreach (var task in GetVisibleTasks(message))
-                                                    {
-                                                        <tr @key="task.TaskId">
-                                                            <td>
-                                                                <strong>@task.TaskName</strong>
-                                                                <small> ID: @task.TaskId</small>
-                                                            </td>
-                                                            <td>@task.Phases.Count</td>
-                                                            <td>@GetOverallTaskStatus(task)</td>
-                                                            <td>@FormatHours(GetTotalPlannedHours(task))</td>
-                                                            <td>@FormatHours(GetTotalActualHours(task))</td>
-                                                            <td>
-                                                                <button type="button"
-                                                                        class="atlas-task-details-button"
-                                                                        @onclick="() => ToggleTaskDetails(message, task.TaskId)">
-                                                                    @(message.ExpandedTaskId == task.TaskId
-                                                                        ? "Hide phases"
-                                                                        : "View phases")
-                                                                </button>
-                                                            </td>
-                                                        </tr>
-
-                                                        @if (message.ExpandedTaskId == task.TaskId)
-                                                        {
-                                                            <tr>
-                                                                <td colspan="6">
-                                                                    <div class="atlas-task-expanded">
-                                                                        @foreach (var phase in task.Phases)
-                                                                        {
-                                                                            <section @key="phase.TaskDetailId"
-                                                                                     class="atlas-task-phase-section">
-                                                                                <div class="atlas-task-phase-heading">
-                                                                                    <h4>@phase.PhaseName</h4>
-                                                                                    <span class="atlas-task-status @GetTaskStatusClass(phase.StatusCode)">
-                                                                                        @FormatTaskStatus(phase.StatusCode)
-                                                                                    </span>
-                                                                                </div>
-
-                                                                                <div class="atlas-task-expanded-dates">
-                                                                                    <div>
-                                                                                        <span>Planned dates</span>
-                                                                                        <strong>@FormatDateRange(phase.PlannedStartDate, phase.PlannedEndDate)</strong>
-                                                                                    </div>
-                                                                                    <div>
-                                                                                        <span>Actual dates</span>
-                                                                                        <strong>@FormatDateRange(phase.ActualStartDate, phase.ActualEndDate)</strong>
-                                                                                    </div>
-                                                                                    <div>
-                                                                                        <span>Reviewer</span>
-                                                                                        <strong>
-                                                                                            @(string.IsNullOrWhiteSpace(phase.ReviewerName)
-                                                                                                ? "Not assigned"
-                                                                                                : phase.ReviewerName)
-                                                                                        </strong>
-                                                                                    </div>
-                                                                                </div>
-
-                                                                                <div class="atlas-task-effort">
-                                                                                    <div>
-                                                                                        <span>Planned effort</span>
-                                                                                        <strong>@FormatHours(phase.PlannedHours)</strong>
-                                                                                    </div>
-                                                                                    <div>
-                                                                                        <span>Actual effort</span>
-                                                                                        <strong>@FormatHours(phase.ActualHours)</strong>
-                                                                                    </div>
-                                                                                    <div>
-                                                                                        <span>Schedule</span>
-                                                                                        <strong>@(phase.ScheduleVarianceDays.HasValue ? FormatScheduleVariance(phase.ScheduleVarianceDays.Value) : "Not available")</strong>
-                                                                                    </div>
-                                                                                </div>
-
-                                                                                <h4>Custom fields</h4>
-                                                                                @if (phase.CustomFields.Count == 0)
-                                                                                {
-                                                                                    <p>No custom fields recorded.</p>
-                                                                                }
-                                                                                else
-                                                                                {
-                                                                                    @foreach (var field in phase.CustomFields)
-                                                                                    {
-                                                                                        <div @key="field.CustomFieldId"
-                                                                                             class="atlas-task-custom-field">
-                                                                                            <span>@field.FieldName <small>(@field.DataType)</small></span>
-                                                                                            <strong>
-                                                                                                @(string.IsNullOrWhiteSpace(field.Value) ? "Not provided" : field.Value)
-                                                                                                @if (!string.IsNullOrWhiteSpace(field.Unit))
-                                                                                                {
-                                                                                                    <text> @field.Unit</text>
-                                                                                                }
-                                                                                            </strong>
-                                                                                        </div>
-                                                                                    }
-                                                                                }
-
-                                                                                @if (!string.IsNullOrWhiteSpace(phase.Remark))
-                                                                                {
-                                                                                    <h4>Remark</h4>
-                                                                                    <p>@phase.Remark</p>
-                                                                                }
-                                                                            </section>
-                                                                        }
-                                                                    </div>
-                                                                </td>
-                                                            </tr>
-                                                        }
-                                                    }
-                                                </tbody>
-                                            </table>
-                                        </div>
-
-                                        @if (tasks.Count > 20)
-                                        {
-                                            <div class="atlas-task-pagination">
-                                                <span>
-                                                    Page @message.TaskPage of @GetTaskPageCount(message)
-                                                    · @tasks.Count tasks
-                                                </span>
-                                                <div>
-                                                    <button type="button"
-                                                            disabled="@(message.TaskPage <= 1)"
-                                                            @onclick="() => ChangeTaskPage(message, message.TaskPage - 1)">
-                                                        Previous
-                                                    </button>
-                                                    <button type="button"
-                                                            disabled="@(message.TaskPage >= GetTaskPageCount(message))"
-                                                            @onclick="() => ChangeTaskPage(message, message.TaskPage + 1)">
-                                                        Next
-                                                    </button>
-                                                </div>
-                                            </div>
-                                        }
-                                    }
+                                    @UserIcon
                                 }
                                 else
                                 {
-                                    <p class="atlas-message-text">@message.Text</p>
+                                    @AtlasIcon
                                 }
+                            </span>
 
-                                @if (!message.IsUser)
+                            <div class="atlas-message-body">
+                                <div class="atlas-message-head">
+                                    <strong>@(message.IsUser ? "You" : "Atlas")</strong>
+                                    <time datetime="@message.CreatedAt.ToString("o")">
+                                        @message.CreatedAt.ToString("HH:mm")
+                                    </time>
+                                </div>
+
+                                @if (message.IsPending)
                                 {
-                                    <button type="button"
-                                            class="atlas-message-action"
-                                            title="Copy response"
-                                            @onclick="() => CopyAsync(message)">
-                                        @CopyIcon
-                                        <span>@(copiedId == message.Id ? "Copied" : "Copy")</span>
+                                    <div class="atlas-pending">
+                                        <span class="atlas-dots" aria-hidden="true">
+                                            <i></i><i></i><i></i>
+                                        </span>
+                                        <span>Thinking…</span>
+                                    </div>
+                                }
+                                else if (message.IsError)
+                                {
+                                    <p class="atlas-message-text">@message.Text</p>
+                                    <button type="button" class="atlas-message-action"
+                                            disabled="@isBusy"
+                                            @onclick="() => RetryAsync(message)">
+                                        @RetryIcon <span>Try again</span>
                                     </button>
                                 }
-                            }
-                        </div>
-                    </article>
-                }
-            </div>
-        </div>
+                                else
+                                {
+                                    @if (message.TaskCards is { Count: > 0 } tasks)
+                                    {
+                                        <div class="atlas-message-text">@message.Text</div>
 
-        <div class="atlas-compose-area">
-            <button type="button" class="atlas-scroll-bottom"
-                    data-scroll-bottom aria-label="Jump to latest message"
-                    title="Jump to latest message" hidden>
-                @DownIcon
-            </button>
+                                        @if (tasks.Count <= 5 && tasks.Sum(task => task.Phases.Count) <= 5)
+                                        {
+                                            <div class="atlas-task-list">
+                                                @foreach (var task in tasks)
+                                                {
+                                                    <article @key="task.TaskId" class="atlas-task-card">
+                                                        <div class="atlas-task-card-header">
+                                                            <div>
+                                                                <span class="atlas-task-label">TASK</span>
+                                                                <h3>@task.TaskName</h3>
+                                                            </div>
+                                                            <span class="atlas-task-phase-count">
+                                                                @task.Phases.Count
+                                                                @(task.Phases.Count == 1 ? "phase" : "phases")
+                                                            </span>
+                                                        </div>
 
-            <form class="atlas-composer" @onsubmit="AskAtlasAsync" @onsubmit:preventDefault>
-                <textarea rows="1" aria-label="Your question"
-                          placeholder="Ask Atlas about your project…"
-                          @bind="prompt" @bind:event="oninput"
-                          disabled="@(isBusy || !IsGitHubConnected)"
-                          maxlength="12000"></textarea>
-                <div class="atlas-composer-footer">
-                    <span class="atlas-composer-label">
-                        @ContextIcon <span>Project conversation</span>
-                    </span>
-                    <button type="submit" class="atlas-send"
-                            aria-label="Send message" title="Send message"
-                            disabled="@(isBusy || !IsGitHubConnected ||
-                                   string.IsNullOrWhiteSpace(prompt))"
-                            data-chat-send>
-                        @UpIcon
-                    </button>
+                                                        @if (task.Phases.Count == 0)
+                                                        {
+                                                            <p>No phase details recorded.</p>
+                                                        }
+                                                        else
+                                                        {
+                                                            @foreach (var phase in task.Phases)
+                                                            {
+                                                                <section @key="phase.TaskDetailId"
+                                                                         class="atlas-task-phase-section">
+                                                                    <div class="atlas-task-phase-heading">
+                                                                        <h4>@phase.PhaseName</h4>
+                                                                        <span class="atlas-task-status @GetTaskStatusClass(phase.StatusCode)">
+                                                                            @FormatTaskStatus(phase.StatusCode)
+                                                                        </span>
+                                                                    </div>
+
+                                                                    <div class="atlas-task-dates">
+                                                                        <div>
+                                                                            <span>Planned dates</span>
+                                                                            <strong>@FormatDateRange(phase.PlannedStartDate, phase.PlannedEndDate)</strong>
+                                                                        </div>
+                                                                        <div>
+                                                                            <span>Recorded actual dates</span>
+                                                                            <strong>@FormatDateRange(phase.ActualStartDate, phase.ActualEndDate)</strong>
+                                                                        </div>
+                                                                    </div>
+
+                                                                    <div class="atlas-task-effort">
+                                                                        <div>
+                                                                            <span>Planned effort</span>
+                                                                            <strong>@FormatHours(phase.PlannedHours)</strong>
+                                                                        </div>
+                                                                        <div>
+                                                                            <span>Actual effort</span>
+                                                                            <strong>@FormatHours(phase.ActualHours)</strong>
+                                                                        </div>
+                                                                        <div>
+                                                                            <span>Effort variance</span>
+                                                                            <strong>@FormatEffortVariance(phase.PlannedHours, phase.ActualHours)</strong>
+                                                                        </div>
+                                                                    </div>
+
+                                                                    <div class="atlas-task-meta">
+                                                                        <span>
+                                                                            Reviewer: @(string.IsNullOrWhiteSpace(phase.ReviewerName)
+                                                                                                                                                            ? "Not assigned"
+                                                                                                                                                            : phase.ReviewerName)
+                                                                        </span>
+                                                                    </div>
+
+                                                                    @if (phase.ScheduleVarianceDays.HasValue)
+                                                                    {
+                                                                        <div class="atlas-task-variance">
+                                                                            @FormatScheduleVariance(phase.ScheduleVarianceDays.Value)
+                                                                        </div>
+                                                                    }
+
+                                                                    @if (phase.CustomFields.Count > 0)
+                                                                    {
+                                                                        <div class="atlas-task-custom-fields">
+                                                                            <span class="atlas-task-custom-title">Custom fields</span>
+                                                                            @foreach (var field in phase.CustomFields)
+                                                                            {
+                                                                                <div @key="field.CustomFieldId"
+                                                                                     class="atlas-task-custom-field">
+                                                                                    <span>
+                                                                                        @field.FieldName
+                                                                                        <small>(@field.DataType)</small>
+                                                                                    </span>
+                                                                                    <strong>
+                                                                                        @(string.IsNullOrWhiteSpace(field.Value)
+                                                                                            ? "Not provided"
+                                                                                            : field.Value)
+                                                                                        @if (!string.IsNullOrWhiteSpace(field.Unit))
+                                                                                        {
+                                                                                            <text> @field.Unit</text>
+                                                                                        }
+                                                                                    </strong>
+                                                                                </div>
+                                                                            }
+                                                                        </div>
+                                                                    }
+
+                                                                    @if (!string.IsNullOrWhiteSpace(phase.Remark))
+                                                                    {
+                                                                        <div class="atlas-task-remark">
+                                                                            <span>Remark</span>
+                                                                            <p>@phase.Remark</p>
+                                                                        </div>
+                                                                    }
+                                                                    else
+                                                                    {
+                                                                        <p class="atlas-task-no-remark">No remark recorded</p>
+                                                                    }
+                                                                </section>
+                                                            }
+                                                        }
+                                                    </article>
+                                                }
+                                            </div>
+                                        }
+                                        else
+                                        {
+                                            <div class="atlas-task-table-wrap">
+                                                <table class="atlas-task-table">
+                                                    <thead>
+                                                        <tr>
+                                                            <th>Task</th>
+                                                            <th>Phases</th>
+                                                            <th>Overall status</th>
+                                                            <th>Planned effort</th>
+                                                            <th>Actual effort</th>
+                                                            <th></th>
+                                                        </tr>
+                                                    </thead>
+                                                    <tbody>
+                                                        @foreach (var task in GetVisibleTasks(message))
+                                                        {
+                                                            <tr @key="task.TaskId">
+                                                                <td>
+                                                                    <strong>@task.TaskName</strong>
+                                                                    <small> ID: @task.TaskId</small>
+                                                                </td>
+                                                                <td>@task.Phases.Count</td>
+                                                                <td>@GetOverallTaskStatus(task)</td>
+                                                                <td>@FormatHours(GetTotalPlannedHours(task))</td>
+                                                                <td>@FormatHours(GetTotalActualHours(task))</td>
+                                                                <td>
+                                                                    <button type="button"
+                                                                            class="atlas-task-details-button"
+                                                                            @onclick="() => ToggleTaskDetails(message, task.TaskId)">
+                                                                        @(message.ExpandedTaskId == task.TaskId
+                                                                            ? "Hide phases"
+                                                                            : "View phases")
+                                                                    </button>
+                                                                </td>
+                                                            </tr>
+
+                                                            @if (message.ExpandedTaskId == task.TaskId)
+                                                            {
+                                                                <tr>
+                                                                    <td colspan="6">
+                                                                        <div class="atlas-task-expanded">
+                                                                            @foreach (var phase in task.Phases)
+                                                                            {
+                                                                                <section @key="phase.TaskDetailId"
+                                                                                         class="atlas-task-phase-section">
+                                                                                    <div class="atlas-task-phase-heading">
+                                                                                        <h4>@phase.PhaseName</h4>
+                                                                                        <span class="atlas-task-status @GetTaskStatusClass(phase.StatusCode)">
+                                                                                            @FormatTaskStatus(phase.StatusCode)
+                                                                                        </span>
+                                                                                    </div>
+
+                                                                                    <div class="atlas-task-expanded-dates">
+                                                                                        <div>
+                                                                                            <span>Planned dates</span>
+                                                                                            <strong>@FormatDateRange(phase.PlannedStartDate, phase.PlannedEndDate)</strong>
+                                                                                        </div>
+                                                                                        <div>
+                                                                                            <span>Actual dates</span>
+                                                                                            <strong>@FormatDateRange(phase.ActualStartDate, phase.ActualEndDate)</strong>
+                                                                                        </div>
+                                                                                        <div>
+                                                                                            <span>Reviewer</span>
+                                                                                            <strong>
+                                                                                                @(string.IsNullOrWhiteSpace(phase.ReviewerName)
+                                                                                                    ? "Not assigned"
+                                                                                                    : phase.ReviewerName)
+                                                                                            </strong>
+                                                                                        </div>
+                                                                                    </div>
+
+                                                                                    <div class="atlas-task-effort">
+                                                                                        <div>
+                                                                                            <span>Planned effort</span>
+                                                                                            <strong>@FormatHours(phase.PlannedHours)</strong>
+                                                                                        </div>
+                                                                                        <div>
+                                                                                            <span>Actual effort</span>
+                                                                                            <strong>@FormatHours(phase.ActualHours)</strong>
+                                                                                        </div>
+                                                                                        <div>
+                                                                                            <span>Schedule</span>
+                                                                                            <strong>@(phase.ScheduleVarianceDays.HasValue ? FormatScheduleVariance(phase.ScheduleVarianceDays.Value) : "Not available")</strong>
+                                                                                        </div>
+                                                                                    </div>
+
+                                                                                    <h4>Custom fields</h4>
+                                                                                    @if (phase.CustomFields.Count == 0)
+                                                                                    {
+                                                                                        <p>No custom fields recorded.</p>
+                                                                                    }
+                                                                                    else
+                                                                                    {
+                                                                                        @foreach (var field in phase.CustomFields)
+                                                                                        {
+                                                                                            <div @key="field.CustomFieldId"
+                                                                                                 class="atlas-task-custom-field">
+                                                                                                <span>@field.FieldName <small>(@field.DataType)</small></span>
+                                                                                                <strong>
+                                                                                                    @(string.IsNullOrWhiteSpace(field.Value) ? "Not provided" : field.Value)
+                                                                                                    @if (!string.IsNullOrWhiteSpace(field.Unit))
+                                                                                                    {
+                                                                                                        <text> @field.Unit</text>
+                                                                                                    }
+                                                                                                </strong>
+                                                                                            </div>
+                                                                                        }
+                                                                                    }
+
+                                                                                    @if (!string.IsNullOrWhiteSpace(phase.Remark))
+                                                                                    {
+                                                                                        <h4>Remark</h4>
+                                                                                        <p>@phase.Remark</p>
+                                                                                    }
+                                                                                </section>
+                                                                            }
+                                                                        </div>
+                                                                    </td>
+                                                                </tr>
+                                                            }
+                                                        }
+                                                    </tbody>
+                                                </table>
+                                            </div>
+
+                                            @if (tasks.Count > 20)
+                                            {
+                                                <div class="atlas-task-pagination">
+                                                    <span>
+                                                        Page @message.TaskPage of @GetTaskPageCount(message)
+                                                        · @tasks.Count tasks
+                                                    </span>
+                                                    <div>
+                                                        <button type="button"
+                                                                disabled="@(message.TaskPage <= 1)"
+                                                                @onclick="() => ChangeTaskPage(message, message.TaskPage - 1)">
+                                                            Previous
+                                                        </button>
+                                                        <button type="button"
+                                                                disabled="@(message.TaskPage >= GetTaskPageCount(message))"
+                                                                @onclick="() => ChangeTaskPage(message, message.TaskPage + 1)">
+                                                            Next
+                                                        </button>
+                                                    </div>
+                                                </div>
+                                            }
+                                        }
+                                    }
+                                    else
+                                    {
+                                        <p class="atlas-message-text">@message.Text</p>
+                                    }
+
+                                    @if (!message.IsUser)
+                                    {
+                                        <button type="button"
+                                                class="atlas-message-action"
+                                                title="Copy response"
+                                                @onclick="() => CopyAsync(message)">
+                                            @CopyIcon
+                                            <span>@(copiedId == message.Id ? "Copied" : "Copy")</span>
+                                        </button>
+                                    }
+                                }
+                            </div>
+                        </article>
+                    }
                 </div>
-            </form>
+            </div>
 
-            <p class="atlas-disclaimer">
-                Atlas can make mistakes. Verify important project details.
-            </p>
-            <div class="atlas-feedback" role="status">@copyFeedback</div>
-        </div>
+            <div class="atlas-compose-area">
+                <button type="button" class="atlas-scroll-bottom"
+                        data-scroll-bottom aria-label="Jump to latest message"
+                        title="Jump to latest message" hidden>
+                    @DownIcon
+                </button>
+
+                <form class="atlas-composer" @onsubmit="AskAtlasAsync" @onsubmit:preventDefault>
+                    <textarea rows="1" aria-label="Your question"
+                              placeholder="Ask Atlas about your project…"
+                              @bind="prompt" @bind:event="oninput"
+                              disabled="@(isBusy || !IsGitHubConnected)"
+                              maxlength="12000"></textarea>
+                    <div class="atlas-composer-footer">
+                        <span class="atlas-composer-label">
+                            @ContextIcon <span>Project conversation</span>
+                        </span>
+                        <button type="submit" class="atlas-send"
+                                aria-label="Send message" title="Send message"
+                                disabled="@(isBusy || !IsGitHubConnected || string.IsNullOrWhiteSpace(prompt))"
+                                data-chat-send>
+                            @UpIcon
+                        </button>
+                    </div>
+                </form>
+
+                <p class="atlas-disclaimer">
+                    Atlas can make mistakes. Verify important project details.
+                </p>
+                <div class="atlas-feedback" role="status">@copyFeedback</div>
+            </div>
+        }
     </div>
 </section>
 
 @code {
     [Parameter]
-    public string ScriptPath { get; set; } =
-    "./Components/Pages/Atlas.razor.js";
+    public string ScriptPath { get; set; } = "./Components/Pages/Atlas.razor.js";
+
+    [SupplyParameterFromQuery(Name = "github")]
+    public string? GitHubStatus { get; set; }
 
     private string prompt = string.Empty;
     private bool isBusy;
     private bool forceScroll;
     private bool disposed;
+    private bool isLoadingGitHubConnection = true;
     private ElementReference rootRef;
     private IJSObjectReference? module;
     private Guid? copiedId;
     private string? copyFeedback;
+    private string? githubLogin;
+    private string? githubConnectionError;
+    private string? connectionNotice;
+
+    private bool IsGitHubConnected =>
+        !string.IsNullOrWhiteSpace(githubLogin);
 
     private readonly List<Conversation> conversations = new();
     private Conversation activeConversation = new();
     private List<ChatMessage> messages => activeConversation.Messages;
-    [SupplyParameterFromQuery(Name = "github")]
-    public string? GitHubStatus { get; set; }
-
-    private string? githubLogin;
-    private bool isLoadingGitHubConnection = true;
-    private string? githubConnectionError;
-
-    private bool IsGitHubConnected =>
-        !string.IsNullOrWhiteSpace(githubLogin);
 
     private sealed class Conversation
     {
@@ -624,7 +602,6 @@
         public List<TaskCardData> Tasks { get; set; } = new();
     }
 
-    // A task is the parent. Phases are nested underneath it.
     private sealed class TaskCardData
     {
         public int TaskId { get; set; }
@@ -636,21 +613,17 @@
     {
         public int TaskDetailId { get; set; }
         public string PhaseName { get; set; } = string.Empty;
-
         public string? PlannedStartDate { get; set; }
         public string? PlannedEndDate { get; set; }
         public string? ActualStartDate { get; set; }
         public string? ActualEndDate { get; set; }
-
         public decimal? PlannedHours { get; set; }
         public decimal? ActualHours { get; set; }
-
         public int? ScheduleVarianceDays { get; set; }
         public byte? StatusCode { get; set; }
         public string? Remark { get; set; }
         public int? ReviewerId { get; set; }
-public string? ReviewerName { get; set; }
-
+        public string? ReviewerName { get; set; }
         public List<TaskCustomFieldData> CustomFields { get; set; } = new();
     }
 
@@ -664,7 +637,6 @@ public string? ReviewerName { get; set; }
         public string? Value { get; set; }
     }
 
-   
     private static AtlasResponse ParseAtlasResponse(string answer)
     {
         try
@@ -676,11 +648,8 @@ public string? ReviewerName { get; set; }
                     PropertyNameCaseInsensitive = true
                 });
 
-            if (result?.Type == "task_list" &&
-                result.Tasks is { Count: > 0 })
-            {
+            if (result?.Type == "task_list" && result.Tasks is { Count: > 0 })
                 return result;
-            }
         }
         catch (JsonException)
         {
@@ -694,51 +663,47 @@ public string? ReviewerName { get; set; }
         };
     }
 
-
     protected override async Task OnInitializedAsync()
     {
         conversations.Add(activeConversation);
-
         await LoadGitHubConnectionAsync();
 
-        if (string.Equals(
-            GitHubStatus,
-            "connected",
-            StringComparison.OrdinalIgnoreCase))
+        if (string.Equals(GitHubStatus, "connected", StringComparison.OrdinalIgnoreCase))
         {
-            copyFeedback = "GitHub account connected successfully.";
+            connectionNotice = "GitHub account connected successfully.";
         }
-        else if (string.Equals(
-            GitHubStatus,
-            "disconnected",
-            StringComparison.OrdinalIgnoreCase))
+        else if (string.Equals(GitHubStatus, "disconnected", StringComparison.OrdinalIgnoreCase))
         {
-            copyFeedback =
-                "GitHub disconnected. You are still signed in to ProjectLens.";
+            connectionNotice = "GitHub disconnected. You are still signed in to ProjectLens.";
         }
     }
 
     private async Task LoadGitHubConnectionAsync()
     {
+        isLoadingGitHubConnection = true;
+        githubConnectionError = null;
+
         try
         {
-            githubLogin =
-                await CopilotService.GetConnectedGitHubLoginAsync();
-
-            githubConnectionError = null;
+            githubLogin = await CopilotService.GetConnectedGitHubLoginAsync();
         }
         catch (Exception ex)
         {
             Console.Error.WriteLine(ex);
-
             githubLogin = null;
             githubConnectionError =
-                "We couldn't check your GitHub connection. Please refresh the page.";
+                "We couldn't check your GitHub connection. Please try again.";
         }
         finally
         {
             isLoadingGitHubConnection = false;
         }
+    }
+
+    private async Task RetryLoadGitHubConnectionAsync()
+    {
+        await LoadGitHubConnectionAsync();
+        await InvokeAsync(StateHasChanged);
     }
 
     private void NewChat()
@@ -774,7 +739,7 @@ public string? ReviewerName { get; set; }
 
     private async Task AskAtlasAsync()
     {
-        if (isBusy || string.IsNullOrWhiteSpace(prompt) || disposed)
+        if (isBusy || !IsGitHubConnected || string.IsNullOrWhiteSpace(prompt) || disposed)
             return;
 
         var question = prompt.Trim();
@@ -806,7 +771,7 @@ public string? ReviewerName { get; set; }
 
     private async Task RetryAsync(ChatMessage message)
     {
-        if (isBusy || disposed || !message.IsError)
+        if (isBusy || disposed || !message.IsError || !IsGitHubConnected)
             return;
 
         message.IsPending = true;
@@ -815,9 +780,6 @@ public string? ReviewerName { get; set; }
         await RequestAnswerAsync(message);
     }
 
-    
-    
-   
     private async Task RequestAnswerAsync(ChatMessage response)
     {
         isBusy = true;
@@ -827,15 +789,12 @@ public string? ReviewerName { get; set; }
             var answer = await CopilotService.AskAsync(response.Question);
             var parsed = ParseAtlasResponse(answer);
 
-            if (parsed.Type == "task_list" &&
-                parsed.Tasks is { Count: > 0 })
+            if (parsed.Type == "task_list" && parsed.Tasks is { Count: > 0 })
             {
                 var taskCount = parsed.Tasks.Count;
-
                 response.Text = taskCount == 1
                     ? "I found 1 task matching your request."
                     : $"I found {taskCount} tasks matching your request.";
-
                 response.TaskCards = parsed.Tasks;
             }
             else
@@ -851,10 +810,8 @@ public string? ReviewerName { get; set; }
         catch (Exception ex)
         {
             Console.Error.WriteLine(ex);
-
             response.Text =
                 "Sorry, something went wrong while processing your request. Please try again.";
-
             response.TaskCards = null;
             response.IsError = true;
         }
@@ -862,13 +819,9 @@ public string? ReviewerName { get; set; }
         {
             response.IsPending = false;
             isBusy = false;
-
             await InvokeAsync(StateHasChanged);
         }
     }
-
-
-
 
     private async Task SetPromptAsync(string value)
     {
@@ -899,7 +852,6 @@ public string? ReviewerName { get; set; }
         {
             var copied = await module.InvokeAsync<bool>("copyText", message.Text);
             copiedId = copied ? message.Id : null;
-
             copyFeedback = copied
                 ? "Response copied."
                 : "Copy is unavailable. Select the response text to copy it.";
@@ -923,9 +875,7 @@ public string? ReviewerName { get; set; }
         {
             if (firstRender)
             {
-                module = await JS.InvokeAsync<IJSObjectReference>(
-                    "import", ScriptPath);
-
+                module = await JS.InvokeAsync<IJSObjectReference>("import", ScriptPath);
                 await module.InvokeVoidAsync("init", rootRef);
             }
 
@@ -1009,7 +959,6 @@ public string? ReviewerName { get; set; }
 
         var variance = actual.Value - planned.Value;
         var sign = variance > 0 ? "+" : "";
-
         return $"{sign}{variance:0.##} h";
     }
 
@@ -1111,7 +1060,6 @@ public string? ReviewerName { get; set; }
 
         var pageCount = GetTaskPageCount(message);
         var page = Math.Clamp(message.TaskPage, 1, pageCount);
-
         return tasks.Skip((page - 1) * 10).Take(10);
     }
 

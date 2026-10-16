@@ -1789,6 +1789,16 @@
     }
 }
 
+.atlas-connect-loading {
+    display: grid;
+    place-items: center;
+    flex: 1;
+    min-height: 200px;
+    padding: 24px;
+    color: var(--atlas-muted);
+    font-size: 12px;
+}
+
 
 
 
