@@ -130,6 +130,35 @@
                         </button>
                     </form>
                 </div>
+
+                @if (!string.IsNullOrWhiteSpace(githubNotice))
+                {
+                    <div class="atlas-github-notice @(GitHubStatus == "connected"
+                                ? "is-success"
+                                : "is-info")"
+                         role="status"
+                         aria-live="polite">
+
+                        <span class="material-icons atlas-github-notice-icon"
+                              aria-hidden="true">
+                            @(GitHubStatus == "connected"
+                                ? "check_circle"
+                                : "info")
+                        </span>
+
+                        <span class="atlas-github-notice-text">
+                            @githubNotice
+                        </span>
+
+                        <button type="button"
+                                class="atlas-github-notice-close"
+                                aria-label="Dismiss notification"
+                                @onclick="() => githubNotice = null">
+                            ×
+                        </button>
+                    </div>
+                }
+
             </div>
 
             <div class="atlas-transcript" data-chat-transcript tabindex="0"
@@ -572,6 +601,7 @@
     private readonly List<Conversation> conversations = new();
     private Conversation activeConversation = new();
     private List<ChatMessage> messages => activeConversation.Messages;
+    private string? githubNotice;
 
     private sealed class Conversation
     {
@@ -668,13 +698,22 @@
         conversations.Add(activeConversation);
         await LoadGitHubConnectionAsync();
 
-        if (string.Equals(GitHubStatus, "connected", StringComparison.OrdinalIgnoreCase))
+        if (string.Equals(
+    GitHubStatus,
+    "connected",
+    StringComparison.OrdinalIgnoreCase))
         {
-            connectionNotice = "GitHub account connected successfully.";
+            githubNotice = IsGitHubConnected
+                ? $"GitHub account @{githubLogin} connected successfully. Atlas is ready to use."
+                : "GitHub connection was requested. Please check your connection status.";
         }
-        else if (string.Equals(GitHubStatus, "disconnected", StringComparison.OrdinalIgnoreCase))
+        else if (string.Equals(
+            GitHubStatus,
+            "disconnected",
+            StringComparison.OrdinalIgnoreCase))
         {
-            connectionNotice = "GitHub disconnected. You are still signed in to ProjectLens.";
+            githubNotice =
+                "GitHub disconnected. You're still signed in to ProjectLens.";
         }
     }
 

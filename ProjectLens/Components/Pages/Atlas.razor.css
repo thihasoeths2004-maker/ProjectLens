@@ -1800,5 +1800,93 @@
 }
 
 
+/* =========================================
+   Atlas GitHub connection notifications
+   ========================================= */
+
+.atlas-github-notice {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex: 1 0 100%;
+    min-width: 0;
+    margin-top: 2px;
+    padding: 11px 13px;
+    border: 1px solid var(--atlas-border);
+    border-radius: 9px;
+    font-size: 12px;
+    line-height: 1.6;
+    animation: atlas-notice-enter .22s ease-out both;
+}
+
+    .atlas-github-notice.is-success {
+        color: var(--atlas-note);
+        background: var(--atlas-note-soft);
+        border-color: oklch(.88 .055 160);
+    }
+
+    .atlas-github-notice.is-info {
+        color: var(--atlas-focus);
+        background: var(--atlas-cyan-soft);
+        border-color: oklch(.88 .05 211);
+    }
+
+.atlas-github-notice-icon {
+    flex: 0 0 auto;
+    font-size: 19px;
+}
+
+.atlas-github-notice-text {
+    flex: 1;
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+.atlas-github-notice-close {
+    display: grid;
+    place-items: center;
+    flex: 0 0 26px;
+    width: 26px;
+    height: 26px;
+    padding: 0;
+    border: 0;
+    border-radius: 6px;
+    background: transparent;
+    color: inherit;
+    font-size: 21px;
+    line-height: 1;
+    cursor: pointer;
+    opacity: .7;
+}
+
+    .atlas-github-notice-close:hover {
+        background: oklch(.5 .02 258 / .08);
+        opacity: 1;
+    }
+
+    .atlas-github-notice-close:focus-visible {
+        outline: 2px solid currentColor;
+        outline-offset: 2px;
+    }
+
+@keyframes atlas-notice-enter {
+    from {
+        opacity: 0;
+        transform: translateY(-4px);
+    }
+
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .atlas-github-notice {
+        animation: none;
+    }
+}
+
+
 
 
