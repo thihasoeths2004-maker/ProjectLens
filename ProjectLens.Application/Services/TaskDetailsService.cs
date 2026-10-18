@@ -51,5 +51,17 @@ namespace ProjectLens.Application.Services
             await _repository.UpdateAsync(taskDetail);
         }
 
+        public async Task<List<TaskDetail>> GetTaskDetailsByProjectIdAsync(
+    int projectId)
+        {
+            return await _repository
+                .GetAll()
+                .Where(x => x.ProjectPhase.ProjectId == projectId)
+                .Include(x => x.Task)
+                .Include(x => x.ProjectPhase)
+                    .ThenInclude(x => x.PhaseMaster)
+                .ToListAsync();
+        }
+
     }
 }

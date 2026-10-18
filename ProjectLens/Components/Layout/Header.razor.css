@@ -409,3 +409,108 @@
     .pl-header__logout { transition: none; }
     .pl-header__profile:active { transform: none; }
 }
+
+
+/* =========================================
+   Atlas AI shortcut — dark navy header theme
+   ========================================= */
+
+.pl-header__atlas-link {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    flex-shrink: 0;
+    min-height: 40px;
+    padding: 6px 12px;
+    border: 1px solid var(--pl-header-line);
+    border-radius: 9px;
+    background: rgba(255, 255, 255, .035);
+    color: var(--pl-header-strong);
+    text-decoration: none;
+    white-space: nowrap;
+    font-size: .8rem;
+    font-weight: 650;
+    transition: background .18s ease, border-color .18s ease, box-shadow .18s ease, transform .18s ease;
+}
+
+    .pl-header__atlas-link:hover {
+        background: rgba(255, 255, 255, .085);
+        border-color: rgba(34, 211, 238, .42);
+        box-shadow: 0 0 0 1px rgba(34, 211, 238, .06), 0 4px 14px rgba(2, 8, 23, .18);
+        color: var(--pl-header-strong);
+        transform: translateY(-1px);
+    }
+
+    .pl-header__atlas-link:active {
+        transform: translateY(0);
+    }
+
+    .pl-header__atlas-link:focus-visible {
+        outline: 2px solid var(--pl-header-cyan);
+        outline-offset: 3px;
+    }
+
+/* Atlas orbital logo */
+.pl-header__atlas-mark {
+    display: block;
+    width: 27px;
+    height: 27px;
+    flex: 0 0 27px;
+    color: var(--pl-header-strong);
+}
+
+.pl-header__atlas-orbit {
+    stroke: var(--pl-header-cyan);
+    fill: none;
+}
+
+.pl-header__atlas-node {
+    fill: var(--pl-header-cyan);
+}
+
+/* Small cyan AI badge */
+.pl-header__atlas-ai {
+    padding: 2px 6px;
+    border: 1px solid rgba(34, 211, 238, .2);
+    border-radius: 5px;
+    background: rgba(34, 211, 238, .10);
+    color: var(--pl-header-cyan);
+    font-size: 9px;
+    font-weight: 750;
+    line-height: 1.5;
+    letter-spacing: .5px;
+}
+
+/* Mobile: compact logo-only shortcut */
+@media (max-width: 760px) {
+    .pl-header__atlas-link {
+        gap: 0;
+        min-height: 36px;
+        padding: 5px;
+        border-radius: 8px;
+    }
+
+    .pl-header__atlas-mark {
+        width: 25px;
+        height: 25px;
+    }
+
+    .pl-header__atlas-label,
+    .pl-header__atlas-ai {
+        display: none;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .pl-header__atlas-link {
+        transition: none;
+    }
+
+        .pl-header__atlas-link:hover,
+        .pl-header__atlas-link:active {
+            transform: none;
+        }
+}
+
+

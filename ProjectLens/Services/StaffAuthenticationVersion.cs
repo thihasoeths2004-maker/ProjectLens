@@ -21,10 +21,38 @@ public sealed class StaffAuthenticationVersion(IDbContextFactory<ApplicationDbCo
         var text = user.FindFirstValue(ClaimName);
         var version = 0;
         if (text is not null && (!int.TryParse(text, NumberStyles.None, CultureInfo.InvariantCulture, out version) || version < 0)) return false;
-        await using var db = await factory.CreateDbContextAsync(cancellationToken);
-        var current = await db.Staffs.AsNoTracking().Where(x => x.Id == staffId)
-            .Select(x => (int?)x.AuthenticationVersion).SingleOrDefaultAsync(cancellationToken);
-        return current == version;
+await using var db = await factory.CreateDbContextAsync(cancellationToken);
+
+        var stopwatch = System.Diagnostics.Stopwatch.StartNew();
+
+        try
+        {
+            
+            var current = await db.Staffs
+                .AsNoTracking()
+                .Where(x => x.Id == staffId)
+                .Select(x => (int?)x.AuthenticationVersion)
+                .SingleOrDefaultAsync(cancellationToken);
+
+            stopwatch.Stop();
+
+            Console.WriteLine(
+                $"Auth version query completed in {stopwatch.ElapsedMilliseconds} ms. " +
+                $"StaffId={staffId}, Found={!(!current.HasValue)}");
+
+            return current == version;
+        }
+        catch (Exception ex)
+        {
+            stopwatch.Stop();
+
+            Console.WriteLine(
+                $"Auth version query failed after {stopwatch.ElapsedMilliseconds} ms: {ex}");
+
+            throw;
+        }
+
+
     }
 }
 
