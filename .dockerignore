@@ -1,0 +1,17 @@
+**/.git
+**/.gitignore
+**/.dockerignore
+**/bin
+**/obj
+**/.vs
+**/.vscode
+**/node_modules
+**/.DS_Store
+**/dist
+**/*.log
+**/.env
+**/.env.*
+**/coverage
+**/.nuget
+**/.terraform
+**/terraform.tfstate*
