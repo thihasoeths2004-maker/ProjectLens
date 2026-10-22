@@ -491,19 +491,8 @@ app.MapGet("/auth/github/callback", async (
             ["redirect_uri"] = redirectUri
         });
 
-    HttpResponseMessage tokenResponse;
-    try
-    {
-        tokenResponse = await http.SendAsync(
-            tokenRequest, context.RequestAborted);
-    }
-    catch (HttpRequestException)
-    {
-        return Results.Problem(
-            "ProjectLens could not reach GitHub over HTTPS. Check the laptop's " +
-            "VPN, antivirus HTTPS inspection, or firewall settings and try again.",
-            statusCode: StatusCodes.Status502BadGateway);
-    }
+    using var tokenResponse = await http.SendAsync(
+        tokenRequest, context.RequestAborted);
 
     if (!tokenResponse.IsSuccessStatusCode)
     {
@@ -594,19 +583,8 @@ string? accessToken;
 
     userRequest.Headers.UserAgent.ParseAdd("ProjectLens");
 
-    HttpResponseMessage userResponse;
-    try
-    {
-        userResponse = await http.SendAsync(
-            userRequest, context.RequestAborted);
-    }
-    catch (HttpRequestException)
-    {
-        return Results.Problem(
-            "ProjectLens could not reach GitHub over HTTPS. Check the laptop's " +
-            "VPN, antivirus HTTPS inspection, or firewall settings and try again.",
-            statusCode: StatusCodes.Status502BadGateway);
-    }
+    using var userResponse = await http.SendAsync(
+        userRequest, context.RequestAborted);
 
     if (!userResponse.IsSuccessStatusCode)
     {

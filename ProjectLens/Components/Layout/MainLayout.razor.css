@@ -404,31 +404,3 @@
     min-height: 0;
     overflow: auto;
 }
-
-/* Atlas owns its scrolling; keep the workspace shell out of the transcript. */
-.pl-main-layout ::deep #pl-content:has(.atlas) > main {
-    display: flex;
-    overflow: hidden;
-}
-
-.pl-main-layout ::deep #pl-content:has(.atlas) > main > .container-fluid {
-    display: flex;
-    flex: 1 1 0;
-    min-width: 0;
-    min-height: 0;
-    padding: 12px !important;
-    overflow: hidden;
-}
-
-/* Atlas has its own mobile navigation; give the conversation the full viewport. */
-@media (max-width: 760px) {
-    .pl-main-layout:has(.atlas) ::deep .pl-header,
-    .pl-main-layout:has(.atlas) ::deep .pl-sidebar,
-    .pl-main-layout:has(.atlas) ::deep .projectlens-footer {
-        display: none;
-    }
-
-    .pl-main-layout ::deep #pl-content:has(.atlas) > main > .container-fluid {
-        padding: 0 !important;
-    }
-}

@@ -4,15 +4,12 @@ using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Components.Authorization;
 using Microsoft.AspNetCore.Components.Server;
-using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
 using ProjectLens.Infrastructure;
 
 namespace ProjectLens.Services;
 
-public sealed class StaffAuthenticationVersion(
-    IDbContextFactory<ApplicationDbContext> factory,
-    ILogger<StaffAuthenticationVersion> logger)
+public sealed class StaffAuthenticationVersion(IDbContextFactory<ApplicationDbContext> factory)
 {
     public const string ClaimName = "authentication_version";
 
@@ -45,33 +42,14 @@ await using var db = await factory.CreateDbContextAsync(cancellationToken);
 
             return current == version;
         }
-        catch (SqlException ex) when (ex.Number == -2)
-        {
-            stopwatch.Stop();
-            logger.LogWarning(
-                ex,
-                "Authentication version query timed out after {ElapsedMilliseconds} ms for StaffId={StaffId}. Keeping the current circuit authenticated while the database recovers.",
-                stopwatch.ElapsedMilliseconds,
-                staffId);
-
-            // A transient SQL timeout should not destroy an otherwise valid
-            // Blazor circuit. Database-backed operations still fail closed at
-            // their own authorization/data boundaries.
-            return true;
-        }
-        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
-        {
-            return true;
-        }
         catch (Exception ex)
         {
             stopwatch.Stop();
-            logger.LogError(
-                ex,
-                "Authentication version query failed after {ElapsedMilliseconds} ms for StaffId={StaffId}.",
-                stopwatch.ElapsedMilliseconds,
-                staffId);
-            return false;
+
+            Console.WriteLine(
+                $"Auth version query failed after {stopwatch.ElapsedMilliseconds} ms: {ex}");
+
+            throw;
         }
 
 
