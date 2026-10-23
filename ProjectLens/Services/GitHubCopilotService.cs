@@ -1,11 +1,13 @@
-﻿using GitHub.Copilot;
+using GitHub.Copilot;
 using Microsoft.AspNetCore.DataProtection;
+using Microsoft.AspNetCore.Components.Authorization;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.AI;
 using ProjectLens.Application.Interfaces.Services;
 using ProjectLens.Application.Services;
 using ProjectLens.Domain.Entities;
 using ProjectLens.Infrastructure;
+using ProjectLens.Shared.Constants;
 using System.Security.Claims;
 using System.Text.Json;
 
@@ -15,7 +17,7 @@ public class GitHubCopilotService : IGitHubCopilotService
 {
     private readonly IDbContextFactory<ApplicationDbContext> _dbContextFactory;
     private readonly IDataProtectionProvider _dataProtectionProvider;
-    private readonly IHttpContextAccessor _httpContextAccessor;
+    private readonly AuthenticationStateProvider _authenticationStateProvider;
     private readonly IProjectService _projectService;
     private readonly ITaskDetailsService _taskDetailsService;
     private readonly IProjectPhaseService _projectPhaseService;
@@ -36,7 +38,7 @@ public class GitHubCopilotService : IGitHubCopilotService
     public GitHubCopilotService(
         IDbContextFactory<ApplicationDbContext> dbContextFactory,
         IDataProtectionProvider dataProtectionProvider,
-        IHttpContextAccessor httpContextAccessor,
+        AuthenticationStateProvider authenticationStateProvider,
         IProjectService projectService,
         ITaskDetailsService taskDetailsService,
         IProjectPhaseService projectPhaseService,
@@ -47,7 +49,7 @@ IConfiguration configuration)
     {
         _dbContextFactory = dbContextFactory;
         _dataProtectionProvider = dataProtectionProvider;
-        _httpContextAccessor = httpContextAccessor;
+        _authenticationStateProvider = authenticationStateProvider;
         _projectService = projectService;
         _taskDetailsService = taskDetailsService;
         _projectPhaseService = projectPhaseService;
@@ -112,7 +114,7 @@ IConfiguration configuration)
                 "Your question cannot exceed 8,000 characters.",
                 nameof(prompt));
 
-        var user = _httpContextAccessor.HttpContext?.User;
+        var user = await GetCurrentUserAsync();
         var staffIdValue =
             user?.FindFirst(ClaimTypes.NameIdentifier)?.Value;
 
@@ -125,9 +127,29 @@ IConfiguration configuration)
 
         var accessToken = await GetValidAccessTokenAsync(staffId);
 
+        // Atlas runs as a multi-user web application. Empty mode prevents the
+        // CLI's ambient features (including managed telemetry preparation) from
+        // requiring a separate network call before a session can start, and
+        // gives each signed-in staff member an isolated Copilot home directory.
+        var copilotHome = Path.Combine(
+            Path.GetTempPath(),
+            "ProjectLens-Copilot",
+            staffId.ToString());
+        Directory.CreateDirectory(copilotHome);
+
         await using var client = new CopilotClient(
             new CopilotClientOptions
             {
+                Mode = CopilotClientMode.Empty,
+                BaseDirectory = copilotHome,
+                Environment = new Dictionary<string, string>
+                {
+                    ["COPILOT_GITHUB_TELEMETRY_DISABLED"] = "true",
+                    ["HTTP_PROXY"] = "",
+                    ["HTTPS_PROXY"] = "",
+                    ["ALL_PROXY"] = "",
+                    ["NO_PROXY"] = "api.github.com,github.com"
+                },
                 UseLoggedInUser = false
             });
 
@@ -140,8 +162,12 @@ IConfiguration configuration)
             {
                 Model = "gpt-5",
                 GitHubToken = accessToken,
+                // Atlas does not use Copilot session telemetry. Disabling it
+                // prevents session.create from making the failing
+                // copilot_internal telemetry request on this host.
+                EnableSessionTelemetry = false,
                 AvailableTools = [],
-                Tools = tools
+                Tools = toolsx`
             });
 
         var response = await session.SendAndWaitAsync(
@@ -200,6 +226,12 @@ IConfiguration configuration)
                   get_my_projects instead.
                 - Answer these questions in readable text or Markdown,
                   not JSON task-list format.
+
+                - When the user asks whether they are assigned to a named
+                  project, first call get_my_projects to resolve the exact
+                  project ID, then call get_my_project_assignment. Do not infer
+                  project assignment from an empty task list; project membership
+                  and task assignment are separate relationships.
                                   
                 - When asked which tasks a teammate is assigned to, call
                   get_my_team_members to resolve the exact staff ID.
@@ -334,6 +366,13 @@ IConfiguration configuration)
                 9. Preserve reviewerName in the task_list JSON response.
                 10. If the tool returns "Not assigned" or "Unknown staff",
                     preserve that value exactly.
+                11. For a condition-based request such as "delayed tasks", include
+                    a task only when at least one returned phase matches the
+                    condition, and include only the matching phase records in that
+                    task's `phases` array. Do not make every phase look delayed
+                    merely because another phase in the same task is delayed.
+                12. Treat `scheduleVarianceDays` as the phase-level delay evidence.
+                    A value greater than zero is delayed; zero or null is not.
 
                 Use numeric JSON values for numeric fields and null for unavailable values. Preserve dates as yyyy-MM-dd strings or null. Preserve separate phase-level records when the same task appears in multiple phases. Do not fabricate records or values.
 
@@ -605,6 +644,24 @@ IConfiguration configuration)
             }));
 
         tools.Add(CopilotTool.DefineTool(
+            (int projectId) => RunToolAsync(
+                () => GetMyProjectAssignmentForToolAsync(projectId)),
+            toolOptions: new CopilotToolOptions
+            {
+                SkipPermission = true
+            },
+            factoryOptions: new AIFunctionFactoryOptions
+            {
+                Name = "get_my_project_assignment",
+                Description =
+                    "Checks whether the signed-in user is currently assigned " +
+                    "to an accessible project. Use this for questions such as " +
+                    "'am I assigned to project X?'. Do not infer assignment " +
+                    "from project task records. Call get_my_projects first to " +
+                    "resolve the exact project ID."
+            }));
+
+        tools.Add(CopilotTool.DefineTool(
             (int projectId) => RunToolAsync(() =>  GetProjectTasksForToolAsync(projectId)),
             toolOptions: new CopilotToolOptions
             {
@@ -739,6 +796,32 @@ IConfiguration configuration)
         return JsonSerializer.Serialize(result, JsonOptions);
     }
 
+    private async Task<string> GetMyProjectAssignmentForToolAsync(int projectId)
+    {
+        await EnsureProjectAccessAsync(projectId);
+
+        var user = await GetCurrentUserAsync();
+        if (!int.TryParse(
+                user.FindFirstValue(ClaimTypes.NameIdentifier),
+                out var staffId) || staffId <= 0)
+            throw new UnauthorizedAccessException(
+                "Please log in to ProjectLens first.");
+
+        // Use the existing application service so assignment rules remain in
+        // one place. It returns only active project assignments.
+        var assignedStaffIds =
+            await _projectService.GetAssignedMemberIdsAsync(projectId);
+        var isAssigned = assignedStaffIds.Contains(staffId);
+
+        return JsonSerializer.Serialize(new
+        {
+            ProjectId = projectId,
+            StaffId = staffId,
+            IsAssigned = isAssigned,
+            AssignmentStatus = isAssigned ? "active" : "not_assigned"
+        }, JsonOptions);
+    }
+
 
 private async Task<string> GetProjectTasksForToolAsync(
     int projectId)
@@ -814,12 +897,11 @@ private async Task<string> GetProjectTasksForToolAsync(
 
                         PlannedHours = t.ManHours,
                         ActualHours = t.ActualManHours,
-                        ScheduleVarianceDays = t.ActualEndDate.HasValue
-                            ? (t.ActualEndDate.Value.Date -
-                               t.PlanEndDate.Date).Days
-                            : t.PlanEndDate.Date < today
-                                ? (today - t.PlanEndDate.Date).Days
-                                : 0,
+                        ScheduleVarianceDays = CalculateScheduleVarianceDays(
+                            t.PlanEndDate,
+                            t.ActualEndDate,
+                            t.TaskStatus,
+                            today),
 
                         StatusCode = t.TaskStatus,
 
@@ -863,6 +945,28 @@ private async Task<string> GetProjectTasksForToolAsync(
         };
 
         return JsonSerializer.Serialize(result, JsonOptions);
+    }
+
+    private static int? CalculateScheduleVarianceDays(
+        DateTime planEndDate,
+        DateTime? actualEndDate,
+        byte? status,
+        DateTime today)
+    {
+        if (status is null or WBSDefaults.TASK_STATUS_NOT_STARTED
+            or WBSDefaults.TASK_STATUS_ON_HOLD
+            or WBSDefaults.TASK_STATUS_CANCELLED)
+            return null;
+
+        var comparisonDate = actualEndDate?.Date;
+        if (!comparisonDate.HasValue && status == WBSDefaults.TASK_STATUS_IN_PROGRESS)
+            comparisonDate = today.Date;
+
+        if (!comparisonDate.HasValue)
+            return null;
+
+        var variance = (comparisonDate.Value - planEndDate.Date).Days;
+        return variance > 0 ? variance : 0;
     }
 
 
@@ -909,7 +1013,7 @@ private async Task<string> GetProjectTasksForToolAsync(
         if (projectId <= 0)
             throw new ArgumentOutOfRangeException(nameof(projectId));
 
-        var user = _httpContextAccessor.HttpContext?.User;
+        var user = await GetCurrentUserAsync();
 
         var staffIdValue =
             user?.FindFirst(ClaimTypes.NameIdentifier)?.Value;
@@ -935,7 +1039,7 @@ private async Task<string> GetProjectTasksForToolAsync(
 
     private async Task<string> GetMyProjectsForToolAsync()
     {
-        var user = _httpContextAccessor.HttpContext?.User;
+        var user = await GetCurrentUserAsync();
 
         var staffIdValue =
             user?.FindFirst(ClaimTypes.NameIdentifier)?.Value;
@@ -983,7 +1087,7 @@ private async Task<string> GetProjectTasksForToolAsync(
 
     private async Task<string> GetMyTeamMembersForToolAsync()
     {
-        var user = _httpContextAccessor.HttpContext?.User;
+        var user = await GetCurrentUserAsync();
 
         var staffIdValue =
             user?.FindFirst(ClaimTypes.NameIdentifier)?.Value;
@@ -1057,7 +1161,7 @@ private async Task<string> GetProjectTasksForToolAsync(
         if (staffId <= 0)
             throw new ArgumentOutOfRangeException(nameof(staffId));
 
-        var user = _httpContextAccessor.HttpContext?.User;
+        var user = await GetCurrentUserAsync();
 
         var currentStaffValue =
             user?.FindFirst(ClaimTypes.NameIdentifier)?.Value;
@@ -1133,7 +1237,7 @@ private async Task<string> GetProjectTasksForToolAsync(
         if (staffId <= 0)
             throw new ArgumentOutOfRangeException(nameof(staffId));
 
-        var user = _httpContextAccessor.HttpContext?.User;
+        var user = await GetCurrentUserAsync();
 
         var currentStaffValue =
             user?.FindFirst(ClaimTypes.NameIdentifier)?.Value;
@@ -1284,9 +1388,20 @@ private async Task<string> GetProjectTasksForToolAsync(
     }
 
 
+    private async Task<ClaimsPrincipal> GetCurrentUserAsync()
+    {
+        // Interactive Server events run in a circuit, without a reliable HTTP request.
+        // Resolve its current identity each time, including after revalidation.
+        var user = (await _authenticationStateProvider.GetAuthenticationStateAsync()).User;
+        if (user.Identity?.IsAuthenticated != true)
+            throw new UnauthorizedAccessException("Please log in to ProjectLens first.");
+
+        return user;
+    }
+
     public async Task<string?> GetConnectedGitHubLoginAsync()
     {
-        var user = _httpContextAccessor.HttpContext?.User;
+        var user = await GetCurrentUserAsync();
 
         var staffIdValue =
             user?.FindFirst(ClaimTypes.NameIdentifier)?.Value;
