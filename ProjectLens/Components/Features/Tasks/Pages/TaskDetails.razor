@@ -2,6 +2,9 @@
 @attribute [Authorize]
 @using ProjectLens.Components.Features.Tasks.Components
 <link href="@Assets["css/wbs-frosted-buttons.css"]" rel="stylesheet" />
+<link href="@Assets["css/wbs-toolbar.css"]" rel="stylesheet" />
+<link href="@Assets["css/wbs-search.css"]" rel="stylesheet" />
+<link href="@Assets["css/wbs-validation.css"]" rel="stylesheet" />
 <link href="@Assets["css/wbs-liquid-glass.css"]" rel="stylesheet" />
 <link href="@Assets["css/wbs-task-profile.css"]" rel="stylesheet" />
 <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded" rel="stylesheet" />
@@ -397,7 +400,7 @@
                                         }
                                         else
                                         {
-                                            @if (taskPermissions.Edit)
+                                            @if (CanAddPhase(row))
                                             {
                                             <RadzenButton Icon="add" Text="Add phase" Size="ButtonSize.Small" ButtonStyle="ButtonStyle.Primary" Variant="Variant.Flat"
                                                           Disabled="@(IsRemovingRow || isSavingRow || (HasPendingEdit ? !ReferenceEquals(row, editingRow) : IsEditUnavailable))" Click="@(() => AddPhase(row, index))"
@@ -411,7 +414,7 @@
                                             <span class="wbs-phase-task-name wbs-grid-locate-target" tabindex="-1" data-wbs-locate-task-id="@row.TaskId"
                                                   data-wbs-locate-phase-id="@row.Phases[index].ProjectPhaseId"
                                                   aria-label="@($"{row.Phases[index].TaskName}, task {row.TaskId}, {allWBSPhases[index].Name}")">@row.Phases[index].TaskName</span>
-                                            @if (taskPermissions.Edit && taskPermissions.Delete)
+                                            @if (CanRemovePhase(row, index))
                                             {
                                             <RadzenButton Icon="layers_clear" class="wbs-phase-remove" aria-label="Remove phase" Size="ButtonSize.Small" ButtonStyle="ButtonStyle.Warning" Variant="Variant.Flat"
                                                           Disabled="@(IsRemovingRow || isSavingRow || (HasPendingEdit ? !ReferenceEquals(row, editingRow) || isStartingEdit : IsEditUnavailable))" Click="@(() => RemovePhase(row, index))"
@@ -478,10 +481,10 @@
                         <Template Context="row">
                             @if (ReferenceEquals(row, editingRow))
                             {
-                                <div style="display:flex; justify-content:center; align-items:center; gap:0.25rem;">
+                                <div style="display:flex; justify-content:center; align-items:flex-end; gap:0.25rem;">
                                     <RadzenButton class="wbs-task-profile-button" Icon="visibility" aria-label="@($"View task profile for task {row.TaskId}")" data-wbs-task-profile="@row.TaskId" Size="ButtonSize.Small" Disabled="@IsTaskProfileUnavailable" Click="@(() => OpenTaskProfileAsync(row))"
                                                   MouseEnter="@(element => ShowActionTooltip(element, "View task profile"))" MouseLeave="@(_ => CloseActionTooltip())" @onclick:stopPropagation="true" />
-                                    <RadzenButton Icon="save" aria-label="Save changes" Size="ButtonSize.Small" ButtonStyle="ButtonStyle.Success" IsBusy="@isSavingRow" Disabled="@(isSavingRow || !taskPermissions.Edit || (removedPhaseIds.Count > 0 && !taskPermissions.Delete))" Click="@(() => SaveRow(row))"
+                                    <RadzenButton Icon="save" aria-label="Save changes" Size="ButtonSize.Small" ButtonStyle="ButtonStyle.Success" IsBusy="@isSavingRow" Disabled="@(isSavingRow || !CanSaveDraft)" Click="@(() => SaveRow(row))"
                                                   MouseEnter="@(element => ShowActionTooltip(element, "Save changes"))" MouseLeave="@(_ => CloseActionTooltip())" @onclick:stopPropagation="true" />
                                     <RadzenButton Icon="close" aria-label="Cancel editing" Size="ButtonSize.Small" ButtonStyle="ButtonStyle.Light" Disabled="@isSavingRow" Click="@(() => CancelEdit(row))"
                                                   MouseEnter="@(element => ShowActionTooltip(element, "Cancel editing"))" MouseLeave="@(_ => CloseActionTooltip())" @onclick:stopPropagation="true" />
@@ -489,15 +492,15 @@
                             }
                             else
                             {
-                                <div style="display:flex; justify-content:center; align-items:center; gap:0.25rem;">
+                                <div style="display:flex; justify-content:center; align-items:flex-end; gap:0.25rem;">
                                 <RadzenButton class="wbs-task-profile-button" Icon="visibility" aria-label="@($"View task profile for task {row.TaskId}")" data-wbs-task-profile="@row.TaskId" Size="ButtonSize.Small" Disabled="@IsTaskProfileUnavailable" Click="@(() => OpenTaskProfileAsync(row))"
                                               MouseEnter="@(element => ShowActionTooltip(element, "View task profile"))" MouseLeave="@(_ => CloseActionTooltip())" @onclick:stopPropagation="true" />
-                                @if (taskPermissions.Edit && selectedPhases.Any())
+                                @if (CanEditTaskRow(row) && selectedPhases.Any())
                                 {
                                 <RadzenButton Icon="edit" aria-label="Edit row" Size="ButtonSize.Small" Disabled="@(IsEditUnavailable || !row.Phases.Where((p, i) => allWBSPhases[i].Status).Any(p => p.HasTaskDetail || p.ProjectPhaseId.GetValueOrDefault() > 0))" Click="@(() => EditRow(row))"
                                               MouseEnter="@(element => ShowActionTooltip(element, "Edit row"))" MouseLeave="@(_ => CloseActionTooltip())" @onclick:stopPropagation="true" />
                                 }
-                                @if (taskPermissions.Delete && selectedPhases.Any())
+                                @if (CanDeleteTaskRow(row) && selectedPhases.Any())
                                 {
                                 <RadzenButton Icon="delete_outline" aria-label="Remove task" Size="ButtonSize.Small" ButtonStyle="ButtonStyle.Danger" IsBusy="@(ReferenceEquals(row, removingRow))" Disabled="@IsEditUnavailable" Click="@(() => RemoveRow(row))"
                                               MouseEnter="@(element => ShowActionTooltip(element, "Remove task from this project"))" MouseLeave="@(_ => CloseActionTooltip())" @onclick:stopPropagation="true" />

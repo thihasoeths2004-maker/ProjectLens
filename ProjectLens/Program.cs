@@ -148,6 +148,9 @@ builder.Services.AddGmailEmailDelivery(
    builder.Configuration,
    builder.Environment);
 builder.Services.AddScoped<IPermissionService, PermissionService>();
+// Register and summaries share one authorized External Review service.
+builder.Services.AddScoped<IExternalReviewService, ExternalReviewService>();
+builder.Services.AddScoped<IDashboardService, DashboardService>();
 builder.Services.AddScoped<IStaffManagementAuthorization, StaffManagementAuthorization>();
 builder.Services.AddScoped<RolePermissionConfigurationService>();
 builder.Services.AddScoped<ITaskAuthorization, TaskAuthorization>();

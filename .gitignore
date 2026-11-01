@@ -4,6 +4,9 @@
 artifacts/
 *.binlog
 
+# Generated images, browser previews and other local tool output
+/output/
+
 # Visual Studio and Rider local state
 .vs/
 .idea/

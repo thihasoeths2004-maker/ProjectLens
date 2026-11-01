@@ -1,5 +1,6 @@
 ﻿using Microsoft.EntityFrameworkCore;
 using ProjectLens.Domain.Entities;
+using ProjectLens.Infrastructure.Configurations;
 
 namespace ProjectLens.Infrastructure
 {
@@ -50,6 +51,11 @@ namespace ProjectLens.Infrastructure
         public DbSet<TaskDetail> TaskDetails
             => Set<TaskDetail>();
 
+        public DbSet<ExternalReviewPhase> ExternalReviewPhases => Set<ExternalReviewPhase>();
+        public DbSet<ExternalReviewPhaseCategory> ExternalReviewPhaseCategories => Set<ExternalReviewPhaseCategory>();
+        public DbSet<ExternalReviewPhaseMapping> ExternalReviewPhaseMappings => Set<ExternalReviewPhaseMapping>();
+        public DbSet<ExternalReview> ExternalReviews => Set<ExternalReview>();
+
         public DbSet<Team> Teams
             => Set<Team>();
 
@@ -75,6 +81,8 @@ namespace ProjectLens.Infrastructure
             ModelBuilder modelBuilder)
         {
             base.OnModelCreating(modelBuilder);
+
+            modelBuilder.ConfigureExternalReviews();
 
             modelBuilder.Entity<Staff>(staff =>
             {

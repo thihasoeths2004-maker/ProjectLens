@@ -11,10 +11,10 @@
 
 <!-- New Bootstrap-based layout (replaced Radzen layout) -->
 <div class="pl-main-layout">
-    <Header OnToggle="SideBarExpand" />
+    <Header OnToggle="SideBarExpand" SidebarExpanded="sidebarExpanded" />
 
     <div class="d-flex" id="pl-shell">
-        <Sidebar Expanded="sidebarExpanded" />
+        <Sidebar Expanded="sidebarExpanded" OnDismiss="CloseSidebar" />
 
         <div class="d-flex flex-column" id="pl-content">
             <main class="flex-grow-1">
@@ -30,6 +30,8 @@
 
 @code {
     bool sidebarExpanded = true;
+
+    private void CloseSidebar() => sidebarExpanded = false;
 
     private void SideBarExpand()
     {

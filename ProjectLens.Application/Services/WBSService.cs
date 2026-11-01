@@ -45,13 +45,19 @@ namespace ProjectLens.Application.Services
         public async Task<WBSGridDataDTO> GetWBSGridDataAsync(int projectId)
         {
             await _authorization.EnsurePermissionAsync(projectId, "tasks.view");
-            return await _wBSRepository.GetWBSGridDataAsync(projectId);
+            var data = await _wBSRepository.GetWBSGridDataAsync(projectId);
+            var scope = await _authorization.GetMutationScopeAsync(projectId);
+            foreach (var row in data.Rows)
+                row.Access = scope.ForRow(row.Phases.Where(p => p.HasTaskDetail && p.ProjectPhaseId.HasValue)
+                    .Select(p => (p.ProjectPhaseId!.Value, p.AssigneeId)), row.HasUnassignedCustomValues);
+            return data;
         }
 
         public Task<List<WBSStaffOptionDTO>> GetWBSStaffOptionsAsync() => _wBSRepository.GetWBSStaffOptionsAsync();
         public async Task<WBSRowSaveResultDTO> UpdateWBSRowAsync(WBSRowUpdateRequestDTO request)
         {
-            await _authorization.EnsurePermissionAsync(request.ProjectId, "tasks.edit");
+            if (request.Phases.Count == 0 || request.Phases.Any(phase => !phase.IsRemoved))
+                await _authorization.EnsurePermissionAsync(request.ProjectId, "tasks.edit");
             if (request.Phases.Any(phase => phase.IsRemoved))
                 await _authorization.EnsurePermissionAsync(request.ProjectId, "tasks.delete");
             return await _wBSRepository.UpdateWBSRowAsync(request);

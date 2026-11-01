@@ -2,6 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using ProjectLens.Application.Interfaces.Services;
 using ProjectLens.Domain.Entities;
 using ProjectLens.Infrastructure;
+using ProjectLens.Shared.Constants;
 
 namespace ProjectLens.Application.Services;
 
@@ -111,6 +112,10 @@ public sealed class PermissionService(IDbContextFactory<ApplicationDbContext> co
         await using var db = await contextFactory.CreateDbContextAsync(cancellationToken);
         var isAdministrator = await GetAdministratorStatusAsync(db, staffId, cancellationToken);
         if (isAdministrator is null or true) return isAdministrator == true;
+        if (ExternalReviewRules.IsProjectManagerPermission(permissionKey) &&
+            await db.TeamMembers.AsNoTracking().AnyAsync(m => m.StaffId == staffId && m.IsCurrent &&
+                m.Role.Name == ExternalReviewRules.ProjectManagerRole &&
+                (!targetTeamId.HasValue || m.TeamId == targetTeamId.Value), cancellationToken)) return true;
         // The role and team must come from the same current membership.
         return await db.RoleTeamPermissions.AsNoTracking()
             .AnyAsync(x => (!targetTeamId.HasValue || x.TeamId == targetTeamId.Value) &&

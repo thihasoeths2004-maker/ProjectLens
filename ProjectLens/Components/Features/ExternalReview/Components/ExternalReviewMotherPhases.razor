@@ -1,0 +1,166 @@
+@using ProjectLens.Application.Interfaces.Services
+@using ProjectLens.Components.Features.ExternalReview.Models
+@using ProjectLens.Shared.Constants
+@using ProjectLens.Shared.Exceptions
+@implements IDisposable
+@inject IExternalReviewService Service
+@inject DialogService Dialogs
+@inject ILogger<ExternalReviewMotherPhases> Logger
+
+<div class="er-mother-phases" aria-label="Standard review phase configuration" aria-busy="@busy">
+    <p class="er-help er-mother-intro">Standard review phases and their colors are shared across projects. Deactivate a phase to keep its history.</p>
+    @if (error != null) { <div class="pl-smoky-glass pl-glass-message er-alert" role="alert">@error</div> }
+    <div class="er-mother-layout">
+        <section class="er-mother-list" aria-label="Standard review phases">
+            <div class="er-sectionbar er-mother-list-heading"><h3>Standard review phases</h3><button type="button" class="pl-glass-button" disabled="@busy" @onclick="NewPhase"><RadzenIcon Icon="add" aria-hidden="true" /><span>Add phase</span></button></div>
+            <div class="er-mother-counts" role="status" aria-label="Standard review phase counts"><span><strong>@InitialLookups.Phases.Count(p => p.IsActive)</strong> active</span><span><strong>@InitialLookups.Phases.Count(p => !p.IsActive)</strong> inactive</span></div>
+            <div class="er-mother-items">
+                @foreach (var phase in InitialLookups.Phases.OrderBy(p => p.SortOrder).ThenBy(p => p.Id))
+                {
+                    <button type="button" @key="phase.Id" class="er-mother-item @(selected?.Id == phase.Id ? "is-selected" : "")" aria-pressed="@(selected?.Id == phase.Id ? "true" : "false")" disabled="@busy" @onclick="() => SelectPhase(phase)">
+                        <i class="er-phase-dot" style="background: @ExternalReviewPhaseColors.Resolve(phase)" aria-hidden="true"></i>
+                        <span class="er-mother-item-copy">
+                            <strong>@phase.Name</strong>
+                            <span class="er-mother-code">@phase.Code</span>
+                            <span class="er-mother-item-meta"><span>Order @phase.SortOrder</span><span class="er-mother-state">@(phase.IsActive ? "Active" : "Inactive")</span></span>
+                        </span>
+                    </button>
+                }
+            </div>
+        </section>
+        <section class="er-mother-editor" aria-label="Standard review phase editor">
+            <div class="er-sectionbar er-mother-editor-heading"><h3>@(selected == null ? "Add standard review phase" : "Edit standard review phase")</h3><small class="er-mother-save-state @(IsDirty ? "is-dirty" : "")" role="status">@(IsDirty ? "Unsaved changes" : "No unsaved changes")</small></div>
+            <EditForm EditContext="context" OnValidSubmit="SavePhase" @key="context">
+                <DataAnnotationsValidator />
+                <fieldset class="er-form er-mother-form" disabled="@busy">
+                    <label class="er-field"><span>Code *</span><InputText aria-label="Standard review phase code" @bind-Value="model.Code" @oninput="e => EditText(nameof(model.Code), e)" class="er-input" maxlength="50" /><ValidationMessage For="() => model.Code" /></label>
+                    <label class="er-field"><span>Sort order</span><InputNumber aria-label="Standard review phase sort order" @bind-Value="model.SortOrder" @oninput="EditOrder" class="er-input" min="0" step="1" /><ValidationMessage For="() => model.SortOrder" /></label>
+                    <label class="er-field er-span"><span>Standard review phase name *</span><InputText aria-label="Standard review phase name" @bind-Value="model.Name" @oninput="e => EditText(nameof(model.Name), e)" class="er-input" maxlength="200" /><ValidationMessage For="() => model.Name" /></label>
+                    <label class="er-field er-span"><span>Report label <span class="er-mother-optional">(optional)</span></span><InputText aria-label="Standard review phase report label" @bind-Value="model.ReportLabel" @oninput="e => EditText(nameof(model.ReportLabel), e)" class="er-input" maxlength="50" /><ValidationMessage For="() => model.ReportLabel" /></label>
+                    <div class="er-mother-appearance er-span">
+                        <div class="er-mother-group-heading"><h4>Appearance</h4><label class="er-check"><InputCheckbox @bind-Value="model.IsActive" /> Active</label></div>
+                    <div class="er-field"><span id="er-phase-color-label">Phase color</span>
+                        <div class="er-color-modes" role="radiogroup" aria-labelledby="er-phase-color-label"><InputRadioGroup @bind-Value="model.CustomColor">
+                            <label><InputRadio Value="false" /> Automatic</label><label><InputRadio Value="true" /> Choose color</label>
+                        </InputRadioGroup></div>
+                        @if (model.CustomColor)
+                        {
+                            <div class="er-color-swatches" role="group" aria-label="Phase color palette">
+                                @foreach (var color in ExternalReviewPhaseColors.Palette)
+                                {
+                                    <button type="button" style="--er-swatch: @color" aria-label="@($"Use color {color}")" aria-pressed="@(string.Equals(model.Color, color, StringComparison.OrdinalIgnoreCase) ? "true" : "false")" @onclick="() => ChooseColor(color)"></button>
+                                }
+                            </div>
+                            <div class="er-color-custom"><input type="color" aria-label="Custom phase color picker" value="@(ExternalReviewPhaseColors.IsHex(model.Color) ? model.Color : "#1C61D2")" @oninput="e => ChooseColor(e.Value?.ToString() ?? string.Empty)" /><label class="er-field"><span>Hex color</span><InputText aria-label="Phase hex color" @bind-Value="model.Color" @oninput="e => EditText(nameof(model.Color), e)" class="er-input" maxlength="7" /></label></div>
+                            <ValidationMessage For="() => model.Color" />
+                        }
+                        else { <small class="er-help">An unused color is assigned automatically and kept when you reorder phases.</small> }
+                    </div>
+                    </div>
+                </fieldset>
+                <div class="er-phase-preview" aria-label="Report preview"><small>Report preview</small><span><i class="er-phase-dot" style="background: @PreviewColor" aria-hidden="true"></i><strong>@(string.IsNullOrWhiteSpace(model.ReportLabel) ? string.IsNullOrWhiteSpace(model.Name) ? "Standard review phase name" : model.Name : model.ReportLabel)</strong><small>@(model.IsActive ? "Active" : "Inactive")</small></span></div>
+                <div class="er-dialog-actions"><button type="button" class="pl-glass-button" disabled="@(busy || !IsDirty)" @onclick="Reset">Discard changes</button><button type="submit" class="pl-glass-button pl-glass-button--primary" disabled="@(busy || !IsDirty)">@(busy ? "Saving…" : "Save phase")</button></div>
+            </EditForm>
+            @if (status != null) { <p class="er-help" role="status">@status</p> }
+        </section>
+    </div>
+</div>
+
+@code {
+    [Parameter] public int ProjectId { get; set; }
+    [Parameter] public ExternalReviewLookups InitialLookups { get; set; } = new([], [], [], [], []);
+    [Parameter] public EventCallback OnSaved { get; set; }
+    [Parameter] public EventCallback<bool> BusyChanged { get; set; }
+    private ExternalReviewPhaseOption? selected;
+    private ExternalReviewPhaseEditModel model = new();
+    private ExternalReviewPhaseEditModel baseline = new();
+    private EditContext context = default!;
+    private ValidationMessageStore messages = default!;
+    private bool busy, confirming, pendingOrder;
+    private string? error, status;
+    private bool IsDirty => pendingOrder || model.Code != baseline.Code || model.Name != baseline.Name || model.ReportLabel != baseline.ReportLabel || model.SortOrder != baseline.SortOrder || model.IsActive != baseline.IsActive || model.CustomColor != baseline.CustomColor || (model.CustomColor && model.Color != baseline.Color);
+    private string AutomaticColor => selected is { } phase && !InitialLookups.Phases.Where(p => p.Id != phase.Id).Any(p => ExternalReviewPhaseColors.Resolve(p) == ExternalReviewPhaseColors.Resolve(phase.Id, null, phase.AutomaticColor))
+        ? ExternalReviewPhaseColors.Resolve(phase.Id, null, phase.AutomaticColor)
+        : ExternalReviewPhaseColors.NextAvailable(InitialLookups.Phases.Where(p => p.Id != selected?.Id).Select(ExternalReviewPhaseColors.Resolve));
+    private string PreviewColor => model.CustomColor && ExternalReviewPhaseColors.IsHex(model.Color) ? model.Color : AutomaticColor;
+
+    protected override void OnInitialized() { selected = InitialLookups.Phases.FirstOrDefault(); Reset(); }
+    private void Reset()
+    {
+        if (context != null) context.OnFieldChanged -= FieldChanged;
+        model = selected == null ? new() { SortOrder = NextOrder(), Color = AutomaticColor } : ExternalReviewPhaseEditModel.From(selected);
+        baseline = new() { Code = model.Code, Name = model.Name, ReportLabel = model.ReportLabel, SortOrder = model.SortOrder, IsActive = model.IsActive, CustomColor = model.CustomColor, Color = model.Color };
+        context = new(model); messages = new(context); context.OnFieldChanged += FieldChanged;
+        error = status = null; pendingOrder = false;
+    }
+    private int NextOrder() => (int)Math.Min(int.MaxValue, (long)InitialLookups.Phases.Select(p => p.SortOrder).DefaultIfEmpty(0).Max() + 10);
+    private void FieldChanged(object? sender, FieldChangedEventArgs e)
+    {
+        messages.Clear(e.FieldIdentifier);
+        if (e.FieldIdentifier.FieldName == nameof(model.CustomColor)) messages.Clear(context.Field(nameof(model.Color)));
+        context.NotifyValidationStateChanged(); error = status = null;
+    }
+    private void ChooseColor(string color) { model.Color = color.ToUpperInvariant(); context.NotifyFieldChanged(context.Field(nameof(model.Color))); }
+    private void EditText(string field, ChangeEventArgs args)
+    {
+        var value = args.Value?.ToString() ?? "";
+        switch (field) { case nameof(model.Code): model.Code = value; break; case nameof(model.Name): model.Name = value; break; case nameof(model.ReportLabel): model.ReportLabel = value; break; case nameof(model.Color): model.Color = value; break; }
+        context.NotifyFieldChanged(context.Field(field));
+    }
+    private void EditOrder(ChangeEventArgs args)
+    {
+        pendingOrder = !int.TryParse(args.Value?.ToString(), out var value);
+        if (!pendingOrder) { model.SortOrder = value; context.NotifyFieldChanged(context.Field(nameof(model.SortOrder))); }
+    }
+    private async Task NewPhase() { if (!busy && await CanLeaveAsync()) { selected = null; Reset(); } }
+    private async Task SelectPhase(ExternalReviewPhaseOption phase) { if (busy || selected?.Id == phase.Id) return; if (await CanLeaveAsync()) { selected = phase; Reset(); } }
+    public async Task<bool> CanLeaveAsync()
+    {
+        if (busy || confirming) return false;
+        if (!IsDirty) return true;
+        confirming = true;
+        try
+        {
+            var discard = await Dialogs.Confirm("Discard your unsaved standard review phase changes? Saved phases will be kept.", "Discard unsaved changes?",
+                new ConfirmOptions { OkButtonText = "Discard changes", CancelButtonText = "Keep editing", Width = "470px", CssClass = "pl-smoky-glass pl-glass-dialog pl-glass-dialog--frosted pl-glass-dialog--danger", WrapperCssClass = "pl-glass-dialog-wrapper", CloseDialogOnOverlayClick = false });
+            if (discard == true) Reset();
+            return discard == true;
+        }
+        finally { confirming = false; }
+    }
+    private async Task SavePhase()
+    {
+        if (busy) return;
+        messages.Clear(); error = status = null;
+        if (InitialLookups.Phases.Any(p => p.Id != selected?.Id && string.Equals(p.Code, model.Code.Trim(), StringComparison.OrdinalIgnoreCase)))
+            messages.Add(context.Field(nameof(model.Code)), "This standard review phase code already exists.");
+        if (model.CustomColor && InitialLookups.Phases.Any(p => p.Id != selected?.Id && string.Equals(ExternalReviewPhaseColors.Resolve(p), model.Color, StringComparison.OrdinalIgnoreCase)))
+            messages.Add(context.Field(nameof(model.Color)), "This color is already used by another standard review phase.");
+        context.NotifyValidationStateChanged();
+        if (context.GetValidationMessages().Any()) return;
+        busy = true; await BusyChanged.InvokeAsync(true);
+        var committed = false;
+        try
+        {
+            var code = model.Code.Trim();
+            await Service.SavePhaseAsync(ProjectId, new(selected?.Id, code, model.Name, model.ReportLabel, model.SortOrder, model.IsActive, model.CustomColor ? model.Color : null, selected?.RowVersion ?? []));
+            committed = true;
+            InitialLookups = await Service.GetLookupsAsync(ProjectId);
+            selected = InitialLookups.Phases.Single(p => string.Equals(p.Code, code, StringComparison.OrdinalIgnoreCase));
+            Reset(); status = "Standard review phase saved.";
+            await OnSaved.InvokeAsync();
+        }
+        catch (ExternalReviewPhaseValidationException ex)
+        {
+            messages.Add(context.Field(ex.Field), ex.Message); context.NotifyValidationStateChanged();
+        }
+        catch (Exception ex)
+        {
+            if (ex is not (InvalidOperationException or UnauthorizedAccessException)) Logger.LogError(ex, "External review standard review phase save failed");
+            error = committed ? "The phase was saved, but setup could not refresh. Close and reopen setup before editing again." :
+                ex is InvalidOperationException or UnauthorizedAccessException ? ex.Message : "The standard review phase could not be saved. Your draft was retained.";
+        }
+        finally { busy = false; await BusyChanged.InvokeAsync(false); }
+    }
+    public void Dispose() { if (context != null) context.OnFieldChanged -= FieldChanged; }
+}

@@ -1,0 +1,195 @@
+@page "/external-review"
+@attribute [Authorize]
+@using ProjectLens.Components.Features.Tasks.Components
+@using ProjectLens.Components.Features.ExternalReview.Components
+@using ProjectLens.Components.Features.ExternalReview.Models
+
+<PageTitle>External Review</PageTitle>
+<link href="@Assets["css/wbs-frosted-buttons.css"]" rel="stylesheet" />
+<link href="@Assets["css/wbs-toolbar.css"]" rel="stylesheet" />
+<link href="@Assets["css/wbs-search.css"]" rel="stylesheet" />
+<link href="@Assets["css/wbs-validation.css"]" rel="stylesheet" />
+<link href="@Assets["css/wbs-liquid-glass.css"]" rel="stylesheet" />
+<link href="@Assets["css/external-review.css"]" rel="stylesheet" />
+
+@* Reuse the WBS title, frosted controls and smoky message surfaces without changing TaskDetails. *@
+<main class="external-review-page wbs-frosted @(!loading && !permissions.View ? "er-access-unavailable" : "")" aria-label="External Review">
+    <div class="wbs-toolbar-shell">
+    <header class="wbs-header">
+        <div class="wbs-bar">
+        <div class="wbs-banner-title"><WBSPageTitle Title="External Review" Subtitle="Reviews, categories & summaries" Icon="fact_check" /></div>
+        <div class="wbs-banner-actions">
+            @if (permissions.Add) { <RadzenButton class="wbs-add-task wbs-banner-action er-add-finding" Text="Add review" Icon="add" Click="@(() => OpenEditor())" Disabled="@(Busy || projectId == 0)" aria-label="Add review" /> }
+            <RadzenButton class="wbs-banner-action" Icon="refresh" Click="@(() => Reload(true))" Disabled="Busy" aria-label="Refresh external reviews"
+                          MouseEnter="@(element => ShowActionTooltip(element, "Refresh external reviews"))" MouseLeave="@(_ => CloseActionTooltip())" />
+            @if (permissions.Setup) { <RadzenButton class="wbs-banner-action" Text="Review setup" Icon="tune" Click="OpenSetup" Disabled="@(Busy || projectId == 0)" aria-label="Review setup"
+                          MouseEnter="@(element => ShowActionTooltip(element, permissions.ManageCategories ? "Configure review phases, project phase mappings, and categories" : "Configure project phase mappings"))" MouseLeave="@(_ => CloseActionTooltip())" /> }
+            <RadzenButton class="wbs-banner-action" Text="@(exporting ? "Exporting…" : "Export Excel")" Icon="download" Click="ExportExcel" Disabled="ExportUnavailable" aria-label="Export Excel" aria-busy="@(exporting ? "true" : "false")"
+                          MouseEnter="@(element => ShowActionTooltip(element, "Export all reviews matching the current filters, across every page"))" MouseLeave="@(_ => CloseActionTooltip())" />
+        </div>
+        </div>
+        @* Reuse TaskDetails' drawer toggle; configuration remains a separate administrator action. *@
+        <div class="wbs-settings-toggle">
+            <RadzenButton Icon="settings" ButtonStyle="ButtonStyle.Light" ButtonType="ButtonType.Button"
+                          Click="ToggleSettingsDrawer" Disabled="Busy"
+                          aria-label="Project, phase and date filters" aria-controls="external-review-filter-details"
+                          aria-expanded="@(showSettingsDrawer ? "true" : "false")"
+                          class="@(showSettingsDrawer ? "wbs-settings-button is-open" : "wbs-settings-button")"
+                          MouseEnter="@(element => ShowActionTooltip(element, showSettingsDrawer ? "Hide project, phase and date filters" : "Show project, phase and date filters"))"
+                          MouseLeave="@(_ => CloseActionTooltip())" />
+        </div>
+    </header>
+    <section id="wbs-settings-drawer" class="er-filters wbs-settings-drawer pl-workspace-filters" aria-label="Review filters">
+        @* Collapse only the scope and dates so search remains available in the shared frosted surface. *@
+        <div id="external-review-filter-details" class="er-filter-details" hidden="@(!showSettingsDrawer)">
+            <div class="er-filter-grid er-filter-section" role="group" aria-label="Project and phase filters">
+                <div class="er-field">
+                <RadzenLabel Text="Project" class="er-filter-label" Component="ExternalReviewProjectFilter" />
+                <div class="project-selector">
+                    <span class="project-selector-icon" aria-hidden="true"><RadzenIcon Icon="folder_open" /></span>
+                    <RadzenDropDown Name="ExternalReviewProjectFilter" class="project-selector-dropdown" TValue="int" aria-label="Project" Data="@projectOptions" TextProperty="Name" ValueProperty="Id" @bind-Value="projectId" Change="ProjectChanged" AllowFiltering="true" FilterPlaceholder="Search projects" ClearSearchAfterSelection="true" FilterCaseSensitivity="FilterCaseSensitivity.CaseInsensitive" Disabled="Busy" PopupStyle="--wbs-liquid-menu: 1; max-height: 320px" />
+                    <span class="project-selector-summary" aria-label="@($"{projectOptions.Count(p => p.Id != 0)} available projects")"><span class="project-selector-count">@projectOptions.Count(p => p.Id != 0)</span><span>projects</span></span>
+                </div>
+                </div>
+                <div class="er-field">
+                <RadzenLabel Text="Standard review phase" class="er-filter-label" Component="ExternalReviewMotherFilter" />
+                <div class="project-selector phase-selector">
+                    <span class="project-selector-icon" aria-hidden="true"><RadzenIcon Icon="layers" /></span>
+                    <RadzenDropDown Name="ExternalReviewMotherFilter" class="project-selector-dropdown phase-selector-dropdown" TValue="int?" aria-label="Standard review phase" Data="@lookups.Phases" TextProperty="Name" ValueProperty="Id" @bind-Value="motherId" Change="MotherChanged" AllowClear="true" Placeholder="All standard review phases" Disabled="Busy" PopupStyle="--wbs-liquid-menu: 1" />
+                </div>
+                </div>
+                <div class="er-field">
+                <RadzenLabel Text="Project phase" class="er-filter-label" Component="ExternalReviewChildFilter" />
+                <div class="project-selector phase-selector">
+                    <span class="project-selector-icon" aria-hidden="true"><RadzenIcon Icon="account_tree" /></span>
+                    <RadzenDropDown Name="ExternalReviewChildFilter" class="project-selector-dropdown phase-selector-dropdown" TValue="int?" aria-label="Project phase" Data="@childOptions" TextProperty="Name" ValueProperty="Id" @bind-Value="childId" Change="FiltersChanged" AllowClear="true" Placeholder="All mapped project phases" Disabled="Busy" PopupStyle="--wbs-liquid-menu: 1" />
+                </div>
+                </div>
+            </div>
+            <div class="er-filter-section" role="group" aria-label="Review date range">
+                @* Shortcuts edit the draft range; Apply is the only action that commits it. *@
+                <div class="er-date-heading">
+                    <span class="er-filter-label">Review date</span>
+                    <div class="er-date-shortcuts" role="group" aria-label="Date shortcuts">
+                        <RadzenButton Text="This week" ButtonStyle="ButtonStyle.Light" Size="ButtonSize.Small" class="er-date-preset" Disabled="Busy" aria-pressed="@dates.IsSelected(ExternalReviewDatePreset.ThisWeek, Today)" Click="() => SelectDatePreset(ExternalReviewDatePreset.ThisWeek)" />
+                        <RadzenButton Text="This month" ButtonStyle="ButtonStyle.Light" Size="ButtonSize.Small" class="er-date-preset" Disabled="Busy" aria-pressed="@dates.IsSelected(ExternalReviewDatePreset.ThisMonth, Today)" Click="() => SelectDatePreset(ExternalReviewDatePreset.ThisMonth)" />
+                        <RadzenButton Text="Last month" ButtonStyle="ButtonStyle.Light" Size="ButtonSize.Small" class="er-date-preset" Disabled="Busy" aria-pressed="@dates.IsSelected(ExternalReviewDatePreset.LastMonth, Today)" Click="() => SelectDatePreset(ExternalReviewDatePreset.LastMonth)" />
+                    </div>
+                </div>
+                <div class="er-date-controls">
+                    <div class="project-selector phase-selector"><RadzenLabel Text="From" class="phase-selector-label" Component="ExternalReviewFromFilter" /><RadzenDatePicker Name="ExternalReviewFromFilter" class="project-selector-dropdown" TValue="DateTime?" InputAttributes="fromAttributes" @bind-Value="dates.From" DateFormat="yyyy-MM-dd" AllowInput="true" Disabled="Busy" /></div>
+                    <div class="project-selector phase-selector"><RadzenLabel Text="Through" class="phase-selector-label" Component="ExternalReviewThroughFilter" /><RadzenDatePicker Name="ExternalReviewThroughFilter" class="project-selector-dropdown" TValue="DateTime?" InputAttributes="throughAttributes" @bind-Value="dates.Through" DateFormat="yyyy-MM-dd" AllowInput="true" Disabled="Busy" /></div>
+                    <RadzenButton Text="Apply" Icon="check" class="er-apply-dates" Click="ApplyDates" Disabled="@(Busy || dateRangeError != null || !dates.HasPendingChanges)" />
+                </div>
+                @if (dates.HasPendingChanges && dateRangeError == null)
+                {
+                    <p class="er-date-pending" role="status"><RadzenIcon Icon="schedule" aria-hidden="true" />Dates changed—apply to update</p>
+                }
+            </div>
+        </div>
+        <div class="er-sectionbar er-filter-section" role="group" aria-label="Review search">
+            @* Hide only the visible label when filters collapse; search remains accessible. *@
+            <label class="er-search">
+                @if (showSettingsDrawer)
+                {
+                    <span class="er-search-label">Search reviews</span>
+                }
+                <span class="er-search-control">
+                    <RadzenIcon Icon="search" aria-hidden="true" />
+                    <input class="pl-workspace-search" type="search" value="@search" @oninput="SearchChanged" maxlength="200" placeholder="Review No, task, member or review text…" aria-label="Search external reviews" disabled="@dialogOpen" />
+                </span>
+            </label>
+            <button type="button" class="er-clear-filters" disabled="@(Busy || !CanClearFilters)" @onclick="ClearFilters"><RadzenIcon Icon="filter_alt_off" aria-hidden="true" />Clear filters</button>
+        </div>
+    </section>
+    </div>
+    @if (dateRangeError != null || error != null)
+    {
+        @* Reuse TaskDetails' notice layout for every message, retaining warning/error severity. *@
+        <div class="pl-smoky-glass pl-glass-message er-alert er-validation-alert @(dateRangeError == null && !isWarning ? "er-error-alert" : "")" role="alert">
+            <div class="wbs-validation-summary">
+                <div class="wbs-validation-heading">
+                    <span class="wbs-validation-warning-icon" aria-hidden="true"><RadzenIcon Icon="error_outline" /></span>
+                    <span class="wbs-validation-title">@(dateRangeError ?? error)</span>
+                </div>
+            </div>
+        </div>
+    }
+    @* Reuse the project and lock icons for the approved borderless access notice. *@
+    @if (!loading && !permissions.View)
+    {
+        <section class="er-permission-state wbs-settings-drawer" role="status" aria-labelledby="external-review-permission-title" aria-atomic="true">
+            <div class="er-permission-illustration" aria-hidden="true">
+                <RadzenIcon Icon="folder" class="er-permission-folder" />
+                <RadzenIcon Icon="lock_outline" class="er-permission-lock" />
+            </div>
+            <h2 id="external-review-permission-title">Review access required</h2>
+            <div class="er-permission-copy">
+                @if (projectOptions.Count == 0) { <p>No accessible projects.</p> }
+                <p><span>Ask an administrator to check your project assignment</span><span>and External Review permission.</span></p>
+            </div>
+        </section>
+    }
+    @if (permissions.View)
+    {
+        RenderFragment registerEmpty = @<ExternalReviewEmptyState NoReviewsYet="@(projectId > 0 && !hasProjectReviews)" Busy="Busy" HasError="@(error != null)" CanClearFilters="CanClearFilters" OnClearFilters="ClearFilters" />;
+        @* Share one responsive row for the tabs and applied report context. *@
+        <div class="er-report-layout">
+        @if (summary != null && activeFilter != null)
+        {
+            @* Present applied context as a read-only frosted strip; the finding count stays prominent. *@
+            <div class="er-applied-summary wbs-settings-drawer" role="status" aria-live="polite" aria-atomic="true">
+                <span class="er-summary-project"><RadzenIcon Icon="folder_open" aria-hidden="true" /><span>@AppliedProjectName</span></span>
+                <span class="er-summary-phases"><span>@AppliedMotherName</span>@if (AppliedChildName is { } childName) { <RadzenIcon Icon="chevron_right" aria-hidden="true" /><span>@childName</span> }</span>
+                <span class="er-summary-dates"><RadzenIcon Icon="date_range" aria-hidden="true" /><span>@activeFilter.Start.ToString("d MMM yyyy") – @activeFilter.End.ToString("d MMM yyyy")</span></span>
+                @if (!string.IsNullOrWhiteSpace(activeFilter.Search)) { <span class="er-summary-search">Search: “@activeFilter.Search”</span> }
+                <strong class="er-summary-count"><span class="er-summary-number">@summary.Total</span> <span>@(summary.Total == 1 ? "review" : "reviews")</span></strong>
+            </div>
+        }
+        @* Keep reporting in its own tab; both tabs retain the shared filters and compact finding count. *@
+        <RadzenTabs @bind-SelectedIndex="selectedTab" RenderMode="TabRenderMode.Client" class="er-tabs er-report-tabs pl-frosted-tabs">
+            <Tabs>
+                <RadzenTabsItem Text="Review register" Icon="list_alt">
+                    <div class="er-sectionbar"><div><h2 class="er-register-heading">Review register</h2></div>
+                        <RadzenSelectBar TValue="bool" Value="grouped" ValueChanged="GroupingChanged" Disabled="Busy" Size="ButtonSize.Small" class="er-register-grouping" aria-label="Register grouping">
+                            <Items><RadzenSelectBarItem Text="Grouped rows" Value="@true" /><RadzenSelectBarItem Text="Individual reviews" Value="@false" /></Items>
+                        </RadzenSelectBar>
+                    </div>
+                    @if (drill != null) { <div class="er-drill" role="status"><span>Selected: @drill.Start.ToString("yyyy-MM-dd") – @drill.End.ToString("yyyy-MM-dd") @(drill.ReviewPhaseId.HasValue ? " · " + summary?.Phases.FirstOrDefault(p => p.Id == drill.ReviewPhaseId)?.Name : "") @(drill.CategoryId.HasValue ? " · " + lookups.Categories.FirstOrDefault(c => c.Id == drill.CategoryId)?.NameJa : "")</span><RadzenButton Text="Clear selection" Icon="close" Click="ClearDrill" Disabled="Busy" /></div> }
+                    @if (grouped)
+                    {
+                        @* Reuse TaskDetails' pager controls; numbering and expansion stay frozen left. *@
+                        <RadzenDataGrid @ref="groupGrid" TItem="ExternalReviewGroup" Data="@groups" Count="count" LoadData="LoadGroups" @bind-Settings="groupGridSettings" RenderAsync="RestoreGroupGridSettings" AllowPaging="true" @bind-PageSize="groupPageSize" PageSizeOptions="@([5, 10, 20, 30])" ShowPagingSummary="true" IsLoading="@(loading || gridLoading)" AllowSorting="true" AllowMultiColumnSorting="false" GotoFirstPageOnSort="true" AllowColumnResize="true" GridLines="DataGridGridLines.Both" ShowExpandColumn="false" ExpandMode="DataGridExpandMode.Single" class="er-grid er-register-grid pl-frosted-pager" EmptyText="No reviews match these filters.">
+                            <EmptyTemplate>@registerEmpty</EmptyTemplate>
+                            <Template Context="group"><div class="er-group-findings"><ExternalReviewFindings Rows="group.Findings" Busy="Busy" OnEdit="EditFinding" OnDelete="DeleteFinding" EmptyContent="registerEmpty" /></div></Template>
+                            <Columns>
+                                <RadzenDataGridColumn TItem="ExternalReviewGroup" Title="No" Sortable="false" Width="90px" MinWidth="90px" MaxWidth="90px" Resizable="false" Frozen="true" FrozenPosition="FrozenColumnPosition.Left" TextAlign="TextAlign.Center">
+                                    <Template Context="row">
+                                        @{ var number = pageSkip + groups.TakeWhile(item => !ReferenceEquals(item, row)).Count() + 1; var expanded = groupGrid?.IsRowExpanded(row) == true; }
+                                        <div class="er-group-number"><span>@number</span><RadzenButton Icon="@(expanded ? "expand_more" : "chevron_right")" ButtonStyle="ButtonStyle.Light" Size="ButtonSize.Small" Click="@(() => ToggleGroup(row))" aria-label="@($"{(expanded ? "Collapse" : "Expand")} review group {number}")" aria-expanded="@(expanded ? "true" : "false")"
+                                            MouseEnter="@(element => ShowActionTooltip(element, expanded ? "Hide individual reviews" : "Show individual reviews in this group"))" MouseLeave="@(_ => CloseActionTooltip())" /></div>
+                                    </Template>
+                                </RadzenDataGridColumn>
+                                <RadzenDataGridColumn TItem="ExternalReviewGroup" Property="ReviewDate" Title="Review date" Width="125px" MinWidth="125px" Resizable="true"><Template Context="row">@row.ReviewDate.ToString("yyyy-MM-dd")</Template></RadzenDataGridColumn>
+                                <RadzenDataGridColumn TItem="ExternalReviewGroup" Property="ProjectName" Title="Project" Width="150px" MinWidth="140px" Resizable="true" />
+                                <RadzenDataGridColumn TItem="ExternalReviewGroup" Property="TaskName" Title="Task / member" Width="170px" MinWidth="160px" Resizable="true"><Template Context="row"><strong>@row.TaskName</strong><small class="er-subtext">@row.MemberName</small></Template></RadzenDataGridColumn>
+                                <RadzenDataGridColumn TItem="ExternalReviewGroup" Property="ChildPhaseName" Title="Project phase" Width="150px" MinWidth="140px" Resizable="true" />
+                                <RadzenDataGridColumn TItem="ExternalReviewGroup" Property="ReviewNumbers" Title="Review Nos" Sortable="false" Width="260px" MinWidth="180px" Resizable="true" />
+                                <RadzenDataGridColumn TItem="ExternalReviewGroup" Title="Categories" Sortable="false" Width="260px" MinWidth="220px" Resizable="true"><Template Context="row">@foreach (var category in row.Findings.GroupBy(r => r.ReviewPhaseCategoryId)) { <div class="er-category-count"><span>@category.First().CategoryJa<small class="er-subtext">@category.First().CategoryEn</small></span><strong>@category.Count()</strong></div> }</Template></RadzenDataGridColumn>
+                                <RadzenDataGridColumn TItem="ExternalReviewGroup" Property="Total" Title="Total" Width="90px" MinWidth="90px" MaxWidth="90px" Resizable="false" TextAlign="TextAlign.Center" />
+                            </Columns>
+                        </RadzenDataGrid>
+                        <p class="er-help">Expand a group to edit or delete an individual Review No.</p>
+                    }
+                    else
+                    {
+                        <ExternalReviewFindings @ref="findingPager" Rows="rows" Busy="Busy" OnEdit="EditFinding" OnDelete="DeleteFinding" ServerPaging="true" @bind-Settings="findingGridSettings" Count="count" Skip="pageSkip" OnLoadData="LoadFindings" Loading="@(loading || gridLoading)" EmptyContent="registerEmpty" />
+                    }
+                </RadzenTabsItem>
+                <RadzenTabsItem Text="Weekly & monthly summary" Icon="bar_chart"><ExternalReviewSummaryPanel Summary="summary" Interval="interval" IntervalChanged="IntervalChanged" OnDrill="Drill" MotherId="motherId" Busy="Busy" BreakdownState="breakdownState" /></RadzenTabsItem>
+            </Tabs>
+        </RadzenTabs>
+        </div>
+    }
+    else if (loading) { <p class="er-state" role="status">Loading external reviews…</p> }
+</main>

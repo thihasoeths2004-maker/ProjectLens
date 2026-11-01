@@ -1,0 +1,179 @@
+@using ProjectLens.Application.Interfaces.Services
+@using ProjectLens.Components.Features.ExternalReview.Models
+@inject IExternalReviewService Service
+@inject DialogService Dialogs
+@inject ILogger<ExternalReviewPhaseMappings> Logger
+
+@* The tree edits a local draft; only Save changes writes phase relationships. *@
+<div class="er-phase-mappings" aria-label="Project phase mappings" aria-busy="@busy">
+    @if (error != null) { <div class="pl-smoky-glass pl-glass-message er-alert" role="alert">@error</div> }
+    <p class="er-help er-mapping-intro">Drag a project phase into a standard review phase group, or use Move to…, then Save changes. Project phases with reviews are locked.</p>
+    <div class="er-sectionbar er-mapping-heading"><h3>Phase relationships</h3><div class="er-mapping-counts"><span><strong>@lookups.Phases.Count(p => p.IsActive)</strong> standard review phases</span><span><strong>@draft.Items.Count</strong> project phases</span></div></div>
+    <RadzenDropZoneContainer TItem="ExternalReviewMappingItem" Data="@draft.Items" ItemSelector="ItemSelector" CanDrop="CanDrop" ItemRender="RenderItem" Drop="Dropped">
+        <ChildContent>
+            <div class="er-mapping-tree" aria-label="Standard review phase and project phase mappings">
+                @foreach (var group in Groups)
+                {
+                    var count = draft.Items.Count(item => (item.ReviewPhaseId ?? 0) == group.Id);
+                    <RadzenDropZone @key="group.Id" TItem="ExternalReviewMappingItem" Value="@group.Id" class="er-mapping-group" style="@GroupStyle(group.Id)" role="group" aria-label="@group.Name">
+                        <ChildContent>
+                            <button @ref="groupButtons[group.Id]" type="button" class="er-mapping-toggle" aria-expanded="@(collapsed.Contains(group.Id) ? "false" : "true")" disabled="@busy" @onclick="() => Toggle(group.Id)">
+                                <RadzenIcon Icon="@(group.Id == 0 ? "move_to_inbox" : "layers")" aria-hidden="true" />
+                                <span class="er-mapping-name">@group.Name</span>
+                                <span class="er-mapping-count" aria-label="@($"{count} project phases")">@count</span>
+                                <RadzenIcon Icon="@(collapsed.Contains(group.Id) ? "chevron_right" : "expand_more")" aria-hidden="true" />
+                            </button>
+                        </ChildContent>
+                        <Footer>
+                            @if (count == 0 && !collapsed.Contains(group.Id)) { <p class="er-mapping-empty">@(group.Id == 0 ? "Drop an unused project phase here to remove its mapping." : "Drop a project phase here.")</p> }
+                        </Footer>
+                    </RadzenDropZone>
+                }
+            </div>
+        </ChildContent>
+        <Template Context="item">
+            <div class="er-mapping-row @(item.IsLocked ? "er-mapping-locked" : item.IsChanged ? "er-mapping-changed" : "")">
+                <RadzenIcon Icon="@(item.IsLocked ? "lock" : "drag_indicator")" aria-hidden="true" />
+                <div class="er-mapping-name">
+                    <span class="er-mapping-child-name">@item.Name</span>
+                    @if (item.IsLocked) { <small class="er-mapping-detail"><span class="er-mapping-lock-label">Locked</span><span>· @item.Original.FindingCount @(item.Original.FindingCount == 1 ? "review" : "reviews")</span></small> }
+                    else if (item.IsChanged) { <small class="er-mapping-detail"><span class="er-mapping-unsaved">Unsaved</span><span>· From: @MotherName(item.Original.ReviewPhaseId)</span></small> }
+                </div>
+                <button type="button" class="pl-glass-button" disabled="@(busy || item.IsLocked)" aria-label="@($"Move {item.Name} to another standard review phase")" @onclick="() => OpenMove(item)">Move to…</button>
+            </div>
+            @if (moving?.Id == item.Id)
+            {
+                <div class="er-mapping-move">
+                    @* Reuse the Standard review phase selector's component and shared frosted popup. *@
+                    <div class="er-field">
+                        <RadzenLabel Text="@($"Move {item.Name} · Destination")" Component="ExternalReviewMoveDestination" />
+                        <RadzenDropDown TValue="int?" Name="ExternalReviewMoveDestination" aria-label="Move phase destination"
+                                        Data="@Groups.Where(g => (g.Id == 0 || g.IsActive) && g.Id != (item.ReviewPhaseId ?? 0)).ToArray()"
+                                        TextProperty="Name" ValueProperty="Id" @bind-Value="moveMotherId"
+                                        Placeholder="Choose a destination" AllowClear="true" Disabled="@busy" PopupStyle="--wbs-liquid-menu: 1" />
+                    </div>
+                    <div class="er-dialog-actions">
+                        <button type="button" class="pl-glass-button pl-glass-button--primary" disabled="@(busy || !moveMotherId.HasValue)" @onclick="MoveSelected">Move</button>
+                        <button type="button" class="pl-glass-button" disabled="@busy" @onclick="CancelMove">Cancel</button>
+                    </div>
+                </div>
+            }
+        </Template>
+    </RadzenDropZoneContainer>
+    <div class="er-sectionbar er-mapping-actions">
+        <span class="er-mapping-save-state @(draft.ChangeCount > 0 ? "is-dirty" : "")" role="status" aria-live="polite">@(draft.ChangeCount == 0 ? "No unsaved changes" : $"{draft.ChangeCount} unsaved {(draft.ChangeCount == 1 ? "change" : "changes")}")</span>
+        <div class="er-row-actions">
+            <button type="button" class="pl-glass-button" disabled="@(busy || draft.ChangeCount == 0)" @onclick="DiscardChanges">Discard changes</button>
+            <button type="button" class="pl-glass-button pl-glass-button--primary" disabled="@(busy || draft.ChangeCount == 0)" @onclick="SaveChanges">@(saving ? "Saving…" : draft.ChangeCount > 0 ? $"Save changes ({draft.ChangeCount})" : "Save changes")</button>
+        </div>
+    </div>
+    @if (status != null) { <p class="er-help" role="status">@status</p> }
+</div>
+
+@code {
+    [Parameter] public int ProjectId { get; set; }
+    [Parameter] public ExternalReviewLookups InitialLookups { get; set; } = new([], [], [], [], []);
+    [Parameter] public EventCallback<IReadOnlyList<ExternalReviewChildOption>> OnSaved { get; set; }
+    [Parameter] public EventCallback<bool> BusyChanged { get; set; }
+    private ExternalReviewLookups lookups = new([], [], [], [], []);
+    private ExternalReviewMappingDraft draft = new([]);
+    private readonly HashSet<int> collapsed = [];
+    private readonly Dictionary<int, ElementReference> groupButtons = [];
+    private ExternalReviewMappingItem? moving;
+    private int? moveMotherId, focusGroup;
+    private bool busy, saving, confirmingClose;
+    private string? error, status;
+    private sealed record MappingGroup(int Id, string Name, bool IsActive);
+    private IEnumerable<MappingGroup> Groups => new[] { new MappingGroup(0, "Unmapped", true) }.Concat(lookups.Phases
+        .Where(phase => phase.IsActive || draft.Items.Any(item => item.ReviewPhaseId == phase.Id || item.Original.ReviewPhaseId == phase.Id))
+        .Select(phase => new MappingGroup(phase.Id, phase.IsActive ? phase.Name : phase.Name + " (Inactive)", phase.IsActive)));
+
+    protected override void OnInitialized()
+    {
+        lookups = InitialLookups; draft.Load(lookups.Children);
+        foreach (var phase in lookups.Phases.Where(phase => !draft.Items.Any(item => item.ReviewPhaseId == phase.Id))) collapsed.Add(phase.Id);
+    }
+    protected override void OnParametersSet()
+    {
+        // Refresh shared masters without replacing an unsaved child-mapping draft.
+        lookups = lookups with { Phases = InitialLookups.Phases, Categories = InitialLookups.Categories };
+    }
+    private string? GroupStyle(int id) => lookups.Phases.FirstOrDefault(p => p.Id == id) is { } phase
+        ? $"--er-mapping-accent: {ProjectLens.Shared.Constants.ExternalReviewPhaseColors.Resolve(phase)}" : null;
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        // DropZone re-parents child rows; restore focus to a stable group heading instead.
+        if (focusGroup is not int group || !groupButtons.TryGetValue(group, out var button)) return;
+        focusGroup = null;
+        try { await button.FocusAsync(); }
+        catch (JSException ex) { Logger.LogDebug(ex, "Mapping focus restoration was unavailable"); }
+    }
+    private string MotherName(int? id) => id.HasValue ? lookups.Phases.FirstOrDefault(phase => phase.Id == id)?.Name ?? "Unknown phase" : "Unmapped";
+    private static int? MotherId(int id) => id == 0 ? null : id;
+    private bool ItemSelector(ExternalReviewMappingItem item, RadzenDropZone<ExternalReviewMappingItem> zone) => zone.Value is int id && (item.ReviewPhaseId ?? 0) == id;
+    private bool CanDrop(RadzenDropZoneItemEventArgs<ExternalReviewMappingItem> args) => !busy && args.ToZone?.Value is int id && args.Item is { } item && draft.CanMove(item.Id, MotherId(id), lookups.Phases);
+    private void RenderItem(RadzenDropZoneItemRenderEventArgs<ExternalReviewMappingItem> args)
+    {
+        args.Visible = args.Zone?.Value is int id && !collapsed.Contains(id);
+        args.Attributes["draggable"] = busy || args.Item is not { IsLocked: false } ? "false" : "true";
+    }
+    private void Dropped(RadzenDropZoneItemEventArgs<ExternalReviewMappingItem> args) { if (CanDrop(args) && args.Item is { } item && args.ToZone?.Value is int id) ApplyMove(item.Id, id); }
+    private void Toggle(int id) { if (!collapsed.Remove(id)) collapsed.Add(id); }
+    private void OpenMove(ExternalReviewMappingItem item) { if (busy || item.IsLocked) return; moving = item; moveMotherId = null; }
+    private void CancelMove() { focusGroup = moving?.ReviewPhaseId ?? 0; moving = null; }
+    private void MoveSelected() { if (moving != null && moveMotherId.HasValue) ApplyMove(moving.Id, moveMotherId.Value); }
+    private void ApplyMove(int childId, int destination)
+    {
+        if (busy || !draft.TryMove(childId, MotherId(destination), lookups.Phases)) return;
+        collapsed.Remove(destination); moving = null; focusGroup = destination; error = null;
+        status = "Draft updated. Save changes to update the database.";
+    }
+
+    // Keep the draft after a rejected save, and distinguish committed writes from refresh failures.
+    private async Task SaveChanges()
+    {
+        if (busy || draft.ChangeCount == 0) return;
+        busy = saving = true; error = null; moving = null; var committed = false;
+        await BusyChanged.InvokeAsync(true);
+        try
+        {
+            var saved = await Service.SaveMappingsAsync(ProjectId, draft.GetChanges());
+            draft.Load(saved); lookups = lookups with { Children = saved }; committed = true;
+            status = "Phase mappings saved.";
+            await OnSaved.InvokeAsync(saved);
+        }
+        catch (Exception ex)
+        {
+            if (ex is not (InvalidOperationException or UnauthorizedAccessException)) Logger.LogError(ex, "External review phase mapping save failed");
+            error = committed ? "Mappings were saved, but the register could not be refreshed. Use Refresh after closing setup." :
+                ex is InvalidOperationException or UnauthorizedAccessException ? ex.Message : "Mappings could not be saved. Your draft was retained. Try again or discard changes.";
+        }
+        finally { busy = saving = false; await BusyChanged.InvokeAsync(false); }
+    }
+    private async Task DiscardChanges()
+    {
+        if (busy) return;
+        draft.Discard(); moving = null; error = null; status = "Changes discarded.";
+        busy = true; await BusyChanged.InvokeAsync(true);
+        try { lookups = await Service.GetLookupsAsync(ProjectId); draft.Load(lookups.Children); }
+        catch (Exception ex) { Logger.LogWarning(ex, "Could not refresh discarded phase mappings"); error = "Draft changes were discarded, but mappings could not be refreshed. Close and reopen setup before editing again."; }
+        finally { busy = false; await BusyChanged.InvokeAsync(false); }
+    }
+
+    // Radzen invokes this guard for the existing X button and Escape key.
+    public async Task<bool> CanCloseAsync()
+    {
+        if (busy || confirmingClose) return false;
+        if (draft.ChangeCount == 0) return true;
+        confirmingClose = true;
+        try
+        {
+            var discard = await Dialogs.Confirm($"You have {draft.ChangeCount} unsaved {(draft.ChangeCount == 1 ? "phase mapping" : "phase mappings")}. Discard these changes and close? Saved mappings will be kept.",
+                "Discard unsaved changes?", new ConfirmOptions { OkButtonText = "Discard and close", CancelButtonText = "Keep editing", Width = "470px",
+                    CssClass = "pl-smoky-glass pl-glass-dialog pl-glass-dialog--frosted pl-glass-dialog--danger", WrapperCssClass = "pl-glass-dialog-wrapper", CloseDialogOnOverlayClick = false });
+            if (discard == true) draft.Discard();
+            return discard == true;
+        }
+        finally { confirmingClose = false; }
+    }
+}

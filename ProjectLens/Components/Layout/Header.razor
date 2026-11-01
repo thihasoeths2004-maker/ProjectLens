@@ -8,7 +8,8 @@
 
 <header class="pl-header" @ref="headerElement">
     <div class="pl-header__start">
-        <button class="pl-header__toggle" @onclick="OnToggleClicked" aria-label="Toggle sidebar" title="Toggle sidebar">
+        <button class="pl-header__toggle" type="button" @onclick="OnToggleClicked" aria-label="Toggle sidebar" title="Toggle sidebar"
+                aria-controls="pl-sidebar" aria-expanded="@SidebarExpanded.ToString().ToLowerInvariant()">
             <span class="material-icons" aria-hidden="true">menu</span>
         </button>
         <div class="pl-header__breadcrumb">
@@ -128,6 +129,9 @@
 @code {
     [Parameter]
     public EventCallback OnToggle { get; set; }
+
+    [Parameter]
+    public bool SidebarExpanded { get; set; }
 
     private IJSObjectReference? module;
     private DotNetObjectReference<Header>? dotNetReference;

@@ -1,0 +1,26 @@
+@* One lightweight frosted empty state serves both register views without adding write actions. *@
+@if (!Busy && !HasError)
+{
+    <div class="er-empty-state" role="status">
+        <div class="er-empty-illustration" aria-hidden="true">
+            <span class="er-empty-document er-empty-document-back"></span>
+            <span class="er-empty-document"></span>
+            <RadzenIcon Icon="@(NoReviewsYet ? "fact_check" : "search")" />
+        </div>
+        <h3>@(NoReviewsYet ? "No reviews yet" : "No matching reviews")</h3>
+        <p>@(NoReviewsYet ? "External review reviews for this project will appear here." : "Try a different project, phase, or date range.")</p>
+        @if (!NoReviewsYet)
+        {
+            <RadzenButton Text="Clear filters" Icon="filter_alt_off" ButtonStyle="ButtonStyle.Light" Size="ButtonSize.Small"
+                          class="er-empty-clear" Click="@(() => OnClearFilters.InvokeAsync())" Disabled="@(!CanClearFilters)" />
+        }
+    </div>
+}
+
+@code {
+    [Parameter] public bool NoReviewsYet { get; set; }
+    [Parameter] public bool Busy { get; set; }
+    [Parameter] public bool HasError { get; set; }
+    [Parameter] public bool CanClearFilters { get; set; }
+    [Parameter] public EventCallback OnClearFilters { get; set; }
+}

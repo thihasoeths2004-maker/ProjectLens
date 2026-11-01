@@ -1,0 +1,53 @@
+@inject IJSRuntime JS
+@inject ILogger<ExternalReviewChartViewport> Logger
+@implements IAsyncDisposable
+
+@* Keep the native chart width stable during a resize gesture; other controls remain interactive. *@
+<div class="er-chart-viewport" @ref="viewport">
+    <div class="er-chart-surface" @ref="surface">@ChildContent</div>
+</div>
+
+@code {
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+    private ElementReference viewport, surface;
+    private IJSObjectReference? observer;
+    private bool disposed;
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender || disposed) return;
+        try
+        {
+            await using var module = await JS.InvokeAsync<IJSObjectReference>("import", "./js/external-review-chart.js");
+            if (disposed) return;
+            observer = await module.InvokeAsync<IJSObjectReference>("observe", viewport, surface);
+            if (disposed) await ReleaseObserverAsync();
+        }
+        catch (JSDisconnectedException) { }
+        catch (TaskCanceledException) { }
+        catch (JSException ex) { Logger.LogWarning(ex, "External Review resize optimization unavailable; using native chart resizing."); }
+    }
+
+    // Release pending timers and the browser observer when filters or tabs remove the chart.
+    private async ValueTask ReleaseObserverAsync()
+    {
+        var active = observer;
+        observer = null;
+        if (active == null) return;
+        try { await active.InvokeVoidAsync("dispose"); }
+        catch (JSDisconnectedException) { }
+        catch (TaskCanceledException) { }
+        finally
+        {
+            try { await active.DisposeAsync(); }
+            catch (JSDisconnectedException) { }
+            catch (TaskCanceledException) { }
+        }
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        disposed = true;
+        await ReleaseObserverAsync();
+    }
+}

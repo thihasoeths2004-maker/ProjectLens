@@ -1,27 +1,27 @@
 ﻿using Microsoft.EntityFrameworkCore;
 using ProjectLens.Application.Interfaces.Repositories;
 using ProjectLens.Domain.Entities;
+using ProjectLens.Application.Interfaces.Services;
+using ProjectLens.Application.Repositories;
 
 namespace ProjectLens.Infrastructure.Repositories
 {
     public class TaskPhaseEntryRepository : ITaskPhaseEntryRepository
     {
         private readonly IDbContextFactory<ApplicationDbContext> _factory;
+        private readonly ITaskAuthorization _authorization;
 
         public TaskPhaseEntryRepository(
-            IDbContextFactory<ApplicationDbContext> factory)
+            IDbContextFactory<ApplicationDbContext> factory, ITaskAuthorization authorization)
         {
             _factory = factory;
+            _authorization = authorization;
         }
 
         public async Task<TaskDetail> AddAsync(TaskDetail taskDetail)
         {
-            await using var context =
-                await _factory.CreateDbContextAsync();
-
-            context.TaskDetails.Add(taskDetail);
-
-            await context.SaveChangesAsync();
+            if (taskDetail.Id != 0) throw new ArgumentException("A new task phase cannot have an existing identifier.", nameof(taskDetail));
+            await TaskDetailMutationWriter.WriteAsync(_factory, _authorization, taskDetail);
 
             return taskDetail;
         }

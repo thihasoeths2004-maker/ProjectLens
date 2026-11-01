@@ -41,6 +41,43 @@ public partial class TaskDetails
     }
     private bool IsEditUnavailable => HasPendingGridOperation || taskProfileOpen || isLoading || isExportInProgress || filterDebounceCts != null;
 
+    private bool CanEditPhase(WBSGridRowDTO row, int index) => taskPermissions.Edit && index >= 0 && index < row.Phases.Count &&
+        row.Phases[index].ProjectPhaseId is int id && row.Access.EditablePhaseIds.Contains(id);
+    private bool CanRemovePhase(WBSGridRowDTO row, int index) => taskPermissions.Delete && index >= 0 && index < row.Phases.Count &&
+        row.Phases[index].ProjectPhaseId is int id && row.Access.RemovablePhaseIds.Contains(id);
+    private bool CanAddPhase(WBSGridRowDTO row) => taskPermissions.Edit && row.Access.CanAddPhase;
+    private bool CanEditTaskRow(WBSGridRowDTO row) => taskPermissions.Edit && (row.Access.CanAddPhase ||
+        row.Phases.Where((p, i) => i < allWBSPhases.Count && allWBSPhases[i].Status)
+            .Any(p => p.ProjectPhaseId is int id && row.Access.EditablePhaseIds.Contains(id)));
+    private bool CanDeleteTaskRow(WBSGridRowDTO row) => taskPermissions.Delete && row.Access.CanDeleteTask;
+    private void NotifyTaskOwnershipDenied() => NotifyTaskMessage(NotificationSeverity.Warning, "Read-only task phase",
+        "You can only change phases currently assigned to you. A shared task can only be removed when all its phases are assigned to you.", 5000);
+
+    private async Task<bool> RefreshRowAccessAsync(WBSGridRowDTO row)
+    {
+        var accessProject = projectId;
+        var access = await TaskAuthorization.GetRowAccessAsync(accessProject, row.TaskId);
+        if (projectId != accessProject || allWBSTasks?.Contains(row) != true) return false;
+        row.Access = access;
+        return true;
+    }
+
+    private bool CanSaveDraft
+    {
+        get
+        {
+            if (originalSnapshot == null || editDraft == null) return false;
+            try
+            {
+                var request = WBSRowEditing.CreateRequest(projectId, originalSnapshot, editDraft, newPhaseIds, removedPhaseIds);
+                return editingRow != null && request.Phases.All(p => p.IsRemoved
+                    ? taskPermissions.Delete && editingRow.Access.RemovablePhaseIds.Contains(p.ProjectPhaseId)
+                    : taskPermissions.Edit && (p.IsNew ? editingRow.Access.CanAddPhase : editingRow.Access.EditablePhaseIds.Contains(p.ProjectPhaseId)));
+            }
+            catch (InvalidOperationException) { return true; } // Save presents existing validation messages.
+        }
+    }
+
     private void ShowActionTooltip(ElementReference element, string text) =>
         TooltipService?.Open(element, text, new TooltipOptions
         {
@@ -91,6 +128,7 @@ public partial class TaskDetails
 
     private bool CanEditCell(WBSGridRowDTO row, int index, GridColumn column) =>
         taskPermissions.Edit && ReferenceEquals(row, editingRow) && editDraft != null && index >= 0 && index < editDraft.Phases.Count &&
+        (CanEditPhase(row, index) || (IsPendingPhase(row, index) && CanAddPhase(row))) &&
         !IsPendingPhaseRemoval(row, index) &&
         (editDraft.Phases[index].HasTaskDetail || IsPendingPhase(row, index)) && IsEditableColumn(column);
 
@@ -108,7 +146,9 @@ public partial class TaskDetails
             !allWBSPhases[index].Status || !row.Phases[index].HasTaskDetail ||
             row.Phases[index].ProjectPhaseId is not int phaseId || phaseId <= 0) return;
         if (!await CheckTaskPermissionAsync(projectId, "tasks.delete")) return;
-        if (!ReferenceEquals(row, editingRow)) await EditRow(row);
+        if (!await RefreshRowAccessAsync(row)) return;
+        if (!CanRemovePhase(row, index)) { NotifyTaskOwnershipDenied(); return; }
+        if (!ReferenceEquals(row, editingRow)) await StartRowEditAsync(row, true, phaseId);
         if (!ReferenceEquals(row, editingRow) || editDraft == null || removedPhaseIds.Contains(phaseId)) return;
         CloseActionTooltip();
         if (RemainingPhaseCount <= 1) { NotifyKeepOnePhase(); return; }
@@ -133,6 +173,8 @@ public partial class TaskDetails
             !allWBSPhases[index].Status || row.Phases[index].HasTaskDetail ||
             row.Phases[index].ProjectPhaseId is not int phaseId || phaseId <= 0) return;
         if (!await CheckTaskPermissionAsync(projectId, "tasks.edit")) return;
+        if (!await RefreshRowAccessAsync(row)) return;
+        if (!CanAddPhase(row)) { NotifyTaskOwnershipDenied(); return; }
         if (!ReferenceEquals(row, editingRow)) await EditRow(row);
         if (!ReferenceEquals(row, editingRow) || editDraft == null || !newPhaseIds.Add(phaseId)) return;
         CloseActionTooltip();
@@ -157,17 +199,22 @@ public partial class TaskDetails
         Property = GridColumn.CustomFieldPropertyPrefix + field.Id, Title = field.FieldName
     };
 
-    private async Task EditRow(WBSGridRowDTO row)
+    private Task EditRow(WBSGridRowDTO row) => StartRowEditAsync(row);
+
+    private async Task StartRowEditAsync(WBSGridRowDTO row, bool forRemoval = false, int? removalPhaseId = null)
     {
-        if (IsEditUnavailable || wbsGrid == null) return;
+        if (IsEditUnavailable || wbsGrid == null || allWBSTasks?.Contains(row) != true) return;
         CloseActionTooltip();
         isStartingEdit = true;
         editErrors.Clear();
         CancelPendingFilterReload();
         try
         {
-            if (!await CheckTaskPermissionAsync(projectId, "tasks.edit")) return;
-            staffOptions = await IWBSService.GetWBSStaffOptionsAsync();
+            if (!await CheckTaskPermissionAsync(projectId, forRemoval ? "tasks.delete" : "tasks.edit")) return;
+            if (!await RefreshRowAccessAsync(row)) return;
+            if (forRemoval ? !row.Access.RemovablePhaseIds.Contains(removalPhaseId.GetValueOrDefault()) : !CanEditTaskRow(row))
+            { NotifyTaskOwnershipDenied(); return; }
+            staffOptions = taskPermissions.Edit ? await IWBSService.GetWBSStaffOptionsAsync() : [];
             originalSnapshot = row.Clone();
             editDraft = row.Clone();
             editingRow = row;
@@ -184,13 +231,13 @@ public partial class TaskDetails
     private async Task SaveRow(WBSGridRowDTO row)
     {
         if (!ReferenceEquals(row, editingRow) || editDraft == null || originalSnapshot == null || isSavingRow) return;
-        if (!await CheckTaskPermissionAsync(projectId, "tasks.edit")) return;
-        if (removedPhaseIds.Count > 0 && !await CheckTaskPermissionAsync(projectId, "tasks.delete")) return;
         CloseActionTooltip();
         editErrors.Clear();
         WBSRowUpdateRequestDTO request;
         try { request = WBSRowEditing.CreateRequest(projectId, originalSnapshot, editDraft, newPhaseIds, removedPhaseIds); }
         catch (InvalidOperationException ex) { editErrors = [new(ex.Message)]; return; }
+        if (request.Phases.Any(p => !p.IsRemoved) && !await CheckTaskPermissionAsync(projectId, "tasks.edit")) return;
+        if (request.Phases.Any(p => p.IsRemoved) && !await CheckTaskPermissionAsync(projectId, "tasks.delete")) return;
         foreach (var phase in request.Phases.Where(phase => !phase.IsRemoved))
         {
             var metadata = allWBSPhases.Single(p => p.ProjectPhaseId == phase.ProjectPhaseId);
@@ -243,6 +290,7 @@ public partial class TaskDetails
         {
             if (await CheckTaskPermissionAsync(projectId, "tasks.view"))
             {
+                await RefreshRowAccessAsync(row);
                 editErrors = [new(ex.Message)];
                 await wbsGrid.EditRow(row);
             }

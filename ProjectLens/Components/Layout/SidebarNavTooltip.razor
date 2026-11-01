@@ -1,0 +1,60 @@
+@implements IDisposable
+@inject TooltipService Tooltips
+
+<div @ref="anchor" @onmouseenter="Show" @onmouseleave="Hide"
+     @onfocusin="Show" @onfocusout="Hide" @onclick="Hide" @onkeydown="OnKeyDown">
+    @ChildContent
+</div>
+
+@code {
+    [Parameter] public string Label { get; set; } = string.Empty;
+    [Parameter] public bool Expanded { get; set; }
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+
+    private ElementReference anchor;
+    private bool isOpen;
+
+    protected override void OnInitialized()
+    {
+        Tooltips.OnOpen += OnTooltipOpen;
+        Tooltips.OnClose += OnTooltipClose;
+    }
+
+    protected override void OnParametersSet()
+    {
+        if (Expanded) Hide();
+    }
+
+    private void Show()
+    {
+        if (Expanded) return;
+        Tooltips.Open(anchor, Label, new TooltipOptions
+        {
+            Position = TooltipPosition.Right,
+            Style = "background-color: #1F2937; color: #ffffff; font-size: 11px;",
+            Duration = null,
+            CloseTooltipOnDocumentClick = true
+        });
+    }
+
+    private void Hide()
+    {
+        if (isOpen) Tooltips.Close();
+    }
+
+    private void OnKeyDown(KeyboardEventArgs args)
+    {
+        if (args.Key == "Escape") Hide();
+    }
+
+    // Other parts of the workspace share the same Radzen tooltip service.
+    private void OnTooltipOpen(ElementReference element, Type type, TooltipOptions options) => isOpen = element.Equals(anchor);
+    private void OnTooltipClose() => isOpen = false;
+
+    public void Dispose()
+    {
+        Hide();
+        Tooltips.OnOpen -= OnTooltipOpen;
+        Tooltips.OnClose -= OnTooltipClose;
+    }
+}

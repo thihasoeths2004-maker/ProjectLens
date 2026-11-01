@@ -68,6 +68,34 @@ public sealed class TaskAuthorization(ICurrentUserService currentUser, IPermissi
         await EnsureStaffPermissionAsync(context.Value.StaffId, context.Value.TeamId, permissionKey);
     }
 
+    public async Task<TaskMutationScope> GetMutationScopeAsync(int projectId)
+    {
+        var actor = await GetContextAsync(projectId) ?? throw Denied();
+        var grants = await ReadPermissionsAsync(actor.StaffId, actor.TeamId);
+        if (!grants.View) throw Denied();
+        var manageAll = await permissions.IsAdministratorAsync(actor.StaffId);
+        if (!manageAll)
+        {
+            await using var db = await contextFactory.CreateDbContextAsync();
+            // PM is an ownership exception in this project's current team only.
+            // It does not confer task grants or administrator scope.
+            manageAll = await db.TeamMembers.AsNoTracking().AnyAsync(m => m.StaffId == actor.StaffId &&
+                m.IsCurrent && m.TeamId == actor.TeamId && m.Role.Name == "Project Manager");
+        }
+        return new(actor.StaffId, manageAll, grants.Create, grants.Edit, grants.Delete);
+    }
+
+    public async Task<ProjectLens.Shared.DTOs.WBSRowAccessDTO> GetRowAccessAsync(int projectId, int taskId)
+    {
+        var scope = await GetMutationScopeAsync(projectId);
+        await using var db = await contextFactory.CreateDbContextAsync();
+        var phases = await db.TaskDetails.AsNoTracking().Where(d => d.TaskId == taskId && d.ProjectPhase.ProjectId == projectId)
+            .Select(d => new { d.ProjectPhaseId, d.StaffId }).ToListAsync();
+        var hasUnassignedValues = !scope.ManageAllTasks && await db.TaskCustomValues.AsNoTracking().AnyAsync(v => v.TaskId == taskId &&
+            v.CustomField.ProjectPhase.ProjectId == projectId && !db.TaskDetails.Any(d => d.TaskId == taskId && d.ProjectPhaseId == v.CustomField.ProjectPhaseId));
+        return scope.ForRow(phases.Select(p => (p.ProjectPhaseId, p.StaffId)), hasUnassignedValues);
+    }
+
     public async Task EnsureTeamPermissionAsync(int teamId, string permissionKey)
     {
         ValidatePermissionKey(permissionKey);

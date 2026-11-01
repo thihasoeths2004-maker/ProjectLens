@@ -1,0 +1,79 @@
+@using ProjectLens.Components.Features.ExternalReview.Models
+
+@* One semantic matrix keeps weekly/monthly headers and count links consistent across breakdowns. *@
+<div class="er-matrix-scroll er-breakdown-matrix" style="--er-period-count: @Summary.Periods.Count"
+    role="region" aria-label="@Label" tabindex="0">
+    <table class="er-matrix" aria-label="@Label">
+        <colgroup><col class="er-matrix-label-column" />
+            @foreach (var period in Summary.Periods) { <col /> }
+            <col class="er-matrix-total-column" />
+        </colgroup>
+        <thead><tr><th scope="col">@RowHeading</th>
+            @foreach (var period in Summary.Periods)
+            {
+                <th scope="col" title="@period.Label">
+                    @if (Summary.Interval == ExternalReviewInterval.Weekly)
+                    {
+                        <span class="er-matrix-period" aria-label="@period.Label">
+                            <span>@period.Start.ToString("dd MMM", System.Globalization.CultureInfo.InvariantCulture) – @period.End.ToString("dd MMM", System.Globalization.CultureInfo.InvariantCulture)</span>
+                            <small>@(period.Start.Year == period.End.Year ? $"{period.Start.Year}" : $"{period.Start.Year} – {period.End.Year}")</small>
+                        </span>
+                    }
+                    else { @period.Label }
+                    @if (period.IsPartial) { <small class="er-matrix-partial">Partial @(Summary.Interval == ExternalReviewInterval.Weekly ? "week" : "month")</small> }
+                </th>
+            }
+            <th scope="col">Total</th>
+        </tr></thead>
+        <tbody>
+            @foreach (var row in Rows)
+            {
+                <tr @key="row"><th scope="row">
+                    <span class="er-matrix-row-label">
+                        @if (row.CategoryId == null)
+                        {
+                            <i class="er-category-dot" style="background: @ExternalReviewChartData.ColorForPhase(row.ReviewPhaseId, Summary)" aria-hidden="true"></i>
+                        }
+                        <span>@row.Name</span>
+                    </span>
+                    @if (!string.IsNullOrWhiteSpace(row.English)) { <small class="er-breakdown-english">@row.English</small> }
+                    @if (row.Code != null || !row.IsActive)
+                    {
+                        <span class="er-matrix-label-meta">
+                            @if (row.Code != null) { <span class="er-breakdown-code">@row.Code</span> }
+                            @if (!row.IsActive) { <span class="er-breakdown-inactive">Inactive</span> }
+                        </span>
+                    }
+                </th>
+                    @for (var index = 0; index < Summary.Periods.Count; index++)
+                    {
+                        var period = Summary.Periods[index];
+                        var count = row.Counts[index];
+                        <td><button type="button" class="er-count-link @(count == 0 ? "is-zero" : null)" disabled="@(Busy || count == 0)"
+                            @onclick="() => OnDrill.InvokeAsync(row.ToDrill(period))"
+                            aria-label="@($"{row.Name}, {period.Label}, {count} {(count == 1 ? "review" : "reviews")}")">@count</button></td>
+                    }
+                    <td><strong>@row.Total</strong></td>
+                </tr>
+            }
+            <tr class="er-total"><th scope="row">@TotalLabel</th>
+                @for (var index = 0; index < Summary.Periods.Count; index++)
+                {
+                    <td>@(Subtotal == null ? Summary.Periods[index].Total : Subtotal.Counts[index])</td>
+                }
+                <td>@(Subtotal?.Total ?? Summary.Total)</td>
+            </tr>
+        </tbody>
+    </table>
+</div>
+
+@code {
+    [Parameter, EditorRequired] public ExternalReviewSummary Summary { get; set; } = default!;
+    [Parameter, EditorRequired] public IReadOnlyList<ExternalReviewBreakdownRow> Rows { get; set; } = [];
+    [Parameter] public string Label { get; set; } = "Reviews by reporting period";
+    [Parameter] public string RowHeading { get; set; } = "Standard review phase";
+    [Parameter] public string TotalLabel { get; set; } = "Total reviews";
+    [Parameter] public ExternalReviewBreakdownRow? Subtotal { get; set; }
+    [Parameter] public bool Busy { get; set; }
+    [Parameter] public EventCallback<ExternalReviewDrill> OnDrill { get; set; }
+}

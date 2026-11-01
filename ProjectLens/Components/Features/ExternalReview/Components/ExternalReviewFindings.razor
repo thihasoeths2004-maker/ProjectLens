@@ -1,0 +1,89 @@
+@using ProjectLens.Components.Features.ExternalReview.Models
+@inject TooltipService ActionTooltips
+@implements IDisposable
+@* Reuse column sizing in both views; only the main register reserves the default height. *@
+<RadzenDataGrid @ref="grid" TItem="ExternalReviewRow" Data="Rows" Count="@(ServerPaging ? Count : Rows.Count)" LoadData="@(ServerPaging ? OnLoadData : default)" Settings="@(ServerPaging ? Settings : null)" SettingsChanged="@(ServerPaging ? EventCallback.Factory.Create<DataGridSettings>(this, SaveGridSettings) : default)" RenderAsync="RestoreGridSettings" AllowPaging="@(ServerPaging || Rows.Count > 10)" @bind-PageSize="pageSize" PageSizeOptions="@([5, 10, 20, 30])" ShowPagingSummary="true" IsLoading="Loading" AllowSorting="ServerPaging" AllowMultiColumnSorting="false" GotoFirstPageOnSort="true" AllowColumnResize="true" GridLines="DataGridGridLines.Both" class="@(ServerPaging ? "er-grid er-finding-grid er-register-grid pl-frosted-pager" : "er-grid er-finding-grid pl-frosted-pager")" EmptyText="No reviews match this selection.">
+    <EmptyTemplate>@EmptyContent</EmptyTemplate>
+    <Columns>
+        @* Preserve page-relative numbering in server and expanded detail views. *@
+        <RadzenDataGridColumn TItem="ExternalReviewRow" Title="No" Sortable="false" Width="64px" MinWidth="64px" MaxWidth="64px" Resizable="false" Frozen="true" FrozenPosition="FrozenColumnPosition.Left" TextAlign="TextAlign.Center"><Template Context="row">@(Skip + Rows.TakeWhile(item => item.Id != row.Id).Count() + 1)</Template></RadzenDataGridColumn>
+        <RadzenDataGridColumn TItem="ExternalReviewRow" Property="ReviewNo" Title="Review No" Width="120px" MinWidth="100px" Resizable="true"><Template Context="row"><strong class="er-reference">@row.ReviewNo</strong></Template></RadzenDataGridColumn>
+        <RadzenDataGridColumn TItem="ExternalReviewRow" Property="ReviewDate" Title="Review date" Width="125px" MinWidth="125px" Resizable="true"><Template Context="row">@row.ReviewDate.ToString("yyyy-MM-dd")</Template></RadzenDataGridColumn>
+        <RadzenDataGridColumn TItem="ExternalReviewRow" Property="TaskName" Title="Task / member" Width="180px" MinWidth="160px" Resizable="true"><Template Context="row"><strong>@row.TaskName</strong><small class="er-subtext">@row.MemberName · @row.ProjectName</small></Template></RadzenDataGridColumn>
+        <RadzenDataGridColumn TItem="ExternalReviewRow" Property="ChildPhaseName" Title="Project phase" Width="150px" MinWidth="140px" Resizable="true" />
+        <RadzenDataGridColumn TItem="ExternalReviewRow" Property="CategoryJa" Title="Review category" Width="220px" MinWidth="200px" Resizable="true"><Template Context="row">@row.CategoryJa<small class="er-subtext">@row.CategoryEn</small></Template></RadzenDataGridColumn>
+        <RadzenDataGridColumn TItem="ExternalReviewRow" Property="ReviewPoint" Title="Review" Width="240px" MinWidth="180px" Resizable="true" />
+        <RadzenDataGridColumn TItem="ExternalReviewRow" Property="Remark" Title="Remark" Width="200px" MinWidth="160px" Resizable="true" />
+        @if (Rows.Any(row => row.Actions.Edit || row.Actions.Delete))
+        {
+            <RadzenDataGridColumn TItem="ExternalReviewRow" Title="Actions" Sortable="false" Width="105px" MinWidth="105px" MaxWidth="105px" Resizable="false" Frozen="true" FrozenPosition="FrozenColumnPosition.Right">
+                <Template Context="row"><div class="er-row-actions">
+                    @if (row.Actions.Edit) { <RadzenButton Icon="edit" ButtonStyle="ButtonStyle.Primary" Size="ButtonSize.Small" Click="@(() => Edit(row))" Disabled="Busy" aria-label="@($"Edit review {row.ReviewNo}")"
+                        MouseEnter="@(element => ShowActionTooltip(element, $"Edit review {row.ReviewNo}"))" MouseLeave="@(_ => CloseActionTooltip())" /> }
+                    @if (row.Actions.Delete) { <RadzenButton Icon="delete" ButtonStyle="ButtonStyle.Danger" Size="ButtonSize.Small" Click="@(() => Delete(row))" Disabled="Busy" aria-label="@($"Delete review {row.ReviewNo}")"
+                        MouseEnter="@(element => ShowActionTooltip(element, $"Delete review {row.ReviewNo}"))" MouseLeave="@(_ => CloseActionTooltip())" /> }
+                </div></Template>
+            </RadzenDataGridColumn>
+        }
+    </Columns>
+</RadzenDataGrid>
+
+@code {
+    [Parameter] public IReadOnlyList<ExternalReviewRow> Rows { get; set; } = [];
+    [Parameter] public EventCallback<ExternalReviewRow> OnEdit { get; set; }
+    [Parameter] public EventCallback<ExternalReviewRow> OnDelete { get; set; }
+    [Parameter] public bool Busy { get; set; }
+    [Parameter] public bool ServerPaging { get; set; }
+    [Parameter] public int Count { get; set; }
+    [Parameter] public int Skip { get; set; }
+    [Parameter] public bool Loading { get; set; }
+    [Parameter] public EventCallback<LoadDataArgs> OnLoadData { get; set; }
+    [Parameter] public DataGridSettings? Settings { get; set; }
+    [Parameter] public EventCallback<DataGridSettings> SettingsChanged { get; set; }
+    [Parameter] public RenderFragment? EmptyContent { get; set; }
+    private RadzenDataGrid<ExternalReviewRow>? grid;
+    private int pageSize = 10;
+    private bool settingsRestored;
+    private IReadOnlyList<ExternalReviewRow>? tooltipRows;
+    public int PageSize => pageSize;
+
+    private void ShowActionTooltip(ElementReference element, string text)
+    {
+        if (!Busy && !Loading) ExternalReviewActionTooltip.Open(ActionTooltips, element, text);
+    }
+    private void CloseActionTooltip() => ActionTooltips.Close();
+    private Task Edit(ExternalReviewRow row) { CloseActionTooltip(); return OnEdit.InvokeAsync(row); }
+    private Task Delete(ExternalReviewRow row) { CloseActionTooltip(); return OnDelete.InvokeAsync(row); }
+    protected override void OnParametersSet()
+    {
+        if (!ReferenceEquals(tooltipRows, Rows) || Busy || Loading) CloseActionTooltip();
+        tooltipRows = Rows;
+    }
+    public void Dispose() => CloseActionTooltip();
+
+    // Retain the main register pager while expanded details keep their own compact settings.
+    protected override void OnInitialized()
+    {
+        if (ServerPaging && Settings?.PageSize is { } size) pageSize = size;
+    }
+
+    // Update the wrapper's bound value before forwarding Radzen's settings to the page.
+    private Task SaveGridSettings(DataGridSettings value)
+    {
+        Settings = value;
+        return SettingsChanged.InvokeAsync(value);
+    }
+
+    // Restore once all saved columns have registered; column registration can span several renders.
+    private async Task RestoreGridSettings(DataGridRenderEventArgs<ExternalReviewRow> args)
+    {
+        var renderedGrid = args.Grid;
+        var savedColumns = Settings?.Columns;
+        if (!ServerPaging || settingsRestored || renderedGrid == null || savedColumns == null ||
+            !savedColumns.All(saved => renderedGrid.ColumnsCollection.Any(column => column.Property == saved.Property))) return;
+        settingsRestored = true;
+        await renderedGrid.ReloadSettings(true);
+    }
+
+    public Task FirstPage() => grid?.FirstPage() ?? Task.CompletedTask;
+}

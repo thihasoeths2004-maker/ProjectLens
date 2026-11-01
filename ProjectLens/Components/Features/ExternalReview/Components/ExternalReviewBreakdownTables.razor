@@ -1,0 +1,86 @@
+@using ProjectLens.Components.Features.ExternalReview.Models
+
+@* Keep the phase overview visible while rendering category rows only for expanded groups. *@
+<div class="er-breakdowns">
+    <section class="er-mother-breakdown" aria-labelledby="@(id + "-phases")">
+        <h3 id="@(id + "-phases")" class="er-breakdown-heading"><RadzenIcon Icon="account_tree" aria-hidden="true" /><span>Standard review phase breakdown</span></h3>
+        <ExternalReviewBreakdownMatrix Summary="Summary" Rows="data.Phases" Busy="Busy" OnDrill="OnDrill"
+            Label="Standard review phase reviews by reporting period" />
+    </section>
+    <section class="er-category-breakdown" aria-labelledby="@(id + "-categories")">
+        <div class="er-sectionbar">
+            <h3 id="@(id + "-categories")" class="er-breakdown-heading"><RadzenIcon Icon="category" aria-hidden="true" /><span>Category breakdown</span></h3>
+            <div class="er-breakdown-actions">
+                <label class="er-breakdown-zero"><input type="checkbox" @bind="State.ShowZeroCategories" disabled="@Busy" />Show zero-count categories</label>
+                <RadzenButton Text="@(AllExpanded ? "Collapse all" : "Expand all")" Size="ButtonSize.Small"
+                    ButtonStyle="ButtonStyle.Light" Click="ToggleAll" Disabled="@(Busy || data.Groups.Count == 0)" />
+            </div>
+        </div>
+        <div class="er-category-groups">
+            @foreach (var group in data.Groups)
+            {
+                var phase = group.Phase;
+                var expanded = State.IsExpanded(phase.ReviewPhaseId);
+                var categories = group.Categories.Where(category => State.ShowZeroCategories || category.Total > 0).ToArray();
+                var groupId = $"{id}-phase-{phase.ReviewPhaseId}";
+                <div @key="phase.ReviewPhaseId" class="er-category-group">
+                    <button type="button" class="er-category-toggle" aria-expanded="@(expanded ? "true" : "false")" aria-controls="@groupId"
+                        disabled="@Busy" @onclick="() => TogglePhase(phase.ReviewPhaseId)">
+                        <RadzenIcon Icon="@(expanded ? "expand_more" : "chevron_right")" aria-hidden="true" />
+                        <i class="er-category-dot" style="background: @ExternalReviewChartData.ColorForPhase(phase.ReviewPhaseId, Summary)" aria-hidden="true"></i>
+                        <span class="er-category-group-name">@phase.Name</span>
+                        <span class="er-category-group-count"><strong>@phase.Total @(phase.Total == 1 ? "review" : "reviews")</strong><span> · @categories.Length @(categories.Length == 1 ? "category" : "categories")</span></span>
+                    </button>
+                    <div id="@groupId" hidden="@(!expanded)">
+                        @if (expanded)
+                        {
+                            @if (categories.Length > 0)
+                            {
+                                <ExternalReviewBreakdownMatrix Summary="Summary" Rows="categories" Subtotal="phase"
+                                    RowHeading="Review category" TotalLabel="Phase subtotal" Label="@($"{phase.Name} category reviews by reporting period")"
+                                    Busy="Busy" OnDrill="OnDrill" />
+                            }
+                            else { <p class="er-help er-category-empty">No reviews for this phase in the selected range.</p> }
+                        }
+                    </div>
+                </div>
+            }
+        </div>
+    </section>
+</div>
+
+@code {
+    [Parameter, EditorRequired] public ExternalReviewSummary Summary { get; set; } = default!;
+    [Parameter] public int? MotherId { get; set; }
+    [Parameter] public bool Busy { get; set; }
+    [Parameter] public EventCallback<ExternalReviewDrill> OnDrill { get; set; }
+    [Parameter] public ExternalReviewBreakdownState State { get; set; } = new();
+    private readonly string id = $"er-breakdown-{Guid.NewGuid():N}";
+    private ExternalReviewBreakdownData data = default!;
+    private ExternalReviewSummary? lastSummary;
+    private int? lastMotherId;
+    private bool AllExpanded => State.AllExpanded(data.Groups);
+
+    // Rebuild cached rows only when report data changes; retain local choices across interval and tab changes.
+    protected override void OnParametersSet()
+    {
+        var motherChanged = lastMotherId != MotherId;
+        if (ReferenceEquals(lastSummary, Summary) && !motherChanged) return;
+        data = new(Summary, MotherId);
+        State.Synchronize(data.Groups, MotherId);
+        lastSummary = Summary;
+        lastMotherId = MotherId;
+    }
+
+    private void TogglePhase(int phaseId)
+    {
+        if (Busy) return;
+        State.TogglePhase(phaseId);
+    }
+
+    private void ToggleAll()
+    {
+        if (Busy) return;
+        State.ToggleAll(data.Groups);
+    }
+}

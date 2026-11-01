@@ -16,10 +16,17 @@ public static class StaffDataInitializer
         ("tasks.edit", "Edit tasks", "Tasks", "Edit task rows and phase data.", 30),
         ("tasks.delete", "Delete tasks", "Tasks", "Remove tasks and task details.", 40),
         ("tasks.export", "Export tasks", "Tasks", "Export task data.", 50),
+        // External Review actions are separate grants; report generation is deferred.
+        ("externalreviews.view", "View external reviews", "External Review", "View assigned-project findings and weekly/monthly summaries.", 10),
+        ("externalreviews.add", "Add external reviews", "External Review", "Add numbered external review findings.", 20),
+        ("externalreviews.edit", "Edit external reviews", "External Review", "Edit external review findings.", 30),
+        ("externalreviews.delete", "Delete external reviews", "External Review", "Delete individual external review findings.", 40),
         ("staff.view", "View staff", "Staff", "Open the staff directory.", 10),
         ("staff.manage", "Manage staff", "Staff", "Register, edit, and remove staff.", 20),
         ("holidays.manage", "Manage holidays", "Configuration", "Maintain the working calendar.", 10),
-        ("permissions.manage", "Manage permissions", "Configuration", "Assign permissions by role and team.", 20)
+        ("permissions.manage", "Manage permissions", "Configuration", "Assign permissions by role and team.", 20),
+        // Setup remains delegable through Role Permission; shared category maintenance is administrator-only.
+        ("externalreviews.setup", "Manage External Review setup", "Configuration", "Manage assigned-project phase mappings. Review categories are administrator-only. Requires View external reviews.", 30)
     ];
 
     public static async Task InitializeAsync(IDbContextFactory<ApplicationDbContext> contextFactory, CancellationToken cancellationToken = default)
@@ -68,6 +75,8 @@ public static class StaffDataInitializer
         foreach (var item in PermissionCatalog)
         {
             if (!existing.ContainsKey(item.Key)) db.Permissions.Add(new Permission { Key = item.Key, Name = item.Name, Module = item.Module, Description = item.Description, SortOrder = item.SortOrder });
+            // Correct the narrowed setup description without changing any role/team assignments.
+            else if (item.Key == "externalreviews.setup") existing[item.Key].Description = item.Description;
         }
         await db.SaveChangesAsync(cancellationToken);
         // Permission assignments are administrator-managed data. Startup may add missing catalog definitions, but must never grant or restore role/team assignments.

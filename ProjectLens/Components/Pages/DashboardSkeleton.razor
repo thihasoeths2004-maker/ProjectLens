@@ -1,0 +1,58 @@
+<div class="dashboard-skeleton dashboard-skeleton--@Layout.ToLowerInvariant()" role="@(Announce ? "status" : null)" aria-busy="@(Announce ? "true" : null)">
+    @if (Announce) { <span class="visually-hidden">@Label</span> }
+    <div class="skeleton-content" aria-hidden="true">
+        @if (Layout == "Page")
+        {
+            <DashboardSkeleton Layout="Delivery" Announce="false" />
+            <div class="skeleton-review-heading"><span class="skeleton-block skeleton-title"></span><span class="skeleton-block skeleton-control"></span></div>
+            <DashboardSkeleton Layout="Reviews" Announce="false" />
+        }
+        else if (Layout == "Delivery")
+        {
+            <div class="dashboard-kpis">
+                @for (var i = 0; i < 4; i++)
+                {
+                    <div class="dashboard-panel skeleton-kpi"><span class="skeleton-block skeleton-caption"></span><span class="skeleton-block skeleton-value"></span><span class="skeleton-block skeleton-note"></span></div>
+                }
+            </div>
+            <div class="dashboard-primary-grid">
+                <div class="dashboard-panel"><div class="skeleton-panel-heading"><span class="skeleton-block skeleton-title"></span><span class="skeleton-block skeleton-caption"></span></div><DashboardSkeleton Layout="Projects" Announce="false" /><div class="skeleton-footer"><span class="skeleton-block skeleton-caption"></span></div></div>
+                <div class="dashboard-panel"><div class="skeleton-panel-heading"><span class="skeleton-block skeleton-title"></span><span class="skeleton-block skeleton-control"></span></div><DashboardSkeleton Layout="Attention" Announce="false" /><div class="skeleton-footer"><span class="skeleton-block skeleton-caption"></span></div></div>
+            </div>
+        }
+        else if (Layout == "Projects")
+        {
+            <div class="skeleton-table-header"><span class="skeleton-block"></span><span class="skeleton-block"></span><span class="skeleton-block"></span></div>
+            @for (var i = 0; i < 4; i++)
+            {
+                <div class="skeleton-project-row"><div><span class="skeleton-block skeleton-title"></span><span class="skeleton-block skeleton-caption"></span></div><span class="skeleton-block skeleton-track"></span><span class="skeleton-block skeleton-tag"></span></div>
+            }
+        }
+        else if (Layout == "Attention")
+        {
+            @for (var i = 0; i < 3; i++)
+            {
+                <div class="skeleton-attention-row"><span class="skeleton-block skeleton-title"></span><span class="skeleton-block skeleton-caption"></span><span class="skeleton-block skeleton-note"></span></div>
+            }
+        }
+        else if (Layout == "Reviews")
+        {
+            <div class="dashboard-review-grid">
+                <div class="dashboard-panel"><div class="skeleton-panel-heading"><span class="skeleton-block skeleton-title"></span><span class="skeleton-block skeleton-caption"></span></div>
+                    <div class="skeleton-category-list">@for (var i = 0; i < 4; i++) { <div class="skeleton-category-row"><span class="skeleton-block skeleton-caption"></span><span class="skeleton-block skeleton-track"></span></div> }</div>
+                    <div class="skeleton-footer"><span class="skeleton-block skeleton-caption"></span></div>
+                </div>
+                <div class="dashboard-panel"><div class="skeleton-panel-heading"><span class="skeleton-block skeleton-title"></span><span class="skeleton-block skeleton-caption"></span></div>
+                    <div class="skeleton-chart"><span class="skeleton-block"></span><span class="skeleton-block"></span><span class="skeleton-block"></span><span class="skeleton-block"></span><span class="skeleton-block"></span></div>
+                    <div class="skeleton-footer"><span class="skeleton-block skeleton-caption"></span></div>
+                </div>
+            </div>
+        }
+    </div>
+</div>
+
+@code {
+    [Parameter] public string Layout { get; set; } = "Page";
+    [Parameter] public string Label { get; set; } = "Loading dashboard summaries…";
+    [Parameter] public bool Announce { get; set; } = true;
+}

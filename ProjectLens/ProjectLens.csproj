@@ -30,4 +30,8 @@
     <ProjectReference Include="..\ProjectLens.Shared\ProjectLens.Shared.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <EmbeddedResource Include="Resources\Excel\ExternalReviewDefault.xlsx" LogicalName="ProjectLens.Resources.Excel.ExternalReviewDefault.xlsx" />
+  </ItemGroup>
+
 </Project>

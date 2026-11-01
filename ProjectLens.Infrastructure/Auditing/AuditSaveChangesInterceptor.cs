@@ -101,6 +101,8 @@ namespace ProjectLens.Infrastructure.Auditing
                     return null;
             }
 
+            SetExternalReviewAuditFields(entry, databaseValues, staffId);
+
             foreach (var property in entry.Properties)
             {
                 var propertyName = property.Metadata.Name;
@@ -182,6 +184,39 @@ namespace ProjectLens.Infrastructure.Auditing
                 ChangesJson = JsonSerializer.Serialize(changes),
                 Source = "Application"
             };
+        }
+
+        private static void SetExternalReviewAuditFields(
+            EntityEntry entry,
+            PropertyValues? databaseValues,
+            int? staffId)
+        {
+            if (entry.Entity is not (ExternalReviewPhase or ExternalReviewPhaseCategory or ExternalReviewPhaseMapping or ExternalReview) ||
+                entry.State == EntityState.Deleted)
+                return;
+
+            // Only initial system-created mother definitions may have no actor.
+            if (staffId is null && !(entry.State == EntityState.Added && entry.Entity is ExternalReviewPhase))
+                throw new InvalidOperationException("A signed-in staff member is required to save external review data.");
+
+            if (entry.State == EntityState.Added)
+            {
+                entry.Property(nameof(ExternalReview.CreatedAt)).CurrentValue = DateTime.UtcNow;
+                entry.Property(nameof(ExternalReview.CreatedById)).CurrentValue = staffId;
+                entry.Property(nameof(ExternalReview.UpdatedAt)).CurrentValue = null;
+                entry.Property(nameof(ExternalReview.UpdatedById)).CurrentValue = null;
+                return;
+            }
+
+            // Creation metadata is immutable even when a detached entity carries altered values.
+            foreach (var name in new[] { nameof(ExternalReview.CreatedAt), nameof(ExternalReview.CreatedById) })
+            {
+                entry.Property(name).OriginalValue = databaseValues![name];
+                entry.Property(name).CurrentValue = databaseValues![name];
+                entry.Property(name).IsModified = false;
+            }
+            entry.Property(nameof(ExternalReview.UpdatedAt)).CurrentValue = DateTime.UtcNow;
+            entry.Property(nameof(ExternalReview.UpdatedById)).CurrentValue = staffId;
         }
 
         private static int? GetIntPropertyValue(

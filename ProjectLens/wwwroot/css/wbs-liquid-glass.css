@@ -1,5 +1,5 @@
 /* Scoped WBS surfaces. Radzen portals retain their explicit menu/help markers. */
-:where(.wbs-settings-drawer, .wbs-progress-dialog, .wbs-liquid-popup, :is(.rz-dropdown-panel, .rz-multiselect-panel):has([style*="--wbs-liquid-menu"]),
+:where(.wbs-settings-drawer, .pl-workspace-filters, .wbs-progress-dialog, .wbs-liquid-popup, :is(.rz-dropdown-panel, .rz-multiselect-panel):has([style*="--wbs-liquid-menu"]),
     [style*="--wbs-liquid-tooltip"], .rz-tooltip:is([style*="--wbs-liquid-tooltip"], :has([style*="--wbs-liquid-tooltip"]))) {
     --wbs-glass-surface: rgba(28, 44, 66, .76);
     --wbs-glass-wash: rgba(34, 52, 78, .58);
@@ -15,7 +15,7 @@
 }
 
 html:has(#radzen-theme-link[href*="material"]:not([href*="-dark"]))
-:where(.wbs-settings-drawer, .wbs-progress-dialog, .wbs-liquid-popup, :is(.rz-dropdown-panel, .rz-multiselect-panel):has([style*="--wbs-liquid-menu"]),
+:where(.wbs-settings-drawer, .pl-workspace-filters, .wbs-progress-dialog, .wbs-liquid-popup, :is(.rz-dropdown-panel, .rz-multiselect-panel):has([style*="--wbs-liquid-menu"]),
     [style*="--wbs-liquid-tooltip"], .rz-tooltip:is([style*="--wbs-liquid-tooltip"], :has([style*="--wbs-liquid-tooltip"]))) {
     --wbs-glass-surface: rgba(255, 255, 255, .62);
     --wbs-glass-wash: rgba(240, 247, 255, .42);
@@ -27,7 +27,7 @@ html:has(#radzen-theme-link[href*="material"]:not([href*="-dark"]))
     --wbs-glass-check-ink: #ffffff;
 }
 
-#wbs-settings-drawer {
+:is(#wbs-settings-drawer, .pl-workspace-filters) {
     /* Static glass surfaces also keep nested frosted buttons filter-free. */
     --wbs-frost-backdrop: none;
     --wbs-glass-shadow: inset 0 1px 0 var(--wbs-glass-shine),
@@ -202,43 +202,43 @@ html:has(#radzen-theme-link[href*="-dark"]) .wbs-progress-dialog.pl-smoky-glass.
     }
 }
 
-#wbs-settings-drawer :is(.project-selector, .project-selector-icon, .project-selector-summary,
+:is(#wbs-settings-drawer, .pl-workspace-filters) :is(.project-selector, .project-selector-icon, .project-selector-summary,
     .project-selector-dropdown, .rz-chip, .wbs-progress-hero, .wbs-phase-progress, .wbs-progress-count) {
     border: 1px solid var(--wbs-glass-edge);
     box-shadow: var(--wbs-glass-shadow);
     backdrop-filter: none;
     -webkit-backdrop-filter: none;
 }
-#wbs-settings-drawer :is(.project-selector, .project-selector-icon, .project-selector-summary,
+:is(#wbs-settings-drawer, .pl-workspace-filters) :is(.project-selector, .project-selector-icon, .project-selector-summary,
     .project-selector-dropdown, .rz-chip) {
     background: linear-gradient(155deg, var(--wbs-glass-surface), var(--wbs-glass-wash));
     color: var(--wbs-glass-ink);
     transition: border-color 160ms ease, background-color 160ms ease,
         transform 160ms var(--wbs-glass-ease);
 }
-#wbs-settings-drawer .project-selector { padding: 6px; gap: 8px; border-radius: 18px; }
-#wbs-settings-drawer .project-selector-icon { width: 38px; height: 38px; border-radius: 13px; }
-#wbs-settings-drawer .project-selector-icon .rzi { color: #168bba; text-shadow: 0 2px 3px rgba(0, 137, 198, .2); }
-#wbs-settings-drawer .project-selector-dropdown { border-radius: 14px; min-height: 42px; }
-#wbs-settings-drawer .project-selector-summary { align-self: stretch; align-items: center; border-radius: 13px; color: var(--wbs-glass-muted); }
-#wbs-settings-drawer .project-selector-count { color: var(--wbs-glass-blue); }
-#wbs-settings-drawer .phase-selector-label { color: var(--wbs-glass-muted); }
-#wbs-settings-drawer .rz-chip {
+:is(#wbs-settings-drawer, .pl-workspace-filters) .project-selector { padding: 6px; gap: 8px; border-radius: 18px; }
+:is(#wbs-settings-drawer, .pl-workspace-filters) .project-selector-icon { width: 38px; height: 38px; border-radius: 13px; }
+:is(#wbs-settings-drawer, .pl-workspace-filters) .project-selector-icon .rzi { color: #168bba; text-shadow: 0 2px 3px rgba(0, 137, 198, .2); }
+:is(#wbs-settings-drawer, .pl-workspace-filters) .project-selector-dropdown { border-radius: 14px; min-height: 42px; }
+:is(#wbs-settings-drawer, .pl-workspace-filters) .project-selector-summary { align-self: stretch; align-items: center; border-radius: 13px; color: var(--wbs-glass-muted); }
+:is(#wbs-settings-drawer, .pl-workspace-filters) .project-selector-count { color: var(--wbs-glass-blue); }
+:is(#wbs-settings-drawer, .pl-workspace-filters) .phase-selector-label { color: var(--wbs-glass-muted); }
+:is(#wbs-settings-drawer, .pl-workspace-filters) .rz-chip {
     --rz-chip-border-radius: 10px;
     border-radius: 10px;
     background-color: color-mix(in srgb, var(--wbs-glass-blue) 8%, transparent);
 }
-#wbs-settings-drawer .project-selector-dropdown:not(.rz-state-disabled):hover {
+:is(#wbs-settings-drawer, .pl-workspace-filters) .project-selector-dropdown:not(.rz-state-disabled):hover {
     border-color: color-mix(in srgb, var(--wbs-glass-blue) 32%, var(--wbs-glass-edge));
     box-shadow: var(--wbs-glass-shadow), 0 3px 12px color-mix(in srgb, var(--wbs-glass-blue) 9%, transparent);
 }
-#wbs-settings-drawer .project-selector-dropdown:focus-within { outline-color: var(--wbs-glass-blue); }
-#wbs-settings-drawer :is(.rz-dropdown-trigger, .rz-dropdown-clear-icon, .rz-chip-remove) {
+:is(#wbs-settings-drawer, .pl-workspace-filters) .project-selector-dropdown:focus-within { outline-color: var(--wbs-glass-blue); }
+:is(#wbs-settings-drawer, .pl-workspace-filters) :is(.rz-dropdown-trigger, .rz-dropdown-clear-icon, .rz-chip-remove) {
     color: var(--wbs-glass-muted);
     transition: color 180ms ease, transform 240ms var(--wbs-glass-ease), background-color 180ms ease;
 }
-#wbs-settings-drawer .rz-dropdown[aria-expanded="true"] .rz-dropdown-trigger { transform: rotate(180deg); }
-#wbs-settings-drawer :is(.rz-dropdown-clear-icon, .rz-chip-remove):hover { color: var(--wbs-glass-blue); transform: scale(1.12); }
+:is(#wbs-settings-drawer, .pl-workspace-filters) .rz-dropdown[aria-expanded="true"] .rz-dropdown-trigger { transform: rotate(180deg); }
+:is(#wbs-settings-drawer, .pl-workspace-filters) :is(.rz-dropdown-clear-icon, .rz-chip-remove):hover { color: var(--wbs-glass-blue); transform: scale(1.12); }
 
 .task-details-page .wbs-settings-drawer .wbs-progress-summary {
     /* Keep the reflective rims; limit soft shadows to the card surfaces instead
@@ -357,8 +357,36 @@ html:has(#radzen-theme-link[href*="-dark"]) .wbs-progress-dialog .wbs-phase-prog
 :is(#wbs-settings-drawer, .wbs-progress-dialog) .wbs-progress-tabs .rz-tabview-nav li button { min-height: 36px; color: var(--wbs-glass-muted); transition: color 200ms ease; }
 :is(#wbs-settings-drawer, .wbs-progress-dialog) .wbs-progress-tabs .rz-tabview-nav li.rz-tabview-selected button { color: var(--wbs-glass-blue); }
 #wbs-settings-drawer .wbs-progress-tabs .rz-tabview-nav li:not(.rz-tabview-selected):hover { background: color-mix(in srgb, var(--wbs-glass-blue) 5%, transparent); }
+/* Opt-in tabs share the progress dialog's palette and static selection rules. */
+.pl-frosted-tabs {
+    --wbs-glass-surface: #f7fafd;
+    --wbs-glass-wash: #e2eaf2;
+    --wbs-glass-edge: #bcc9d8;
+    --wbs-glass-shine: rgba(255, 255, 255, .72);
+    --wbs-glass-blue: #1c61d2;
+    --wbs-glass-muted: #496383;
+    --wbs-glass-shadow: inset 0 1px 0 var(--wbs-glass-shine);
+    --wbs-summary-tab-active: linear-gradient(180deg, color-mix(in srgb, var(--wbs-glass-blue) 5%, var(--wbs-glass-surface)), color-mix(in srgb, var(--wbs-glass-blue) 13%, var(--wbs-glass-surface)));
+    --wbs-summary-tab-shadow: inset 0 1px 0 var(--wbs-glass-shine);
+}
+html:has(#radzen-theme-link[href*="-dark"]) .pl-frosted-tabs {
+    --wbs-glass-surface: #37485c;
+    --wbs-glass-wash: #2b3a4d;
+    --wbs-glass-edge: #586a80;
+    --wbs-glass-shine: rgba(227, 238, 251, .12);
+    --wbs-glass-blue: #91c5ff;
+    --wbs-glass-muted: #bbcee4;
+}
+.pl-frosted-tabs .rz-tabview-nav { display: flex; flex-wrap: wrap; margin: 0; }
+.pl-frosted-tabs .rz-tabview-nav li { flex: 1 1 160px; min-width: 0; margin: 0; }
+.pl-frosted-tabs .rz-tabview-nav li::after { display: none; }
+.pl-frosted-tabs .rz-tabview-nav li button { width: 100%; justify-content: center; gap: 9px; min-height: 36px; padding: 8px 10px; font-size: 13px; font-weight: 500; letter-spacing: .025em; text-transform: none; white-space: normal; color: var(--wbs-glass-muted); }
+.pl-frosted-tabs .rz-tabview-nav li.rz-tabview-selected button { color: var(--wbs-glass-blue); font-weight: 700; }
+.pl-frosted-tabs .rz-tabview-nav .rzi { font-size: 18px; color: inherit; }
+.pl-frosted-tabs .rz-tabview-nav li button:focus-visible { outline: 2px solid var(--wbs-glass-blue); outline-offset: -3px; border-radius: 8px; }
+@media (pointer: coarse) { .pl-frosted-tabs .rz-tabview-nav li button { min-height: 44px; } }
 /* The dialog selects a static frosted tile, without a sliding glass layer. */
-.wbs-progress-dialog .wbs-progress-summary .wbs-progress-tabs .rz-tabview-nav {
+:is(.wbs-progress-dialog .wbs-progress-summary .wbs-progress-tabs, .pl-frosted-tabs) .rz-tabview-nav {
     width: min(100%, 360px);
     gap: 4px;
     padding: 4px;
@@ -367,8 +395,8 @@ html:has(#radzen-theme-link[href*="-dark"]) .wbs-progress-dialog .wbs-phase-prog
     background: linear-gradient(180deg, var(--wbs-glass-surface), var(--wbs-glass-wash));
     box-shadow: var(--wbs-glass-shadow);
 }
-.wbs-progress-dialog .wbs-progress-tabs .rz-tabview-nav::before { content: none; }
-.wbs-progress-dialog .wbs-progress-summary .wbs-progress-tabs .rz-tabview-nav li {
+:is(.wbs-progress-dialog .wbs-progress-tabs, .pl-frosted-tabs) .rz-tabview-nav::before { content: none; }
+:is(.wbs-progress-dialog .wbs-progress-summary .wbs-progress-tabs, .pl-frosted-tabs) .rz-tabview-nav li {
     box-sizing: border-box;
     border: 1px solid transparent;
     border-radius: 15px;
@@ -376,12 +404,12 @@ html:has(#radzen-theme-link[href*="-dark"]) .wbs-progress-dialog .wbs-phase-prog
     box-shadow: none;
     transition: none;
 }
-.wbs-progress-dialog .wbs-progress-summary .wbs-progress-tabs .rz-tabview-nav li.rz-tabview-selected {
+:is(.wbs-progress-dialog .wbs-progress-summary .wbs-progress-tabs, .pl-frosted-tabs) .rz-tabview-nav li.rz-tabview-selected {
     border-color: color-mix(in srgb, var(--wbs-glass-blue) 45%, var(--wbs-glass-edge));
     background: var(--wbs-summary-tab-active);
     box-shadow: var(--wbs-summary-tab-shadow);
 }
-.wbs-progress-dialog .wbs-progress-summary .wbs-progress-tabs .rz-tabview-nav li:not(.rz-tabview-selected):hover {
+:is(.wbs-progress-dialog .wbs-progress-summary .wbs-progress-tabs, .pl-frosted-tabs) .rz-tabview-nav li:not(.rz-tabview-selected):hover {
     border-color: transparent;
     background: color-mix(in srgb, var(--wbs-glass-blue) 6%, var(--wbs-glass-surface));
     box-shadow: none;

@@ -1,0 +1,183 @@
+@using ProjectLens.Application.Interfaces.Services
+@using ProjectLens.Components.Features.ExternalReview.Models
+@using ProjectLens.Shared.Exceptions
+@implements IDisposable
+@inject IExternalReviewService Service
+@inject DialogService Dialogs
+@inject ILogger<ExternalReviewEditor> Logger
+
+@* Task, child and category choices follow the selected mother; the service revalidates ownership. *@
+<div class="er-finding-editor @(Tasks.Count == 0 ? "er-finding-no-tasks" : null)" aria-label="External review form">
+<p class="er-help er-finding-intro">@ProjectName · One Review No and one category per review.</p>
+@if (validation?.GeneralError is { } error)
+{
+    <div class="pl-smoky-glass pl-glass-message wbs-frosted er-alert er-validation-alert er-error-alert" role="alert">
+        <div class="wbs-validation-summary">
+            <div class="wbs-validation-heading">
+                <span class="wbs-validation-warning-icon" aria-hidden="true"><RadzenIcon Icon="error_outline" /></span>
+                <span class="wbs-validation-title">@error</span>
+            </div>
+        </div>
+    </div>
+}
+<EditForm EditContext="editContext" OnValidSubmit="Save">
+    <DataAnnotationsValidator />
+    <fieldset disabled="@busy" class="er-form">
+        <div class="er-finding-fields er-span">
+        <div class="er-field"><label for="er-edit-date">Review date *</label><RadzenDatePicker TValue="DateTime?" Name="er-edit-date" @bind-Value="model.ReviewDate" DateFormat="dd MMM yyyy" AllowInput="true" AllowClear="true" Disabled="@busy" InputAttributes="@(new Dictionary<string, object> { ["id"] = "er-edit-date", ["aria-label"] = "Review date" })" /><ValidationMessage For="@(() => model.ReviewDate)" /></div>
+        <label class="er-field"><span>Review No *</span><InputText @ref="reviewNumberInput" @bind-Value="model.ReviewNo" class="er-input" maxlength="50" autofocus /><ValidationMessage For="@(() => model.ReviewNo)" /></label>
+        </div>
+        <section class="er-finding-group er-span" aria-label="Phase and assignment">
+        <h3>Phase &amp; assignment</h3>
+        <div class="er-finding-fields">
+        <div class="er-field"><label for="er-edit-mother">Standard review phase *</label><RadzenDropDown TValue="int" Name="er-edit-mother" aria-label="Standard review phase" Data="@Phases" TextProperty="Name" ValueProperty="Id" @bind-Value="model.ReviewPhaseId" Change="@(_ => MotherChanged())" Disabled="@busy" PopupStyle="--wbs-liquid-menu: 1" /><ValidationMessage For="@(() => model.ReviewPhaseId)" /></div>
+        <div class="er-field"><label for="er-edit-child">Project phase *</label><RadzenDropDown TValue="int" Name="er-edit-child" aria-label="Project phase" Data="@Children" TextProperty="Name" ValueProperty="Id" @bind-Value="model.ProjectPhaseId" Change="@(_ => ChildChanged())" Disabled="@busy" PopupStyle="--wbs-liquid-menu: 1" /><ValidationMessage For="@(() => model.ProjectPhaseId)" /></div>
+        <div class="er-field"><label for="er-edit-task">Task / program *</label><RadzenDropDown TValue="int" Name="er-edit-task" aria-label="Task or program" Data="@Tasks" TextProperty="Name" ValueProperty="Id" AllowFiltering="true" FilterCaseSensitivity="FilterCaseSensitivity.CaseInsensitive" @bind-Value="model.TaskDetailId" Change="@(_ => TaskChanged())" Disabled="@(busy || Tasks.Count == 0)" PopupStyle="--wbs-liquid-menu: 1; max-height: 320px" />
+            @if (Tasks.Count == 0) { <p class="er-help" role="status">@(Lookups.TasksRestrictedToAssignee ? "No tasks are assigned to you in this phase." : "No tasks are available in this phase.")</p> }
+            @if (Tasks.Count > 0) { <ValidationMessage For="@(() => model.TaskDetailId)" /> }</div>
+        <div class="er-field"><label for="er-edit-member" class="er-finding-member-label"><span>Responsible member *</span><small>Automatic</small></label><RadzenDropDown TValue="int" Name="er-edit-member" aria-label="Responsible member" Data="@Lookups.Members" TextProperty="Name" ValueProperty="Id" Value="model.MemberId" ValueExpression="@(() => model.MemberId)" Disabled="true" />@if (Tasks.Count > 0) { <ValidationMessage For="@(() => model.MemberId)" /> }</div>
+        </div>
+        <p class="er-help er-finding-assignment-help">The responsible member is selected automatically from the task's assignee and must be assigned to the project on the review date.</p>
+        </section>
+        <section class="er-finding-group er-span" aria-label="Review details">
+        <h3>Review details</h3>
+        <div class="er-finding-fields">
+        <div class="er-field er-span"><label for="er-edit-category">Review category *</label><RadzenDropDown TValue="int" Name="er-edit-category" aria-label="Review category" Data="@Categories" TextProperty="DisplayName" ValueProperty="Id" AllowFiltering="true" FilterCaseSensitivity="FilterCaseSensitivity.CaseInsensitive" @bind-Value="model.CategoryId" Disabled="@busy" PopupStyle="--wbs-liquid-menu: 1; max-height: 320px" /><ValidationMessage For="@(() => model.CategoryId)" /></div>
+        <label class="er-field er-span"><span>Review <small class="er-finding-optional">(optional)</small></span><InputTextArea @bind-Value="model.ReviewPoint" class="er-input" rows="3" maxlength="2000" /><ValidationMessage For="@(() => model.ReviewPoint)" /></label>
+        <label class="er-field er-span"><span>Remark <small class="er-finding-optional">(optional)</small></span><InputTextArea @bind-Value="model.Remark" class="er-input" rows="2" maxlength="2000" /><ValidationMessage For="@(() => model.Remark)" /></label>
+        </div>
+        </section>
+    </fieldset>
+    <div class="er-dialog-actions">
+        <button type="button" class="pl-glass-button" disabled="@busy" @onclick="() => Dialogs.Close()">Cancel</button>
+        @if (Original == null) { <button type="button" class="pl-glass-button pl-glass-button--primary" disabled="@(busy || Tasks.Count == 0)" @onclick="SaveAnother">Save &amp; add another</button> }
+        <button type="submit" class="pl-glass-button pl-glass-button--primary" disabled="@(busy || Tasks.Count == 0)">@(busy ? "Saving…" : "Save review")</button>
+    </div>
+</EditForm>
+</div>
+
+@code {
+    [Parameter] public int ProjectId { get; set; }
+    [Parameter] public string ProjectName { get; set; } = "";
+    [Parameter] public ExternalReviewLookups Lookups { get; set; } = new([], [], [], [], []);
+    [Parameter] public ExternalReviewRow? Original { get; set; }
+    [Parameter] public int? InitialMotherId { get; set; }
+    [Parameter] public DateOnly Today { get; set; }
+    [Parameter] public EventCallback<ExternalReviewRow> OnSaved { get; set; }
+    [Parameter] public EventCallback<bool> BusyChanged { get; set; }
+    private ExternalReviewEditModel model = new();
+    private EditContext editContext = default!;
+    private ExternalReviewEditorValidation? validation;
+    private InputText? reviewNumberInput;
+    private bool busy, focusReviewNumber;
+    private IReadOnlyList<ExternalReviewPhaseOption> Phases = [];
+    private IReadOnlyList<ExternalReviewChildOption> Children = [];
+    private IReadOnlyList<ExternalReviewTaskOption> Tasks = [];
+    private IReadOnlyList<CategoryChoice> Categories = [];
+    private sealed record CategoryChoice(int Id, string DisplayName);
+
+    // Retain inactive references only for the existing finding; new choices remain active.
+    protected override void OnInitialized()
+    {
+        Phases = Lookups.Phases.Where(p => p.IsActive || p.Id == Original?.ReviewPhaseId).ToList();
+        if (Original is { } row)
+        {
+            model = new() { ReviewPhaseId = row.ReviewPhaseId, ProjectPhaseId = row.ProjectPhaseId, TaskDetailId = row.TaskDetailId,
+                MemberId = row.MemberId, ReviewNo = row.ReviewNo, ReviewDate = row.ReviewDate.ToDateTime(TimeOnly.MinValue),
+                CategoryId = row.ReviewPhaseCategoryId, ReviewPoint = row.ReviewPoint, Remark = row.Remark };
+            RefreshChoices();
+            TaskChanged();
+        }
+        else
+        {
+            model.ReviewDate = Today.ToDateTime(TimeOnly.MinValue);
+            model.ReviewPhaseId = Phases.FirstOrDefault(p => p.Id == InitialMotherId)?.Id
+                ?? Phases.FirstOrDefault(p => Lookups.Children.Any(c => c.ReviewPhaseId == p.Id && Lookups.Tasks.Any(t => t.ProjectPhaseId == c.Id)))?.Id
+                ?? Phases.FirstOrDefault(p => Lookups.Children.Any(c => c.ReviewPhaseId == p.Id))?.Id
+                ?? Phases.FirstOrDefault()?.Id ?? 0;
+            MotherChanged();
+        }
+        editContext = new(model);
+        validation = new(editContext);
+        validation.Changed += StateHasChanged;
+    }
+
+    // Repeated entry returns keyboard focus to the next finding's reference number.
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!focusReviewNumber || reviewNumberInput?.Element is not { } element) return;
+        focusReviewNumber = false;
+        await element.FocusAsync();
+    }
+
+    private void RefreshChoices()
+    {
+        Children = Lookups.Children.Where(p => p.ReviewPhaseId == model.ReviewPhaseId).ToList();
+        Tasks = Lookups.Tasks.Where(t => t.ProjectPhaseId == model.ProjectPhaseId).ToList();
+        // Label the existing inactive category without offering it for new findings.
+        Categories = Lookups.Categories
+            .Where(c => c.ReviewPhaseId == model.ReviewPhaseId && (c.IsActive || c.Id == Original?.ReviewPhaseCategoryId))
+            .Select(c => new CategoryChoice(c.Id, c.IsActive ? c.NameJa : $"{c.NameJa} (Inactive)"))
+            .ToList();
+    }
+    private void MotherChanged()
+    {
+        model.ProjectPhaseId = Lookups.Children.FirstOrDefault(p => p.ReviewPhaseId == model.ReviewPhaseId && Lookups.Tasks.Any(t => t.ProjectPhaseId == p.Id))?.Id
+            ?? Lookups.Children.FirstOrDefault(p => p.ReviewPhaseId == model.ReviewPhaseId)?.Id ?? 0;
+        model.CategoryId = Lookups.Categories.FirstOrDefault(c => c.ReviewPhaseId == model.ReviewPhaseId && c.IsActive)?.Id ?? 0;
+        ChildChanged();
+        validation?.ClearForField(nameof(model.ReviewPhaseId));
+        NotifyDependentField(nameof(model.ProjectPhaseId));
+        NotifyDependentField(nameof(model.CategoryId));
+    }
+    private void ChildChanged()
+    {
+        model.TaskDetailId = Lookups.Tasks.FirstOrDefault(t => t.ProjectPhaseId == model.ProjectPhaseId)?.Id ?? 0;
+        RefreshChoices();
+        TaskChanged();
+        validation?.ClearForField(nameof(model.ProjectPhaseId));
+        NotifyDependentField(nameof(model.TaskDetailId));
+    }
+    private void TaskChanged()
+    {
+        var member = Tasks.FirstOrDefault(t => t.Id == model.TaskDetailId)?.StaffId;
+        model.MemberId = Lookups.Members.FirstOrDefault(m => m.Id == member)?.Id ?? 0;
+        validation?.ClearForField(nameof(model.TaskDetailId));
+        NotifyDependentField(nameof(model.MemberId));
+    }
+    // Revalidate automatic selections too; their disabled inputs do not emit change events.
+    private void NotifyDependentField(string name)
+    {
+        if (validation != null) editContext.NotifyFieldChanged(new(model, name));
+    }
+    private Task Save() => Persist(false);
+    private async Task SaveAnother()
+    {
+        // Validate the same EditForm rules when the secondary save action is used.
+        if (!editContext.Validate()) return;
+        await Persist(true);
+    }
+    private async Task Persist(bool another)
+    {
+        if (busy) return;
+        busy = true; validation!.ShowGeneralError(null); await BusyChanged.InvokeAsync(true);
+        try
+        {
+            var saved = await Service.SaveAsync(model.Request(ProjectId, Original));
+            await OnSaved.InvokeAsync(saved);
+            if (another) { model.ReviewNo = ""; model.ReviewPoint = model.Remark = null; editContext.MarkAsUnmodified(); focusReviewNumber = true; }
+            else Dialogs.Close(true);
+        }
+        catch (ExternalReviewValidationException ex) { validation.ShowFieldError(ex); }
+        catch (Exception ex) when (ex is InvalidOperationException or UnauthorizedAccessException) { validation.ShowGeneralError(ex.Message); }
+        catch (Exception ex) { Logger.LogError(ex, "Could not save external review review"); validation.ShowGeneralError("The review could not be saved. Refresh and try again."); }
+        finally { busy = false; await BusyChanged.InvokeAsync(false); }
+    }
+
+    public void Dispose()
+    {
+        if (validation == null) return;
+        validation.Changed -= StateHasChanged;
+        validation.Dispose();
+    }
+}

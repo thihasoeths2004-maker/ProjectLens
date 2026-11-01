@@ -65,7 +65,7 @@ namespace ProjectLens.Components.Features.Tasks.Pages
         int count = 0;
         private bool isLoading = false;
         private bool isPageLoading = true;
-        private bool showSettingsDrawer = true;
+        private bool showSettingsDrawer = false;
         bool isVisibleDefaultColumn = true;
         int currentSkip = 0;
         private int gridPageSize = 10;
@@ -178,6 +178,12 @@ namespace ProjectLens.Components.Features.Tasks.Pages
             // The service resolves authenticated staff and verifies administrator
             // scope in the database, including administrators without a team claim.
             allProjects = await IWBSService.GetAccessibleActiveProjectsAsync() ?? new List<ProjectResponseDto>();
+            if (DashboardProject is > 0 && !dashboardProjectApplied)
+            {
+                if (!allProjects.Any(p => p.Id == DashboardProject.Value)) throw new UnauthorizedAccessException();
+                projectId = DashboardProject.Value;
+                dashboardProjectApplied = true;
+            }
             selectedProject = allProjects.FirstOrDefault(p => p.Id == projectId)?.Id ?? allProjects.FirstOrDefault()?.Id ?? 0;
             projectId = selectedProject;
             if (projectId > 0)
@@ -410,6 +416,7 @@ namespace ProjectLens.Components.Features.Tasks.Pages
         {
             await base.OnAfterRenderAsync(firstRender);
             await RestoreTaskProfileFocusAsync();
+            await LocateDashboardTaskAsync();
             await FocusLocatedGridTaskAsync();
             if (firstRender)
             {

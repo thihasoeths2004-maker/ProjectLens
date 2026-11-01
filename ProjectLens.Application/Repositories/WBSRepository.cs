@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using ProjectLens.Application.Interfaces.Repositories;
+using ProjectLens.Application.Interfaces.Services;
 using ProjectLens.Infrastructure;
 using ProjectLens.Domain.Entities;
 using ProjectLens.Shared.DTOs;
@@ -15,6 +16,7 @@ namespace ProjectLens.Application.Repositories
     public class WBSRepository : IWBSRepository
     {
         private readonly IDbContextFactory<ApplicationDbContext> _dbContextFactory;
+        private readonly ITaskAuthorization _authorization;
         private static readonly Expression<Func<Staff, WBSStaffOptionDTO>> StaffOptionProjection = s => new()
         {
             Id = s.Id,
@@ -25,9 +27,10 @@ namespace ProjectLens.Application.Repositories
                 member.Role.Name.Trim().ToUpper() == WBSAssigneeEligibility.NormalizedAdministratorRoleName)
         };
 
-        public WBSRepository(IDbContextFactory<ApplicationDbContext> factory)
+        public WBSRepository(IDbContextFactory<ApplicationDbContext> factory, ITaskAuthorization authorization)
         {
             _dbContextFactory = factory;
+            _authorization = authorization;
         }
 
         public async Task<List<WBSStaffOptionDTO>> GetWBSStaffOptionsAsync()
@@ -50,12 +53,20 @@ namespace ProjectLens.Application.Repositories
                 {
                     // Cooperate with row edits and phase additions using the same task lock.
                     await WBSRowSaveLock.AcquireAsync(context, taskId);
-                    if (!await context.TaskDetails.AnyAsync(d => d.TaskId == taskId && d.ProjectPhase.ProjectId == projectId))
+                    var scope = await _authorization.GetMutationScopeAsync(projectId);
+                    if (!scope.Delete) throw TaskMutationGuard.Denied();
+                    var assignees = await context.TaskDetails.Where(d => d.TaskId == taskId && d.ProjectPhase.ProjectId == projectId)
+                        .Select(d => d.StaffId).ToListAsync();
+                    if (assignees.Any(assignee => !scope.Owns(assignee))) throw TaskMutationGuard.Denied();
+                    if (assignees.Count == 0)
                     {
                         // Already absent (including an ambiguous commit retry), or outside this project.
                         await transaction.CommitAsync();
                         return false;
                     }
+                    if (!scope.ManageAllTasks && await context.TaskCustomValues.AnyAsync(v => v.TaskId == taskId &&
+                        v.CustomField.ProjectPhase.ProjectId == projectId && !context.TaskDetails.Any(d => d.TaskId == taskId && d.ProjectPhaseId == v.CustomField.ProjectPhaseId)))
+                        throw TaskMutationGuard.Denied();
                     // Field ownership, rather than visible phase/details, includes hidden fields
                     // and values attached to a phase whose task detail is still empty.
                     await context.TaskCustomValues
@@ -84,6 +95,7 @@ namespace ProjectLens.Application.Repositories
             // Retained only for retries of this invocation, never supplied by the client.
             var attemptedCreationIds = new Dictionary<int, int>();
             var attemptedRemovalIds = new Dictionary<int, int>();
+            var attemptedRemovalAssignees = new Dictionary<int, int?>();
             using var strategyContext = _dbContextFactory.CreateDbContext();
             // SQL retry support requires replaying the whole transaction with a fresh context.
             return await strategyContext.Database.CreateExecutionStrategy().ExecuteAsync(async () =>
@@ -97,6 +109,8 @@ namespace ProjectLens.Application.Repositories
                     var details = await context.TaskDetails.Include(d => d.ProjectPhase)
                         .Where(d => d.TaskId == request.TaskId && d.ProjectPhase.ProjectId == request.ProjectId)
                         .ToListAsync();
+                    var scope = await _authorization.GetMutationScopeAsync(request.ProjectId);
+                    TaskMutationGuard.CheckChanges(scope, request, details, attemptedRemovalIds, attemptedRemovalAssignees);
                     var projectPhases = await context.ProjectPhases
                         .Where(p => p.ProjectId == request.ProjectId && phaseIds.Contains(p.Id)).ToListAsync();
                     var fields = await context.ProjectPhaseCustomFields.AsNoTracking()
@@ -121,7 +135,11 @@ namespace ProjectLens.Application.Repositories
                     context.TaskDetails.AddRange(addedDetails);
                     await context.SaveChangesAsync();
                     foreach (var detail in addedDetails) attemptedCreationIds[detail.ProjectPhaseId] = detail.Id;
-                    foreach (var detail in removedDetails) attemptedRemovalIds[detail.ProjectPhaseId] = detail.Id;
+                    foreach (var detail in removedDetails)
+                    {
+                        attemptedRemovalIds[detail.ProjectPhaseId] = detail.Id;
+                        attemptedRemovalAssignees[detail.ProjectPhaseId] = detail.StaffId;
+                    }
                     var result = new WBSRowSaveResultDTO
                     {
                         TaskDetailIds = details.Where(d => phaseIds.Contains(d.ProjectPhaseId)).ToDictionary(d => d.ProjectPhaseId, d => d.Id),
@@ -322,6 +340,9 @@ namespace ProjectLens.Application.Repositories
                     }
                     row.Phases.Add(detailDto);
                 }
+                row.HasUnassignedCustomValues = row.Phases.Where(p => !p.HasTaskDetail)
+                    .SelectMany(p => p.CustomColumns ?? [])
+                    .Any(f => valuesByKey.ContainsKey((taskId, f.Id)));
                 rows.Add(row);
             }
             return rows;

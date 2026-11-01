@@ -11,6 +11,8 @@ public interface ITaskAuthorization
     Task<int?> GetProjectSelectionTeamAsync();
     Task<TaskPermissionSet> GetTeamPermissionsAsync(int teamId);
     Task<TaskPermissionSet> GetPermissionsAsync(int projectId);
+    Task<TaskMutationScope> GetMutationScopeAsync(int projectId);
+    Task<ProjectLens.Shared.DTOs.WBSRowAccessDTO> GetRowAccessAsync(int projectId, int taskId);
     Task EnsureTeamPermissionAsync(int teamId, string permissionKey);
     Task EnsurePermissionAsync(int projectId, string permissionKey);
 }

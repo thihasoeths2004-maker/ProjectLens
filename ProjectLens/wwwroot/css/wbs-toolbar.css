@@ -1,0 +1,237 @@
+/* Shared TaskDetails toolbar and selector layout; keep page-specific rules local. */
+.project-selector .project-selector-dropdown.rz-datepicker .rz-inputtext { min-width: 0; background: transparent; color: inherit; border: 0; box-shadow: none; }
+.wbs-toolbar-shell {
+    margin-bottom: 12px;
+    container: wbs-toolbar / inline-size;
+}
+
+.wbs-header {
+    position: relative;
+    z-index: 1;
+}
+
+.wbs-header .wbs-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    margin: 0;
+    padding: 10px 68px 10px 14px;
+    border: 1px solid rgba(255, 255, 255, .18);
+    border-radius: 28px;
+    background: linear-gradient(110deg, #111827 0%, #1c2342 65%, #2b4364 100%);
+    box-shadow: 0 1px 2px rgba(0, 0, 0, .04), 0 2px 10px rgba(0, 0, 0, .05);
+}
+
+.wbs-banner-title { flex: 0 1 auto; min-width: 0; }
+.wbs-banner-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 10px; min-width: 0; }
+.wbs-banner-actions > * { flex-shrink: 0; }
+.wbs-banner-actions .rz-button { min-height: 40px; white-space: nowrap; }
+.wbs-banner-actions .rz-button-text { white-space: nowrap; }
+.wbs-banner-actions .wbs-photo-toggle { flex-wrap: nowrap; min-height: 40px; box-sizing: border-box; }
+.wbs-banner-actions .wbs-photo-label { white-space: nowrap; }
+.wbs-header .wbs-banner-actions .rz-button.rz-button-icon-only:not(.rz-splitbutton-menubutton) { width: 40px; min-width: 40px; height: 40px; padding: 0; }
+
+@container wbs-toolbar (max-width: 1140px) {
+    .wbs-banner-actions { gap: 8px; }
+    .wbs-banner-actions .wbs-photo-label,
+    .wbs-banner-actions .wbs-banner-action .rz-button-text,
+    .wbs-banner-actions .wbs-banner-export .rz-button-text { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+    .wbs-header .wbs-banner-actions .rz-button.wbs-banner-action.rz-button-md,
+    .wbs-header .wbs-banner-actions .wbs-banner-export > .rz-button { width: 44px; min-width: 44px; height: 44px; padding: 0; }
+    .wbs-header .wbs-banner-actions .wbs-banner-export > .rz-splitbutton-menubutton { width: 28px; min-width: 28px; }
+    .wbs-banner-actions .wbs-banner-action .rz-button-box,
+    .wbs-banner-actions .wbs-banner-export .rz-button-box { gap: 0; }
+    .wbs-banner-actions .wbs-photo-toggle { padding: 8px 10px !important; gap: 8px !important; }
+}
+
+@media (pointer: coarse) {
+    .wbs-header .wbs-banner-actions .wbs-banner-export > .rz-splitbutton-menubutton { min-width: 44px; min-height: 44px; }
+}
+
+@container wbs-toolbar (max-width: 680px) {
+    .wbs-header .wbs-bar { flex-direction: column; align-items: stretch; gap: 12px; padding: 12px 14px; border-radius: 22px; }
+    .wbs-banner-title { padding-inline-end: 54px; }
+    .wbs-banner-actions { justify-content: flex-start; }
+    .wbs-header .wbs-settings-toggle { inset-block-start: 14px; inset-block-end: auto; inset-inline-end: 14px; }
+}
+
+.wbs-settings-toggle {
+    position: absolute;
+    inset-block: 0;
+    inset-inline-end: 16px;
+    display: flex;
+    align-items: center;
+}
+
+/* Override the generic icon-button dimensions so width and height stay equal. */
+.wbs-settings-toggle .rz-button.wbs-settings-button.rz-button-icon-only.rz-button-md {
+    --wbs-settings-accent: #9ed9f1;
+    --wbs-settings-glow: #38bdf8;
+    box-sizing: border-box;
+    width: 40px;
+    min-width: 40px;
+    height: 40px;
+    min-height: 40px;
+    aspect-ratio: 1;
+    padding: 0;
+    border-radius: 50%;
+}
+
+/* The icon provides a small state cue while the panel opens immediately. */
+.wbs-settings-toggle .wbs-settings-button .rzi {
+    display: inline-block;
+    transform: rotate(0deg);
+    transform-origin: center;
+    transition: transform 160ms cubic-bezier(.22, .61, .36, 1);
+}
+
+.wbs-settings-toggle .wbs-settings-button.is-open .rzi {
+    transform: rotate(180deg);
+    text-shadow: 0 0 2px color-mix(in srgb, var(--wbs-settings-glow) 45%, transparent),
+        0 0 5px color-mix(in srgb, var(--wbs-settings-glow) 25%, transparent);
+}
+
+.wbs-settings-toggle .wbs-settings-button.is-open {
+    border-color: color-mix(in srgb, var(--wbs-settings-accent) 45%, var(--wbs-frost-line));
+    color: var(--wbs-settings-accent);
+    background: color-mix(in srgb, var(--wbs-settings-glow) 9%, var(--wbs-frost-surface));
+}
+
+.project-selector {
+    --selector-surface: var(--rz-base-background-color);
+    --selector-text: var(--rz-text-title-color);
+    --selector-muted: var(--rz-text-secondary-color);
+    --selector-border: color-mix(in srgb, var(--rz-text-color) 18%, var(--selector-surface));
+    --selector-accent: color-mix(in srgb, #7189a7 55%, var(--selector-text));
+    --selector-chip: color-mix(in srgb, #7189a7 18%, var(--selector-surface));
+    display: flex;
+    align-items: center;
+    box-sizing: border-box;
+    min-width: 0;
+    gap: 12px;
+    width: fit-content;
+    max-width: 100%;
+    padding: 10px 12px;
+    border: 1px solid var(--selector-border);
+    border-radius: 14px;
+    background: color-mix(in srgb, #7189a7 5%, var(--selector-surface) 95%);
+    color: var(--selector-text);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, .06), 0 2px 5px rgba(17, 24, 39, .06);
+}
+
+.project-selector-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    width: 36px;
+    height: 36px;
+    border-radius: 10px;
+    background: var(--selector-chip);
+    color: var(--selector-accent);
+}
+
+.project-selector-icon .rzi {
+    color: color-mix(in srgb, #38bdf8 55%, var(--selector-text));
+    text-shadow: 0 0 2px color-mix(in srgb, #38bdf8 38%, transparent),
+        0 0 5px color-mix(in srgb, #38bdf8 20%, transparent);
+}
+
+.project-selector .project-selector-dropdown {
+    flex: 1 1 260px;
+    width: 260px;
+    min-width: 0;
+    max-width: 360px;
+    border: 1px solid var(--selector-border);
+    border-radius: 9px;
+    background: var(--selector-surface);
+    color: var(--selector-text);
+    font-weight: 600;
+    box-shadow: none;
+}
+
+.project-selector .project-selector-dropdown:not(.rz-state-disabled):hover {
+    border-color: var(--selector-accent);
+}
+
+.project-selector .project-selector-dropdown:focus-within {
+    border-color: var(--selector-accent);
+    outline: 2px solid color-mix(in srgb, var(--selector-accent) 35%, transparent);
+    outline-offset: 2px;
+}
+
+.project-selector-summary {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    flex-shrink: 0;
+    padding: 6px 9px;
+    border: 1px solid var(--selector-border);
+    border-radius: 9px;
+    background: color-mix(in srgb, #7189a7 8%, var(--selector-surface));
+    box-shadow: inset 0 1px 0 color-mix(in srgb, #ffffff 25%, transparent),
+                0 1px 3px rgba(17, 24, 39, .05);
+    color: var(--selector-muted);
+    font-size: 12px;
+    font-weight: 500;
+    line-height: 18px;
+    white-space: nowrap;
+}
+
+.project-selector-count {
+    color: color-mix(in srgb, #2563eb 65%, var(--selector-text));
+    font-size: 13px;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+}
+
+.phase-selector-alignment {
+    display: flex;
+    justify-content: flex-end;
+    min-width: 0;
+}
+
+.phase-selector .phase-selector-label {
+    color: var(--selector-muted);
+    font-size: 13px;
+    font-weight: 600;
+    flex-shrink: 0;
+}
+
+.phase-selector .phase-selector-dropdown {
+    width: 360px;
+    max-width: 420px;
+    --rz-chip-background-color: var(--selector-chip);
+    --rz-chip-color: var(--selector-text);
+    --rz-chip-border-radius: 7px;
+    --rz-chip-font-weight: 600;
+}
+
+.phase-selector .rz-chip {
+    background: var(--selector-chip);
+    color: var(--selector-text);
+}
+
+@media (max-width: 480px) {
+    .project-selector {
+        flex-wrap: wrap;
+        width: 100%;
+        box-sizing: border-box;
+        gap: 8px;
+    }
+
+    .project-selector .project-selector-dropdown {
+        flex-basis: calc(100% - 44px);
+        max-width: none;
+    }
+
+    .phase-selector .phase-selector-dropdown {
+        flex-basis: 100%;
+    }
+
+    .project-selector-summary {
+        margin-inline-start: 38px;
+    }
+}
+

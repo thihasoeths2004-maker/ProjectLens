@@ -1,9 +1,16 @@
 <div class="page-title">
     <span class="page-title-mark" aria-hidden="true">
-        <RadzenIcon Icon="account_tree" />
+        <RadzenIcon Icon="@Icon" />
     </span>
     <div class="page-title-copy">
-        <h1 class="page-title-text">WBS</h1>
-        <p class="page-title-subtitle">Work breakdown structure</p>
+        <h1 class="page-title-text">@Title</h1>
+        <p class="page-title-subtitle">@Subtitle</p>
     </div>
 </div>
+
+@code {
+    // Default values preserve WBS while allowing other frosted workspace headers to reuse its title.
+    [Parameter] public string Title { get; set; } = "WBS";
+    [Parameter] public string Subtitle { get; set; } = "Work breakdown structure";
+    [Parameter] public string Icon { get; set; } = "account_tree";
+}

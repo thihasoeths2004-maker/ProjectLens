@@ -1,9 +1,160 @@
 ﻿@page "/"
 
 @attribute [Authorize]
+@attribute [StreamRendering]
+@page "/dashboard"
 
-<PageTitle>Home</PageTitle>
+<PageTitle>Dashboard · ProjectLens</PageTitle>
 
-<h1>Hello, world!</h1>
-
-Welcome to your new app.
+<main class="dashboard-page" aria-labelledby="dashboard-title">
+    <header class="dashboard-heading">
+        <div><h1 id="dashboard-title">Dashboard</h1><p>Delivery priorities first. Review insights in context.</p></div>
+        <div class="dashboard-refresh">
+            <span class="dashboard-current-date">@Today.ToString("ddd, d MMM yyyy")</span>
+            <button type="button" class="dashboard-button" @onclick="Reload" disabled="@(IsBusy || ControlsUnavailable)" aria-label="Refresh dashboard summaries"><span class="material-icons" aria-hidden="true">refresh</span>@(refreshing ? "Updating…" : "Refresh")</button>
+        </div>
+    </header>
+    <div class="dashboard-filters">
+        <div class="dashboard-filter-group">
+            <div class="dashboard-field">
+                <label for="dashboard-project-filter">Project</label>
+                <div class="dashboard-input"><span class="material-icons" aria-hidden="true">folder_open</span>
+                    <select id="dashboard-project-filter" value="@projectId" @onchange="ProjectChanged" disabled="@(access == null || ControlsUnavailable)" aria-label="Global project filter" aria-describedby="dashboard-project-scope">
+                        <option value="0">All accessible projects</option>
+                        @if (projectId != 0 && access?.Projects.Any(p => p.Id == projectId) != true) { <option value="@projectId">Selected project unavailable</option> }
+                        @foreach (var project in access?.Projects ?? []) { <option value="@project.Id">@project.Name</option> }
+                    </select>
+                </div>
+            </div>
+            <span id="dashboard-project-scope" class="dashboard-filter-hint">All dashboard sections</span>
+            @if (HasFilters) { <button type="button" class="dashboard-link dashboard-clear" disabled="@ControlsUnavailable" @onclick="ClearFilters">Clear filters</button> }
+        </div>
+        @if (delivery != null) { <div class="dashboard-freshness"><span>Updated @Updated(delivery.UpdatedAt)</span><small>@(refreshing || deliveryLoading ? "Updating delivery summaries…" : "Refresh for latest data")</small></div> }
+    </div>
+    @if (error != null)
+    {
+        <div class="pl-smoky-glass pl-glass-message dashboard-message" role="alert">@error <button type="button" class="pl-glass-button" @onclick="Reload">Retry</button></div>
+    }
+    else if (loading)
+    {
+        <DashboardSkeleton Layout="Page" Label="Checking access and loading dashboard summaries…" />
+    }
+    else if (access?.Projects.Count == 0)
+    {
+        <section class="dashboard-empty"><h2>No accessible active projects</h2><p>Active projects appear here when your project assignment and module permissions allow access.</p></section>
+    }
+    else
+    {
+        @if (deliveryLoading && delivery == null) { <DashboardSkeleton Layout="Delivery" Label="Loading delivery summaries…" /> }
+        else if (deliveryError != null) { <div class="pl-smoky-glass pl-glass-message dashboard-message" role="alert">@deliveryError <button type="button" class="pl-glass-button" @onclick="Reload">Retry</button></div> }
+        else if (!HasProgress) { <section class="dashboard-empty"><h2>Task summaries unavailable</h2><p>Task view and project-progress permissions are required for delivery metrics.</p></section> }
+        else if (delivery is { } data)
+        {
+            @if (data.UnassessedTasks > 0 || data.TaskProjects < data.ActiveProjects)
+            {
+                <p class="dashboard-context" role="status">@if (data.UnassessedTasks > 0) { <span>@data.UnassessedTasks unfinished task(s) have an unassessed final deadline.</span> } @if (data.TaskProjects < data.ActiveProjects) { <span>Task metrics cover @data.TaskProjects of @data.ActiveProjects accessible projects.</span> }</p>
+            }
+            @if (refreshing) { <p class="dashboard-update-status" role="status">Updating dashboard summaries…</p> }
+            <section class="dashboard-kpis" aria-label="Current delivery metrics" aria-busy="@((refreshing || deliveryLoading && deliveryUpdate == DeliveryUpdate.All) ? "true" : "false")">
+                <a href="#dashboard-projects" class="dashboard-kpi blue"><span class="kpi-top"><span>Active projects</span><span class="material-icons" aria-hidden="true">folder_open</span></span><strong>@data.ActiveProjects</strong><small>Accessible active projects</small></a>
+                <a href="@TaskHref(DashboardTaskFilter.Completed)" class="dashboard-kpi mint"><span class="kpi-top"><span>Tasks completed</span><span class="material-icons" aria-hidden="true">check_circle_outline</span></span><strong>@data.CompletedTasks <em>/ @data.TotalTasks</em></strong><small>All saved phases completed</small></a>
+                <a href="@TaskHref(DashboardTaskFilter.Overdue)" class="dashboard-kpi amber"><span class="kpi-top"><span>Overdue tasks</span><span class="material-icons" aria-hidden="true">error_outline</span></span><strong>@data.OverdueTasks</strong><small>Unfinished · final deadline overdue</small></a>
+                <a href="@TaskHref(DashboardTaskFilter.EffortOverrun)" class="dashboard-kpi rose"><span class="kpi-top"><span>Effort overruns</span><span class="material-icons" aria-hidden="true">schedule</span></span><strong>@data.OverrunTasks</strong><small>+@Number(data.OverrunHours)h across these tasks</small></a>
+            </section>
+            <div class="dashboard-primary-grid">
+                <section class="dashboard-panel" id="dashboard-projects" aria-labelledby="dashboard-project-title" aria-busy="@((refreshing || ProjectsLoading || deliveryLoading && deliveryUpdate == DeliveryUpdate.All) ? "true" : "false")">
+                    <header class="panel-heading"><div><h2 id="dashboard-project-title"><span class="heading-icon material-icons" aria-hidden="true">insert_chart_outlined</span>Project overview</h2><p>Completion, deadlines, and delivery signals</p></div>@if (Scope.All(p => p.Projects)) { <a class="dashboard-link" href="/projects">View all projects ↗</a> }</header>
+                    @if (ProjectsLoading) { <DashboardSkeleton Layout="Projects" Label="Loading project page…" /> }
+                    else if (data.Projects.Count == 0) { <div class="dashboard-empty"><p>No projects on this page.</p><button type="button" @onclick="() => ProjectPageChanged(0)">First page</button></div> }
+                    else
+                    {
+                        <div class="dashboard-table-scroll" role="region" aria-label="Project overview table" tabindex="0"><table><thead><tr><th scope="col">Project</th><th scope="col">Completion</th><th scope="col">Schedule</th><th scope="col">Next deadline</th></tr></thead><tbody>
+                        @foreach (var project in data.Projects)
+                        {
+                            <tr @key="project.Id">
+                                <td><a class="project-name" href="@(project.CanOpenProject ? $"/projects/{project.Id}" : WbsHref(project.Id))"><span class="material-icons" aria-hidden="true">folder_open</span>@project.Name</a><small>@project.Completed / @project.Total tasks completed</small></td>
+                                <td><div class="dashboard-progress"><span class="progress-track" role="progressbar" aria-label="@(project.Name + " task completion")" aria-valuenow="@Number(project.CompletionPercent)" aria-valuemin="0" aria-valuemax="100"><span style="--progress:@Ratio(project.CompletionPercent / 100m)"></span></span><span>@Number(project.CompletionPercent)%</span></div></td>
+                                <td>
+                                    @if (project.Overdue > 0) { <a class="dashboard-badge amber" href="@TaskHref(DashboardTaskFilter.Overdue, project.Id)">@project.Overdue overdue</a> }
+                                    else if (project.Total == 0) { <span class="dashboard-badge blue">No saved tasks</span> }
+                                    else if (project.Unassessed > 0) { <span class="dashboard-badge blue">Assessment incomplete</span> }
+                                    else if (project.NextDeadline?.Date == Today.ToDateTime(TimeOnly.MinValue)) { <a class="dashboard-badge blue" href="@WbsHref(project.Id)">Due today</a> }
+                                    else { <span class="dashboard-badge mint">No overdue tasks</span> }
+                                    @if (project.Unassessed > 0) { <small>@project.Unassessed unassessed</small> }
+                                </td>
+                                <td class="dashboard-date">@Date(project.NextDeadline)</td>
+                            </tr>
+                        }
+                        </tbody></table></div>
+                    }
+                    <footer class="panel-footer"><span>Completed tasks / all saved tasks</span>@if (data.ProjectCount > 6) { <div class="dashboard-pagination"><button type="button" disabled="@(ControlsUnavailable || deliveryLoading || projectPage == 0)" @onclick="() => ProjectPageChanged(projectPage - 1)" aria-label="Previous project page">‹</button><span>@(projectPage + 1) / @((data.ProjectCount + 5) / 6)</span><button type="button" disabled="@(ControlsUnavailable || deliveryLoading || (projectPage + 1) * 6 >= data.ProjectCount)" @onclick="() => ProjectPageChanged(projectPage + 1)" aria-label="Next project page">›</button></div> }</footer>
+                </section>
+                <section class="dashboard-panel" aria-labelledby="dashboard-attention-title" aria-busy="@((refreshing || AttentionLoading || deliveryLoading && deliveryUpdate == DeliveryUpdate.All) ? "true" : "false")">
+                    <header class="panel-heading"><div><h2 id="dashboard-attention-title"><span class="heading-icon warm material-icons" aria-hidden="true">error_outline</span>Needs attention <span class="dashboard-badge amber">@(upcoming ? data.UpcomingTasks : data.OverdueTasks)</span></h2><p>Unfinished work, earliest final deadline first</p></div></header>
+                    <div class="dashboard-tabs" role="group" aria-label="Priority task filter"><button type="button" disabled="@(deliveryLoading || ControlsUnavailable)" aria-pressed="@(!upcoming ? "true" : "false")" @onclick="() => AttentionChanged(false)">Overdue · @data.OverdueTasks</button><button type="button" disabled="@(deliveryLoading || ControlsUnavailable)" aria-pressed="@(upcoming ? "true" : "false")" @onclick="() => AttentionChanged(true)">Due by @Today.AddDays(2).ToString("d MMM") · @data.UpcomingTasks</button></div>
+                    @if (AttentionLoading) { <DashboardSkeleton Layout="Attention" Label="Loading priority tasks…" /> }
+                    else
+                    {
+                        @if (data.Attention.Count == 0) { <div class="dashboard-empty compact"><p>@(upcoming ? "No unfinished tasks due in the next three days." : "No assessed overdue tasks in this selection.")</p></div> }
+                        @foreach (var task in data.Attention)
+                        {
+                            <a class="dashboard-attention" href="@WbsHref(task.ProjectId, task.TaskId)" @key="(task.ProjectId, task.TaskId)">
+                                <span class="heading-icon material-icons" aria-hidden="true">calendar_today</span>
+                                <span><strong>@task.Name</strong><small>@task.ProjectName · @(string.IsNullOrWhiteSpace(task.Assignees) ? "Unassigned" : task.Assignees)</small><small>Due @Date(task.Due) @if (task.OverrunHours > 0) { <span>· +@Number(task.OverrunHours)h over plan</span> }</small></span>
+                                <em class="attention-timing @(upcoming ? "is-upcoming" : "is-overdue")">@(task.Due?.Date == Today.ToDateTime(TimeOnly.MinValue) ? "Today" : upcoming ? "Upcoming" : "Overdue")</em>
+                            </a>
+                        }
+                        <footer class="panel-footer"><span>Showing @data.Attention.Count of @data.AttentionCount tasks</span><a class="dashboard-link" href="@TaskHref(upcoming ? DashboardTaskFilter.Upcoming : DashboardTaskFilter.Overdue)">View all @data.AttentionCount ↗</a></footer>
+                    }
+                </section>
+            </div>
+            <details class="dashboard-definitions"><summary>How dashboard calculations work</summary><p>Completion matches WBS progress: completed tasks divided by all saved tasks, including cancelled and unknown statuses in the denominator. Final delivery uses the latest planned end across non-cancelled phases. Only an assessed, unfinished overdue task enters the overdue list. Missing dates or insufficient status evidence remain unassessed. Effort overruns sum positive phase-level actual-minus-planned hours, independently of lifecycle status; underruns do not offset overruns.</p></details>
+        }
+        <section class="dashboard-reviews" aria-labelledby="dashboard-review-title" aria-busy="@(reviewLoading ? "true" : "false")">
+            <header class="dashboard-review-heading">
+                <div><h2 id="dashboard-review-title"><span class="heading-icon material-icons" aria-hidden="true">description</span>External review</h2>@if (reviews != null) { <p><strong>@reviews.Findings findings</strong> across @reviews.TasksWithFindings tasks · @reviews.Start.ToString("d MMM")–@reviews.End.ToString("d MMM yyyy")</p> } else if (reviewLoading) { <p class="dashboard-summary-placeholder" aria-hidden="true"><span class="skeleton-block"></span></p> }</div>
+                <div class="review-controls">
+                    <div class="dashboard-field"><label for="dashboard-review-period">Review period</label>
+                        <select id="dashboard-review-period" value="@month.ToString("yyyy-MM-dd")" @onchange="MonthChanged" disabled="@(!HasReviews || reviewLoading || ControlsUnavailable)" aria-label="Review period, affects external review only">
+                            @for (var i = 0; i < 12; i++) { var date = new DateOnly(Today.Year, Today.Month, 1).AddMonths(-i); <option value="@date.ToString("yyyy-MM-dd")">@date.ToString("MMMM yyyy")</option> }
+                        </select>
+                    </div>
+                    @if (HasReviews && reviews != null) { <a class="dashboard-button" href="@ReviewHref()">Review register <span class="material-icons" aria-hidden="true">north_east</span></a> }
+                </div>
+            </header>
+            @if (reviewLoading && reviews == null) { <DashboardSkeleton Layout="Reviews" Label="Loading review summaries…" /> }
+            else if (reviewError != null) { <div class="pl-smoky-glass pl-glass-message dashboard-message" role="alert">@reviewError <button type="button" class="pl-glass-button" @onclick="LoadReviews">Retry reviews</button></div> }
+            else if (!HasReviews) { <div class="dashboard-empty"><p>External-review permission is required to view this section.</p></div> }
+            else if (reviews is { } review)
+            {
+                @if (reviewLoading) { <p class="dashboard-update-status" role="status">Updating review summaries…</p> }
+                @if (review.ProjectCount < Scope.Count()) { <p class="dashboard-context">Reviews cover @review.ProjectCount of @Scope.Count() accessible projects.</p> }
+                @if (review.Findings == 0) { <div class="dashboard-empty"><h3>No recorded findings in this period</h3><p>Choose another month. Zero recorded findings alone does not establish review coverage or quality.</p></div> }
+                else
+                {
+                    <div class="dashboard-review-grid">
+                        <section class="dashboard-panel" aria-labelledby="dashboard-categories-title"><header class="panel-heading"><div><h3 id="dashboard-categories-title"><span class="heading-icon lavender material-icons" aria-hidden="true">format_align_left</span>Top finding categories</h3><p>Most frequent in this review period</p></div><a class="dashboard-link" href="@ReviewHref()">All categories ↗</a></header><div class="dashboard-categories">@foreach (var category in review.Categories) { <a href="@ReviewHref(category.Id)" class="dashboard-category" @key="category.Id"><span>@category.Name <small lang="ja">@category.Japanese</small></span><span class="category-track"><span style="--progress:@Ratio((decimal)category.Count / review.Categories.Max(c => c.Count))"></span></span><strong>@category.Count</strong></a> }</div><footer class="panel-footer">Recorded findings · bilingual detail available</footer></section>
+                        <section class="dashboard-panel" aria-labelledby="dashboard-activity-title">
+                            <header class="panel-heading"><div><h3 id="dashboard-activity-title"><span class="heading-icon material-icons" aria-hidden="true">bar_chart</span>Review activity</h3><p>Finding counts by review date · weekly periods</p></div></header>
+                            <div class="dashboard-chart" role="group" aria-label="Recorded findings by review date, vertical scale starts at zero">
+                                <div class="chart-axis" aria-hidden="true"><span>@Peak</span><span>@(Peak / 2d)</span><span>0</span></div>
+                                <div class="chart-columns" @key="(review.Start, projectId)">
+                                    @foreach (var period in review.Periods)
+                                    {
+                                        <a class="chart-column" href="@ReviewHref(period: period)" style="--height:@Number((decimal)period.Count / Peak * 100)%" aria-label="@($"{period.Start:d MMM} to {period.End:d MMM}: {period.Count} findings. Open register.")">
+                                            <span class="column-plot"><strong>@period.Count</strong><span class="column-fill"></span></span>
+                                            <span class="column-label">@period.Start.Day–@period.End.Day <small>@period.End.ToString("MMM")</small></span>
+                                        </a>
+                                    }
+                                </div>
+                            </div>
+                            <footer class="panel-footer"><span>Count of findings · @review.Start.ToString("MMM yyyy")</span><span>@(review.End == Today ? "Through today · final period partial" : "Complete month")</span></footer>
+                        </section>
+                    </div>
+                }
+                <details class="dashboard-definitions"><summary>About finding counts and coverage</summary><p>Each finding is one register entry. Tasks are counted distinctly within each project, across all phases. These figures count tasks with findings; reviews with zero findings are not represented. Resolution status is not tracked. Review volume and scope should be considered when comparing finding counts.</p></details>
+                <p class="dashboard-review-freshness">Review data updated @Updated(review.UpdatedAt). Updates on load, filter changes, or Refresh.</p>
+            }
+        </section>
+    }
+</main>

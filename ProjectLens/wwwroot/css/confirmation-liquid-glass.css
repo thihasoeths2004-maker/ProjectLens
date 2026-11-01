@@ -151,12 +151,13 @@ html:has(#radzen-theme-link) .pl-smoky-glass.pl-glass-dialog.rz-popup.wbs-progre
     background: var(--pl-glass-danger-hover, linear-gradient(145deg, rgba(151, 43, 48, .96), rgba(132, 35, 44, .98)));
     color: #fff;
 }
-.pl-smoky-glass.pl-glass-dialog .holiday-button.primary {
+/* Reuse the approved primary surface for explicitly marked save actions. */
+.pl-smoky-glass.pl-glass-dialog :is(.holiday-button.primary, .pl-glass-button.pl-glass-button--primary) {
     border-color: rgba(177, 211, 255, .5);
     background: var(--pl-glass-primary-surface, linear-gradient(145deg, rgba(46, 93, 152, .85), rgba(35, 75, 128, .92)));
     color: #fff;
 }
-.pl-smoky-glass.pl-glass-dialog .holiday-button.primary:hover:not(:disabled) { background: #234b80; color: #fff; }
+.pl-smoky-glass.pl-glass-dialog :is(.holiday-button.primary, .pl-glass-button.pl-glass-button--primary):hover:not(:disabled) { background: #234b80; color: #fff; }
 .pl-smoky-glass.pl-glass-dialog :focus-visible { outline: 2px solid var(--pl-glass-focus); outline-offset: 3px; }
 .pl-smoky-glass.pl-glass-dialog button:disabled { opacity: .5; cursor: not-allowed; }
 .pl-smoky-glass.pl-glass-dialog .profile-viewer-error { color: var(--pl-glass-danger); }

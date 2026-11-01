@@ -17,7 +17,7 @@
     </header>
     <div class="wbs-task-search">
         <label for="@searchId">Find a task in this list</label>
-        <input id="@searchId" type="search" placeholder="Task name or ID" value="@search" @oninput="SearchChanged" disabled="@(locatingTaskId != null)" />
+        <input id="@searchId" class="pl-workspace-search" type="search" placeholder="Task name or ID" value="@search" @oninput="SearchChanged" disabled="@(locatingTaskId != null)" />
     </div>
     <div class="wbs-progress-task-items" role="region" aria-label="Scrollable matching tasks">
         @if (filtered.Count == 0)

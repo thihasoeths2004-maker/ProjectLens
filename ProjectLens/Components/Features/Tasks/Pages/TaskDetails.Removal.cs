@@ -24,6 +24,8 @@ public partial class TaskDetails
         try
         {
             if (!await CheckTaskPermissionAsync(removalProjectId, "tasks.delete")) return;
+            if (!await RefreshRowAccessAsync(row)) return;
+            if (!CanDeleteTaskRow(row)) { NotifyTaskOwnershipDenied(); return; }
             var confirmed = await DialogService.Confirm(
                 builder =>
                 {

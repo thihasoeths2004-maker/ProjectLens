@@ -1,0 +1,93 @@
+@using ProjectLens.Components.Features.ExternalReview.Models
+
+@* The chart and both breakdowns share the server aggregate and existing register drill-down. *@
+<section class="er-panel wbs-settings-drawer" aria-label="Weekly and monthly review summaries" aria-busy="@Busy">
+    @* A stronger title and muted supporting text establish the summary's visual hierarchy. *@
+    <div class="er-sectionbar"><div class="er-summary-heading"><h2><RadzenIcon Icon="bar_chart" aria-hidden="true" /><span>@(Compact ? "Review volume" : "Review summary")</span></h2><small>Reviews by review date · @(Interval == ExternalReviewInterval.Weekly ? "Monday–Sunday" : "Calendar month")</small></div>
+        <RadzenSelectBar TValue="ExternalReviewInterval" Value="Interval" ValueChanged="IntervalChanged" Disabled="Busy" Size="ButtonSize.Small" class="er-reporting-interval" aria-label="Reporting interval">
+            <Items><RadzenSelectBarItem Text="Weekly" Value="@ExternalReviewInterval.Weekly" /><RadzenSelectBarItem Text="Monthly" Value="@ExternalReviewInterval.Monthly" /></Items>
+        </RadzenSelectBar>
+    </div>
+    @if (Summary != null)
+    {
+        @* Compact metric cards reuse the existing frosted palette without adding nested blur. *@
+        <div class="er-metrics" aria-live="polite" aria-atomic="true">
+            <span class="er-metric"><RadzenIcon Icon="fact_check" aria-hidden="true" /><strong>@Summary.Total</strong><span class="er-metric-label">@(Summary.Total == 1 ? "Review" : "Reviews")</span></span>
+            <span class="er-metric"><RadzenIcon Icon="task_alt" aria-hidden="true" /><strong>@Summary.TaskCount</strong><span class="er-metric-label">@(Summary.TaskCount == 1 ? "Task" : "Tasks")</span></span>
+            <span class="er-metric"><RadzenIcon Icon="group" aria-hidden="true" /><strong>@Summary.MemberCount</strong><span class="er-metric-label">@(Summary.MemberCount == 1 ? "Member" : "Members")</span></span>
+        </div>
+        @* An informational key keeps every phase visible and totals aligned with the breakdown table. *@
+        <div class="er-chart-legend" role="list" aria-label="Standard review phases">
+            @foreach (var series in chart.Series)
+            {
+                <span role="listitem"><i style="background: @series.Color" aria-hidden="true"></i>@series.Name</span>
+            }
+        </div>
+        <div class="er-chart-label" aria-hidden="true">Reviews</div>
+        @* Recreate axes only for a new summary; native columns and total chips share its period positions. *@
+        <ExternalReviewChartViewport @key="Summary">
+        <RadzenChart class="er-chart" SeriesClick="ChartClicked" Style="height: 265px" aria-label="Reviews by reporting period">
+            @foreach (var series in chart.Series)
+            {
+                <RadzenStackedColumnSeries @key="series.PhaseId" TItem="ExternalReviewChartPoint" Data="@series.Points" CategoryProperty="Label" ValueProperty="Count" Title="@series.Name" Fill="@series.Color">
+                    <TooltipTemplate Context="point"><strong>@point.Period.Label</strong><div>@point.PhaseName: @point.Count @(point.Count == 1 ? "review" : "reviews")</div><div>Period total: @point.Period.Total @(point.Period.Total == 1 ? "review" : "reviews")</div></TooltipTemplate>
+                </RadzenStackedColumnSeries>
+            }
+            <ExternalReviewTotalSeries Data="@chart.Totals" CategoryProperty="Label" ValueProperty="Count" Title="Total reviews" Stroke="transparent" StrokeWidth="0">
+                <ChildContent><RadzenSeriesDataLabels Appearance="DataLabelAppearance.Chip" Position="DataLabelPosition.Top" Fill="var(--wbs-glass-ink)" /></ChildContent>
+            </ExternalReviewTotalSeries>
+            @* Proportional spacing keeps dense weekly bars positive and clickable in narrow frames. *@
+            <RadzenColumnOptions MaxWidth="88" Radius="5" Margin="0" CategoryGap="0.35" />
+            <RadzenCategoryAxis Step="@chart.CategoryStep" LabelAutoRotation="-45" />
+            <RadzenValueAxis Min="0" Max="@chart.AxisMaximum" Step="@chart.AxisStep">
+                <RadzenGridLines Visible="true" Stroke="var(--er-chart-grid)" StrokeWidth="1" />
+            </RadzenValueAxis>
+            <RadzenLegend Visible="false" />
+        </RadzenChart>
+        </ExternalReviewChartViewport>
+        <div class="er-chart-footer">
+            <span><RadzenIcon Icon="ads_click" aria-hidden="true" />Select a colored segment to view that phase's reviews.</span>
+            @if (!Compact && Interval == ExternalReviewInterval.Monthly && Summary.Periods.Any(p => p.IsPartial)) { <span>Partial months are marked below.</span> }
+        </div>
+        @if (Interval == ExternalReviewInterval.Weekly) { <p class="er-help">Boundary weeks include only dates inside the selected range. Partial weeks are marked below.</p> }
+        @if (!Compact)
+        {
+            <ExternalReviewBreakdownTables Summary="Summary" MotherId="MotherId" Busy="Busy" OnDrill="OnDrill" State="BreakdownState" />
+        }
+        else { <RadzenButton Text="Category breakdown" Icon="arrow_forward" ButtonStyle="ButtonStyle.Light" Click="@(() => OnExpand.InvokeAsync())" Disabled="Busy" /> }
+    }
+    else { <p class="er-help" role="status">@(Busy ? "Loading review summary…" : "Select a project and date range to see its summary.")</p> }
+</section>
+
+@code {
+    [Parameter] public ExternalReviewSummary? Summary { get; set; }
+    [Parameter] public ExternalReviewInterval Interval { get; set; }
+    [Parameter] public EventCallback<ExternalReviewInterval> IntervalChanged { get; set; }
+    [Parameter] public EventCallback<ExternalReviewDrill> OnDrill { get; set; }
+    [Parameter] public EventCallback OnExpand { get; set; }
+    [Parameter] public int? MotherId { get; set; }
+    [Parameter] public bool Compact { get; set; }
+    [Parameter] public bool Busy { get; set; }
+    [Parameter] public ExternalReviewBreakdownState BreakdownState { get; set; } = new();
+    private ExternalReviewChartData chart = new(null);
+    private ExternalReviewSummary? lastSummary;
+    private ExternalReviewInterval lastInterval;
+    private int? lastMotherId;
+    private bool lastBusy, lastCompact, renderSummary = true;
+
+    // Layout-only parent events must not rebuild a long chart or its unchanged breakdowns.
+    protected override bool ShouldRender() => renderSummary;
+
+    protected override void OnParametersSet()
+    {
+        var summaryChanged = !ReferenceEquals(lastSummary, Summary);
+        var motherChanged = lastMotherId != MotherId;
+        renderSummary = summaryChanged || motherChanged || lastInterval != Interval || lastBusy != Busy || lastCompact != Compact;
+        lastInterval = Interval; lastMotherId = MotherId; lastBusy = Busy; lastCompact = Compact;
+        if (!summaryChanged && !motherChanged) return;
+        lastSummary = Summary;
+        if (summaryChanged) chart = new(Summary);
+    }
+    private Task ChartClicked(SeriesClickEventArgs args) => !Busy && args.Data is ExternalReviewChartPoint { Count: > 0, PhaseId: not null } point
+        ? OnDrill.InvokeAsync(point.ToDrill()) : Task.CompletedTask;
+}
