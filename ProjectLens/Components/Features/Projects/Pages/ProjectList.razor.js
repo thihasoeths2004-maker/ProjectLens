@@ -55,7 +55,7 @@ function setupSearchShortcut(root) {
         }
 
         const search =
-            root?.querySelector('.project-list__search input');
+            root?.querySelector('.holiday-search input');
 
         if (search) {
             event.preventDefault();

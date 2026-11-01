@@ -1,441 +1,129 @@
-﻿@using ProjectLens.Shared.DTOs
+@using ProjectLens.Shared.DTOs
+@using ProjectLens.Domain.Enums
 
 @inject Radzen.DialogService DialogService
 
-
-<RadzenTemplateForm TItem="ProjectSaveRequestDto"
-                    Data="@Model"
-                    Submit="@OnSubmit"
-                    Class="pl-form">
-
-
-    <!-- HEADER -->
-
-    <div class="pl-form-header">
-
-        <div class="pl-form-icon">
-
-            <span class="material-symbols-outlined">
-                folder_managed
-            </span>
-
-        </div>
-
-
+<div class="holiday-dialog-head mx-0">
+    <div class="holiday-dialog-heading">
+        <span class="holiday-dialog-icon" aria-hidden="true"><RadzenIcon Icon="folder_open" /></span>
         <div>
+            <span class="holiday-eyebrow">Project configuration</span>
+            <h2>@(Model.Id == 0 ? "Add project" : "Edit project")</h2>
+        </div>
+    </div>
+    <button type="button" class="holiday-icon-button" aria-label="Close dialog"
+            @onclick="() => DialogService.Close(false)">
+        <RadzenIcon Icon="close" />
+    </button>
+</div>
 
-            <span class="pl-form-eyebrow">
-                PROJECT CONFIGURATION
-            </span>
+<p class="holiday-help">Define the project schedule, assigned members and workflow phases.</p>
 
+<RadzenTemplateForm TItem="ProjectSaveRequestDto" Data="@Model" Submit="@OnSubmit">
+    <fieldset class="holiday-fields">
+        <label for="project-name">Project name <span aria-hidden="true">*</span></label>
+        <RadzenTextBox id="project-name" Name="ProjectName" @bind-Value="Model.Name"
+                       Placeholder="e.g. Customer Portal Migration" class="holiday-input" />
+        <RadzenCustomValidator Component="ProjectName" Validator="@(() => !string.IsNullOrWhiteSpace(Model.Name))"
+                               Text="Project name is required." Popup="false" class="validation-message" />
 
-            <h2>
-                Build a new project
-            </h2>
-
-
-            <p>
-                Define your timeline, team and execution phases.
-            </p>
-
-
+        <div class="holiday-switch-row">
+            <div class="text-break">
+                <strong>Project team</strong>
+                <small>@Model.SelectedMemberIds.Count member(s) selected</small>
+                @if (SelectedMembers.Any())
+                {
+                    <small>@string.Join(", ", SelectedMembers.Take(4).Select(member => member.FullName))@(SelectedMembers.Count() > 4 ? "…" : "")</small>
+                }
+            </div>
+            <button type="button" class="holiday-button" @onclick="OpenMemberPicker">
+                <RadzenIcon Icon="group" />Manage
+            </button>
         </div>
 
+        <div class="holiday-switch-row">
+            <div class="text-break">
+                <strong>Workflow phases</strong>
+                <small>@Model.SelectedPhaseIds.Count phase(s) configured</small>
+                @if (SelectedPhases.Any())
+                {
+                    <small>@string.Join(", ", SelectedPhases.Take(4).Select(phase => phase.Name))@(SelectedPhases.Count() > 4 ? "…" : "")</small>
+                }
+            </div>
+            <button type="button" class="holiday-button" @onclick="OpenPhasePicker">
+                <RadzenIcon Icon="account_tree" />Manage
+            </button>
+        </div>
 
+        <div class="row g-3 mx-0">
+            <div class="col-12 col-sm-6">
+                <label for="project-planned-start" class="holiday-help">Planned start <span aria-hidden="true">*</span></label>
+                <RadzenDatePicker TValue="DateTime?" Name="PlannedStartDate" @bind-Value="PlanStartDateWrapper"
+                                  DateFormat="dd MMM yyyy" Max="@PlanEndDateWrapper" class="holiday-date-picker"
+                                  InputAttributes="@(new Dictionary<string, object> { ["id"] = "project-planned-start", ["aria-label"] = "Planned start" })" />
+                <RadzenRequiredValidator Component="PlannedStartDate" Text="Planned start date is required."
+                                         Popup="false" class="validation-message" />
+            </div>
+            <div class="col-12 col-sm-6">
+                <label for="project-planned-end" class="holiday-help">Planned end <span aria-hidden="true">*</span></label>
+                <RadzenDatePicker TValue="DateTime?" Name="PlannedEndDate" @bind-Value="PlanEndDateWrapper"
+                                  DateFormat="dd MMM yyyy" Min="@PlanStartDateWrapper" class="holiday-date-picker"
+                                  InputAttributes="@(new Dictionary<string, object> { ["id"] = "project-planned-end", ["aria-label"] = "Planned end" })" />
+                <RadzenRequiredValidator Component="PlannedEndDate" Text="Planned end date is required."
+                                         Popup="false" class="validation-message" />
+            </div>
+            <div class="col-12 col-sm-6">
+                <label for="project-actual-start" class="holiday-help">Actual start @if (RequiresActualStart) { <span aria-hidden="true">*</span> }</label>
+                <RadzenDatePicker TValue="DateTime?" Name="ActualStartDate" @bind-Value="Model.ActualStartDate"
+                                  DateFormat="dd MMM yyyy" Max="@Model.ActualEndDate" class="holiday-date-picker"
+                                  InputAttributes="@(new Dictionary<string, object> { ["id"] = "project-actual-start", ["aria-label"] = "Actual start" })" />
+                @if (RequiresActualStart)
+                {
+                    <RadzenRequiredValidator Component="ActualStartDate" Text="Actual start date is required."
+                                             Popup="false" class="validation-message" />
+                }
+            </div>
+            <div class="col-12 col-sm-6">
+                <label for="project-actual-end" class="holiday-help">Actual end @if (Model.Status == ProjectStatus.Completed) { <span aria-hidden="true">*</span> }</label>
+                <RadzenDatePicker TValue="DateTime?" Name="ActualEndDate" @bind-Value="Model.ActualEndDate"
+                                  DateFormat="dd MMM yyyy" Min="@Model.ActualStartDate" class="holiday-date-picker"
+                                  InputAttributes="@(new Dictionary<string, object> { ["id"] = "project-actual-end", ["aria-label"] = "Actual end" })" />
+                @if (Model.Status == ProjectStatus.Completed)
+                {
+                    <RadzenRequiredValidator Component="ActualEndDate" Text="Actual end date is required for a completed project."
+                                             Popup="false" class="validation-message" />
+                }
+            </div>
+        </div>
+        <small class="holiday-help">@ActualDateHelp</small>
+
+        <label for="project-status">Project status</label>
+        <select id="project-status" class="holiday-input" @bind="Model.Status">
+            @foreach (var option in StatusOptions)
+            {
+                <option value="@option.Value">@option.Text</option>
+            }
+        </select>
+        <small class="holiday-help">Use On hold when work is paused; the reason is kept in project history.</small>
+
+        <label for="project-remark">Project remark @if (Model.Status == ProjectStatus.OnHold) { <span aria-hidden="true">*</span> }</label>
+        <RadzenTextArea id="project-remark" Name="ProjectRemark" @bind-Value="Model.Remark"
+                        Rows="3" Placeholder="Add context, a hold reason, or delivery notes." class="holiday-input" />
+        <RadzenCustomValidator Component="ProjectRemark"
+                               Validator="@(() => Model.Status != ProjectStatus.OnHold || !string.IsNullOrWhiteSpace(Model.Remark))"
+                               Text="Add a remark explaining why the project is on hold." Popup="false" class="validation-message" />
+    </fieldset>
+
+    @if (!string.IsNullOrWhiteSpace(validationMessage))
+    {
+        <div class="pl-smoky-glass pl-glass-message holiday-alert danger" role="alert">@validationMessage</div>
+    }
+
+    <div class="holiday-dialog-actions">
+        <button type="button" class="holiday-button" @onclick="() => DialogService.Close(false)">Cancel</button>
+        <button type="submit" class="holiday-button primary"><RadzenIcon Icon="check" />Save project</button>
     </div>
-
-
-
-
-
-    <!-- BODY -->
-
-    <div class="pl-form-body">
-
-        <!-- PROJECT NAME -->
-
-        <section class="pl-form-section">
-
-
-            <label>
-                Project Name
-            </label>
-
-
-
-            <RadzenTextBox Name="ProjectName"
-                           @bind-Value="Model.Name"
-                           Placeholder="e.g. Customer Portal Migration"
-                           Class="pl-input" />
-
-
-
-            <RadzenRequiredValidator Component="ProjectName"
-                                     Text="Project name is required."
-                                     Popup="false"
-                                     Style="color:#d32f2f;" />
-
-
-        </section>
-
-
-        <!-- PROJECT TEAM -->
-
-
-        <section class="pl-form-section">
-
-
-            <div class="pl-selector">
-
-
-                <div class="pl-selector-header">
-
-
-                    <div>
-
-                        <label>
-                            Project Team
-                        </label>
-
-
-                        <small>
-                            @Model.SelectedMemberIds.Count member(s) assigned
-                        </small>
-
-                    </div>
-
-
-
-                    <RadzenButton Text="Manage"
-                                  Icon="group"
-                                  ButtonStyle="ButtonStyle.Light"
-                                  Click="@OpenMemberPicker"
-                                  Class="pl-manage-btn" />
-
-
-                </div>
-
-
-
-
-
-                <div class="pl-selected-preview">
-
-
-                    @foreach (var member in SelectedMembers.Take(5))
-                    {
-
-                        <span class="pl-avatar">
-
-                            @member.FullName.Substring(0, 1)
-
-                        </span>
-
-                    }
-
-
-
-                    @if (Model.SelectedMemberIds.Count > 5)
-                    {
-
-                        <span class="pl-more">
-
-                            +@(Model.SelectedMemberIds.Count - 5)
-
-                        </span>
-
-                    }
-
-
-
-                    @if (Model.SelectedMemberIds.Count == 0)
-                    {
-
-                        <span class="pl-empty-text">
-
-                            No members selected
-
-                        </span>
-
-                    }
-
-
-                </div>
-
-
-            </div>
-
-
-        </section>
-
-
-
-
-
-
-
-        <!-- PHASES -->
-
-
-        <section class="pl-form-section">
-
-
-            <div class="pl-selector">
-
-
-                <div class="pl-selector-header">
-
-
-                    <div>
-
-
-                        <label>
-                            Workflow Phases
-                        </label>
-
-
-                        <small>
-                            @Model.SelectedPhaseIds.Count phase(s) configured
-                        </small>
-
-
-                    </div>
-
-
-
-
-                    <RadzenButton Text="Manage"
-                                  Icon="timeline"
-                                  ButtonStyle="ButtonStyle.Light"
-                                  Click="@OpenPhasePicker"
-                                  Class="pl-manage-btn" />
-
-
-                </div>
-
-
-
-
-
-                <div class="pl-phase-preview">
-
-
-                    @foreach (var phase in SelectedPhases.Take(4))
-                    {
-
-                        <span class="pl-phase-pill">
-
-                            @phase.Name
-
-                        </span>
-
-                    }
-
-
-
-
-                    @if (Model.SelectedPhaseIds.Count > 4)
-                    {
-
-                        <span class="pl-phase-pill more">
-
-                            +@(Model.SelectedPhaseIds.Count - 4)
-
-                        </span>
-
-                    }
-
-
-
-
-                    @if (Model.SelectedPhaseIds.Count == 0)
-                    {
-
-                        <span class="pl-empty-text">
-
-                            No phases selected
-
-                        </span>
-
-                    }
-
-
-                </div>
-
-
-
-            </div>
-
-
-        </section>
-
-
-
-
-
-
-
-
-        <!-- TIMELINE -->
-
-
-        <section class="pl-form-section">
-
-
-            <label>
-                Timeline
-            </label>
-
-
-
-            <div class="pl-date-grid">
-
-
-                <div>
-
-
-                    <span>
-                        Start Date
-                    </span>
-
-
-                    <RadzenDatePicker @bind-Value="PlanStartDateWrapper"
-                                      DateFormat="dd MMM yyyy"
-                                      Max="@PlanEndDateWrapper"
-                                      Class="pl-input" />
-
-                </div>
-
-
-
-
-
-                <div>
-
-
-                    <span>
-                        End Date
-                    </span>
-
-
-                    <RadzenDatePicker @bind-Value="PlanEndDateWrapper"
-                                      DateFormat="dd MMM yyyy"
-                                      Min="@PlanStartDateWrapper"
-                                      Class="pl-input" />
-
-
-                </div>
-
-
-            </div>
-
-
-        </section>
-
-
-
-
-
-
-
-
-        <!-- STATUS -->
-
-
-        <section class="pl-status-section">
-
-
-            <div>
-
-
-                <label>
-                    Project Status
-                </label>
-
-
-                <p>
-                    Active projects are visible for execution.
-                </p>
-
-
-            </div>
-
-
-
-
-
-            <RadzenSelectBar TValue="bool"
-                             @bind-Value="@Model.IsActive"
-                             Class="pl-status-toggle">
-
-
-                <Items>
-
-
-                    <RadzenSelectBarItem Text="Active"
-                                         Value="true" />
-
-
-
-                    <RadzenSelectBarItem Text="Inactive"
-                                         Value="false" />
-
-
-
-                </Items>
-
-
-            </RadzenSelectBar>
-
-
-
-        </section>
-
-
-
-    </div>
-
-
-
-
-
-
-
-
-    <!-- FOOTER -->
-
-
-    <div class="pl-form-footer">
-
-
-        <RadzenButton Text="Cancel"
-                      Variant="Variant.Text"
-                      Click="@(() => DialogService.Close(false))"
-                      Class="pl-cancel" />
-
-
-
-
-        <RadzenButton Text="Save Project"
-                      Icon="check"
-                      ButtonType="ButtonType.Submit"
-                      ButtonStyle="ButtonStyle.Primary"
-                      Class="pl-save" />
-
-
-
-    </div>
-
-
-
 </RadzenTemplateForm>
-
-
-
-
-
-
-
 
 @code {
 
@@ -463,6 +151,27 @@
 
 
 
+    private string? validationMessage;
+
+    private bool RequiresActualStart => Model.Status is ProjectStatus.Active or ProjectStatus.Completed || Model.ActualEndDate.HasValue;
+
+    private string ActualDateHelp => Model.Status switch
+    {
+        ProjectStatus.Active => "Active projects require an actual start date. Leave actual end empty while work continues.",
+        ProjectStatus.Completed => "Completed projects require both actual start and actual end dates.",
+        _ => "Record actual dates when available. An actual end date requires an actual start date."
+    };
+
+    private static readonly IReadOnlyList<StatusOption> StatusOptions =
+    [
+        new(ProjectStatus.Active, "Active"),
+        new(ProjectStatus.OnHold, "On hold"),
+        new(ProjectStatus.Completed, "Completed"),
+        new(ProjectStatus.Cancelled, "Cancelled"),
+        new(ProjectStatus.Inactive, "Inactive")
+    ];
+
+    private sealed record StatusOption(ProjectStatus Value, string Text);
     private IEnumerable<TeamMemberLookupDto> SelectedMembers =>
         TeamMembers.Where(x =>
             Model.SelectedMemberIds.Contains(x.Id));
@@ -484,8 +193,7 @@
     {
 
         get =>
-            Model.PlanStartDate
-            .ToDateTime(TimeOnly.MinValue);
+            Model.PlanStartDate == default ? null : Model.PlanStartDate.ToDateTime(TimeOnly.MinValue);
 
 
 
@@ -509,8 +217,7 @@
     {
 
         get =>
-            Model.PlanEndDate
-            .ToDateTime(TimeOnly.MinValue);
+            Model.PlanEndDate == default ? null : Model.PlanEndDate.ToDateTime(TimeOnly.MinValue);
 
 
 
@@ -533,16 +240,40 @@
 
     private void OnSubmit(ProjectSaveRequestDto projectDto)
     {
+        validationMessage = ValidateModel(projectDto);
+        if (validationMessage is not null)
+            return;
 
+        projectDto.IsActive = projectDto.Status is ProjectStatus.Active or ProjectStatus.OnHold;
         DialogService.Close(projectDto);
-
     }
 
-
-
-
-
-
+    private static string? ValidateModel(ProjectSaveRequestDto model)
+    {
+        if (string.IsNullOrWhiteSpace(model.Name))
+            return "Project name is required.";
+        if (model.PlanStartDate == default)
+            return "Planned start date is required.";
+        if (model.PlanEndDate == default)
+            return "Planned end date is required.";
+        if (!Enum.IsDefined(model.Status))
+            return "Select a valid project status.";
+        if (model.PlanEndDate < model.PlanStartDate)
+            return "The planned end date cannot be before the planned start date.";
+        if (model.ActualEndDate.HasValue && !model.ActualStartDate.HasValue)
+            return "Enter an actual start date before entering an actual end date.";
+        if (model.ActualStartDate.HasValue && model.ActualEndDate.HasValue &&
+            model.ActualEndDate.Value < model.ActualStartDate.Value)
+            return "The actual end date cannot be before the actual start date.";
+        if (model.Status == ProjectStatus.Active && !model.ActualStartDate.HasValue)
+            return "An active project requires an actual start date.";
+        if (model.Status == ProjectStatus.Completed &&
+            (!model.ActualStartDate.HasValue || !model.ActualEndDate.HasValue))
+            return "A completed project needs both actual dates.";
+        if (model.Status == ProjectStatus.OnHold && string.IsNullOrWhiteSpace(model.Remark))
+            return "Add a remark explaining why the project is on hold.";
+        return null;
+    }
 
     private async Task OpenMemberPicker()
     {
@@ -550,7 +281,7 @@
         var result =
             await DialogService.OpenAsync<MemberPickerDialog>(
                 "Assign Members",
-                new Dictionary<string, object>
+                new Dictionary<string, object?>
                 {
 
                     {
@@ -569,7 +300,8 @@
                     Width = "520px",
                     Height = "650px",
                     Resizable = false,
-                    Draggable = false
+                    Draggable = false,
+                    CssClass = "picker-dialog-shell pl-smoky-glass pl-glass-dialog pl-glass-dialog--frosted"
                 });
 
 
@@ -596,7 +328,7 @@
         var result =
             await DialogService.OpenAsync<PhasePickerDialog>(
                 "Select Workflow Phases",
-                new Dictionary<string, object>
+               new Dictionary<string, object?>
                 {
 
                     {
@@ -615,7 +347,8 @@
                    Width = "520px",
                    Height = "730px",
                    Resizable = false,
-                   Draggable = false
+                   Draggable = false,
+                   CssClass = "picker-dialog-shell pl-smoky-glass pl-glass-dialog pl-glass-dialog--frosted"
                });
 
 

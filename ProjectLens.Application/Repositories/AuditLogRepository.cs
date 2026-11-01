@@ -1,39 +1,55 @@
 ﻿using Microsoft.EntityFrameworkCore;
 using ProjectLens.Application.Interfaces.Repositories;
 using ProjectLens.Domain.Entities;
+using ProjectLens.Shared.Constants;
+using System.Text.Json;
 
 namespace ProjectLens.Infrastructure.Repositories;
 
 public class AuditLogRepository : IAuditLogRepository
 {
-    private readonly ApplicationDbContext _context;
+    private readonly IDbContextFactory<ApplicationDbContext> _factory;
 
-    private static readonly string[] ProjectHistoryEntities =
+    public AuditLogRepository(IDbContextFactory<ApplicationDbContext> factory)
     {
-        nameof(Project),
-        nameof(ProjectPhase),
-        nameof(ProjectPhaseCustomField),
-        nameof(MemberAssignedProject)
-    };
-
-    public AuditLogRepository(ApplicationDbContext context)
-    {
-        _context = context;
+        _factory = factory;
     }
 
     public async Task<List<AuditLog>> GetProjectHistoryAsync(
         int projectId,
         int skip,
-        int take)
+        int take,
+        AuditHistoryCategory category = AuditHistoryCategory.All,
+        AuditHistoryAction action = AuditHistoryAction.All)
     {
         skip = Math.Max(0, skip);
         take = Math.Clamp(take, 1, 100);
 
-        return await _context.AuditLogs
-            .AsNoTracking()
-            .Where(x =>
-                x.ProjectId == projectId &&
-                ProjectHistoryEntities.Contains(x.EntityName))
+        var entities = AuditHistoryFilters.GetEntities(category);
+        var fields = AuditHistoryFilters.GetFields(category);
+        var actionName = AuditHistoryFilters.GetAction(action);
+        await using var context = await _factory.CreateDbContextAsync();
+        IQueryable<AuditLog> query = context.AuditLogs;
+        if (fields.Length > 0)
+        {
+            var fieldsJson = JsonSerializer.Serialize(fields);
+            // Match JSON properties rather than text values, before pagination.
+            query = context.AuditLogs.FromSqlInterpolated($"""
+                SELECT [audit].* FROM [AuditLogs] AS [audit]
+                WHERE EXISTS (
+                    SELECT 1
+                    FROM OPENJSON(CASE WHEN ISJSON([audit].[ChangesJson]) = 1
+                        THEN [audit].[ChangesJson] ELSE N'[]' END) AS [change]
+                    INNER JOIN OPENJSON({fieldsJson}) AS [field]
+                        ON [change].[key] = [field].[value] COLLATE Latin1_General_100_BIN2
+                    WHERE [change].[type] = 5
+                )
+                """);
+        }
+        query = query.AsNoTracking().Where(x => x.ProjectId == projectId && entities.Contains(x.EntityName));
+        if (actionName is not null) query = query.Where(x => x.Action == actionName);
+
+        return await query
             .OrderByDescending(x => x.ChangedAt)
             .ThenByDescending(x => x.Id)
             .Skip(skip)
@@ -50,7 +66,8 @@ public class AuditLogRepository : IAuditLogRepository
         skip = Math.Max(0, skip);
         take = Math.Clamp(take, 1, 100);
 
-        return await _context.AuditLogs
+        await using var context = await _factory.CreateDbContextAsync();
+        return await context.AuditLogs
             .AsNoTracking()
             .Where(x =>
                 x.EntityName == entityName &&
@@ -70,7 +87,8 @@ public class AuditLogRepository : IAuditLogRepository
         if (ids.Length == 0)
             return new Dictionary<int, string>();
 
-        return await _context.Set<Staff>()
+        await using var context = await _factory.CreateDbContextAsync();
+        return await context.Set<Staff>()
             .AsNoTracking()
             .Where(x => ids.Contains(x.Id))
             .ToDictionaryAsync(x => x.Id, x => x.Name);
@@ -84,7 +102,8 @@ public class AuditLogRepository : IAuditLogRepository
         if (ids.Length == 0)
             return new Dictionary<int, string>();
 
-        return await _context.Set<PhaseMaster>()
+        await using var context = await _factory.CreateDbContextAsync();
+        return await context.Set<PhaseMaster>()
             .AsNoTracking()
             .Where(x => ids.Contains(x.Id))
             .ToDictionaryAsync(x => x.Id, x => x.Name);
@@ -101,7 +120,8 @@ public class AuditLogRepository : IAuditLogRepository
         if (ids.Length == 0)
             return new Dictionary<int, string>();
 
-        return await _context.MemberAssignedProjects
+        await using var context = await _factory.CreateDbContextAsync();
+        return await context.MemberAssignedProjects
             .AsNoTracking()
             .Where(x => ids.Contains(x.Id))
             .Select(x => new

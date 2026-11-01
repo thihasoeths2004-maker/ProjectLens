@@ -1239,10 +1239,22 @@
     border-radius: 8px;
 }
 
+.atlas-response-table-wrap {
+    margin: 12px 0;
+}
+
 .atlas-task-table {
     width: 100%;
     border-collapse: collapse;
     font-size: 11px;
+    text-align: left;
+}
+
+.atlas-task-table caption {
+    padding: 12px 12px 10px;
+    color: var(--atlas-fg);
+    font-size: 13px;
+    font-weight: 700;
     text-align: left;
 }
 
@@ -1985,7 +1997,7 @@
 }
 .atlas-message--user .atlas-avatar { border-radius: 50%; overflow: hidden; }
 .atlas-avatar img { display: block; width: 100%; height: 100%; object-fit: cover; }
-.atlas-mobile-control, .atlas-mobile-workspace { display: none; }
+.atlas-mobile-control, .atlas-mobile-back, .atlas-history-scrim { display: none; }
 
 @media (max-width: 1000px) and (min-width: 761px) {
     .atlas { grid-template-columns: 205px minmax(0, 1fr); }
@@ -2006,19 +2018,42 @@
     }
     .atlas-main { flex: 1; }
     .atlas-sidebar {
-        display: none;
-        position: absolute;
-        top: 60px;
-        left: 8px;
-        z-index: 10;
-        width: min(320px, calc(100% - 16px));
-        max-height: calc(100% - 76px);
-        padding: 20px 14px 14px;
-        border: 1px solid var(--atlas-sidebar-line);
-        border-radius: 16px;
-        box-shadow: 0 12px 40px #0004;
+        position: fixed;
+        inset: 0 auto 0 0;
+        z-index: 30;
+        width: min(88vw, 360px);
+        height: 100dvh;
+        max-height: none;
+        padding: max(18px, env(safe-area-inset-top)) 18px max(18px, env(safe-area-inset-bottom));
+        border: 0;
+        border-right: 1px solid var(--atlas-sidebar-line);
+        border-radius: 0 20px 20px 0;
+        box-shadow: 12px 0 40px #0004;
+        transform: translateX(-104%);
+        visibility: hidden;
+        opacity: 0;
+        pointer-events: none;
+        transition: transform .18s ease, opacity .18s ease, visibility .18s ease;
     }
-    .is-history-open .atlas-sidebar { display: flex; flex-direction: column; align-items: stretch; gap: 0; }
+    .is-history-open .atlas-sidebar {
+        display: flex;
+        flex-direction: column;
+        align-items: stretch;
+        gap: 0;
+        transform: translateX(0);
+        visibility: visible;
+        opacity: 1;
+        pointer-events: auto;
+    }
+    .atlas-history-scrim {
+        display: block;
+        position: fixed;
+        inset: 0;
+        z-index: 20;
+        border: 0;
+        background: rgb(15 23 42 / .28);
+        cursor: pointer;
+    }
     .atlas-mobile-control {
         display: inline-flex;
         align-items: center;
@@ -2033,15 +2068,25 @@
         color: var(--atlas-fg);
     }
     .atlas-mobile-control:hover { background: var(--atlas-subtle); }
-    .atlas-history-close { position: absolute; top: 10px; right: 10px; color: var(--atlas-on-primary); font-size: 26px; }
-    .atlas-history-close:hover { background: var(--atlas-sidebar-panel); }
-    .atlas-mobile-workspace {
+    .atlas-mobile-back {
         display: block;
-        padding: 14px 10px 4px;
-        margin-top: 10px;
+        padding: 12px 10px;
+        margin: 20px 0 2px;
         border-top: 1px solid var(--atlas-sidebar-line);
+        border-bottom: 1px solid var(--atlas-sidebar-line);
         color: var(--atlas-sidebar-text);
         text-decoration: none;
+        font-size: 14px;
+        font-weight: 600;
+    }
+    .atlas-mobile-back span:first-child {
+        margin-right: 8px;
+        color: var(--atlas-cyan);
+        font-size: 18px;
+    }
+    .atlas-mobile-back:hover {
+        color: var(--atlas-on-primary);
+        background: var(--atlas-sidebar-panel);
     }
     .atlas-brand { justify-content: flex-start; padding: 0 10px; }
     .atlas-brand strong { font-size: 24px; }
@@ -2095,6 +2140,10 @@
     .atlas-composer-label { display: none; }
     .atlas-send { width: 40px; height: 40px; flex-basis: 40px; border-radius: 50%; }
     .atlas-disclaimer { margin-top: 6px; font-size: 10px; line-height: 1.4; }
+
+    @media (prefers-reduced-motion: reduce) {
+        .atlas-sidebar { transition: none; }
+    }
 }
 
 @media (max-height: 720px) and (min-width: 761px) {

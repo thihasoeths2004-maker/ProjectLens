@@ -8,10 +8,10 @@ namespace ProjectLens.Domain.Entities
     {
         public int Id { get; set; }
 
-        public string Key { get; set; } = string.Empty;
+        public int ProjectId { get; set; }
 
-        public string Value { get; set; } = string.Empty;
+        public decimal Value { get; set; } = 7.5m;
 
-        public string? Description { get; set; }
+        public Project Project { get; set; } = null!;
     }
 }

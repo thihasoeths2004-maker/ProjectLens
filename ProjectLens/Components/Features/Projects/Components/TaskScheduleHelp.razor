@@ -1,0 +1,87 @@
+@inject Radzen.DialogService DialogService
+@inject ProjectLens.Application.Interfaces.Services.ISystemSettingService SystemSettingService
+@inject ILogger<TaskScheduleHelp> Logger
+@using ProjectLens.Shared.Constants
+
+<div class="holiday-dialog-head mx-0">
+    <div class="holiday-dialog-heading">
+        <span class="holiday-dialog-icon" aria-hidden="true"><RadzenIcon Icon="calculate" /></span>
+        <h2>Schedule calculation</h2>
+    </div>
+</div>
+<form @onsubmit="Save" @onsubmit:preventDefault>
+    <fieldset class="holiday-fields" disabled="@(IsSaving || IsLoading || !CanEdit)">
+        <label for="project-working-hours">Working hours per day</label>
+        <RadzenNumeric TValue="decimal?" @bind-Value="Hours" Min="0.01m" Max="24m" Step="0.25" ShowUpDown="true"
+                       Placeholder="e.g. 7.5" Style="width:100%"
+                       InputAttributes="@(new Dictionary<string, object> { ["id"] = "project-working-hours", ["aria-describedby"] = "project-working-hours-help", ["aria-required"] = "true" })" />
+        <p id="project-working-hours-help" class="holiday-help">Saved for this project only. Future Auto calculations use this value. Existing tasks and current form entries stay unchanged until edited.</p>
+    </fieldset>
+    @if (!IsLoading && !LoadFailed && !CanEdit)
+    {
+        <p class="holiday-help">Manage projects permission is needed to change this value.</p>
+    }
+    @if (!string.IsNullOrEmpty(Error))
+    {
+        <div class="pl-smoky-glass pl-glass-message pl-glass-dialog--frosted holiday-alert danger" role="alert">@Error</div>
+    }
+<p class="holiday-help"><strong>Auto on:</strong> Start date + hours calculates the end date. Start date + end date calculates hours. Weekends and configured non-working holidays are excluded; the start date is included when it is a working day.</p>
+<p class="holiday-help"><strong>Auto off:</strong> Dates and hours stay exactly as you enter them. Editing one field does not change another. Status and date validation still apply.</p>
+<p class="holiday-help">Planned and Actual have independent switches for each phase. Turning Auto back on enables calculation on your next edit; it does not immediately overwrite existing entries.</p>
+    <div class="holiday-dialog-actions">
+        <button type="button" class="holiday-button pl-glass-button" disabled="@IsSaving" @onclick="() => DialogService.Close()">Close</button>
+        @if (CanEdit)
+        {
+            <button type="submit" class="holiday-button primary" disabled="@(IsSaving || IsLoading || LoadFailed)">@(IsSaving ? "Saving…" : "Save project setting")</button>
+        }
+    </div>
+</form>
+
+@code {
+    [Parameter] public decimal WorkingHoursPerDay { get; set; }
+    [Parameter] public int ProjectId { get; set; }
+    private decimal? Hours;
+    private bool IsSaving;
+    private bool IsLoading = true;
+    private bool LoadFailed;
+    private bool CanEdit;
+    private string? Error;
+
+    protected override async Task OnInitializedAsync()
+    {
+        Hours = WorkingHoursPerDay;
+        try
+        {
+            Hours = await SystemSettingService.GetWorkingHoursPerDayAsync(ProjectId);
+            CanEdit = await SystemSettingService.CanEditAsync(ProjectId);
+        }
+        catch (Exception ex)
+        {
+            Logger.LogWarning(ex, "Could not load working hours for project {ProjectId}", ProjectId);
+            Error = "Could not load the project setting. Close and try again.";
+            LoadFailed = true;
+        }
+        finally { IsLoading = false; }
+    }
+
+    private async Task Save()
+    {
+        if (IsSaving || IsLoading || LoadFailed || !CanEdit) return;
+        Error = ProjectWorkingHours.Validate(Hours);
+        if (Error is not null) return;
+        IsSaving = true;
+        try
+        {
+            await SystemSettingService.SetWorkingHoursPerDayAsync(ProjectId, Hours!.Value);
+            DialogService.Close(Hours.Value);
+        }
+        catch (UnauthorizedAccessException) { Error = "You no longer have permission to change this project's working hours."; }
+        catch (ArgumentException ex) { Error = ex.Message; }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Could not save working hours for project {ProjectId}", ProjectId);
+            Error = "The setting could not be saved. Please try again.";
+        }
+        finally { IsSaving = false; }
+    }
+}

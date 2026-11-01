@@ -117,7 +117,7 @@ export function focusComposer(root) {
 }
 
 export function focusHistory(root, open) {
-    root.querySelector(open ? '[data-history-close]' : '[data-history-toggle]')
+    root.querySelector('[data-history-toggle]')
         ?.focus({ preventScroll: true });
 }
 

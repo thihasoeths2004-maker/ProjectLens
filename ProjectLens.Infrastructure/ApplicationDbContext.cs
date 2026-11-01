@@ -76,6 +76,16 @@ namespace ProjectLens.Infrastructure
         {
             base.OnModelCreating(modelBuilder);
 
+            modelBuilder.Entity<SystemSetting>(setting =>
+            {
+                setting.Property(x => x.Value).HasPrecision(4, 2).HasDefaultValue(7.5m);
+                setting.HasIndex(x => x.ProjectId).IsUnique();
+                setting.HasOne(x => x.Project).WithOne(x => x.SystemSetting)
+                    .HasForeignKey<SystemSetting>(x => x.ProjectId).OnDelete(DeleteBehavior.Cascade);
+                setting.ToTable(table => table.HasCheckConstraint("CK_SystemSettings_WorkingHours",
+                    "[Value] > 0 AND [Value] <= 24"));
+            });
+
             modelBuilder.Entity<Staff>(staff =>
             {
                 staff.Property(x => x.CompanyEmail).HasMaxLength(254).IsUnicode(false);

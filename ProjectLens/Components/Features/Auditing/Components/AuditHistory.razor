@@ -1,134 +1,107 @@
-﻿@using System.Globalization
+@using System.Globalization
 @using System.Text.Json
 @using System.Text.RegularExpressions
 @using ProjectLens.Application.Interfaces.Services
 @using ProjectLens.Shared.DTOs
-
+@using ProjectLens.Shared.Constants
 @inject IAuditLogService AuditLogService
 
-<div class="ah-root">
-    <div class="ah-header">
-        <div>
-            <h2>History</h2>
-            <p>
-                @if (ProjectId.HasValue)
-                {
-                    <span>Project and configuration changes</span>
-                }
-                else
-                {
-                    <span>Changes recorded for this item</span>
-                }
-            </p>
+<div class="ah-root" aria-busy="@((loading || loadingMore).ToString().ToLowerInvariant())">
+    <header class="ah-header">
+        <div class="ah-header__identity">
+            <span class="material-icons ah-header__icon" aria-hidden="true">history</span>
+            <div>
+                <h2>@(ProjectId.HasValue ? "Project history" : "History")</h2>
+                <p>@(ProjectId.HasValue ? "Changes to this project and its configuration." : "Changes recorded for this item.")</p>
+            </div>
         </div>
-
-        @if (!loading && errorMessage is null && logs.Count > 0)
-        {
-            <span class="ah-count">
-                @logs.Count @(logs.Count == 1 ? "event" : "events")
-            </span>
-        }
-    </div>
-
+        <button type="button" class="ah-button ah-refresh" @onclick="() => LoadHistory()" disabled="@(loading || loadingMore)" title="Refresh history">
+            <span class="material-icons" aria-hidden="true">refresh</span><span>Refresh</span>
+        </button>
+    </header>
+    @if (ProjectId is > 0)
+    {
+        <section class="ah-toolbar" aria-label="History filters">
+            <div class="ah-categories" role="group" aria-label="Change type">
+                @foreach (var option in Categories)
+                {
+                    <button type="button" class="ah-filter @(category == option.Value ? "is-active" : "")"
+                            aria-pressed="@((category == option.Value).ToString().ToLowerInvariant())" @onclick="() => SelectCategory(option.Value)">
+                        <span class="material-icons" aria-hidden="true">@option.Icon</span>@option.Label
+                    </button>
+                }
+            </div>
+            <div class="ah-toolbar__secondary">
+                <label class="ah-action-filter">Action
+                    <select @bind="action" @bind:after="() => LoadHistory()">
+                        <option value="@AuditHistoryAction.All">All actions</option>
+                        <option value="@AuditHistoryAction.Create">Created</option>
+                        <option value="@AuditHistoryAction.Update">Updated</option>
+                        <option value="@AuditHistoryAction.Delete">Deleted</option>
+                    </select>
+                </label>
+                @if (HasFilters)
+                {
+                    <button type="button" class="ah-reset" @onclick="ClearFilters">Clear filters</button>
+                }
+                <span class="ah-sort"><span class="material-icons" aria-hidden="true">south</span>Newest first</span>
+            </div>
+        </section>
+    }
+    @if (errorMessage is not null)
+    {
+        <div class="pl-smoky-glass pl-glass-message pl-glass-dialog--frosted holiday-alert danger ah-error" role="alert">
+            <div><strong>Couldn't load history</strong><p>@errorMessage</p></div>
+            <button type="button" class="ah-button pl-glass-button" @onclick="() => LoadHistory(events.Count > 0)" disabled="@(loading || loadingMore)">Try again</button>
+        </div>
+    }
     @if (loading)
     {
-        <div class="ah-state">
-            <div class="ah-spinner"></div>
-            <span>Loading history...</span>
-        </div>
+        <div class="ah-state" role="status"><span class="material-icons ah-state__icon" aria-hidden="true">hourglass_empty</span><strong>Loading history…</strong></div>
     }
-    else if (errorMessage is not null)
-    {
-        <div class="ah-state ah-state--error">
-            <strong>Couldn't load history</strong>
-            <p>@errorMessage</p>
-        </div>
-    }
-    else if (logs.Count == 0)
+    else if (events.Count == 0 && errorMessage is null)
     {
         <div class="ah-state">
-            <div class="ah-empty-icon">↺</div>
-            <strong>No history yet</strong>
-            <p>Changes will appear here after they are recorded.</p>
-        </div>
-    }
-    else
-    {
-        <div class="ah-timeline">
-            @foreach (var log in logs)
+            <span class="material-icons ah-state__icon" aria-hidden="true">@(HasFilters ? "filter_alt_off" : "history")</span>
+            <strong>@(HasFilters ? "No matching changes" : "No history yet")</strong>
+            <p>@(HasFilters ? "Try another change type or action to see more activity." : "Changes will appear here after they are recorded.")</p>
+            @if (HasFilters)
             {
-                var changes = ParseChanges(
-    log.DisplayChangesJson ?? log.ChangesJson);
-
-                if (log.EntityName == "MemberAssignedProject" &&
-                    log.Action == "Create")
-                {
-                    changes = changes
-                        .Where(x =>
-                            x.Field != "AssignedById" &&
-                            x.Field != "CreatedDate" &&
-                            x.Field != "StaffId")
-                        .ToList();
-                }
-
-                if (IsMembershipRemoval(log))
-                {
-                    changes = changes
-                        .Where(x => x.Field != "EndDate")
-                        .ToList();
-                }
-
+                <button type="button" class="ah-button" @onclick="ClearFilters">Show all history</button>
+            }
+        </div>
+    }
+    else if (events.Count > 0)
+    {
+        <p class="ah-results" role="status">@events.Count @(events.Count == 1 ? "event" : "events") loaded@(HasFilters ? " · Filtered history" : "")</p>
+        <div class="ah-timeline">
+            @foreach (var entry in events)
+            {
+                var log = entry.Log;
                 <article class="ah-event" @key="log.Id">
+                    <span class="material-icons ah-action @GetActionClass(log.Action)" aria-hidden="true">@GetActionIcon(log.Action)</span>
                     <div class="ah-event__top">
                         <div class="ah-event__heading">
-                            <span class="ah-action @GetActionClass(log.Action)">
-                                @GetActionIcon(log.Action)
-                            </span>
-
-                            <div>
-                                <h3>@GetSummary(log)</h3>
-                                <p class="ah-actor">
-                                    @(log.ChangedByName
-                                        ?? (log.ChangedByStaffId is int id
-                                            ? $"Staff #{id}"
-                                            : "Unknown user"))
-                                </p>
-                            </div>
+                            <h3>@GetSummary(log)</h3>
+                            <p class="ah-actor"><span class="ah-avatar" aria-hidden="true">@GetInitials(log)</span>@GetActorName(log)</p>
                         </div>
-
-                        <time class="ah-time">
-                            @FormatTimestamp(log.ChangedAt)
+                        <time class="ah-time" datetime="@ToUtc(log.ChangedAt).ToString("O")">
+                            <span class="material-icons" aria-hidden="true">schedule</span>@FormatTimestamp(log.ChangedAt)
                         </time>
                     </div>
-
-                    @if (changes.Count > 0)
+                    @if (entry.Changes.Count > 0)
                     {
                         <div class="ah-changes">
-                            @foreach (var change in changes)
+                            @foreach (var change in entry.Changes)
                             {
                                 <div class="ah-change" @key="change.Field">
-                                    <span class="ah-change__field">
-                                        @FormatFieldName(change.Field)
-                                    </span>
-
-                                    <div class="ah-change__values">
-                                        @if (log.Action == "Delete")
+                                    <span class="ah-change__field">@FormatFieldName(change.Field)</span>
+                                    <div class="ah-change__values @(log.Action == "Delete" ? "is-deleted" : "")">
+                                        <span class="ah-value ah-value--old" title="@change.OldValue"><small>Previous</small>@change.OldValue</span>
+                                        @if (log.Action != "Delete")
                                         {
-                                            <span class="ah-value ah-value--old">
-                                                @change.OldValue
-                                            </span>
-                                        }
-                                        else
-                                        {
-                                            <span class="ah-value ah-value--old">
-                                                @change.OldValue
-                                            </span>
-
-                                            <span class="ah-value__arrow">→</span>
-
-                                            <span class="ah-value ah-value--new">
-                                                @change.NewValue
-                                            </span>
+                                            <span class="material-icons ah-value__arrow" aria-hidden="true">arrow_forward</span>
+                                            <span class="ah-value ah-value--new" title="@change.NewValue"><small>Current</small>@change.NewValue</span>
                                         }
                                     </div>
                                 </div>
@@ -138,70 +111,120 @@
                 </article>
             }
         </div>
-
-        @if (logs.Count == 50)
-        {
-            <p class="ah-limit">
-                Showing the latest 50 events.
-            </p>
-        }
+        <footer class="ah-footer">
+            <span>@(hasMore ? "More history is available." : "You're up to date with the recorded history.")</span>
+            @if (hasMore)
+            {
+                <button type="button" class="ah-button" @onclick="() => LoadHistory(true)" disabled="@loadingMore">
+                    <span class="material-icons" aria-hidden="true">expand_more</span>@(loadingMore ? "Loading…" : "Load more")
+                </button>
+            }
+        </footer>
     }
 </div>
 
 @code {
     [Parameter] public int? ProjectId { get; set; }
-
     [Parameter] public string? EntityName { get; set; }
-
     [Parameter] public int? EntityId { get; set; }
-
-    private List<AuditLogResponseDto> logs = new();
-
+    private const int PageSize = 25;
+    private readonly List<HistoryEvent> events = [];
     private bool loading;
+    private bool loadingMore;
+    private bool hasMore;
+    private int nextSkip;
+    private long requestVersion;
     private string? errorMessage;
-
-    private sealed record ChangeItem(
-        string Field,
-        string OldValue,
-        string NewValue);
+    private AuditHistoryCategory category;
+    private AuditHistoryAction action;
+    private bool HasFilters => category != AuditHistoryCategory.All || action != AuditHistoryAction.All;
+    private (int?, string?, int?)? loadedContext;
+    private sealed record ChangeItem(string Field, string OldValue, string NewValue);
+    private sealed record HistoryEvent(AuditLogResponseDto Log, List<ChangeItem> Changes);
+    private sealed record CategoryOption(AuditHistoryCategory Value, string Label, string Icon);
+    private static readonly CategoryOption[] Categories =
+    [
+        new(AuditHistoryCategory.All, "All changes", "history"),
+        new(AuditHistoryCategory.Timeline, "Timeline", "date_range"),
+        new(AuditHistoryCategory.Status, "Status", "flag"),
+        new(AuditHistoryCategory.Name, "Project name", "title"),
+        new(AuditHistoryCategory.Members, "Members", "group"),
+        new(AuditHistoryCategory.Phases, "Phases & fields", "account_tree")
+    ];
 
     protected override async Task OnParametersSetAsync()
     {
-        loading = true;
-        errorMessage = null;
+        var context = (ProjectId, EntityName, EntityId);
+        if (loadedContext == context) return;
+        loadedContext = context;
+        category = AuditHistoryCategory.All;
+        action = AuditHistoryAction.All;
+        await LoadHistory();
+    }
 
+    private async Task SelectCategory(AuditHistoryCategory value)
+    {
+        if (category == value) return;
+        category = value;
+        await LoadHistory();
+    }
+
+    private async Task ClearFilters()
+    {
+        category = AuditHistoryCategory.All;
+        action = AuditHistoryAction.All;
+        await LoadHistory();
+    }
+
+    private async Task LoadHistory(bool append = false)
+    {
+        var version = ++requestVersion;
+        loading = !append;
+        loadingMore = append;
+        errorMessage = null;
+        if (!append) { events.Clear(); nextSkip = 0; hasMore = false; }
         try
         {
-            if (ProjectId is > 0)
-            {
-                logs = await AuditLogService.GetProjectHistoryAsync(
-                    ProjectId.Value,
-                    take: 50);
-            }
-            else if (!string.IsNullOrWhiteSpace(EntityName) &&
-                     EntityId is > 0)
-            {
-                logs = await AuditLogService.GetEntityHistoryAsync(
-                    EntityName,
-                    EntityId.Value,
-                    take: 50);
-            }
-            else
-            {
-                logs = new List<AuditLogResponseDto>();
-            }
+            var page = ProjectId is > 0
+                ? await AuditLogService.GetProjectHistoryAsync(ProjectId.Value, nextSkip, PageSize + 1, category, action)
+                : !string.IsNullOrWhiteSpace(EntityName) && EntityId is > 0
+                    ? await AuditLogService.GetEntityHistoryAsync(EntityName, EntityId.Value, nextSkip, PageSize + 1)
+                    : new List<AuditLogResponseDto>();
+            if (version != requestVersion) return;
+            hasMore = page.Count > PageSize;
+            var batch = page.Take(PageSize).ToList();
+            nextSkip += batch.Count;
+            var knownIds = events.Select(entry => entry.Log.Id).ToHashSet();
+            events.AddRange(batch.Where(log => knownIds.Add(log.Id)).Select(log => new HistoryEvent(log, GetVisibleChanges(log))));
         }
         catch
         {
-            logs = new List<AuditLogResponseDto>();
-            errorMessage =
-                "Please try again. If the problem continues, check the application logs.";
+            if (version == requestVersion) errorMessage = "Please try again. If the problem continues, check the application logs.";
         }
         finally
         {
-            loading = false;
+            if (version == requestVersion) { loading = false; loadingMore = false; }
         }
     }
+
+    private List<ChangeItem> GetVisibleChanges(AuditLogResponseDto log)
+    {
+        var changes = ParseChanges(log.DisplayChangesJson ?? log.ChangesJson);
+        if (log.EntityName == "MemberAssignedProject" && log.Action == "Create")
+            changes.RemoveAll(change => change.Field is "AssignedById" or "CreatedDate" or "StaffId" or "Assigned Staff");
+        if (IsMembershipRemoval(log)) changes.RemoveAll(change => change.Field == "EndDate");
+        if (log.EntityName == "Project" && changes.Any(change => change.Field == "Status"))
+            changes.RemoveAll(change => change.Field == "IsActive");
+        var fields = AuditHistoryFilters.GetFields(category);
+        return fields.Length == 0 ? changes : changes.Where(change => fields.Contains(change.Field)).ToList();
+    }
+
+    private static string GetActorName(AuditLogResponseDto log) => log.ChangedByName
+        ?? (log.ChangedByStaffId is int id ? $"Staff #{id}" : "Unknown user");
+    private static string GetInitials(AuditLogResponseDto log) => string.Concat(GetActorName(log)
+        .Split(' ', StringSplitOptions.RemoveEmptyEntries).Take(2).Select(part => char.ToUpperInvariant(part[0])));
+    private static DateTime ToUtc(DateTime value) => value.Kind == DateTimeKind.Utc
+        ? value : DateTime.SpecifyKind(value, DateTimeKind.Utc);
 
     private static string GetSummary(AuditLogResponseDto log)
     {
@@ -248,10 +271,10 @@
     {
         return action switch
         {
-            "Create" => "+",
-            "Update" => "↻",
-            "Delete" => "−",
-            _ => "•"
+            "Create" => "add",
+            "Update" => "edit",
+            "Delete" => "remove",
+            _ => "history"
         };
     }
 
@@ -279,7 +302,14 @@
 
     private static string FormatFieldName(string field)
     {
-        return Regex.Replace(field, "(\\B[A-Z])", " $1");
+        return field switch
+        {
+            "PlanStartDate" => "Planned start", "PlanEndDate" => "Planned delivery",
+            "ActualStartDate" => "Actual start", "ActualEndDate" => "Actual finish",
+            "IsActive" => "Active state", "ShowInGrid" => "Visible in grid",
+            "IsRequired" => "Required", "TeamId" => "Team",
+            _ => Regex.Replace(field, "(\\B[A-Z])", " $1")
+        };
     }
 
     private static List<ChangeItem> ParseChanges(string? json)
@@ -300,7 +330,8 @@
             {
                 // These are technical identifiers, not useful change descriptions.
                 if (property.Name.Equals("Id", StringComparison.OrdinalIgnoreCase) ||
-                    property.Name.Equals("ProjectId", StringComparison.OrdinalIgnoreCase))
+                    property.Name.Equals("ProjectId", StringComparison.OrdinalIgnoreCase) ||
+                    property.Name.Equals("ProjectPhaseId", StringComparison.OrdinalIgnoreCase))
                 {
                     continue;
                 }
@@ -309,12 +340,12 @@
 
                 var oldValue = property.Value.TryGetProperty(
                     "old", out var oldElement)
-                    ? FormatJsonValue(oldElement)
+                    ? FormatJsonValue(oldElement, property.Name)
                     : "—";
 
                 var newValue = property.Value.TryGetProperty(
                     "new", out var newElement)
-                    ? FormatJsonValue(newElement)
+                    ? FormatJsonValue(newElement, property.Name)
                     : "—";
 
                 result.Add(new ChangeItem(
@@ -331,7 +362,7 @@
         return result;
     }
 
-    private static string FormatJsonValue(JsonElement value)
+    private static string FormatJsonValue(JsonElement value, string? fieldName = null)
     {
         switch (value.ValueKind)
         {
@@ -369,6 +400,21 @@
                 }
 
             default:
+                if (fieldName == "Status" &&
+                    value.ValueKind == JsonValueKind.Number &&
+                    value.TryGetByte(out var status))
+                {
+                    return status switch
+                    {
+                        1 => "On hold",
+                        2 => "Completed",
+                        3 => "Cancelled",
+                        4 => "Inactive",
+                        0 => "Active",
+                        _ => $"Status {status}"
+                    };
+                }
+
                 return value.ToString();
         }
     }
@@ -386,8 +432,8 @@
         {
             using var document = JsonDocument.Parse(log.ChangesJson);
 
-            if (!document.RootElement.TryGetProperty(
-                    "EndDate", out var endDate))
+            if (document.RootElement.ValueKind != JsonValueKind.Object || !document.RootElement.TryGetProperty(
+                    "EndDate", out var endDate) || endDate.ValueKind != JsonValueKind.Object)
             {
                 return false;
             }

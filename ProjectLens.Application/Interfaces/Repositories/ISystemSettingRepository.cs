@@ -4,8 +4,10 @@ namespace ProjectLens.Application.Interfaces.Repositories
 {
     public interface ISystemSettingRepository
     {
-        Task<SystemSetting?> GetByKeyAsync(string key);
+        Task<SystemSetting?> GetByProjectIdAsync(int projectId);
 
-        Task<string?> GetValueAsync(string key);
+        Task<int?> GetProjectTeamIdAsync(int projectId);
+
+        Task SetValueAsync(int projectId, decimal value);
     }
 }

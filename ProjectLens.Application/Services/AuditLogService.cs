@@ -3,6 +3,7 @@ using ProjectLens.Application.Interfaces.Repositories;
 using ProjectLens.Application.Interfaces.Services;
 using ProjectLens.Domain.Entities;
 using ProjectLens.Shared.DTOs;
+using ProjectLens.Shared.Constants;
 
 namespace ProjectLens.Application.Services;
 
@@ -18,10 +19,12 @@ public class AuditLogService : IAuditLogService
     public async Task<List<AuditLogResponseDto>> GetProjectHistoryAsync(
         int projectId,
         int skip = 0,
-        int take = 50)
+        int take = 50,
+        AuditHistoryCategory category = AuditHistoryCategory.All,
+        AuditHistoryAction action = AuditHistoryAction.All)
     {
         var logs = await _repository.GetProjectHistoryAsync(
-            projectId, skip, take);
+            projectId, skip, take, category, action);
 
         return await MapLogsAsync(logs);
     }
@@ -128,8 +131,9 @@ public class AuditLogService : IAuditLogService
         {
             using var document = JsonDocument.Parse(changesJson);
 
-            if (document.RootElement.TryGetProperty(
+            if (document.RootElement.ValueKind == JsonValueKind.Object && document.RootElement.TryGetProperty(
                     propertyName, out var property) &&
+                property.ValueKind == JsonValueKind.Object &&
                 property.TryGetProperty("new", out var value) &&
                 value.ValueKind == JsonValueKind.Number &&
                 value.TryGetInt32(out var id))
@@ -176,7 +180,7 @@ public class AuditLogService : IAuditLogService
             {
                 using var doc = JsonDocument.Parse(log.ChangesJson);
 
-                if (!doc.RootElement.TryGetProperty(
+                if (doc.RootElement.ValueKind != JsonValueKind.Object || !doc.RootElement.TryGetProperty(
                     fieldName, out var field))
                     continue;
 

@@ -1,6 +1,7 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.Text;
+using ProjectLens.Domain.Enums;
 
 namespace ProjectLens.Shared.DTOs
 {
@@ -18,6 +19,14 @@ namespace ProjectLens.Shared.DTOs
         public DateOnly PlanEndDate { get; set; }
 
         public bool IsActive { get; set; }
+
+        public DateTime? ActualStartDate { get; set; }
+
+        public DateTime? ActualEndDate { get; set; }
+
+        public ProjectStatus Status { get; set; } = ProjectStatus.Active;
+
+        public string? Remark { get; set; }
 
         public List<int> SelectedMemberIds { get; set; } = new();
 

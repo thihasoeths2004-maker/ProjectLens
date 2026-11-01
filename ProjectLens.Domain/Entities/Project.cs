@@ -1,6 +1,7 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.Text;
+using ProjectLens.Domain.Enums;
 
 namespace ProjectLens.Domain.Entities
 {
@@ -22,7 +23,13 @@ namespace ProjectLens.Domain.Entities
 
         public bool IsActive { get; set; }
 
+        public ProjectStatus Status { get; set; } = ProjectStatus.Active;
+
+        public string? Remark { get; set; }
+
         public Team Team { get; set; } = null!;
+
+        public SystemSetting? SystemSetting { get; set; }
 
         public ICollection<ProjectPhase> Phases { get; set; } = new List<ProjectPhase>();
 

@@ -15,28 +15,36 @@ namespace ProjectLens.Application.Repositories
             _factory = factory;
         }
 
-        public async Task<SystemSetting?> GetByKeyAsync(
-            string key)
+        public async Task<SystemSetting?> GetByProjectIdAsync(int projectId)
         {
             await using var context =
                 await _factory.CreateDbContextAsync();
 
             return await context.SystemSettings
                 .AsNoTracking()
-                .FirstOrDefaultAsync(x => x.Key == key);
+                .SingleOrDefaultAsync(x => x.ProjectId == projectId);
         }
 
-        public async Task<string?> GetValueAsync(
-            string key)
+        public async Task<int?> GetProjectTeamIdAsync(int projectId)
+        {
+            await using var context = await _factory.CreateDbContextAsync();
+            return await context.Projects.AsNoTracking().Where(x => x.Id == projectId)
+                .Select(x => (int?)x.TeamId).SingleOrDefaultAsync();
+        }
+
+        public async Task SetValueAsync(int projectId, decimal value)
         {
             await using var context =
                 await _factory.CreateDbContextAsync();
 
-            return await context.SystemSettings
-                .AsNoTracking()
-                .Where(x => x.Key == key)
-                .Select(x => x.Value)
-                .FirstOrDefaultAsync();
+            var project = await context.Projects.Include(x => x.SystemSetting)
+                .SingleOrDefaultAsync(x => x.Id == projectId)
+                ?? throw new InvalidOperationException("The project no longer exists.");
+            if (project.SystemSetting is null)
+                project.SystemSetting = new SystemSetting { ProjectId = projectId, Value = value };
+            else
+                project.SystemSetting.Value = value;
+            await context.SaveChangesAsync();
         }
     }
 }

@@ -1,0 +1,36 @@
+@inject Radzen.DialogService DialogService
+
+<div class="phase-help">
+    <header class="holiday-dialog-head mx-0">
+        <div class="holiday-dialog-heading">
+            <span class="holiday-dialog-icon" aria-hidden="true"><RadzenIcon Icon="view_column" /></span>
+            <div><span class="holiday-eyebrow">Workflow guide</span><h2>How fields work</h2></div>
+        </div>
+        <button type="button" class="holiday-icon-button" aria-label="Close field guide" @onclick="Close"><RadzenIcon Icon="close" /></button>
+    </header>
+
+    <section class="phase-help-section">
+        <h3><span class="material-icons" aria-hidden="true">view_column</span>Standard fields</h3>
+        <p>These built-in fields cover task name, phase status, assignee, reviewer, planned and actual dates, planned and actual hours, and remark. They are available for every phase and are not configured as custom fields.</p>
+        <p>Task name is shared across the task. The other fields capture information for each phase.</p>
+    </section>
+
+    <section class="phase-help-section">
+        <h3><span class="material-icons" aria-hidden="true">tune</span>Custom (dynamic) fields</h3>
+        <p>Use <strong>Configure</strong> on a phase to add extra information for that phase, such as <strong>Unit Test Case Count</strong> or <strong>Token Count</strong>. The field definition determines how that information is captured.</p>
+        <dl class="phase-help-definitions">
+            <div><dt>Data type</dt><dd>Text, Number, Date or Boolean (True/False) determines which input is shown and which values are accepted.</dd></div>
+            <div><dt>Required</dt><dd>A value must be supplied for this field when the phase is included in a task. Numeric zero and Boolean False are valid answers.</dd></div>
+            <div><dt>Show in grid</dt><dd>Controls whether the field appears as a task-grid column. A hidden column still has an input in the task form, is saved, and must be filled when required.</dd></div>
+            <div><dt>Placeholder</dt><dd>A hint for an empty Text or Number input, such as “Enter unit test case count”. It does not supply a value.</dd></div>
+            <div><dt>Unit</dt><dd>A label beside a Number input, such as cases, tokens or %. It does not convert the value or change the standard hours calculation.</dd></div>
+            <div><dt>Display order</dt><dd>Sets the order of custom fields in the form and their custom columns in the grid.</dd></div>
+        </dl>
+    </section>
+
+    <footer class="holiday-dialog-actions"><button type="button" class="holiday-button primary" @onclick="Close">Got it</button></footer>
+</div>
+
+@code {
+    private void Close() => DialogService.Close();
+}
