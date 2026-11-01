@@ -50,13 +50,13 @@ namespace ProjectLens.Application.Services
 
         public async Task<decimal> GetWorkingHoursAsync(
             DateTime startDate,
-            DateTime endDate)
+            DateTime endDate, int projectId)
         {
             if (endDate.Date < startDate.Date)
                 return 0;
 
             var workingHoursPerDay =
-                await GetWorkingHoursPerDayAsync();
+                await _systemSettingService.GetWorkingHoursPerDayAsync(projectId);
 
             var exceptions = await GetCalendarExceptionsAsync(startDate.Date, endDate.Date);
             return WorkingDayCalculator.CountWorkingDays(startDate, endDate, exceptions) * workingHoursPerDay;
@@ -64,13 +64,13 @@ namespace ProjectLens.Application.Services
 
         public async Task<DateTime> CalculateEndDateAsync(
             DateTime startDate,
-            decimal manHours)
+            decimal manHours, int projectId)
         {
             if (manHours <= 0)
                 return startDate.Date;
 
             var workingHoursPerDay =
-                await GetWorkingHoursPerDayAsync();
+                await _systemSettingService.GetWorkingHoursPerDayAsync(projectId);
 
             if (workingHoursPerDay <= 0)
             {
@@ -100,7 +100,7 @@ namespace ProjectLens.Application.Services
 
         public async Task<decimal> CalculateManHoursAsync(
             DateTime startDate,
-            DateTime endDate)
+            DateTime endDate, int projectId)
         {
             if (endDate.Date < startDate.Date)
             {
@@ -109,7 +109,7 @@ namespace ProjectLens.Application.Services
             }
 
             var workingHoursPerDay =
-                await GetWorkingHoursPerDayAsync();
+                await _systemSettingService.GetWorkingHoursPerDayAsync(projectId);
 
             if (workingHoursPerDay <= 0)
             {
@@ -119,29 +119,6 @@ namespace ProjectLens.Application.Services
 
             var exceptions = await GetCalendarExceptionsAsync(startDate.Date, endDate.Date);
             return WorkingDayCalculator.CountWorkingDays(startDate, endDate, exceptions) * workingHoursPerDay;
-        }
-
-        private async Task<decimal> GetWorkingHoursPerDayAsync()
-        {
-            var value =
-                await _systemSettingService.GetValueAsync(
-                    "WorkingHoursPerDay");
-
-            if (string.IsNullOrWhiteSpace(value))
-            {
-                throw new InvalidOperationException(
-                    "WorkingHoursPerDay is not configured in SystemSettings.");
-            }
-
-            if (!decimal.TryParse(
-                    value,
-                    out var hours))
-            {
-                throw new InvalidOperationException(
-                    $"Invalid WorkingHoursPerDay value: {value}");
-            }
-
-            return hours;
         }
 
         public async Task<List<WorkingCalendarDto>>

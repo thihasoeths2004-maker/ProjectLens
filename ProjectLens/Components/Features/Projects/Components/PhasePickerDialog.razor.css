@@ -138,3 +138,48 @@
     padding: 30px;
     color: #999;
 }
+
+/* Holiday-style smoky picker surface. The dialog itself owns the frost; inner controls stay flat. */
+.phase-picker-dialog {
+    color: var(--pl-glass-ink, #152a42);
+    background: transparent;
+}
+
+.phase-count,
+.phase-info small {
+    color: var(--pl-glass-muted, #526982);
+}
+
+:deep(.phase-search .rz-inputtext),
+:deep(.phase-search input) {
+    height: 44px;
+    border: 1px solid rgba(255, 255, 255, .58) !important;
+    border-radius: 14px !important;
+    background: rgba(255, 255, 255, .3) !important;
+    color: var(--pl-glass-ink, #152a42) !important;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, .38);
+}
+
+.phase-item:hover {
+    background: rgba(255, 255, 255, .34);
+}
+
+.phase-item.selected {
+    background: linear-gradient(135deg, rgba(61, 101, 151, .9), rgba(43, 80, 127, .92));
+    color: #fff;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, .26);
+}
+
+.phase-number {
+    background: linear-gradient(145deg, #3d6597, #2b507f);
+}
+
+.phase-item.selected .phase-number {
+    background: rgba(255, 255, 255, .72);
+    color: #234b80;
+}
+
+.phase-check {
+    background: rgba(255, 255, 255, .32);
+    color: #234b80;
+}

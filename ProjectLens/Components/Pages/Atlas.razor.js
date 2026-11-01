@@ -1,5 +1,6 @@
 ﻿// Blazor collocated ES module. All listeners are scoped to one component root.
 const instances = new WeakMap();
+const navigationGuards = new WeakMap();
 
 function nearBottom(transcript) {
     return transcript.scrollHeight - transcript.clientHeight - transcript.scrollTop < 96;
@@ -9,7 +10,7 @@ function resizeComposer(state) {
     const textarea = state.root.querySelector('textarea');
     if (!textarea) return;
     textarea.style.height = 'auto';
-    const height = Math.min(180, Math.max(52, textarea.scrollHeight));
+    const height = Math.min(180, Math.max(44, textarea.scrollHeight));
     textarea.style.height = `${height}px`;
     textarea.style.overflowY = textarea.scrollHeight > 180 ? 'auto' : 'hidden';
 }
@@ -29,7 +30,25 @@ function scrollToBottom(state, smooth = false) {
 }
 
 export function init(root) {
-    if (!root || instances.has(root)) return;
+    if (!root) return;
+    if (!navigationGuards.has(root)) {
+        // Back/Forward can restore the old account label and circuit from a browser snapshot.
+        // Fetch a fresh page using the current authentication cookie before reusing Atlas.
+        const onPageShow = event => {
+            if (event.persisted && root.isConnected) window.location.reload();
+        };
+        const viewport = window.visualViewport;
+        const onViewportChange = () => {
+            root.style.setProperty('--atlas-viewport-height', `${viewport.height}px`);
+        };
+        window.addEventListener('pageshow', onPageShow);
+        if (viewport) {
+            viewport.addEventListener('resize', onViewportChange);
+            onViewportChange();
+        }
+        navigationGuards.set(root, { onPageShow, viewport, onViewportChange });
+    }
+    if (instances.has(root)) return;
     const transcript = root.querySelector('[data-chat-transcript]');
     const textarea = root.querySelector('textarea');
     if (!transcript || !textarea) return;
@@ -48,7 +67,7 @@ export function init(root) {
         if (event.key !== 'Enter' || event.shiftKey || event.ctrlKey || event.metaKey || event.altKey || event.isComposing || event.keyCode === 229) return;
         event.preventDefault();
         const button = root.querySelector('[data-chat-send]');
-        const form = root.querySelector('form');
+        const form = root.querySelector('form.atlas-composer');
         if (textarea.disabled || !textarea.value.trim() || !button || button.disabled || !form) return;
         form.requestSubmit(button);
     };
@@ -90,8 +109,16 @@ export function focusComposer(root) {
         const textarea = root.querySelector('textarea');
         if (!textarea || textarea.disabled) return;
         textarea.focus({ preventScroll: true });
-        textarea.setSelectionRange(textarea.value.length, textarea.value.length);
+        const placeholder = textarea.value.indexOf('project name');
+        textarea.setSelectionRange(
+            placeholder >= 0 ? placeholder : textarea.value.length,
+            placeholder >= 0 ? placeholder + 'project name'.length : textarea.value.length);
     });
+}
+
+export function focusHistory(root, open) {
+    root.querySelector('[data-history-toggle]')
+        ?.focus({ preventScroll: true });
 }
 
 export async function copyText(text) {
@@ -105,6 +132,12 @@ export async function copyText(text) {
 }
 
 export function dispose(root) {
+    const guard = navigationGuards.get(root);
+    if (guard) {
+        window.removeEventListener('pageshow', guard.onPageShow);
+        guard.viewport?.removeEventListener('resize', guard.onViewportChange);
+        navigationGuards.delete(root);
+    }
     const state = instances.get(root);
     if (!state) return;
     cancelAnimationFrame(state.frame);

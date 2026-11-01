@@ -1,7 +1,8 @@
-﻿using Microsoft.EntityFrameworkCore.Internal;
+using Microsoft.EntityFrameworkCore.Internal;
 using ProjectLens.Application.Interfaces.Repositories;
 using ProjectLens.Application.Interfaces.Services;
 using ProjectLens.Domain.Entities;
+using ProjectLens.Domain.Enums;
 using ProjectLens.Shared.DTOs;
 
 namespace ProjectLens.Application.Services
@@ -35,6 +36,8 @@ namespace ProjectLens.Application.Services
                 ActualStartDate = p.ActualStartDate,
                 ActualEndDate = p.ActualEndDate,
                 IsActive = p.IsActive,
+                Status = NormalizeStatus(p),
+                Remark = p.Remark,
                 MemberCount = p.Members.Count,
                 PhaseCount = p.Phases.Count
             });;
@@ -56,6 +59,8 @@ namespace ProjectLens.Application.Services
                 ActualStartDate = p.ActualStartDate,
                 ActualEndDate = p.ActualEndDate,
                 IsActive = p.IsActive,
+                Status = NormalizeStatus(p),
+                Remark = p.Remark,
                    MemberCount = p.Members.Count,
                 PhaseCount = p.Phases.Count
             };
@@ -65,13 +70,20 @@ namespace ProjectLens.Application.Services
     ProjectSaveRequestDto dto,
     int currentUserId)
         {
+            ValidateProjectDates(dto);
+
             var project = new Project
             {
+                SystemSetting = new SystemSetting { Value = ProjectLens.Shared.Constants.ProjectWorkingHours.Default },
                 Name = dto.Name,
                 TeamId = dto.TeamId,
                 PlanStartDate = dto.PlanStartDate,
                 PlanEndDate = dto.PlanEndDate,
-                IsActive = dto.IsActive
+                IsActive = IsExecutionStatus(dto.Status),
+                Status = dto.Status,
+                ActualStartDate = dto.ActualStartDate,
+                ActualEndDate = dto.ActualEndDate,
+                Remark = NormalizeRemark(dto.Remark)
             };
 
 
@@ -137,11 +149,17 @@ namespace ProjectLens.Application.Services
             if (project == null)
                 throw new Exception("Project not found");
 
+            ValidateProjectDates(dto);
+
             // Update project fields first.
             project.Name = dto.Name;
             project.PlanStartDate = dto.PlanStartDate;
             project.PlanEndDate = dto.PlanEndDate;
-            project.IsActive = dto.IsActive;
+            project.IsActive = IsExecutionStatus(dto.Status);
+            project.Status = dto.Status;
+            project.ActualStartDate = dto.ActualStartDate;
+            project.ActualEndDate = dto.ActualEndDate;
+            project.Remark = NormalizeRemark(dto.Remark);
 
             await _repository.UpdateAsync(project);
 
@@ -261,7 +279,11 @@ namespace ProjectLens.Application.Services
                     Name = p.Name,
                     PlanStartDate = p.PlanStartDate,
                     PlanEndDate = p.PlanEndDate,
+                     ActualStartDate = p.ActualStartDate,
+                     ActualEndDate = p.ActualEndDate,
                     IsActive = p.IsActive,
+                    Status = NormalizeStatus(p),
+                    Remark = p.Remark,
                     TeamId = p.TeamId,
                     MemberCount = p.Members.Count(m => m.EndDate == null),
                     PhaseCount = p.Phases.Count
@@ -291,9 +313,63 @@ namespace ProjectLens.Application.Services
                 ActualStartDate = p.ActualStartDate,
                 ActualEndDate = p.ActualEndDate,
                 IsActive = p.IsActive,
+                Status = NormalizeStatus(p),
+                Remark = p.Remark,
                 MemberCount = p.Members.Count,
                 PhaseCount = p.Phases.Count
             });
         }
+        private static ProjectStatus NormalizeStatus(Project project) =>
+            project.Status == ProjectStatus.Active && !project.IsActive
+                ? ProjectStatus.Inactive
+                : project.Status;
+
+        private static bool IsExecutionStatus(ProjectStatus status) =>
+            status is ProjectStatus.Active or ProjectStatus.OnHold;
+
+        private static string? NormalizeRemark(string? remark) =>
+            string.IsNullOrWhiteSpace(remark) ? null : remark.Trim();
+
+        private static void ValidateProjectDates(ProjectSaveRequestDto dto)
+        {
+            if (string.IsNullOrWhiteSpace(dto.Name))
+                throw new ArgumentException("Project name is required.");
+
+            if (dto.PlanStartDate == default)
+                throw new ArgumentException("Planned start date is required.");
+
+            if (dto.PlanEndDate == default)
+                throw new ArgumentException("Planned end date is required.");
+
+            if (!Enum.IsDefined(dto.Status))
+                throw new ArgumentException("Select a valid project status.");
+
+            if (dto.PlanEndDate < dto.PlanStartDate)
+                throw new ArgumentException(
+                    "The planned end date cannot be before the planned start date.");
+
+            if (dto.ActualEndDate.HasValue && !dto.ActualStartDate.HasValue)
+                throw new ArgumentException(
+                    "An actual start date is required when an actual end date is entered.");
+
+            if (dto.ActualStartDate.HasValue && dto.ActualEndDate.HasValue &&
+                dto.ActualEndDate.Value < dto.ActualStartDate.Value)
+                throw new ArgumentException(
+                    "The actual end date cannot be before the actual start date.");
+
+            if (dto.Status == ProjectStatus.Active && !dto.ActualStartDate.HasValue)
+                throw new ArgumentException("An active project requires an actual start date.");
+
+            if (dto.Status == ProjectStatus.Completed &&
+                (!dto.ActualStartDate.HasValue || !dto.ActualEndDate.HasValue))
+                throw new ArgumentException(
+                    "A completed project requires actual start and actual end dates.");
+
+            if (dto.Status == ProjectStatus.OnHold &&
+                string.IsNullOrWhiteSpace(dto.Remark))
+                throw new ArgumentException(
+                    "Add a remark explaining why the project is on hold.");
+        }
+
     }
 }

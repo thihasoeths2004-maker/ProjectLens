@@ -18,17 +18,17 @@ namespace ProjectLens.Application.Interfaces.Services
 
         Task<decimal> GetWorkingHoursAsync(
             DateTime startDate,
-            DateTime endDate);
+            DateTime endDate, int projectId);
 
 
         Task<DateTime> CalculateEndDateAsync(
             DateTime startDate,
-            decimal manHours);
+            decimal manHours, int projectId);
 
 
         Task<decimal> CalculateManHoursAsync(
             DateTime startDate,
-            DateTime endDate);
+            DateTime endDate, int projectId);
 
 
         Task<List<WorkingCalendarDto>> GetCalendarExceptionsAsync(

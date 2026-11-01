@@ -27,6 +27,15 @@ namespace ProjectLens.Application.Services
         public async Task<int> CreateAsync(TaskCreateDto dto)
         {
             await _authorization.EnsurePermissionAsync(dto.ProjectId, "tasks.create");
+            if (string.IsNullOrWhiteSpace(dto.Name))
+                throw new ArgumentException("Task name is required.", nameof(dto));
+            var includedPhases = TaskCreationValidation.GetIncludedPhases(dto.Phases);
+            foreach (var phase in includedPhases)
+            {
+                var issues = TaskCreationValidation.ValidatePhase(phase);
+                if (issues.Count > 0)
+                    throw new ArgumentException($"{phase.PhaseName}: {string.Join(" ", issues)}", nameof(dto));
+            }
             await using var context =
                 await _factory.CreateDbContextAsync();
 
@@ -40,7 +49,7 @@ namespace ProjectLens.Application.Services
 
                 try
                 {
-                    var phaseIds = dto.Phases.Select(phase => phase.ProjectPhaseId).ToList();
+                    var phaseIds = includedPhases.Select(phase => phase.ProjectPhaseId).ToList();
                     if (phaseIds.Count == 0 || phaseIds.Distinct().Count() != phaseIds.Count ||
                         await context.ProjectPhases.CountAsync(phase => phase.ProjectId == dto.ProjectId && phaseIds.Contains(phase.Id)) != phaseIds.Count)
                         throw new ArgumentException("Every task phase must belong to the selected project.", nameof(dto));
@@ -52,11 +61,18 @@ namespace ProjectLens.Application.Services
                             DataType = field.DataType, IsRequired = field.IsRequired
                         }).ToListAsync();
                     var customValues = CustomFieldTypes.NormalizeValues(fields, dto.CustomValues);
+                    var selectedStaff = includedPhases.SelectMany(phase => new[] { phase.StaffId, phase.InternalReviewerId })
+                        .Where(id => id.HasValue).Select(id => id!.Value).Distinct().ToList();
+                    var validStaff = await context.MemberAssignedProjects
+                        .Where(member => member.ProjectId == dto.ProjectId && member.EndDate == null && selectedStaff.Contains(member.StaffId))
+                        .Select(member => member.StaffId).Distinct().CountAsync();
+                    if (validStaff != selectedStaff.Count)
+                        throw new ArgumentException("Assignees and reviewers must be current project members.", nameof(dto));
                     // 1. CREATE TASK
 
                     var task = new Tasks
                     {
-                        Name = dto.Name
+                        Name = dto.Name.Trim()
                     };
 
                     context.Tasks.Add(task);
@@ -68,7 +84,7 @@ namespace ProjectLens.Application.Services
 
                     // 2. CREATE TASK DETAILS
 
-                    foreach (var phase in dto.Phases)
+                    foreach (var phase in includedPhases)
                     {
                         var taskDetail = new TaskDetail
                         {
@@ -102,7 +118,8 @@ namespace ProjectLens.Application.Services
                             ManHours =
                                 phase.ManHours,
 
-                            ActualManHours = phase.ActualManHours
+                            ActualManHours = phase.ActualManHours,
+                            TaskStatus = phase.TaskStatus
                         };
 
                         context.TaskDetails.Add(taskDetail);

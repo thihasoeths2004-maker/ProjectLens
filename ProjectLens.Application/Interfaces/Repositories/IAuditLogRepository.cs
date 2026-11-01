@@ -1,5 +1,7 @@
 ﻿using ProjectLens.Domain.Entities;
 
+using ProjectLens.Shared.Constants;
+
 namespace ProjectLens.Application.Interfaces.Repositories;
 
 public interface IAuditLogRepository
@@ -7,7 +9,9 @@ public interface IAuditLogRepository
     Task<List<AuditLog>> GetProjectHistoryAsync(
         int projectId,
         int skip,
-        int take);
+        int take,
+        AuditHistoryCategory category = AuditHistoryCategory.All,
+        AuditHistoryAction action = AuditHistoryAction.All);
 
     Task<List<AuditLog>> GetEntityHistoryAsync(
         string entityName,

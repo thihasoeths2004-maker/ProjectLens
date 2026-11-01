@@ -19,6 +19,62 @@
     font-family: Inter, "Segoe UI", system-ui, sans-serif;
 }
 
+/* Project form opts into the shared smoky surface through an explicit marker. */
+.project-form-dialog.pl-smoky-glass.pl-glass-dialog {
+    width: min(650px, calc(100vw - 32px));
+    overflow: hidden;
+}
+
+.project-form-dialog.pl-smoky-glass.pl-glass-dialog .rz-dialog-content {
+    padding: 0;
+}
+
+.picker-dialog-shell.pl-smoky-glass.pl-glass-dialog {
+    width: min(520px, calc(100vw - 32px));
+    overflow: hidden;
+}
+
+.picker-dialog-shell.pl-smoky-glass.pl-glass-dialog .rz-dialog-content {
+    padding: 0;
+}
+
+/* Project dialogs use the Holiday page's light smoky palette. */
+.project-form-dialog.pl-smoky-glass.pl-glass-dialog,
+.picker-dialog-shell.pl-smoky-glass.pl-glass-dialog {
+    --pl-glass-ink: #183453;
+    --pl-glass-muted: #496383;
+    --pl-glass-focus: #3c98ed;
+    --pl-glass-line: rgba(255, 255, 255, .9);
+    --pl-glass-solid: rgba(248, 252, 255, .91);
+    --pl-glass-surface: radial-gradient(ellipse at 10% 0, rgba(112, 184, 250, .13), transparent 70%), linear-gradient(145deg, rgba(248, 252, 255, .91), rgba(224, 236, 248, .82));
+    --pl-glass-shadow: 0 25px 85px rgba(11, 35, 75, .22), inset 0 1px 0 rgba(255, 255, 255, .8);
+    --pl-glass-backdrop: none;
+}
+
+.project-form-dialog.pl-smoky-glass.pl-glass-dialog :is(input, textarea, .rz-inputtext, .rz-dropdown, .rz-datepicker),
+.picker-dialog-shell.pl-smoky-glass.pl-glass-dialog :is(input, textarea, .rz-inputtext) {
+    border-color: rgba(142, 174, 207, .58) !important;
+    background: linear-gradient(145deg, rgba(248, 252, 255, .72), rgba(224, 236, 248, .64)) !important;
+    color: #183453 !important;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, .72) !important;
+}
+
+.project-form-dialog.pl-smoky-glass.pl-glass-dialog :is(input, textarea, .rz-inputtext)::placeholder,
+.picker-dialog-shell.pl-smoky-glass.pl-glass-dialog :is(input, textarea, .rz-inputtext)::placeholder {
+    color: #496383 !important;
+    opacity: .86;
+}
+
+.project-form-dialog.pl-smoky-glass.pl-glass-dialog :is(.rz-datepicker-trigger, .rz-dropdown-trigger) {
+    color: #1c61d2 !important;
+}
+
+.project-form-dialog.pl-smoky-glass.pl-glass-dialog .pl-selector,
+.project-form-dialog.pl-smoky-glass.pl-glass-dialog .pl-status-section {
+    border-color: rgba(255, 255, 255, .74);
+    background: linear-gradient(145deg, rgba(248, 252, 255, .48), rgba(224, 236, 248, .42));
+}
+
 html:has(#radzen-theme-link[href*="-dark"]) :is(.pl-smoky-glass.pl-glass-dialog, .pl-smoky-glass.pl-glass-message, [style*="--pl-smoky-message"]) {
     --pl-glass-ink: #f5f8ff;
     --pl-glass-muted: #e0e8f4;
@@ -215,4 +271,15 @@ html:has(#radzen-theme-link) .pl-smoky-glass.pl-glass-dialog.rz-popup.wbs-progre
     .pl-glass-dialog-wrapper:has(:is(.pl-glass-dialog--danger, .pl-glass-dialog--frosted)) .rz-dialog-mask,
     .rz-notification-item-wrapper[style*="--pl-smoky-message"] { animation: none; }
     .pl-smoky-glass.pl-glass-dialog button { transition: none; }
+}
+
+/* Reserve breathing room between the project form and its vertical scrollbar. */
+.holiday-modal.project-editor-dialog .rz-dialog-content.project-editor-content {
+    padding: 0 12px 0 0;
+    scrollbar-gutter: stable;
+}
+@media (max-width: 640px) {
+    .holiday-modal.project-editor-dialog .rz-dialog-content.project-editor-content {
+        padding-right: 8px;
+    }
 }

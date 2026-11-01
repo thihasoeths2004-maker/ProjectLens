@@ -2,8 +2,10 @@
 {
     public interface ISystemSettingService
     {
-        Task<string?> GetValueAsync(string key);
+        Task<decimal> GetWorkingHoursPerDayAsync(int projectId);
 
-        Task<decimal> GetWorkingHoursPerDayAsync();
+        Task<bool> CanEditAsync(int projectId);
+
+        Task SetWorkingHoursPerDayAsync(int projectId, decimal value);
     }
 }

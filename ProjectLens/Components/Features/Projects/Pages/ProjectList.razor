@@ -1,6 +1,7 @@
-﻿@page "/projects"
+@page "/projects"
 @using ProjectLens.Application.Interfaces.Services
 @using ProjectLens.Shared.DTOs
+@using ProjectLens.Domain.Enums
 @using ProjectLens.Components.Features.Projects.Components
 @implements IAsyncDisposable
 
@@ -17,153 +18,118 @@
 @inject AuthenticationStateProvider AuthenticationStateProvider
 
 <PageTitle>Projects · ProjectLens</PageTitle>
+<link rel="stylesheet" href="@Assets["css/holiday-liquid-glass.css"]" />
 
-<div class="project-list reveal" @ref="pageRef">
-    <header class="project-list__hero">
-        <div class="project-list__hero-copy">
-            <span class="project-list__eyebrow"><span class="material-icons" aria-hidden="true">grid_view</span> Workspace / Projects</span>
+<section class="holiday-shell" aria-label="Projects" @ref="pageRef">
+    <header class="holiday-header">
+        <span class="holiday-header-icon" aria-hidden="true"><RadzenIcon Icon="folder_open" /></span>
+        <div class="holiday-heading">
             <h1>Projects</h1>
-            <p>Keep every delivery moving, from first milestone to final handoff.</p>
+            <p>Project schedules, members and delivery status</p>
         </div>
-        <button type="button"
-                class="pd-create"
-                @onclick="OpenAddDialog">
-            <span class="pd-create__icon">+</span>
-            <span>New Project</span>
-        </button>
-        <div class="project-list__hero-line" aria-hidden="true"></div>
+        <div class="holiday-header-actions">
+            <button type="button" class="holiday-button holiday-add-button" disabled="@isLoading" @onclick="OpenAddDialog">
+                <RadzenIcon Icon="add" />New project
+            </button>
+            <button type="button" class="holiday-icon-button" disabled="@isLoading" @onclick="LoadProjects"
+                    title="Refresh projects" aria-label="Refresh projects">
+                <RadzenIcon Icon="refresh" />
+            </button>
+        </div>
     </header>
 
-    <section class="project-list__overview" aria-label="Project overview">
-        <div class="project-list__metric">
-            <span class="project-list__metric-icon project-list__metric-icon--all"><span class="material-icons" aria-hidden="true">folder_open</span></span>
-            <div><span class="project-list__metric-label">Total projects</span><strong>@(hasLoadedProjects ? projects.Count.ToString() : "—")</strong></div>
-            <span class="project-list__metric-index">01 / 03</span>
-        </div>
-        <div class="project-list__metric">
-            <span class="project-list__metric-icon project-list__metric-icon--active"><span class="material-icons" aria-hidden="true">trending_up</span></span>
-            <div><span class="project-list__metric-label">Active</span><strong>@(hasLoadedProjects ? projects.Count(x => x.IsActive).ToString() : "—")</strong></div>
-            <span class="project-list__metric-index">02 / 03</span>
-        </div>
-        <div class="project-list__metric">
-            <span class="project-list__metric-icon project-list__metric-icon--inactive"><span class="material-icons" aria-hidden="true">inventory_2</span></span>
-            <div><span class="project-list__metric-label">Inactive</span><strong>@(hasLoadedProjects ? projects.Count(x => !x.IsActive).ToString() : "—")</strong></div>
-            <span class="project-list__metric-index">03 / 03</span>
-        </div>
-    </section>
+    <div class="holiday-content">
+        <nav class="holiday-tabs" aria-label="Project views">
+            <button type="button" class="active" aria-current="page">
+                <RadzenIcon Icon="folder_open" />Project list
+            </button>
+        </nav>
 
-    <section class="project-list__main" aria-label="Project portfolio">
-        <div class="project-list__section-head">
-            <div>
-                <span class="project-list__section-kicker">PORTFOLIO</span>
-                <h2>All projects @if (hasLoadedProjects) {
-                    <span>@projects.Count</span>
-                }
-            </h2>
-        </div>
-        <p>Browse and manage your team's work.</p>
-    </div>
-
-    <div class="project-list__toolbar">
-        <label class="project-list__search">
-            <span class="material-icons" aria-hidden="true">search</span>
-            <input type="search" placeholder="Search by project name" aria-label="Search projects by name"
-                   @bind="searchText" @bind:event="oninput" />
-        </label>
-        <button type="button" class="project-list__refresh" @onclick="LoadProjects" disabled="@isLoading"
-                title="Refresh projects" aria-label="Refresh projects">
-            <span class="material-icons @(isLoading ? "project-list__refreshing" : "")" aria-hidden="true">refresh</span>
-        </button>
-    </div>
-
-    @if (!hasLoadedProjects)
-    {
-        <div class="project-list__loading" role="status" aria-label="Loading projects" aria-live="polite">
-            <div class="project-list__loading-head">
-                <span class="project-list__loading-emblem"><span class="material-icons" aria-hidden="true">folder_open</span></span>
-                <div><strong>Getting your projects ready</strong><span>Loading your team's portfolio…</span></div>
-                <span class="project-list__loading-pulse" aria-hidden="true"></span>
-            </div>
-            <div class="project-list__skeleton-table" aria-hidden="true">
-                <div class="project-list__skeleton-header"><i></i><i></i><i></i><i></i><i></i></div>
-                @for (var row = 0; row < 4; row++)
+        <div class="holiday-toolbar">
+            <label class="holiday-search">
+                <RadzenIcon Icon="search" aria-hidden="true" />
+                <input type="search" class="holiday-input" placeholder="Search projects…"
+                       aria-label="Search projects by name" @bind="searchText" @bind:event="oninput" @bind:after="ApplyFilter" />
+            </label>
+            <div class="d-flex flex-wrap align-items-center gap-2" role="group" aria-label="Project overview">
+                <span>Total <strong>@(hasLoadedProjects ? projects.Count.ToString() : "—")</strong></span>
+                @foreach (var status in ProjectStatuses)
                 {
-                    <div class="project-list__skeleton-row"><span class="project-list__skeleton-folder"></span><i></i><i></i><i></i><i></i></div>
+                    <span class="holiday-badge @GetStatusCssClass(status)">
+                        @GetStatusText(status) @(hasLoadedProjects ? projects.Count(project => project.Status == status).ToString() : "—")
+                    </span>
                 }
             </div>
+            <span class="holiday-count" aria-live="polite">
+                @(hasLoadedProjects ? $"{filteredProjects.Count} of {projects.Count} projects" : "Loading projects…")
+            </span>
         </div>
-    }
-    else if (filteredProjects.Count == 0)
-    {
-        <div class="project-list__empty">
-            <span class="project-list__empty-icon"><span class="material-icons" aria-hidden="true">@(projects.Count == 0 ? "folder_open" : "search_off")</span></span>
-            <h3>@(projects.Count == 0 ? "No projects yet" : "No matching projects")</h3>
-            <p>@(projects.Count == 0 ? "Create a project to start tracking your work." : "Try a different project name.")</p>
-        </div>
-    }
-    else
-    {
-        <div class="project-list__table-meta" aria-live="polite">
-            <span><span class="project-list__table-meta-dot"></span> PROJECT DIRECTORY</span>
-            <span>@filteredProjects.Count @(filteredProjects.Count == 1 ? "project" : "projects")</span>
-        </div>
-        <div class="project-list__table-scroll @(isLoading ? "project-list__table-scroll--refreshing" : "")" aria-busy="@isLoading">
+
+        <div class="holiday-glass holiday-grid" aria-busy="@isLoading">
             <RadzenDataGrid Data="@filteredProjects" TItem="ProjectResponseDto"
-                            AllowPaging="true" AllowSorting="true" PageSize="10" class="project-list__grid">
-                <Columns>
-                    <RadzenDataGridColumn TItem="ProjectResponseDto" Property="Name" Title="PROJECT">
-                        <Template Context="project">
-                            <div class="project-list__identity">
-                                <span class="project-list__folder"><span class="material-icons" aria-hidden="true">folder</span></span>
-                                <span class="project-list__identity-text">
-                                    <strong>@project.Name</strong>
-                                    <small>@project.TeamName</small>
-                                </span>
-                            </div>
-                        </Template>
-                    </RadzenDataGridColumn>
-                    <RadzenDataGridColumn TItem="ProjectResponseDto" Title="MEMBERS" Width="110px">
-                        <Template Context="project"><span class="project-list__count"><span class="material-icons" aria-hidden="true">group</span>@project.MemberCount</span></Template>
-                    </RadzenDataGridColumn>
-                    <RadzenDataGridColumn TItem="ProjectResponseDto" Title="PHASES" Width="110px">
-                        <Template Context="project"><span class="project-list__count"><span class="material-icons" aria-hidden="true">account_tree</span>@project.PhaseCount</span></Template>
-                    </RadzenDataGridColumn>
-                    <RadzenDataGridColumn TItem="ProjectResponseDto" Title="TIMELINE" Width="245px">
-                        <Template Context="project">
-                            <span class="project-list__timeline"><span>@project.PlanStartDate.ToString("dd MMM yyyy")</span><span class="project-list__timeline-track" aria-hidden="true"><i></i></span><span>@project.PlanEndDate.ToString("dd MMM yyyy")</span></span>
-                        </Template>
-                    </RadzenDataGridColumn>
-                    <RadzenDataGridColumn TItem="ProjectResponseDto" Title="STATUS" Width="125px">
-                        <Template Context="project">
-                            <span class="project-list__status @(project.IsActive ? "project-list__status--active" : "project-list__status--inactive")">
-                                <span class="project-list__status-dot"></span>@(project.IsActive ? "Active" : "Inactive")
+                            AllowPaging="true" AllowSorting="true" AllowColumnResize="true" PageSize="10" PageSizeOptions="@([5, 10, 20, 30])"
+                            ShowPagingSummary="true" IsLoading="@isLoading" GridLines="DataGridGridLines.None"
+                            EmptyText="No projects match your search.">
+                <EmptyTemplate>
+                    <div class="holiday-empty-stage">
+                        <div class="holiday-empty-card" role="status">
+                            <span class="holiday-empty-icon" aria-hidden="true">
+                                <RadzenIcon Icon="@(isLoading ? "hourglass_empty" : projects.Count == 0 ? "folder_open" : "search_off")" />
                             </span>
+                            <h3>@(isLoading ? "Loading projects" : projects.Count == 0 ? "No projects yet" : "No matching projects")</h3>
+                            <p>@(isLoading ? "Getting your project list ready." : projects.Count == 0 ? "Create a project to start tracking your work." : "Try a different project name.")</p>
+                        </div>
+                    </div>
+                </EmptyTemplate>
+                <Columns>
+                    <RadzenDataGridColumn TItem="ProjectResponseDto" Property="Name" Title="Project" Width="260px" MinWidth="220px">
+                        <Template Context="project">
+                            <strong>@project.Name</strong>
+                            <small class="holiday-cell-sub">@project.TeamName</small>
                         </Template>
                     </RadzenDataGridColumn>
-                    <RadzenDataGridColumn TItem="ProjectResponseDto" Title="ACTIONS" Width="140px" Sortable="false" Filterable="false" TextAlign="TextAlign.Center">
+                    <RadzenDataGridColumn TItem="ProjectResponseDto" Property="MemberCount" Title="Members" Width="125px" MinWidth="125px" TextAlign="TextAlign.Center">
+                        <Template Context="project">@project.MemberCount</Template>
+                    </RadzenDataGridColumn>
+                    <RadzenDataGridColumn TItem="ProjectResponseDto" Property="PhaseCount" Title="Phases" Width="115px" MinWidth="115px" TextAlign="TextAlign.Center">
+                        <Template Context="project">@project.PhaseCount</Template>
+                    </RadzenDataGridColumn>
+                    <RadzenDataGridColumn TItem="ProjectResponseDto" Property="PlanStartDate" Title="Planned schedule" Width="190px" MinWidth="190px">
                         <Template Context="project">
-                            <div class="project-list__actions">
-                                <button type="button" class="project-list__action" @onclick="() => OpenProject(project.Id)"
-                                        title="View @project.Name" aria-label="View @project.Name">
-                                    <span class="material-icons" aria-hidden="true">visibility</span>
-                                </button>
-                                <button type="button" class="project-list__action" @onclick="() => OpenEditDialog(project)"
-                                        title="Edit @project.Name" aria-label="Edit @project.Name">
-                                    <span class="material-icons" aria-hidden="true">edit</span>
-                                </button>
-                                <button type="button" class="project-list__action project-list__action--delete" @onclick="() => ConfirmDelete(project)"
-                                        title="Delete @project.Name" aria-label="Delete @project.Name">
-                                    <span class="material-icons" aria-hidden="true">delete_outline</span>
-                                </button>
+                            <strong>@project.PlanStartDate.ToString("dd MMM yyyy")</strong>
+                            <small class="holiday-cell-sub">to @project.PlanEndDate.ToString("dd MMM yyyy")</small>
+                        </Template>
+                    </RadzenDataGridColumn>
+                    <RadzenDataGridColumn TItem="ProjectResponseDto" Property="ActualStartDate" Title="Actual schedule" Width="190px" MinWidth="190px">
+                        <Template Context="project">
+                            <strong>@(project.ActualStartDate?.ToString("dd MMM yyyy") ?? "Start not recorded")</strong>
+                            <small class="holiday-cell-sub">@(project.ActualEndDate.HasValue ? $"to {project.ActualEndDate.Value:dd MMM yyyy}" : "End not recorded")</small>
+                        </Template>
+                    </RadzenDataGridColumn>
+                    <RadzenDataGridColumn TItem="ProjectResponseDto" Property="Status" Title="Status" Width="140px" MinWidth="140px">
+                        <Template Context="project">
+                            <span class="holiday-badge @GetStatusCssClass(project.Status)">@GetStatusText(project.Status)</span>
+                        </Template>
+                    </RadzenDataGridColumn>
+                    <RadzenDataGridColumn TItem="ProjectResponseDto" Title="Actions" Width="130px" MinWidth="130px" Sortable="false" Filterable="false"
+                                          TextAlign="TextAlign.Center" CssClass="holiday-actions-cell">
+                        <Template Context="project">
+                            <div class="holiday-row-actions">
+                                <RadzenButton Icon="visibility" Size="ButtonSize.Small" title="@($"View {project.Name}")"
+                                              aria-label="@($"View {project.Name}")" Click="@(() => OpenProject(project.Id))" />
+                                <RadzenButton Icon="edit" Size="ButtonSize.Small" title="@($"Edit {project.Name}")"
+                                              aria-label="@($"Edit {project.Name}")" Click="@(() => OpenEditDialog(project))" />
+                                <RadzenButton Icon="delete_outline" Size="ButtonSize.Small" ButtonStyle="ButtonStyle.Danger"
+                                              title="@($"Delete {project.Name}")" aria-label="@($"Delete {project.Name}")"
+                                              Click="@(() => ConfirmDelete(project))" />
                             </div>
                         </Template>
                     </RadzenDataGridColumn>
                 </Columns>
             </RadzenDataGrid>
         </div>
-    }
+    </div>
 </section>
-</div>
 
 @code {
 
@@ -187,6 +153,8 @@
     private string searchText = "";
     private bool isLoading = true;
     private bool hasLoadedProjects;
+
+    private static readonly ProjectStatus[] ProjectStatuses = Enum.GetValues<ProjectStatus>();
 
 
 
@@ -306,7 +274,8 @@
             PlanEndDate =
                 DateOnly.FromDateTime(DateTime.Today.AddMonths(3)),
 
-            IsActive = true
+            IsActive = true,
+            Status = ProjectStatus.Active
         };
 
 
@@ -323,7 +292,7 @@
             (
                 "Create Project",
 
-                new Dictionary<string, object>
+                new Dictionary<string, object?>
                 {
                     {
                         "Model",
@@ -344,9 +313,15 @@
                 new DialogOptions
                 {
                     Width = "650px",
-                    Height = "800px",
                     Resizable = false,
-                    Draggable = false
+                    Draggable = false,
+                    ShowTitle = false,
+                    ShowClose = false,
+                    AriaLabel = "Project editor",
+                    CloseDialogOnEsc = true,
+                    ContentCssClass = "project-editor-content overflow-x-hidden",
+                    WrapperCssClass = "pl-glass-dialog-wrapper",
+                    CssClass = "holiday-modal holiday-editor-dialog project-editor-dialog pl-smoky-glass pl-glass-dialog pl-glass-dialog--frosted"
                 }
             );
 
@@ -354,18 +329,29 @@
 
         if (result is ProjectSaveRequestDto dto)
         {
-
-            await ProjectService.CreateProjectAsync(dto, currentUserId);
-
-
-            NotificationService.Notify(
-                NotificationSeverity.Success,
-                "Created",
-                "Project created successfully."
-            );
-
-
-            await LoadProjects();
+            try
+            {
+                await ProjectService.CreateProjectAsync(dto, currentUserId);
+                NotificationService.Notify(
+                    NotificationSeverity.Success,
+                    "Created",
+                    "Project created successfully.");
+                await LoadProjects();
+            }
+            catch (ArgumentException ex)
+            {
+                NotificationService.Notify(
+                    NotificationSeverity.Warning,
+                    "Project was not created",
+                    ex.Message);
+            }
+            catch (Exception)
+            {
+                NotificationService.Notify(
+                    NotificationSeverity.Error,
+                    "Project was not created",
+                    "Please try again. If the problem continues, check the application logs.");
+            }
 
         }
 
@@ -375,6 +361,23 @@
 
 
 
+
+    private static string GetStatusText(ProjectStatus status) => status switch
+    {
+        ProjectStatus.OnHold => "On hold",
+        ProjectStatus.Completed => "Completed",
+        ProjectStatus.Cancelled => "Cancelled",
+        ProjectStatus.Inactive => "Inactive",
+        _ => "Active"
+    };
+
+    private static string GetStatusCssClass(ProjectStatus status) => status switch
+    {
+        ProjectStatus.OnHold => "amber",
+        ProjectStatus.Completed => "blue",
+        ProjectStatus.Cancelled or ProjectStatus.Inactive => "neutral",
+        _ => "green"
+    };
 
     private async Task OpenEditDialog(ProjectResponseDto project)
     {
@@ -396,6 +399,10 @@
             PlanStartDate = project.PlanStartDate,
             PlanEndDate = project.PlanEndDate,
             IsActive = project.IsActive,
+            Status = project.Status,
+            ActualStartDate = project.ActualStartDate,
+            ActualEndDate = project.ActualEndDate,
+            Remark = project.Remark,
             SelectedMemberIds = currentAssignedIds,
             SelectedPhaseIds = currentPhaseIds
         };
@@ -407,7 +414,7 @@
             (
                 $"Edit {project.Name}",
 
-                new Dictionary<string, object>
+                new Dictionary<string, object?>
                 {
                     {
                         "Model",
@@ -427,7 +434,16 @@
 
                 new DialogOptions
                 {
-                    Width = "650px"
+                    Width = "650px",
+                    Resizable = false,
+                    Draggable = false,
+                    ShowTitle = false,
+                    ShowClose = false,
+                    AriaLabel = "Project editor",
+                    CloseDialogOnEsc = true,
+                    ContentCssClass = "project-editor-content overflow-x-hidden",
+                    WrapperCssClass = "pl-glass-dialog-wrapper",
+                    CssClass = "holiday-modal holiday-editor-dialog project-editor-dialog pl-smoky-glass pl-glass-dialog pl-glass-dialog--frosted"
                 }
             );
 
@@ -435,22 +451,32 @@
 
         if (result is ProjectSaveRequestDto updated)
         {
-
-            await ProjectService.UpdateProjectAsync(
-                updated.Id,
-                updated,
-                currentUserId
-            );
-
-
-            NotificationService.Notify(
-                NotificationSeverity.Success,
-                "Updated",
-                "Project updated."
-            );
-
-
-            await LoadProjects();
+            try
+            {
+                await ProjectService.UpdateProjectAsync(
+                    updated.Id,
+                    updated,
+                    currentUserId);
+                NotificationService.Notify(
+                    NotificationSeverity.Success,
+                    "Updated",
+                    "Project updated.");
+                await LoadProjects();
+            }
+            catch (ArgumentException ex)
+            {
+                NotificationService.Notify(
+                    NotificationSeverity.Warning,
+                    "Project was not updated",
+                    ex.Message);
+            }
+            catch (Exception)
+            {
+                NotificationService.Notify(
+                    NotificationSeverity.Error,
+                    "Project was not updated",
+                    "Please try again. If the problem continues, check the application logs.");
+            }
 
         }
 

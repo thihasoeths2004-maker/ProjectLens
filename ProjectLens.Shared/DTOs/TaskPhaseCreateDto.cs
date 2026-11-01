@@ -6,6 +6,15 @@
 
         public string PhaseName { get; set; } = string.Empty;
 
+        // Task-specific participation; unchecked phases do not create task details.
+        public bool IsIncluded { get; set; } = true;
+
+        public byte TaskStatus { get; set; }
+
+        // Creation-form controls; calculation modes are not database fields.
+        public bool AutoCalculatePlan { get; set; } = true;
+        public bool AutoCalculateActual { get; set; } = true;
+
 
         // PLAN
         public DateTime? PlanStartDate { get; set; }

@@ -1239,10 +1239,22 @@
     border-radius: 8px;
 }
 
+.atlas-response-table-wrap {
+    margin: 12px 0;
+}
+
 .atlas-task-table {
     width: 100%;
     border-collapse: collapse;
     font-size: 11px;
+    text-align: left;
+}
+
+.atlas-task-table caption {
+    padding: 12px 12px 10px;
+    color: var(--atlas-fg);
+    font-size: 13px;
+    font-weight: 700;
     text-align: left;
 }
 
@@ -1890,3 +1902,253 @@
 
 
 
+
+/* Connection details stay out of the reading area until requested. */
+.atlas-github-connection[hidden] { display: none; }
+.atlas-github-connection { flex-shrink: 0; }
+.atlas-connection-toggle {
+    display: inline-flex;
+    align-items: center;
+    flex-shrink: 0;
+    gap: 8px;
+    padding: 6px 10px;
+    border: 1px solid var(--atlas-border);
+    border-radius: 8px;
+    background: transparent;
+    color: var(--atlas-muted);
+    font-size: 11px;
+}
+.atlas-connection-toggle:hover { background: var(--atlas-subtle); color: var(--atlas-fg); }
+.atlas-connection-toggle > i {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--atlas-note);
+}
+.atlas-connection-toggle .atlas-icon { width: 14px; height: 14px; flex-basis: 14px; }
+.atlas-connection-toggle.is-expanded .atlas-icon { transform: rotate(180deg); }
+
+/* Viewport-contained assistant workspace. Only history and transcript scroll. */
+.atlas {
+    border: 1px solid var(--atlas-border);
+    border-radius: 16px;
+    height: 100%;
+    min-height: 0;
+    flex: 1 1 0;
+    min-width: 0;
+    grid-template-columns: 240px minmax(0, 1fr);
+}
+
+.atlas-sidebar { padding: 24px 14px 16px; }
+.atlas-brand strong { font-size: 26px; }
+.atlas-new-chat { margin: 28px 0 24px; border-radius: 12px; }
+.atlas-section-label { display: flex; justify-content: space-between; letter-spacing: .08em; }
+.atlas-section-label > span { letter-spacing: 0; }
+.atlas-history { scrollbar-width: thin; scrollbar-color: var(--atlas-sidebar-line) transparent; }
+.atlas-conversation { border-radius: 10px; align-items: flex-start; gap: 10px; }
+.atlas-conversation > .atlas-icon { margin-top: 3px; }
+.atlas-conversation.is-active { border-color: var(--atlas-sidebar-line); }
+.atlas-conversation .atlas-conversation-copy { display: flex; flex: 1; flex-direction: column; gap: 4px; }
+.atlas-conversation-copy small { font-size: 10px; color: var(--atlas-sidebar-muted); white-space: normal; }
+.atlas-sidebar-footer small { font-size: 10px; line-height: 1.5; }
+.atlas-header { min-height: 56px; padding: 12px 24px; }
+.atlas-header-title { flex: 1; overflow: hidden; }
+.atlas-header-title .atlas-active-title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.atlas-header-title > span:last-child { white-space: nowrap; }
+.atlas-github-connection { padding: 10px 24px; gap: 12px; }
+.atlas-github-mark { width: 32px; height: 32px; border-radius: 10px; }
+.atlas-github-copy { min-width: 0; }
+.atlas-github-copy > span { overflow-wrap: anywhere; }
+.atlas-github-copy > strong { font-size: 12px; }
+.atlas-github-copy > span, .atlas-github-status { font-size: 11px; }
+.atlas-github-button { padding: 7px 10px; font-size: 11px; border-radius: 8px; }
+.atlas-transcript { padding: 12px clamp(16px, 4vw, 56px); overflow-x: hidden; }
+.atlas-message { padding: 16px 0; }
+.atlas-transcript:has(.atlas-welcome) { display: flex; flex-direction: column; }
+.atlas-welcome { margin: auto; padding: 16px 0; max-width: 720px; }
+.atlas-welcome-mark { width: 52px; height: 52px; border-radius: 16px; margin-bottom: 16px; }
+.atlas-eyebrow { font-size: 9px; margin-bottom: 12px; }
+.atlas-welcome h1 { font-size: clamp(28px, 3vw, 40px); letter-spacing: -.035em; }
+.atlas-welcome-description { margin-top: 14px; font-size: 13px; }
+.atlas-suggestions { margin-top: 24px; gap: 10px; }
+.atlas-suggestion { padding: 14px 12px 24px; border-radius: 14px; background: var(--atlas-subtle); }
+.atlas-compose-area { max-width: 900px; padding: 12px 24px 10px; }
+.atlas-composer { border-radius: 18px; box-shadow: 0 4px 20px oklch(.177 .031 259 / .06); }
+.atlas-composer textarea { min-height: 44px; padding: 10px 16px 6px; }
+.atlas-composer-footer { padding: 0 10px 8px 16px; }
+.atlas-disclaimer { margin-top: 6px; }
+.atlas-feedback:empty { display: none; }
+.atlas-thread { min-width: 0; width: 100%; }
+
+/* Outgoing messages sit opposite Atlas, with the avatar on the outer edge. */
+.atlas-message--user {
+    flex-direction: row-reverse;
+    padding-left: clamp(0px, 8%, 64px);
+}
+.atlas-message--user .atlas-message-body {
+    flex: 0 1 auto;
+    max-width: calc(100% - 48px);
+}
+.atlas-message--user .atlas-message-head { justify-content: flex-end; }
+.atlas-message--user .atlas-message-text {
+    margin-left: auto;
+    text-align: start;
+    border-radius: 16px 4px 16px 16px;
+}
+.atlas-message--user .atlas-avatar { border-radius: 50%; overflow: hidden; }
+.atlas-avatar img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.atlas-mobile-control, .atlas-mobile-back, .atlas-history-scrim { display: none; }
+
+@media (max-width: 1000px) and (min-width: 761px) {
+    .atlas { grid-template-columns: 205px minmax(0, 1fr); }
+    .atlas-sidebar { padding-inline: 10px; }
+    .atlas-header-title > span:last-child, .atlas-header-divider { display: none; }
+    .atlas-github-status { display: none; }
+}
+
+@media (max-width: 760px) {
+    .atlas {
+        position: relative;
+        display: flex;
+        height: var(--atlas-viewport-height, 100dvh);
+        flex: none;
+        min-height: 0;
+        border: 0;
+        border-radius: 0;
+    }
+    .atlas-main { flex: 1; }
+    .atlas-sidebar {
+        position: fixed;
+        inset: 0 auto 0 0;
+        z-index: 30;
+        width: min(88vw, 360px);
+        height: 100dvh;
+        max-height: none;
+        padding: max(18px, env(safe-area-inset-top)) 18px max(18px, env(safe-area-inset-bottom));
+        border: 0;
+        border-right: 1px solid var(--atlas-sidebar-line);
+        border-radius: 0 20px 20px 0;
+        box-shadow: 12px 0 40px #0004;
+        transform: translateX(-104%);
+        visibility: hidden;
+        opacity: 0;
+        pointer-events: none;
+        transition: transform .18s ease, opacity .18s ease, visibility .18s ease;
+    }
+    .is-history-open .atlas-sidebar {
+        display: flex;
+        flex-direction: column;
+        align-items: stretch;
+        gap: 0;
+        transform: translateX(0);
+        visibility: visible;
+        opacity: 1;
+        pointer-events: auto;
+    }
+    .atlas-history-scrim {
+        display: block;
+        position: fixed;
+        inset: 0;
+        z-index: 20;
+        border: 0;
+        background: rgb(15 23 42 / .28);
+        cursor: pointer;
+    }
+    .atlas-mobile-control {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        flex: 0 0 40px;
+        width: 40px;
+        height: 40px;
+        padding: 0;
+        border: 0;
+        border-radius: 10px;
+        background: transparent;
+        color: var(--atlas-fg);
+    }
+    .atlas-mobile-control:hover { background: var(--atlas-subtle); }
+    .atlas-mobile-back {
+        display: block;
+        padding: 12px 10px;
+        margin: 20px 0 2px;
+        border-top: 1px solid var(--atlas-sidebar-line);
+        border-bottom: 1px solid var(--atlas-sidebar-line);
+        color: var(--atlas-sidebar-text);
+        text-decoration: none;
+        font-size: 14px;
+        font-weight: 600;
+    }
+    .atlas-mobile-back span:first-child {
+        margin-right: 8px;
+        color: var(--atlas-cyan);
+        font-size: 18px;
+    }
+    .atlas-mobile-back:hover {
+        color: var(--atlas-on-primary);
+        background: var(--atlas-sidebar-panel);
+    }
+    .atlas-brand { justify-content: flex-start; padding: 0 10px; }
+    .atlas-brand strong { font-size: 24px; }
+    .atlas-new-chat { width: 100%; margin: 20px 0; padding: 12px; border-radius: 10px; font-size: 14px; }
+    .atlas-history { display: block; flex: 1 1 auto; overflow-y: auto; overflow-x: hidden; }
+    .atlas-section-label { display: flex; margin-top: 0; }
+    .atlas-sidebar-footer { display: none; }
+    .atlas-conversation { display: flex; width: 100%; max-width: none; padding: 12px 10px; margin: 4px 0; }
+    .atlas-conversation .atlas-icon { display: block; }
+    .atlas-conversation-copy small { display: block; }
+    .atlas-conversation span { font-size: 14px; }
+    .atlas-header { min-height: 56px; padding: 6px 10px; gap: 4px; }
+    .atlas-header-title { gap: 0; }
+    .atlas-header-title strong { font-size: 14px; }
+    .atlas-header-title > span:last-child, .atlas-header-divider, .atlas-status { display: none; }
+    .atlas-connection-toggle { gap: 6px; min-height: 40px; padding: 6px 8px; border: 0; }
+    .atlas-connection-toggle > span { display: none; }
+    .atlas-github-connection { padding: 10px 16px; gap: 10px; max-height: 35%; overflow-y: auto; }
+    .atlas-github-identity { flex: 1 1 130px; }
+    .atlas-github-actions { width: auto; gap: 8px; }
+    .atlas-github-status { display: none; }
+    .atlas-github-copy > span { font-size: 12px; }
+    .atlas-github-button { min-height: 40px; }
+    .atlas-transcript { padding: 12px 16px 16px; scrollbar-width: thin; }
+    .atlas-welcome { padding: 24px 0; text-align: left; }
+    .atlas-welcome-mark, .atlas-eyebrow { display: none; }
+    .atlas-welcome h1 { font-size: clamp(28px, 7vw, 36px); line-height: 1.2; }
+    .atlas-welcome-description { font-size: 14px; line-height: 1.6; }
+    .atlas-suggestions { grid-template-columns: minmax(0, 1fr); margin-top: 24px; gap: 10px; }
+    .atlas-suggestion { display: flex; padding: 14px 16px; gap: 5px; min-height: 68px; }
+    .atlas-suggestion strong { font-size: 14px; }
+    .atlas-suggestion > span:not(.atlas-suggestion-icon):not(.atlas-suggestion-arrow) { font-size: 12px; }
+    .atlas-suggestion-icon, .atlas-suggestion-arrow { display: none; }
+    .atlas-message { gap: 8px; padding: 14px 0; }
+    .atlas-message + .atlas-message { border-top: 0; }
+    .atlas-message:not(.atlas-message--user) { display: grid; grid-template-columns: 26px minmax(0, 1fr); row-gap: 10px; }
+    .atlas-message:not(.atlas-message--user) .atlas-message-body { display: contents; }
+    .atlas-message:not(.atlas-message--user) .atlas-avatar { width: 26px; height: 26px; }
+    .atlas-message:not(.atlas-message--user) .atlas-avatar .atlas-logo { width: 24px; height: 24px; }
+    .atlas-message:not(.atlas-message--user) .atlas-message-head { grid-column: 2; margin: 2px 0 0; }
+    .atlas-message:not(.atlas-message--user) .atlas-message-body > :not(.atlas-message-head) { grid-column: 1 / -1; min-width: 0; }
+    .atlas-message--user { max-width: 90%; margin-left: auto; padding-left: 0; }
+    .atlas-message--user .atlas-avatar, .atlas-message--user .atlas-message-head { display: none; }
+    .atlas-message--user .atlas-message-body { max-width: 100%; }
+    .atlas-message--user .atlas-message-text { padding: 10px 14px; border-radius: 18px 5px 18px 18px; }
+    .atlas-message-text { font-size: 15px; line-height: 1.7; }
+    .atlas-compose-area { padding: 8px 12px max(8px, env(safe-area-inset-bottom)); }
+    .atlas-composer { display: flex; align-items: flex-end; gap: 4px; padding: 5px; border-radius: 24px; }
+    .atlas-composer textarea { flex: 1; min-width: 0; width: 0; min-height: 44px; padding: 10px 10px 8px; font-size: 16px; line-height: 1.5; }
+    .atlas-composer-footer { padding: 0; flex-shrink: 0; }
+    .atlas-composer-label { display: none; }
+    .atlas-send { width: 40px; height: 40px; flex-basis: 40px; border-radius: 50%; }
+    .atlas-disclaimer { margin-top: 6px; font-size: 10px; line-height: 1.4; }
+
+    @media (prefers-reduced-motion: reduce) {
+        .atlas-sidebar { transition: none; }
+    }
+}
+
+@media (max-height: 720px) and (min-width: 761px) {
+    .atlas-welcome-mark, .atlas-eyebrow { display: none; }
+    .atlas-welcome h1 { font-size: 28px; }
+    .atlas-suggestions { margin-top: 16px; }
+    .atlas-welcome { padding: 8px 0; }
+}

@@ -1,0 +1,15 @@
+.phase-help { padding-right: 12px; color: var(--pl-glass-ink); min-width: 0; }
+.phase-help-section { padding: 14px 0; border-top: 1px solid var(--pl-glass-line); }
+.phase-help-section h3 { display: flex; align-items: center; gap: 8px; margin: 0 0 9px; font-size: .9rem; font-weight: 650; }
+.phase-help-section h3 .material-icons { font-size: 19px; color: var(--hg-blue); }
+.phase-help-section p, .phase-help-definitions { color: var(--pl-glass-muted); font-size: .78rem; line-height: 1.65; }
+.phase-help-section p { margin: 8px 0 0; }
+.phase-help-definitions { display: grid; gap: 10px; margin: 12px 0 0; }
+.phase-help-definitions > div { display: grid; grid-template-columns: 100px minmax(0, 1fr); gap: 12px; }
+.phase-help-definitions dt { color: var(--pl-glass-ink); font-weight: 650; }
+.phase-help-definitions dd { margin: 0; overflow-wrap: anywhere; }
+@media (max-width: 480px) {
+    .phase-help { padding-right: 8px; }
+    .phase-help-definitions > div { grid-template-columns: 1fr; gap: 3px; }
+    .phase-help .holiday-dialog-head h2 { font-size: 21px; }
+}

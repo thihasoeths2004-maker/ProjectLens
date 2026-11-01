@@ -1,4 +1,5 @@
-﻿using GitHub.Copilot;
+using GitHub.Copilot;
+using Microsoft.AspNetCore.Components.Authorization;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.AI;
@@ -15,7 +16,7 @@ public class GitHubCopilotService : IGitHubCopilotService
 {
     private readonly IDbContextFactory<ApplicationDbContext> _dbContextFactory;
     private readonly IDataProtectionProvider _dataProtectionProvider;
-    private readonly IHttpContextAccessor _httpContextAccessor;
+    private readonly AuthenticationStateProvider _authenticationStateProvider;
     private readonly IProjectService _projectService;
     private readonly ITaskDetailsService _taskDetailsService;
     private readonly IProjectPhaseService _projectPhaseService;
@@ -36,7 +37,7 @@ public class GitHubCopilotService : IGitHubCopilotService
     public GitHubCopilotService(
         IDbContextFactory<ApplicationDbContext> dbContextFactory,
         IDataProtectionProvider dataProtectionProvider,
-        IHttpContextAccessor httpContextAccessor,
+        AuthenticationStateProvider authenticationStateProvider,
         IProjectService projectService,
         ITaskDetailsService taskDetailsService,
         IProjectPhaseService projectPhaseService,
@@ -47,7 +48,7 @@ IConfiguration configuration)
     {
         _dbContextFactory = dbContextFactory;
         _dataProtectionProvider = dataProtectionProvider;
-        _httpContextAccessor = httpContextAccessor;
+        _authenticationStateProvider = authenticationStateProvider;
         _projectService = projectService;
         _taskDetailsService = taskDetailsService;
         _projectPhaseService = projectPhaseService;
@@ -57,9 +58,11 @@ IConfiguration configuration)
         _userService = userService;
     }
 
-    public Task<string> AskAsync(string prompt)
+    public Task<string> AskAsync(
+        string prompt,
+        Action<string>? onStatus = null)
     {
-        return AskCoreAsync(prompt, null);
+        return AskCoreAsync(prompt, null, onStatus);
     }
 
     public async Task<string> AskAboutProjectAsync(
@@ -95,13 +98,14 @@ IConfiguration configuration)
             {question}
             """;
 
-        return await AskCoreAsync(prompt, projectId);
+        return await AskCoreAsync(prompt, projectId, null);
     }
 
 
     private async Task<string> AskCoreAsync(
         string prompt,
-        int? projectId)
+        int? projectId,
+        Action<string>? onStatus)
     {
         if (string.IsNullOrWhiteSpace(prompt))
             throw new ArgumentException(
@@ -112,7 +116,7 @@ IConfiguration configuration)
                 "Your question cannot exceed 8,000 characters.",
                 nameof(prompt));
 
-        var user = _httpContextAccessor.HttpContext?.User;
+        var user = (await _authenticationStateProvider.GetAuthenticationStateAsync()).User;
         var staffIdValue =
             user?.FindFirst(ClaimTypes.NameIdentifier)?.Value;
 
@@ -133,16 +137,42 @@ IConfiguration configuration)
 
         await client.StartAsync();
 
-        var tools = RegisterTools();
-
         await using var session = await client.CreateSessionAsync(
             new SessionConfig
             {
                 Model = "gpt-5",
                 GitHubToken = accessToken,
                 AvailableTools = [],
-                Tools = tools
+                Tools = RegisterTools()
             });
+
+        using var statusSubscription = session.On<SessionEvent>(evt =>
+        {
+            switch (evt)
+            {
+                case SessionStartEvent:
+                    ReportStatus(onStatus, "Analyzing your project…");
+                    break;
+                case ToolExecutionStartEvent toolStart:
+                    ReportStatus(onStatus, GetToolStatus(toolStart.Data.ToolName));
+                    break;
+                case ToolExecutionCompleteEvent:
+                    ReportStatus(onStatus, "Processing returned data…");
+                    break;
+                case AssistantReasoningDeltaEvent:
+                    ReportStatus(onStatus, "Reasoning over the returned data…");
+                    break;
+                case AssistantMessageDeltaEvent:
+                    ReportStatus(onStatus, "Writing the answer…");
+                    break;
+                case SessionIdleEvent:
+                    ReportStatus(onStatus, "Finalizing the response…");
+                    break;
+                case SessionErrorEvent:
+                    ReportStatus(onStatus, "Handling the Copilot error…");
+                    break;
+            }
+        });
 
         var response = await session.SendAndWaitAsync(
             new MessageOptions
@@ -161,6 +191,9 @@ IConfiguration configuration)
                   2 = Completed
                   3 = On hold
                   4 = Cancelled
+                - A task or phase planned end date is its required delivery
+                  date. Treat `PlanEndDate` and `plannedEndDate` as the date
+                  the work must be delivered, submitted, or finished.
                 - When reporting task statuses, translate known numeric codes using
                   this mapping. Never report a known code as undefined.
                 - If the code is null or outside this mapping, state that its meaning
@@ -227,6 +260,10 @@ IConfiguration configuration)
                 - If no accessible project matches, explain that clearly.
                 - For task-list or task-detail requests, call get_project_tasks
                   with the resolved project ID.
+                - The project ID must be a positive ID returned by
+                  get_my_projects. Never call a project tool with 0 or a
+                  guessed ID. If a project tool reports an invalid ID, call
+                  get_my_projects and resolve the name again before retrying.
                 - Do not answer a resolvable task-list request with a generic
                   clarification instead of retrieving the data.
                 - If a project is already selected, use its ID unless the user
@@ -256,10 +293,13 @@ IConfiguration configuration)
                 {
                   "type": "task_list",
                   "title": "Found tasks",
+                  "view": "cards",
+                  "columns": ["task", "phase", "status"],
                   "tasks": [
                     {
                       "taskId": 101,
                       "taskName": "ADRE001",
+                      "projectName": "Project name",
                       "phases": [
                         {
                           "taskDetailId": 123,
@@ -272,6 +312,8 @@ IConfiguration configuration)
                           "actualHours": 90,
                           "scheduleVarianceDays": 13,
                           "statusCode": 0,
+                          "assigneeId": 7,
+                          "assigneeName": "Assigned staff member",
                           "reviewerId": 1,
                           "reviewerName": "Name returned by the tool",
                           "remark": "Due to Complex Code",
@@ -296,6 +338,7 @@ IConfiguration configuration)
                 **Task level**
                 - `taskId` → `TaskId` (the actual task's unique ID)
                 - `taskName` → `TaskName`
+                - `projectName` → `ProjectName` when the tool returns it
                 - `phases` → group all task-phase records belonging to the same `TaskId`
 
                 **Phase level**
@@ -309,6 +352,8 @@ IConfiguration configuration)
                 - `actualHours` → `ActualManHours`
                 - `scheduleVarianceDays` → `DelayDays`
                 - `statusCode` → `TaskStatus`
+                - `assigneeId` → `AssigneeId`
+                - `assigneeName` → `AssigneeName`
                 - `reviewerId` → `InternalReviewerId`
                 - `reviewerName` → `ReviewerName`
                 - `remark` → `Remark`
@@ -334,10 +379,31 @@ IConfiguration configuration)
                 9. Preserve reviewerName in the task_list JSON response.
                 10. If the tool returns "Not assigned" or "Unknown staff",
                     preserve that value exactly.
+                11. Preserve `scheduleVarianceDays` as null when `actualEndDate`
+                    is null or the planned end date is unavailable. Do not
+                    calculate lateness from today's date for an open phase.
+                12. Preserve `assigneeName` from the tool result exactly. The
+                    assignee comes from `TaskDetail.StaffId`; never use
+                    `reviewerName` as an assignee.
+                13. If the user asks for a table, tabular output, rows, or
+                    specific columns, set `view` to `table` and put only the
+                    requested column keys in `columns`. Use these keys:
+                    project, task, phase, status, plannedDates, plannedEndDate, actualDates,
+                    plannedHours, actualHours, variance, assignee, reviewer,
+                    remark.
+                    Otherwise use `view` = `cards`.
 
                 Use numeric JSON values for numeric fields and null for unavailable values. Preserve dates as yyyy-MM-dd strings or null. Preserve separate phase-level records when the same task appears in multiple phases. Do not fabricate records or values.
 
                 If no matching task records are returned, answer in normal text explaining that no matching tasks were found.
+
+                When the user asks for a table, tabular output, rows, or a
+                table inside a summary or analysis, return a standard Markdown
+                table with a header row, a separator row made of dashes, and
+                pipe-delimited data rows. Do not use dotted lines or an ASCII
+                pseudo-table. This rule applies to project summaries, analysis,
+                audit results, grading results, and other normal-text answers.
+                Add one short descriptive heading immediately before the table.
 
                 ### B. Project summaries — normal text
 
@@ -360,6 +426,10 @@ IConfiguration configuration)
                   the same task appears in multiple phases.
                 - Do not infer overall project completion from task status codes alone
                   when the records may be repeated across phases.
+                - For task performance or grading questions, group results by
+                  the `assigneeName` returned by `get_project_tasks`. Only say
+                  that attribution is unavailable for records whose assignee is
+                  `Not assigned` or `Unknown staff`.
 
                 ### C. Analysis, audit history, and other questions — normal text
 
@@ -389,7 +459,38 @@ IConfiguration configuration)
             TimeSpan.FromSeconds(90));
 
         return response?.Data?.Content
-            ?? "Copilot did not return a response. Please try again.";
+                ?? "Copilot did not return a response. Please try again.";
+    }
+
+    private static void ReportStatus(
+        Action<string>? onStatus,
+        string status)
+    {
+        try
+        {
+            onStatus?.Invoke(status);
+        }
+        catch
+        {
+            // UI status reporting must never interrupt the Copilot session.
+        }
+    }
+
+    private static string GetToolStatus(string? toolName)
+    {
+        return toolName switch
+        {
+            "get_my_projects" => "Resolving the project…",
+            "get_project_details" => "Reading project details…",
+            "get_project_phases" => "Reading project phases…",
+            "get_project_tasks" => "Reading task and phase records…",
+            "get_project_history" => "Reviewing project history…",
+            "get_my_team_members" => "Checking team members…",
+            "get_staff_projects" => "Reviewing member projects…",
+            "get_staff_tasks" => "Reviewing member assignments…",
+            _ when string.IsNullOrWhiteSpace(toolName) => "Reviewing project data…",
+            _ => $"Running {toolName}…"
+        };
     }
 
     private async Task<string> GetValidAccessTokenAsync(
@@ -618,7 +719,8 @@ IConfiguration configuration)
     "Gets up to 100 task records for an accessible project, including " +
     "task names, phase names, planned and actual dates, planned and " +
     "actual workload, status codes, internal reviewer IDs, remarks, " +
-    "and calculated schedule variance. Use for task-list and task-detail " +
+    "assignee IDs and assignee names, and calculated schedule variance. " +
+    "Use for task-list and task-detail " +
     "requests, and when task data is needed to support a project " +
     "summary or delay analysis. This tool does not itself determine " +
     "the required response format."
@@ -745,6 +847,8 @@ private async Task<string> GetProjectTasksForToolAsync(
     {
         await EnsureProjectAccessAsync(projectId);
 
+        var project = await _projectService.GetProjectByIdAsync(projectId);
+
         var taskDetails =
             await _taskDetailsService.GetTaskDetailsByProjectIdAsync(projectId);
 
@@ -752,6 +856,11 @@ private async Task<string> GetProjectTasksForToolAsync(
         taskDetails
         .Where(t => t.InternalReviewerId.HasValue)
         .Select(t => t.InternalReviewerId!.Value));
+
+        var assigneeNames = await _userService.GetStaffNamesByIdsAsync(
+            taskDetails
+                .Where(t => t.StaffId.HasValue)
+                .Select(t => t.StaffId!.Value));
 
         await using var db =
             await _dbContextFactory.CreateDbContextAsync();
@@ -778,8 +887,6 @@ private async Task<string> GetProjectTasksForToolAsync(
             })
             .ToListAsync();
 
-        var today = DateTime.Today;
-
         // Group phase records by the actual TaskId.
         var groupedTasks = taskDetails
             .GroupBy(t => t.TaskId)
@@ -792,6 +899,7 @@ private async Task<string> GetProjectTasksForToolAsync(
                 {
                     TaskId = group.Key,
                     TaskName = first.Task?.Name ?? "Unknown task",
+                    ProjectName = project?.Name,
 
                     Phases = group.Select(t => new
                     {
@@ -814,14 +922,27 @@ private async Task<string> GetProjectTasksForToolAsync(
 
                         PlannedHours = t.ManHours,
                         ActualHours = t.ActualManHours,
-                        ScheduleVarianceDays = t.ActualEndDate.HasValue
-                            ? (t.ActualEndDate.Value.Date -
-                               t.PlanEndDate.Date).Days
-                            : t.PlanEndDate.Date < today
-                                ? (today - t.PlanEndDate.Date).Days
-                                : 0,
+                        // A phase without an actual end date is still open.
+                        // It is not late until there is an actual end date to
+                        // compare with the planned end date.
+                        ScheduleVarianceDays = t.ActualEndDate.HasValue &&
+                                                t.PlanEndDate != default
+                            ? (int?)(t.ActualEndDate.Value.Date -
+                                     t.PlanEndDate.Date).Days
+                            : null,
 
                         StatusCode = t.TaskStatus,
+
+                        AssigneeId = t.StaffId,
+
+                        AssigneeName = t.StaffId.HasValue &&
+                                        assigneeNames.TryGetValue(
+                                            t.StaffId.Value,
+                                            out var assigneeName)
+                            ? assigneeName
+                            : t.StaffId.HasValue
+                                ? "Unknown staff"
+                                : "Not assigned",
 
                         ReviewerId = t.InternalReviewerId,
 
@@ -909,7 +1030,7 @@ private async Task<string> GetProjectTasksForToolAsync(
         if (projectId <= 0)
             throw new ArgumentOutOfRangeException(nameof(projectId));
 
-        var user = _httpContextAccessor.HttpContext?.User;
+        var user = (await _authenticationStateProvider.GetAuthenticationStateAsync()).User;
 
         var staffIdValue =
             user?.FindFirst(ClaimTypes.NameIdentifier)?.Value;
@@ -935,7 +1056,7 @@ private async Task<string> GetProjectTasksForToolAsync(
 
     private async Task<string> GetMyProjectsForToolAsync()
     {
-        var user = _httpContextAccessor.HttpContext?.User;
+        var user = (await _authenticationStateProvider.GetAuthenticationStateAsync()).User;
 
         var staffIdValue =
             user?.FindFirst(ClaimTypes.NameIdentifier)?.Value;
@@ -974,6 +1095,23 @@ private async Task<string> GetProjectTasksForToolAsync(
         {
             return await action();
         }
+        catch (ArgumentOutOfRangeException ex)
+            when (string.Equals(ex.ParamName, "projectId", StringComparison.Ordinal))
+        {
+            return JsonSerializer.Serialize(
+                new
+                {
+                    Error = "Invalid project ID. Call get_my_projects and use the exact positive project ID before retrying.",
+                    RetryWithProjectLookup = true
+                },
+                JsonOptions);
+        }
+        catch (UnauthorizedAccessException ex)
+        {
+            return JsonSerializer.Serialize(
+                new { Error = ex.Message },
+                JsonOptions);
+        }
         finally
         {
             _toolExecutionSemaphore.Release();
@@ -983,7 +1121,7 @@ private async Task<string> GetProjectTasksForToolAsync(
 
     private async Task<string> GetMyTeamMembersForToolAsync()
     {
-        var user = _httpContextAccessor.HttpContext?.User;
+        var user = (await _authenticationStateProvider.GetAuthenticationStateAsync()).User;
 
         var staffIdValue =
             user?.FindFirst(ClaimTypes.NameIdentifier)?.Value;
@@ -1057,7 +1195,7 @@ private async Task<string> GetProjectTasksForToolAsync(
         if (staffId <= 0)
             throw new ArgumentOutOfRangeException(nameof(staffId));
 
-        var user = _httpContextAccessor.HttpContext?.User;
+        var user = (await _authenticationStateProvider.GetAuthenticationStateAsync()).User;
 
         var currentStaffValue =
             user?.FindFirst(ClaimTypes.NameIdentifier)?.Value;
@@ -1133,7 +1271,7 @@ private async Task<string> GetProjectTasksForToolAsync(
         if (staffId <= 0)
             throw new ArgumentOutOfRangeException(nameof(staffId));
 
-        var user = _httpContextAccessor.HttpContext?.User;
+        var user = (await _authenticationStateProvider.GetAuthenticationStateAsync()).User;
 
         var currentStaffValue =
             user?.FindFirst(ClaimTypes.NameIdentifier)?.Value;
@@ -1286,7 +1424,7 @@ private async Task<string> GetProjectTasksForToolAsync(
 
     public async Task<string?> GetConnectedGitHubLoginAsync()
     {
-        var user = _httpContextAccessor.HttpContext?.User;
+        var user = (await _authenticationStateProvider.GetAuthenticationStateAsync()).User;
 
         var staffIdValue =
             user?.FindFirst(ClaimTypes.NameIdentifier)?.Value;
