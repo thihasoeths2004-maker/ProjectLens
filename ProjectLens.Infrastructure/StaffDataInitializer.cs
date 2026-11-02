@@ -19,15 +19,157 @@ public static class StaffDataInitializer
         ("staff.view", "View staff", "Staff", "Open the staff directory.", 10),
         ("staff.manage", "Manage staff", "Staff", "Register, edit, and remove staff.", 20),
         ("holidays.manage", "Manage holidays", "Configuration", "Maintain the working calendar.", 10),
-        ("permissions.manage", "Manage permissions", "Configuration", "Assign permissions by role and team.", 20)
+        ("permissions.manage", "Manage permissions", "Configuration", "Assign permissions by role and team.", 20),
+        ("organization.departments.manage", "Manage departments", "Organization configuration", "Create, edit, and delete departments.", 10),
+        ("organization.teams.manage", "Manage teams", "Organization configuration", "Create, edit, and delete teams; select their departments.", 20),
+        ("organization.roles.manage", "Manage roles", "Organization configuration", "Create, edit, and delete custom roles.", 30),
+        ("organization.phases.manage", "Manage phases", "Organization configuration", "Create, edit, and delete phase definitions.", 40),
+        (PermissionScope.ProjectAccess, "Project access", "Internal", "Role access to a specific team project.", 0)
     ];
 
     public static async Task InitializeAsync(IDbContextFactory<ApplicationDbContext> contextFactory, CancellationToken cancellationToken = default)
     {
         await using var db = await contextFactory.CreateDbContextAsync(cancellationToken);
         await db.Database.MigrateAsync(cancellationToken);
+        await EnsureTeamDepartmentSchemaAsync(db, cancellationToken);
+        await EnsureSystemRolesAsync(db, cancellationToken);
         await EnsureAdministratorAsync(db, cancellationToken);
         await EnsurePermissionCatalogAsync(db, cancellationToken);
+    }
+
+    private static async Task EnsureSystemRolesAsync(ApplicationDbContext db, CancellationToken cancellationToken)
+    {
+        await db.Database.CreateExecutionStrategy().ExecuteAsync(async () =>
+        {
+            db.ChangeTracker.Clear();
+            await using var transaction = await db.Database.BeginTransactionAsync(System.Data.IsolationLevel.Serializable, cancellationToken);
+            foreach (var name in new[] { PermissionScope.AdministratorRole, PermissionScope.ProjectManagerRole })
+            {
+                var normalized = name.ToUpperInvariant();
+                var role = await db.Roles.SingleOrDefaultAsync(r => EF.Property<string>(r, "NormalizedName") == normalized, cancellationToken);
+                if (role is null) db.Roles.Add(new Role { Name = name });
+                else role.Name = name; // Keep the existing ID, memberships and grants.
+            }
+            await db.SaveChangesAsync(cancellationToken);
+            await transaction.CommitAsync(cancellationToken);
+        });
+        // Role definitions are system data. Never create memberships or permission grants here.
+    }
+
+    private static async Task EnsureTeamDepartmentSchemaAsync(ApplicationDbContext db, CancellationToken cancellationToken)
+    {
+        // This repository intentionally keeps EF migration files local. Upgrade the
+        // legacy duplicated TeamMember.DepartmentId shape in an idempotent transaction
+        // before EF queries the new relationship.
+        const string addTeamDepartmentColumnSql = """
+            IF COL_LENGTH(N'dbo.Teams', N'DepartmentId') IS NULL
+            BEGIN
+                ALTER TABLE [dbo].[Teams] ADD [DepartmentId] int NULL;
+            END;
+            """;
+
+        const string migrateLegacyDepartmentSql = """
+            IF EXISTS
+            (
+                SELECT 1
+                FROM [dbo].[TeamMembers] AS member
+                GROUP BY member.[TeamId]
+                HAVING COUNT(DISTINCT member.[DepartmentId]) > 1
+            )
+                THROW 51000, 'A team has memberships assigned to more than one department. Resolve the assignments before upgrading.', 1;
+
+            UPDATE team
+            SET [DepartmentId] = source.[DepartmentId]
+            FROM [dbo].[Teams] AS team
+            CROSS APPLY
+            (
+                SELECT TOP (1) member.[DepartmentId]
+                FROM [dbo].[TeamMembers] AS member
+                WHERE member.[TeamId] = team.[Id]
+                ORDER BY member.[IsCurrent] DESC, member.[AssignedDate] DESC, member.[Id] DESC
+            ) AS source
+            WHERE team.[DepartmentId] IS NULL;
+
+            IF EXISTS
+            (
+                SELECT 1
+                FROM [dbo].[TeamMembers] AS member
+                INNER JOIN [dbo].[Teams] AS team ON team.[Id] = member.[TeamId]
+                WHERE member.[DepartmentId] <> team.[DepartmentId]
+            )
+                THROW 51001, 'A TeamMember department does not match its Team department. Resolve the assignments before upgrading.', 1;
+
+            DECLARE @departmentForeignKey sysname;
+            SELECT TOP (1) @departmentForeignKey = foreignKey.[name]
+            FROM sys.foreign_keys AS foreignKey
+            INNER JOIN sys.foreign_key_columns AS foreignKeyColumn
+                ON foreignKeyColumn.[constraint_object_id] = foreignKey.[object_id]
+            INNER JOIN sys.columns AS columnInfo
+                ON columnInfo.[object_id] = foreignKeyColumn.[parent_object_id]
+               AND columnInfo.[column_id] = foreignKeyColumn.[parent_column_id]
+            WHERE foreignKeyColumn.[parent_object_id] = OBJECT_ID(N'dbo.TeamMembers')
+              AND columnInfo.[name] = N'DepartmentId';
+
+            IF @departmentForeignKey IS NOT NULL
+            BEGIN
+                DECLARE @dropDepartmentForeignKeySql nvarchar(512) =
+                    N'ALTER TABLE [dbo].[TeamMembers] DROP CONSTRAINT ' + QUOTENAME(@departmentForeignKey);
+                EXEC sys.sp_executesql @dropDepartmentForeignKeySql;
+            END;
+
+            ALTER TABLE [dbo].[TeamMembers] DROP COLUMN [DepartmentId];
+            """;
+
+        const string finalizeTeamDepartmentSql = """
+            IF EXISTS (SELECT 1 FROM [dbo].[Teams] WHERE [DepartmentId] IS NULL)
+                THROW 51002, 'One or more teams have no department. Assign every team to a department before upgrading.', 1;
+
+            IF NOT EXISTS
+            (
+                SELECT 1
+                FROM sys.foreign_keys AS foreignKey
+                WHERE foreignKey.[name] = N'FK_Teams_Departments_DepartmentId'
+            )
+            BEGIN
+                ALTER TABLE [dbo].[Teams]
+                    ADD CONSTRAINT [FK_Teams_Departments_DepartmentId]
+                    FOREIGN KEY ([DepartmentId]) REFERENCES [dbo].[Departments] ([Id])
+                    ON DELETE NO ACTION;
+            END;
+
+            IF NOT EXISTS
+            (
+                SELECT 1
+                FROM sys.indexes
+                WHERE [name] = N'IX_Teams_DepartmentId'
+                  AND [object_id] = OBJECT_ID(N'dbo.Teams')
+            )
+                CREATE INDEX [IX_Teams_DepartmentId] ON [dbo].[Teams] ([DepartmentId]);
+
+            IF EXISTS
+            (
+                SELECT 1
+                FROM sys.columns
+                WHERE [object_id] = OBJECT_ID(N'dbo.Teams')
+                  AND [name] = N'DepartmentId'
+                  AND [is_nullable] = 1
+            )
+                ALTER TABLE [dbo].[Teams] ALTER COLUMN [DepartmentId] int NOT NULL;
+            """;
+
+        var strategy = db.Database.CreateExecutionStrategy();
+        await strategy.ExecuteAsync(async () =>
+        {
+            await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
+            await db.Database.ExecuteSqlRawAsync(addTeamDepartmentColumnSql, cancellationToken);
+            var legacyDepartmentColumn = await db.Database
+                .SqlQueryRaw<int?>("SELECT CAST(COL_LENGTH(N'dbo.TeamMembers', N'DepartmentId') AS int) AS [Value]")
+                .SingleAsync(cancellationToken);
+            if (legacyDepartmentColumn is not null)
+                await db.Database.ExecuteSqlRawAsync(migrateLegacyDepartmentSql, cancellationToken);
+            await db.Database.ExecuteSqlRawAsync(finalizeTeamDepartmentSql, cancellationToken);
+            await transaction.CommitAsync(cancellationToken);
+        });
     }
 
     private static async Task EnsureAdministratorAsync(ApplicationDbContext db, CancellationToken cancellationToken)

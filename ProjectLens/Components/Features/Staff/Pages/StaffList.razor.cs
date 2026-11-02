@@ -38,7 +38,9 @@ public partial class StaffList
 
     IEnumerable<StaffViewModel> FilteredStaff => ApplyFilterLogic();
     IEnumerable<string> departments => allStaff.Select(x => x.Department).Where(x => !string.IsNullOrWhiteSpace(x)).Distinct().Order();
-    IEnumerable<string> teams => allStaff.Select(x => x.TeamName).Where(x => !string.IsNullOrWhiteSpace(x)).Distinct().Order();
+    IEnumerable<string> teams => allStaff
+        .Where(x => string.IsNullOrEmpty(selectedDepartment) || x.Department == selectedDepartment)
+        .Select(x => x.TeamName).Where(x => !string.IsNullOrWhiteSpace(x)).Distinct().Order();
     bool HasActiveFilters => !string.IsNullOrWhiteSpace(searchText) || selectedDepartment is not null || selectedTeam is not null;
     int NewJoinersCount => allStaff.Count(x => x.JoinDate >= DateTime.Today.AddMonths(-12));
 
@@ -91,6 +93,13 @@ public partial class StaffList
 
     void ApplyFilters() =>StateHasChanged();
 
+    void DepartmentFilterChanged()
+    {
+        if (selectedTeam is not null && !teams.Contains(selectedTeam, StringComparer.OrdinalIgnoreCase))
+            selectedTeam = null;
+        ApplyFilters();
+    }
+
     IEnumerable<StaffViewModel> ApplyFilterLogic()
     {
         var query = allStaff.AsEnumerable();
@@ -142,7 +151,8 @@ public partial class StaffList
                 [nameof(StaffEditDialog.Staff)] = staff,
                 [nameof(StaffEditDialog.Teams)] = teamOptions,
                 [nameof(StaffEditDialog.Roles)] = roleOptions,
-                [nameof(StaffEditDialog.Departments)] = departmentOptions
+                [nameof(StaffEditDialog.Departments)] = departmentOptions,
+                [nameof(StaffEditDialog.ExistingStaff)] = allStaff
             },
             new DialogOptions { Width = "680px", Resizable = false, Draggable = true, CloseDialogOnOverlayClick = false });
 
@@ -165,9 +175,17 @@ public partial class StaffList
                 photoUrl = null;
             }
 
-            var saved = await StaffService.UpdateAsync(updated.Id, new StaffUpdateRequest(
-                updated.Name, updated.EmployeeId, updated.Nrc, updated.DateOfBirth, updated.JoinDate,
-                updated.DepartmentId ?? 0, updated.TeamId ?? 0, updated.RoleId ?? 0, photoUrl));
+            var updateResult = await StaffService.UpdateAsync(updated.Id, new StaffUpdateRequest(
+                updated.Name, updated.EmployeeId, updated.Nrc, updated.CompanyEmail, updated.DateOfBirth, updated.JoinDate,
+                updated.TeamId ?? 0, updated.RoleId ?? 0, photoUrl));
+            if (!updateResult.Saved)
+            {
+                PhotoStorage.Delete(newPhotoUrl);
+                Notify(NotificationSeverity.Warning, "Duplicate employee information",
+                    updateResult.Error ?? "Employee ID and NRC must be unique.");
+                return;
+            }
+            var saved = updateResult.Staff;
             if (saved is null) throw new InvalidOperationException("The employee no longer exists.");
             var savedViewModel = ToViewModel(saved);
             ReplaceStaff(savedViewModel);
@@ -239,6 +257,7 @@ public partial class StaffList
         Id = staff.Id,
         Name = staff.Name,
         EmployeeId = staff.EmployeeId,
+        CompanyEmail = staff.CompanyEmail ?? string.Empty,
         Nrc = staff.Nrc,
         DateOfBirth = staff.DateOfBirth,
         JoinDate = staff.JoinDate,

@@ -1,7 +1,7 @@
 namespace ProjectLens.Application.Models;
 
-public sealed record StaffRegistrationRequest(string Name, string EmployeeId, string Nrc, DateTime? DateOfBirth,
-    DateTime? JoinDate, int DepartmentId, int TeamId, int RoleId);
+public sealed record StaffRegistrationRequest(string Name, string EmployeeId, string Nrc, string? CompanyEmail,
+    DateTime? DateOfBirth, DateTime? JoinDate, int TeamId, int RoleId);
 
 public sealed record RegistrationValidationResult(bool IsValid, IReadOnlyList<string> Errors)
 {
@@ -19,15 +19,18 @@ public sealed class StaffImportResult
 }
 
 public sealed record ExistingStaffRegistration(int Id, string Name, string EmployeeId, string Nrc,
-    DateTime DateOfBirth, DateTime JoinDate, int DepartmentId, int TeamId, int RoleId);
+    string? CompanyEmail, DateTime DateOfBirth, DateTime JoinDate, int TeamId, int RoleId);
 
 public sealed record StaffDirectoryItem(int Id, string Name, string EmployeeId, string Nrc,
-    DateTime DateOfBirth, DateTime JoinDate, int DepartmentId, string DepartmentName, int? TeamId, string TeamName,
+    string? CompanyEmail, DateTime DateOfBirth, DateTime JoinDate, int DepartmentId, string DepartmentName, int? TeamId, string TeamName,
     int? RoleId, string Position, string? PhotoUrl);
 
 public sealed record StaffUpdateRequest(string Name, string EmployeeId, string Nrc,
-    DateTime? DateOfBirth, DateTime? JoinDate, int DepartmentId, int TeamId, int RoleId,
+    string? CompanyEmail, DateTime? DateOfBirth, DateTime? JoinDate, int TeamId, int RoleId,
     string? PhotoUrl);
+
+public sealed record StaffUpdateResult(bool Saved, bool Duplicate, StaffDirectoryItem? Staff = null,
+    string? Error = null);
 
 public sealed record StaffManagementScope(string EmployeeId, bool IsAdministrator,
     IReadOnlyList<int> TeamIds, int? PrimaryTeamId, int? PrimaryRoleId);

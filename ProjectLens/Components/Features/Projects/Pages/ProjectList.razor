@@ -1,5 +1,6 @@
 ﻿@page "/projects"
 @using ProjectLens.Application.Interfaces.Services
+@attribute [Authorize]
 @using ProjectLens.Shared.DTOs
 @using ProjectLens.Components.Features.Projects.Components
 @implements IAsyncDisposable
@@ -25,12 +26,15 @@
             <h1>Projects</h1>
             <p>Keep every delivery moving, from first milestone to final handoff.</p>
         </div>
+        @if (canCreateProjects)
+        {
         <button type="button"
                 class="pd-create"
                 @onclick="OpenAddDialog">
             <span class="pd-create__icon">+</span>
             <span>New Project</span>
         </button>
+        }
         <div class="project-list__hero-line" aria-hidden="true"></div>
     </header>
 
@@ -147,6 +151,8 @@
                                         title="View @project.Name" aria-label="View @project.Name">
                                     <span class="material-icons" aria-hidden="true">visibility</span>
                                 </button>
+                                @if (manageableProjectIds.Contains(project.Id))
+                                {
                                 <button type="button" class="project-list__action" @onclick="() => OpenEditDialog(project)"
                                         title="Edit @project.Name" aria-label="Edit @project.Name">
                                     <span class="material-icons" aria-hidden="true">edit</span>
@@ -155,6 +161,7 @@
                                         title="Delete @project.Name" aria-label="Delete @project.Name">
                                     <span class="material-icons" aria-hidden="true">delete_outline</span>
                                 </button>
+                                }
                             </div>
                         </Template>
                     </RadzenDataGridColumn>
@@ -181,6 +188,8 @@
     private int currentTeamId;
 
     private int currentUserId;
+    private bool canCreateProjects;
+    private HashSet<int> manageableProjectIds = [];
 
 
 
@@ -248,6 +257,9 @@
                 ? await ProjectService.GetAllProjectsAsync()
                 : await ProjectService.GetProjectsByStaffIdAsync(currentUserId);
             projects = result?.ToList() ?? new List<ProjectResponseDto>();
+            manageableProjectIds = (await PermissionService.GetAccessibleProjectIdsAsync(currentUserId, "projects.manage")).ToHashSet();
+            canCreateProjects = currentTeamId > 0 && await PermissionService.HasTeamPermissionAsync(currentUserId, "projects.view", currentTeamId) &&
+                await PermissionService.HasTeamPermissionAsync(currentUserId, "projects.manage", currentTeamId);
             ApplyFilter();
             hasLoadedProjects = true;
         }
@@ -296,6 +308,7 @@
 
     private async Task OpenAddDialog()
     {
+        if (!canCreateProjects || !await PermissionService.HasPermissionAsync(currentUserId, "projects.manage", currentTeamId)) return;
 
         var newRequest = new ProjectSaveRequestDto
         {
@@ -378,6 +391,7 @@
 
     private async Task OpenEditDialog(ProjectResponseDto project)
     {
+        if (!await PermissionService.HasProjectPermissionAsync(currentUserId, "projects.manage", project.Id)) return;
 
         var currentAssignedIds =
             await ProjectService.GetAssignedMemberIdsAsync(project.Id);
@@ -463,6 +477,7 @@
 
     private async Task ConfirmDelete(ProjectResponseDto project)
     {
+        if (!await PermissionService.HasProjectPermissionAsync(currentUserId, "projects.manage", project.Id)) return;
 
         var confirm =
             await DialogService.Confirm(

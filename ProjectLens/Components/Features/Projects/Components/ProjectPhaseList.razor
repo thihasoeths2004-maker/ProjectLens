@@ -200,11 +200,14 @@
                             @GetFields(phase.Id).Count custom
                         </span>
 
+                        @if (CanConfigure)
+                        {
                         <RadzenButton Text="Configure"
                                       Icon="settings"
                                       ButtonStyle="ButtonStyle.Primary"
                                       Class="phase-btn"
                                       Click="@(() => ConfigurePhase(phase.Id))" />
+                        }
 
                     </div>
 
@@ -224,6 +227,7 @@
 
     [Parameter]
     public EventCallback<int> OnConfigure { get; set; }
+    [Parameter] public bool CanConfigure { get; set; }
 
     private List<ProjectPhaseDto> Phases = new();
 

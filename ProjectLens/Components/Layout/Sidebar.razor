@@ -95,7 +95,7 @@
             }
         </nav>
 
-        @if (canManageHolidays || canViewPermissions)
+        @if (canManageHolidays || canViewPermissions || canConfigureOrganization)
         {
             @if (Expanded) { <p class="pl-sidebar__section-label">Configuration</p> }
             <nav class="nav flex-column pl-sidebar__nav" aria-label="Configuration">
@@ -105,6 +105,14 @@
                     <span class="pl-sidebar__icon" aria-hidden="true"><span class="material-icons">event_available</span></span>
                     @if (Expanded)
                     { <span class="pl-sidebar__text">Holidays</span><span class="pl-sidebar__active-dot" aria-hidden="true"></span> }
+                </NavLink>
+                }
+                @if (canConfigureOrganization)
+                {
+                <NavLink href="/organization-configuration" Match="NavLinkMatch.Prefix" class="nav-link pl-sidebar__link" ActiveClass="is-active" data-label="Organization">
+                    <span class="pl-sidebar__icon" aria-hidden="true"><span class="material-icons">account_tree</span></span>
+                    @if (Expanded)
+                    { <span class="pl-sidebar__text">Organization</span><span class="pl-sidebar__active-dot" aria-hidden="true"></span> }
                 </NavLink>
                 }
                 @if (canViewPermissions)
@@ -157,10 +165,12 @@
     private bool canViewStaff;
     private bool canManageHolidays;
     private bool canViewPermissions;
+    private bool canConfigureOrganization;
 
     protected override async Task OnInitializedAsync()
     {
         var user = (await AuthenticationStateProvider.GetAuthenticationStateAsync()).User;
+        canConfigureOrganization = (await AuthorizationService.AuthorizeAsync(user, null, ConfigurationAuthorization.OrganizationAccess)).Succeeded;
         canManageHolidays = (await AuthorizationService.AuthorizeAsync(user, null, ConfigurationAuthorization.HolidaysAccess)).Succeeded;
         canViewPermissions = (await AuthorizationService.AuthorizeAsync(user, null, ConfigurationAuthorization.PermissionsAccess)).Succeeded;
         if (user.Identity?.IsAuthenticated != true ||

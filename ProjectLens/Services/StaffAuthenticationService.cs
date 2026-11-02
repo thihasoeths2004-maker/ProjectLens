@@ -46,7 +46,7 @@ public sealed class StaffAuthenticationService(IDbContextFactory<ApplicationDbCo
 
 public static class AuthorizationRoles
 {
-    public const string Administrator = "Administrator";
-    public const string ProjectManager = "Project Manager";
+    public const string Administrator = ProjectLens.Domain.Entities.PermissionScope.AdministratorRole;
+    public const string ProjectManager = ProjectLens.Domain.Entities.PermissionScope.ProjectManagerRole;
     public const string Staff = "Staff";
 }

@@ -54,6 +54,10 @@ namespace ProjectLens.Application.Repositories
         {
             await using var context = await _factory.CreateDbContextAsync();
 
+            var originalTeamId = await context.Projects.AsNoTracking().Where(x => x.Id == project.Id).Select(x => x.TeamId).SingleAsync();
+            if (originalTeamId != project.TeamId)
+                context.RoleTeamPermissions.RemoveRange(await context.RoleTeamPermissions.Where(x => x.ProjectId == project.Id).ToListAsync());
+
             context.Entry(project).State = EntityState.Modified;
             await context.SaveChangesAsync();
         }
@@ -67,6 +71,7 @@ namespace ProjectLens.Application.Repositories
 
             if (project != null)
             {
+                context.RoleTeamPermissions.RemoveRange(await context.RoleTeamPermissions.Where(x => x.ProjectId == id).ToListAsync());
                 context.Projects.Remove(project);
                 await context.SaveChangesAsync();
             }

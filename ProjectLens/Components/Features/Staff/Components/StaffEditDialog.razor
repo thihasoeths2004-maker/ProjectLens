@@ -19,64 +19,110 @@
     </div>
 </div>
 
-<RadzenTemplateForm TItem="StaffViewModel" Data="@model" Submit="@OnSubmit">
+<RadzenTemplateForm TItem="StaffViewModel" Data="@model" Submit="@OnSubmit" InvalidSubmit="@OnInvalidSubmit" class="staff-edit-form">
     <RadzenStack Gap="1rem">
         <RadzenRow Gap="1rem">
             <RadzenColumn Size="12" SizeMD="6">
                 <RadzenFormField Text="Full name" Variant="Variant.Outlined" Style="width:100%">
-                    <RadzenTextBox @bind-Value="model.Name" Name="Name" Style="width:100%" />
-                    <RadzenRequiredValidator Component="Name" Text="Name is required" />
+                    <ChildContent>
+                        <RadzenTextBox @bind-Value="model.Name" Name="Name" Style="width:100%" />
+                    </ChildContent>
+                    <Helper>
+                        <RadzenRequiredValidator Component="Name" Text="Name is required" />
+                    </Helper>
                 </RadzenFormField>
             </RadzenColumn>
             <RadzenColumn Size="12" SizeMD="6">
-                <RadzenFormField Text="Employee ID" Variant="Variant.Outlined" Style="width:100%">
-                    <RadzenTextBox @bind-Value="model.EmployeeId" Name="EmployeeId" Style="width:100%" />
-                    <RadzenRequiredValidator Component="EmployeeId" Text="Employee ID is required" />
+                <RadzenFormField Text="Employee ID" Variant="Variant.Outlined" Style="width:100%" class="@(employeeIdDuplicate ? "edit-field-invalid" : null)">
+                    <ChildContent>
+                        <RadzenTextBox @bind-Value="model.EmployeeId" @bind-Value:after="EmployeeIdChanged" Name="EmployeeId" Style="width:100%" class="@(employeeIdDuplicate ? "edit-input-invalid" : null)" />
+                    </ChildContent>
+                    <Helper>
+                        <RadzenRequiredValidator Component="EmployeeId" Text="Employee ID is required" />
+                        <RadzenCustomValidator Component="EmployeeId" Validator="@(() => !employeeIdDuplicate)" Text="@DuplicateStaffMessage" />
+                    </Helper>
                 </RadzenFormField>
             </RadzenColumn>
         </RadzenRow>
         <RadzenRow Gap="1rem">
             <RadzenColumn Size="12" SizeMD="6">
-                <RadzenFormField Text="NRC / National ID" Variant="Variant.Outlined" Style="width:100%">
-                    <RadzenTextBox @bind-Value="model.Nrc" Name="Nrc" Style="width:100%" />
-                    <RadzenRequiredValidator Component="Nrc" Text="NRC is required" />
+                <RadzenFormField Text="NRC / National ID" Variant="Variant.Outlined" Style="width:100%" class="@(nrcDuplicate ? "edit-field-invalid" : null)">
+                    <ChildContent>
+                        <RadzenTextBox @bind-Value="model.Nrc" @bind-Value:after="NrcChanged" Name="Nrc" Style="width:100%" class="@(nrcDuplicate ? "edit-input-invalid" : null)" />
+                    </ChildContent>
+                    <Helper>
+                        <RadzenRequiredValidator Component="Nrc" Text="NRC is required" />
+                        <RadzenCustomValidator Component="Nrc" Validator="@(() => !nrcDuplicate)" Text="@DuplicateStaffMessage" />
+                    </Helper>
                 </RadzenFormField>
             </RadzenColumn>
             <RadzenColumn Size="12" SizeMD="6">
                 <RadzenFormField Text="Date of birth" Variant="Variant.Outlined" Style="width:100%">
-                    <RadzenDatePicker @bind-Value="model.DateOfBirth" Name="DateOfBirth" Style="width:100%" DateFormat="dd MMM yyyy" />
-                    <RadzenRequiredValidator Component="DateOfBirth" Text="Date of birth is required" />
+                    <ChildContent>
+                        <RadzenDatePicker @bind-Value="model.DateOfBirth" Name="DateOfBirth" Style="width:100%" DateFormat="dd MMM yyyy" />
+                    </ChildContent>
+                    <Helper>
+                        <RadzenRequiredValidator Component="DateOfBirth" Text="Date of birth is required" />
+                    </Helper>
                 </RadzenFormField>
             </RadzenColumn>
         </RadzenRow>
         <RadzenRow Gap="1rem">
             <RadzenColumn Size="12" SizeMD="6">
                 <RadzenFormField Text="Role" Variant="Variant.Outlined" Style="width:100%">
-                    <RadzenDropDown TValue="int?" @bind-Value="model.RoleId" Data="@Roles" TextProperty="Name" ValueProperty="Id"
+                    <ChildContent>
+                        <RadzenDropDown TValue="int?" @bind-Value="model.RoleId" Data="@Roles" TextProperty="Name" ValueProperty="Id"
                                     Name="Role" Style="width:100%" Placeholder="Select role" />
-                    <RadzenCustomValidator Component="Role" Validator="@(() => model.RoleId.HasValue)" Text="Role is required" />
+                    </ChildContent>
+                    <Helper>
+                        <RadzenCustomValidator Component="Role" Validator="@(() => model.RoleId.HasValue)" Text="Role is required" />
+                    </Helper>
                 </RadzenFormField>
             </RadzenColumn>
             <RadzenColumn Size="12" SizeMD="6">
                 <RadzenFormField Text="Department" Variant="Variant.Outlined" Style="width:100%">
-                    <RadzenDropDown TValue="int?" @bind-Value="model.DepartmentId" Data="@Departments" TextProperty="Name" ValueProperty="Id"
+                    <ChildContent>
+                        <RadzenDropDown TValue="int?" @bind-Value="model.DepartmentId" @bind-Value:after="DepartmentChanged" Data="@Departments" TextProperty="Name" ValueProperty="Id"
                                     Name="Department" Style="width:100%" Placeholder="Select department" />
-                    <RadzenCustomValidator Component="Department" Validator="@(() => model.DepartmentId.HasValue)" Text="Department is required" />
+                    </ChildContent>
+                    <Helper>
+                        <RadzenCustomValidator Component="Department" Validator="@(() => model.DepartmentId.HasValue)" Text="Department is required" />
+                    </Helper>
                 </RadzenFormField>
             </RadzenColumn>
         </RadzenRow>
         <RadzenRow Gap="1rem">
             <RadzenColumn Size="12" SizeMD="6">
                 <RadzenFormField Text="Team" Variant="Variant.Outlined" Style="width:100%">
-                    <RadzenDropDown TValue="int?" @bind-Value="model.TeamId" Data="@Teams" TextProperty="Name" ValueProperty="Id"
-                                    Name="Team" Style="width:100%" Placeholder="Select team" />
-                    <RadzenCustomValidator Component="Team" Validator="@(() => model.TeamId.HasValue)" Text="Team is required" />
+                    <ChildContent>
+                        <RadzenDropDown TValue="int?" @bind-Value="model.TeamId" Data="@AvailableTeams" TextProperty="Name" ValueProperty="Id"
+                                    Name="Team" Style="width:100%" Placeholder="@(model.DepartmentId.HasValue ? "Select team" : "Select department first")" Disabled="@(!model.DepartmentId.HasValue)" />
+                    </ChildContent>
+                    <Helper>
+                        <RadzenCustomValidator Component="Team" Validator="@(() => model.TeamId.HasValue)" Text="Team is required" />
+                    </Helper>
                 </RadzenFormField>
             </RadzenColumn>
             <RadzenColumn Size="12" SizeMD="6">
                 <RadzenFormField Text="Join date" Variant="Variant.Outlined" Style="width:100%">
-                    <RadzenDatePicker @bind-Value="model.JoinDate" Name="JoinDate" Style="width:100%" DateFormat="dd MMM yyyy" />
-                    <RadzenRequiredValidator Component="JoinDate" Text="Join date is required" />
+                    <ChildContent>
+                        <RadzenDatePicker @bind-Value="model.JoinDate" Name="JoinDate" Style="width:100%" DateFormat="dd MMM yyyy" />
+                    </ChildContent>
+                    <Helper>
+                        <RadzenRequiredValidator Component="JoinDate" Text="Join date is required" />
+                    </Helper>
+                </RadzenFormField>
+            </RadzenColumn>
+        </RadzenRow>
+        <RadzenRow Gap="1rem">
+            <RadzenColumn Size="12">
+                <RadzenFormField Text="Company email" Variant="Variant.Outlined" Style="width:100%" class="@(companyEmailDuplicate ? "edit-field-invalid" : null)">
+                    <ChildContent>
+                        <RadzenTextBox @bind-Value="model.CompanyEmail" @bind-Value:after="ClearCompanyEmailDuplicate" Name="CompanyEmail" Style="width:100%" Placeholder="name@@diracetechnology.com" MaxLength="@CompanyEmailRules.MaximumLength" class="@(companyEmailDuplicate ? "edit-input-invalid" : null)" />
+                    </ChildContent>
+                    <Helper>
+                        <RadzenCustomValidator Component="CompanyEmail" Validator="@IsCompanyEmailValid" Text="@CompanyEmailRules.ValidationMessage" />
+                    </Helper>
                 </RadzenFormField>
             </RadzenColumn>
         </RadzenRow>
@@ -91,6 +137,25 @@
     .edit-intro{align-items:center;background:#f7f8ff;border:1px solid #e5e7f5;border-radius:14px;display:flex;gap:.8rem;margin-bottom:1.25rem;padding:.85rem}
     .edit-intro img{border:2px solid #fff;border-radius:50%;box-shadow:0 0 0 1px #dfe3ef;height:52px;object-fit:cover;width:52px}.edit-intro strong,.edit-intro span{display:block}.edit-intro span{color:#6b7280;font-size:.72rem;margin-top:.15rem}.edit-intro-copy{min-width:0}
     .photo-tools{display:flex;gap:.45rem;margin-left:auto}.photo-tool{align-items:center;border-radius:9px;cursor:pointer;display:inline-flex;height:36px;justify-content:center;transition:background .18s,border-color .18s,transform .18s;width:36px}.photo-tool:hover{transform:translateY(-1px)}.photo-tool.primary{background:#fff;border:1px solid #d7dbef;color:#4f46e5}.photo-tool.primary:hover{background:#eef0ff;border-color:#b9c0ea}.photo-tool.danger{background:#fff;border:1px solid #f0d5d2;color:#b42318}.photo-tool.danger:hover{background:#fff1f0}.photo-tool.busy{cursor:wait;opacity:.65}.photo-tool input{display:none}.photo-tool:disabled{cursor:not-allowed;opacity:.5}
+    /* Validation belongs below the input, outside the outlined field frame. */
+    .staff-edit-form .rz-form-field-helper { min-width:0; text-align:start; }
+    .staff-edit-form .rz-form-field-helper .rz-message {
+        position:static; display:block; max-width:100%; margin-top:5px;
+        padding:0; white-space:normal; overflow-wrap:anywhere; line-height:1.4;
+    }
+    .staff-edit-form .rz-form-field-helper .rz-messages-error { color:#d32f2f; }
+    /* Radzen draws the visible outline on the wrapper, rather than the textbox. */
+    .staff-edit-form .rz-form-field:is(.edit-field-invalid, :has(.invalid), :has(.rz-messages-error:not([style*="display:none"]):not([style*="display: none"]))) {
+        --rz-input-border:1px solid #d32f2f;
+        --rz-input-hover-border:1px solid #d32f2f;
+        --rz-input-focus-border:1px solid #d32f2f;
+        --rz-form-field-focus-shadow:none;
+    }
+    .staff-edit-form .rz-form-field:is(.edit-field-invalid, :has(.invalid), :has(.rz-messages-error:not([style*="display:none"]):not([style*="display: none"]))) .rz-form-field-content {
+        border-color:#d32f2f !important;
+        box-shadow:none !important;
+    }
+    .staff-edit-form .rz-form-field:is(.edit-field-invalid, :has(.invalid), :has(.rz-messages-error:not([style*="display:none"]):not([style*="display: none"]))) .rz-form-field-label { color:#d32f2f !important; }
     .dialog-actions{border-top:1px solid #e8eaf0;display:flex;gap:.6rem;justify-content:flex-end;margin-top:.25rem;padding-top:1rem}
 </style>
 
@@ -99,26 +164,63 @@
     [Parameter] public List<Team> Teams { get; set; } = [];
     [Parameter] public List<Role> Roles { get; set; } = [];
     [Parameter] public List<Department> Departments { get; set; } = [];
+    [Parameter] public IReadOnlyList<StaffViewModel> ExistingStaff { get; set; } = [];
     [Inject] DialogService DialogService { get; set; } = default!;
     [Inject] NotificationService NotificationService { get; set; } = default!;
     const long MaxPhotoSize = 5 * 1024 * 1024;
     StaffViewModel model = new();
     string displayPhotoUrl = "/images/default-avatar.svg";
+    IEnumerable<Team> AvailableTeams => model.DepartmentId is int departmentId
+        ? Teams.Where(x => x.DepartmentId == departmentId)
+        : [];
     bool hasCustomPhoto;
     bool isUpdatingPhoto;
     IBrowserFile? pendingPhoto;
     bool removePhotoOnSave;
+    bool employeeIdDuplicate;
+    bool nrcDuplicate;
+    bool companyEmailDuplicate;
+    const string DuplicateStaffMessage = "Employee ID and NRC must be unique.";
 
     protected override void OnInitialized()
     {
         model = new StaffViewModel
         {
             Id = Staff.Id, Name = Staff.Name, EmployeeId = Staff.EmployeeId, Position = Staff.Position,
+            CompanyEmail = Staff.CompanyEmail,
             RoleId = Staff.RoleId, DepartmentId = Staff.DepartmentId, Department = Staff.Department, TeamName = Staff.TeamName, TeamId = Staff.TeamId,
             JoinDate = Staff.JoinDate, Nrc = Staff.Nrc, DateOfBirth = Staff.DateOfBirth, AvatarUrl = Staff.AvatarUrl
         };
         hasCustomPhoto = !string.IsNullOrWhiteSpace(Staff.AvatarUrl);
         displayPhotoUrl = hasCustomPhoto ? Staff.AvatarUrl : "/images/default-avatar.svg";
+        EmployeeIdChanged();
+        NrcChanged();
+    }
+
+    void DepartmentChanged()
+    {
+        if (model.TeamId is int teamId && !AvailableTeams.Any(team => team.Id == teamId))
+            model.TeamId = null;
+    }
+
+    void EmployeeIdChanged() => employeeIdDuplicate = HasDuplicate(model.EmployeeId, staff => staff.EmployeeId);
+    void NrcChanged() => nrcDuplicate = HasDuplicate(model.Nrc, staff => staff.Nrc);
+    void ClearCompanyEmailDuplicate() => companyEmailDuplicate = false;
+
+    bool HasDuplicate(string value, Func<StaffViewModel, string> selector) =>
+        !string.IsNullOrWhiteSpace(value) && ExistingStaff.Any(staff => staff.Id != model.Id &&
+            string.Equals(selector(staff).Trim(), value.Trim(), StringComparison.OrdinalIgnoreCase));
+
+    bool IsCompanyEmailValid()
+    {
+        if (string.IsNullOrWhiteSpace(model.CompanyEmail)) return true;
+        try { CompanyEmailRules.Normalize(model.CompanyEmail); return true; }
+        catch (ArgumentException) { return false; }
+    }
+
+    void OnInvalidSubmit(FormInvalidSubmitEventArgs _)
+    {
+        StateHasChanged();
     }
 
     async Task OnPhotoSelected(InputFileChangeEventArgs args)
@@ -157,8 +259,27 @@
         hasCustomPhoto = false;
     }
 
-    void OnSubmit(StaffViewModel _) =>
+    bool ValidateUniqueFields()
+    {
+        EmployeeIdChanged();
+        NrcChanged();
+        companyEmailDuplicate = false;
+
+        if (!string.IsNullOrWhiteSpace(model.CompanyEmail))
+        {
+            var email = CompanyEmailRules.Normalize(model.CompanyEmail);
+            companyEmailDuplicate = ExistingStaff.Any(staff => staff.Id != model.Id &&
+                string.Equals(staff.CompanyEmail?.Trim(), email, StringComparison.OrdinalIgnoreCase));
+        }
+
+        return !employeeIdDuplicate && !nrcDuplicate && !companyEmailDuplicate;
+    }
+
+    void OnSubmit(StaffViewModel _)
+    {
+        if (!ValidateUniqueFields()) return;
         DialogService.Close(new StaffEditResult(model, pendingPhoto, removePhotoOnSave));
+    }
     void Cancel() => DialogService.Close(null);
 
     public sealed record StaffEditResult(StaffViewModel Staff, IBrowserFile? Photo, bool RemovePhoto);

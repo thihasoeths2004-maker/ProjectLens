@@ -9,10 +9,12 @@ namespace ProjectLens.Application.Services;
 public class AuditLogService : IAuditLogService
 {
     private readonly IAuditLogRepository _repository;
+    private readonly IProjectAuthorization _authorization;
 
-    public AuditLogService(IAuditLogRepository repository)
+    public AuditLogService(IAuditLogRepository repository, IProjectAuthorization authorization)
     {
         _repository = repository;
+        _authorization = authorization;
     }
 
     public async Task<List<AuditLogResponseDto>> GetProjectHistoryAsync(
@@ -20,6 +22,7 @@ public class AuditLogService : IAuditLogService
         int skip = 0,
         int take = 50)
     {
+        await _authorization.EnsureReadAsync(projectId);
         var logs = await _repository.GetProjectHistoryAsync(
             projectId, skip, take);
 
@@ -37,6 +40,9 @@ public class AuditLogService : IAuditLogService
 
         var logs = await _repository.GetEntityHistoryAsync(
             entityName, entityId, skip, take);
+
+        foreach (var projectId in logs.Where(x => x.ProjectId.HasValue).Select(x => x.ProjectId!.Value).Distinct())
+            await _authorization.EnsureReadAsync(projectId);
 
         return await MapLogsAsync(logs);
     }

@@ -8,6 +8,11 @@ public static class ConfigurationAuthorization
 {
     public const string HolidaysAccess = "HolidaysConfigurationAccess";
     public const string PermissionsAccess = "RolePermissionsConfigurationAccess";
+    public const string OrganizationAccess = "OrganizationConfigurationAccess";
+    public const string DepartmentsAccess = "DepartmentsConfigurationAccess";
+    public const string TeamsAccess = "TeamsConfigurationAccess";
+    public const string RolesAccess = "RolesConfigurationAccess";
+    public const string PhasesAccess = "PhasesConfigurationAccess";
 
     public static IServiceCollection AddConfigurationAuthorization(this IServiceCollection services)
     {
@@ -17,13 +22,24 @@ public static class ConfigurationAuthorization
                 .AddRequirements(new ConfigurationPermissionRequirement("holidays.manage")));
             options.AddPolicy(PermissionsAccess, policy => policy.RequireAuthenticatedUser()
                 .AddRequirements(new ConfigurationPermissionRequirement("permissions.manage")));
+            options.AddPolicy(OrganizationAccess, policy => policy.RequireAuthenticatedUser()
+                .AddRequirements(new ConfigurationPermissionRequirement("organization.departments.manage", "organization.teams.manage",
+                    "organization.roles.manage", "organization.phases.manage")));
+            options.AddPolicy(DepartmentsAccess, policy => policy.RequireAuthenticatedUser()
+                .AddRequirements(new ConfigurationPermissionRequirement("organization.departments.manage")));
+            options.AddPolicy(TeamsAccess, policy => policy.RequireAuthenticatedUser()
+                .AddRequirements(new ConfigurationPermissionRequirement("organization.teams.manage")));
+            options.AddPolicy(RolesAccess, policy => policy.RequireAuthenticatedUser()
+                .AddRequirements(new ConfigurationPermissionRequirement("organization.roles.manage")));
+            options.AddPolicy(PhasesAccess, policy => policy.RequireAuthenticatedUser()
+                .AddRequirements(new ConfigurationPermissionRequirement("organization.phases.manage")));
         });
         services.AddScoped<IAuthorizationHandler, ConfigurationPermissionHandler>();
         return services;
     }
 }
 
-internal sealed record ConfigurationPermissionRequirement(string PermissionKey) : IAuthorizationRequirement;
+internal sealed record ConfigurationPermissionRequirement(params string[] PermissionKeys) : IAuthorizationRequirement;
 
 internal sealed class ConfigurationPermissionHandler(IPermissionService permissions)
     : AuthorizationHandler<ConfigurationPermissionRequirement>
@@ -44,7 +60,11 @@ internal sealed class ConfigurationPermissionHandler(IPermissionService permissi
         // PermissionService owns the persisted Administrator and role/team checks.
         // Keeping this lookup at the selected team prevents a grant in another team
         // from exposing configuration pages in the current session.
-        if (await permissions.HasPermissionAsync(staffId, requirement.PermissionKey, hasTeam ? teamId : null))
+        foreach (var key in requirement.PermissionKeys)
+        {
+            if (!await permissions.HasPermissionAsync(staffId, key, hasTeam ? teamId : null)) continue;
             context.Succeed(requirement);
+            break;
+        }
     }
 }

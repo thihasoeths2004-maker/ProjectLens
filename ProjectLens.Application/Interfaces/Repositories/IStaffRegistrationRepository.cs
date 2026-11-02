@@ -9,7 +9,7 @@ public interface IStaffRegistrationRepository
     Task<List<Role>> GetRolesAsync(CancellationToken cancellationToken = default);
     Task<List<Department>> GetDepartmentsAsync(CancellationToken cancellationToken = default);
     Task<IReadOnlyDictionary<string, ExistingStaffRegistration>> GetExistingStaffAsync(IEnumerable<string> employeeIds, CancellationToken cancellationToken = default);
-    Task AddAsync(StaffRegistrationRequest request, CancellationToken cancellationToken = default);
+    Task<bool> AddAsync(StaffRegistrationRequest request, CancellationToken cancellationToken = default);
     Task UpdateAsync(int staffId, StaffRegistrationRequest request, CancellationToken cancellationToken = default);
 }
 

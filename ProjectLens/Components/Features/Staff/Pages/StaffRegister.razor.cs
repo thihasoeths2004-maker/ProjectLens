@@ -9,6 +9,7 @@ using ProjectLens.Application.Models;
 using ProjectLens.Components.Features.Staff.Models;
 using ProjectLens.Domain.Entities;
 using ProjectLens.Application.Interfaces.Services;
+using ProjectLens.Shared.Constants;
 using Radzen;
 
 namespace ProjectLens.Components.Features.Staff.Pages;
@@ -49,9 +50,11 @@ public partial class StaffRegister
         model.DepartmentId.HasValue &&
         model.TeamId.HasValue;
     int ActiveStep => !PersonalDetailsComplete ? 1 : !WorkInformationComplete ? 2 : 3;
-    IReadOnlySet<int> DepartmentIds => departments.Select(x => x.Id).ToHashSet();
     IReadOnlySet<int> TeamIds => teams.Select(x => x.Id).ToHashSet();
     IReadOnlySet<int> RoleIds => roles.Select(x => x.Id).ToHashSet();
+    IEnumerable<Team> AvailableTeams => model.DepartmentId is int departmentId
+        ? teams.Where(x => x.DepartmentId == departmentId)
+        : [];
     int ReadyCount => importPreview.Count(x => x.ImportStatus == "Ready");
     int UpdateCount => importPreview.Count(x => x.ImportStatus == "Update");
     int SkippedCount => importPreview.Count(x => x.ImportStatus == "Skipped");
@@ -62,6 +65,20 @@ public partial class StaffRegister
         step < ActiveStep ? "complete" : "upcoming";
 
     void RefreshProgress() => StateHasChanged();
+
+    bool IsCompanyEmailValid()
+    {
+        if (string.IsNullOrWhiteSpace(model.CompanyEmail)) return true;
+        try { CompanyEmailRules.Normalize(model.CompanyEmail); return true; }
+        catch (ArgumentException) { return false; }
+    }
+
+    void DepartmentChanged()
+    {
+        if (model.TeamId is int teamId && !AvailableTeams.Any(team => team.Id == teamId))
+            model.TeamId = null;
+        RefreshProgress();
+    }
 
     protected override async Task OnInitializedAsync()
     {
@@ -106,7 +123,7 @@ public partial class StaffRegister
         isSaving = true;
         try
         {
-            var result = await RegistrationService.RegisterAsync(ToRequest(item), DepartmentIds, TeamIds, RoleIds);
+            var result = await RegistrationService.RegisterAsync(ToRequest(item), TeamIds, RoleIds);
             if (result.Created)
             {
                 Notify(NotificationSeverity.Success, "Employee registered", $"{item.Name} ({item.EmployeeId}) was saved successfully.");
@@ -221,8 +238,14 @@ public partial class StaffRegister
             if (FindEntityId(departments.Select(x => (x.Id, x.Name)), row.Department) is null)
                 referenceErrors.Add($"Department '{row.Department}' does not exist in the Departments table.");
             ResolveReferences(row);
+            if (row.TeamId is int teamId && row.DepartmentId is int departmentId)
+            {
+                var team = teams.FirstOrDefault(x => x.Id == teamId);
+                if (team is not null && team.DepartmentId != departmentId)
+                    referenceErrors.Add($"Team '{team.Name}' belongs to a different department.");
+            }
             var request = ToRequest(row);
-            var validation = RegistrationService.Validate(request, DepartmentIds, TeamIds, RoleIds);
+            var validation = RegistrationService.Validate(request, TeamIds, RoleIds);
             if (!validation.IsValid || referenceErrors.Count > 0)
             {
                 row.ImportStatus = "Invalid";
@@ -262,6 +285,8 @@ public partial class StaffRegister
         row.RoleId = role?.Id;
         var team = teams.FirstOrDefault(x => x.Id == row.TeamId);
         if (team is not null) row.TeamName = team.Name;
+        if (team is not null && row.DepartmentId is null)
+            row.DepartmentId = team.DepartmentId;
         if (role is not null) row.Position = role.Name;
         var department = departments.FirstOrDefault(x => x.Id == row.DepartmentId);
         if (department is not null) row.Department = department.Name;
@@ -271,7 +296,6 @@ public partial class StaffRegister
         !string.Equals(staff.Name.Trim(), row.Name.Trim(), StringComparison.OrdinalIgnoreCase) ||
         !string.Equals(staff.Nrc.Trim(), row.Nrc.Trim(), StringComparison.OrdinalIgnoreCase) ||
         staff.DateOfBirth.Date != row.DateOfBirth!.Value.Date || staff.JoinDate.Date != row.JoinDate!.Value.Date ||
-        staff.DepartmentId != row.DepartmentId ||
         staff.TeamId != row.TeamId || staff.RoleId != row.RoleId;
 
     static int? FindEntityId(IEnumerable<(int Id, string Name)> entities, string value)
@@ -306,7 +330,7 @@ public partial class StaffRegister
         isSaving = true;
         try
         {
-            var result = await RegistrationService.ImportAsync(readyRows.Select(ToRequest), DepartmentIds, TeamIds, RoleIds);
+            var result = await RegistrationService.ImportAsync(readyRows.Select(ToRequest), TeamIds, RoleIds);
             Notify(NotificationSeverity.Success, "Import complete", $"{result.Created} created, {result.Updated} updated, {result.Skipped + SkippedCount} skipped, {result.Invalid + InvalidCount} invalid.");
             importPreview = [];
         }
@@ -320,7 +344,7 @@ public partial class StaffRegister
     }
 
     StaffRegistrationRequest ToRequest(StaffViewModel item) => new(
-        item.Name, item.EmployeeId, item.Nrc, item.DateOfBirth, item.JoinDate, item.DepartmentId ?? 0, item.TeamId ?? 0, item.RoleId ?? 0);
+        item.Name, item.EmployeeId, item.Nrc, item.CompanyEmail, item.DateOfBirth, item.JoinDate, item.TeamId ?? 0, item.RoleId ?? 0);
 
     static StaffViewModel NewModel() => new() { JoinDate = DateTime.Today };
     static string Normalize(string? value) => value?.Trim().ToUpperInvariant() ?? string.Empty;
@@ -431,7 +455,7 @@ public partial class StaffRegister
 
         return records.Skip(1).Where(x => x.Any(v => !string.IsNullOrWhiteSpace(v))).Select(row => new StaffViewModel
         {
-            Name = Get(row, "name", "fullname"), EmployeeId = Get(row, "employeeid", "staffid"),
+            Name = Get(row, "name", "fullname"), EmployeeId = Get(row, "employeeid", "staffid"), CompanyEmail = Get(row, "companyemail", "email", "companymail"),
             Position = Get(row, "position", "role", "jobtitle"), Nrc = Get(row, "nrc", "nationalid"),
             DateOfBirth = Date(Get(row, "dob", "dateofbirth", "birthday")), Department = Get(row, "department"),
             TeamName = Get(row, "team", "teamname"), JoinDate = Date(Get(row, "joindate", "startdate"))

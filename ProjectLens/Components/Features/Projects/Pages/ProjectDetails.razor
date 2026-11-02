@@ -1,11 +1,13 @@
 ﻿@page "/projects/{Id:int}"
 
 @using ProjectLens.Application.Interfaces.Services
+@attribute [Authorize]
 @using ProjectLens.Shared.DTOs
 @using ProjectLens.Components.Features.Projects.Components
 @using ProjectLens.Components.Features.Auditing.Components
 
 @inject IProjectService ProjectService
+@inject IProjectAuthorization ProjectAuthorization
 @inject NavigationManager Navigation
 @inject Radzen.DialogService DialogService
 @inject IJSRuntime JS
@@ -143,7 +145,7 @@ else
 
                 case "phases":
 
-                    <ProjectPhaseList ProjectId="Id" OnConfigure="OpenPhaseConfig" />
+                    <ProjectPhaseList ProjectId="Id" OnConfigure="OpenPhaseConfig" CanConfigure="canManageProject" />
                     break;
 
                 case "tasks":
@@ -170,6 +172,7 @@ else
     [Parameter] public int Id { get; set; }
 
     private ProjectResponseDto? project;
+    private bool canManageProject;
     private string activeTab = "overview";
     private int selectedPhaseId;
 
@@ -232,7 +235,13 @@ else
 
     protected override async Task OnInitializedAsync()
     {
-        project = await ProjectService.GetProjectByIdAsync(Id);
+        try
+        {
+            await ProjectAuthorization.EnsureAsync(Id, "projects.view");
+            project = await ProjectService.GetProjectByIdAsync(Id);
+            canManageProject = await ProjectAuthorization.CanAsync(Id, "projects.manage");
+        }
+        catch (UnauthorizedAccessException) { Navigation.NavigateTo("/access-denied"); }
     }
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
@@ -252,6 +261,7 @@ else
 
     private async Task OpenPhaseConfig(int phaseId)
     {
+        if (!await ProjectAuthorization.CanAsync(Id, "projects.manage")) return;
         selectedPhaseId = phaseId;
 
         await DialogService.OpenAsync<PhaseConfiguration>(

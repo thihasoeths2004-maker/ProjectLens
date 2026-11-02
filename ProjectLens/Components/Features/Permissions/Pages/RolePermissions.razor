@@ -24,21 +24,11 @@
 
     <div class="holiday-content permission-content">
         <section class="holiday-toolbar permission-toolbar" aria-label="Permission filters">
-            <div class="holiday-filter permission-field">
-                <label for="permission-role">Role</label>
-                <RadzenDropDown id="permission-role" TValue="int" Data="@roles" TextProperty="Name" ValueProperty="Id"
-                                Value="@selectedRoleId" ValueChanged="@((int value) => RoleChanged(value))"
-                                Placeholder="Select a role" AllowFiltering="true" FilterPlaceholder="Search roles"
-                                SearchAriaLabel="Search roles" aria-label="Role" Disabled="@(isLoading || isSaving)"
-                                FilterCaseSensitivity="FilterCaseSensitivity.CaseInsensitive" ClearSearchAfterSelection="true"
-                                PopupStyle="--holiday-liquid-menu: 1; --permission-liquid-menu: 1; max-height: 320px"
-                                class="holiday-selector-dropdown permission-select" />
-            </div>
             <div class="holiday-filter permission-field permission-team-field">
                 <label for="permission-teams">Teams</label>
                 <RadzenDropDown id="permission-teams" TValue="IEnumerable<int>" Data="@teams" TextProperty="Name" ValueProperty="Id"
                                 Value="@selectedTeamIds" ValueChanged="@((IEnumerable<int> value) => TeamsChanged(value))"
-                                Multiple="true" Chips="true" MaxSelectedLabels="3" AllowClear="true"
+                                Multiple="true" Chips="true" MaxSelectedLabels="3" AllowClear="@isAdministrator"
                                 SelectAllText="Select all teams" SelectedItemsText="teams selected"
                                 AllowFiltering="true" FilterPlaceholder="Search teams"
                                 SearchAriaLabel="Search teams" aria-label="Teams" Disabled="@(isLoading || isSaving || !isAdministrator)"
@@ -46,6 +36,32 @@
                                 PopupStyle="--holiday-liquid-menu: 1; --permission-liquid-menu: 1; max-height: 320px"
                                 Placeholder="Choose one or more teams" class="holiday-selector-dropdown permission-select" />
             </div>
+            @if (isAdministrator)
+            {
+            <div class="holiday-filter permission-field">
+                <label for="permission-role">Role</label>
+                <RadzenDropDown id="permission-role" TValue="int" Data="@roles" TextProperty="Name" ValueProperty="Id"
+                                Value="@selectedRoleId" ValueChanged="@((int value) => RoleChanged(value))"
+                                Placeholder="Project Manager" AllowFiltering="false"
+                                aria-label="Role" Disabled="true"
+                                FilterCaseSensitivity="FilterCaseSensitivity.CaseInsensitive" ClearSearchAfterSelection="true"
+                                PopupStyle="--holiday-liquid-menu: 1; --permission-liquid-menu: 1; max-height: 320px"
+                                class="holiday-selector-dropdown permission-select" />
+            </div>
+            }
+            else
+            {
+                <div class="holiday-filter permission-field">
+                    <label for="permission-members">Team members</label>
+                    <RadzenDropDown id="permission-members" TValue="IEnumerable<int>" Data="@members" TextProperty="Name" ValueProperty="Id"
+                        Value="@selectedMemberIds" ValueChanged="@((IEnumerable<int> value) => MembersChanged(value))"
+                        Multiple="true" Chips="true" AllowClear="true" MaxSelectedLabels="3" AllowFiltering="true"
+                        FilterPlaceholder="Search team members" Placeholder="Select team members" SelectAllText="Select all eligible members"
+                        Disabled="@(isLoading || isSaving)" FilterCaseSensitivity="FilterCaseSensitivity.CaseInsensitive"
+                        PopupStyle="--holiday-liquid-menu: 1; --permission-liquid-menu: 1; max-height: 320px"
+                        aria-label="Team members" class="holiday-selector-dropdown permission-select" />
+                </div>
+            }
             <div class="holiday-filter permission-field permission-search-field">
                 <label for="permission-search">Find a permission</label>
                 <div class="holiday-search permission-search">
@@ -59,6 +75,23 @@
             </div>
         </section>
 
+        @if (!isAdministrator && !isLoading)
+        {
+            <div class="holiday-filter permission-field permission-project-field">
+                <label for="permission-projects">Projects</label>
+                <RadzenDropDown id="permission-projects" TValue="IEnumerable<int>" Data="@projects" TextProperty="Name" ValueProperty="Id"
+                                Value="@selectedProjectIds" ValueChanged="@((IEnumerable<int> value) => ProjectsChanged(value))"
+                                Multiple="true" Chips="true" AllowClear="true" MaxSelectedLabels="3"
+                                AllowFiltering="true" FilterPlaceholder="Search team projects" SelectAllText="Select all team projects"
+                                SelectedItemsText="projects selected" Placeholder="Select projects to configure"
+                                Disabled="@(isLoading || isSaving || !selectedMemberIds.Any() || !canEditProjectAccess)"
+                                FilterCaseSensitivity="FilterCaseSensitivity.CaseInsensitive" ClearSearchAfterSelection="true"
+                                PopupStyle="--holiday-liquid-menu: 1; --permission-liquid-menu: 1; max-height: 320px"
+                                aria-label="Projects shared by selected members" class="holiday-selector-dropdown permission-select" />
+                <small>@(canEditProjectAccess ? "Only projects assigned to every selected member appear. Permissions apply only to the selected projects." : "View projects permission is required to change project access.")</small>
+            </div>
+        }
+
         @if (isLoading)
         {
             <section class="holiday-glass permission-state" aria-live="polite" aria-busy="true">
@@ -67,21 +100,13 @@
                 <span>Reading the selected role and team assignments…</span>
             </section>
         }
-        else if (!selectedTeamIds.Any() || selectedRoleId <= 0)
-        {
-            <section class="holiday-glass permission-state">
-                <span class="permission-state-icon"><RadzenIcon Icon="groups" /></span>
-                <strong>@(selectedRoleId <= 0 ? "No eligible roles" : "Select teams to begin")</strong>
-                <span>@(selectedRoleId <= 0 ? "Only an Administrator can change your own role or roles with higher privileges." : "Choose one or more teams to compare and update their permissions together.")</span>
-            </section>
-        }
         else
         {
             <section class="permission-panel" aria-label="Permission assignments" aria-busy="@isSaving">
                 <header class="permission-panel-header">
                     <div>
                         <h2>Available permissions</h2>
-                        <p>Mixed values are preserved until you make a deliberate change.</p>
+                        <p>@(!HasTarget ? (isAdministrator ? "Select teams to edit Project Manager permissions." : "Select team members, then projects to edit project permissions.") : "Mixed values are preserved until you make a deliberate change.")</p>
                     </div>
                     <div class="permission-panel-actions">
                         <button type="button" class="holiday-button permission-action" disabled="@(isSaving || !FilteredPermissions.Any(x => CanEdit(x.Id)))" @onclick="SelectAllVisible"><RadzenIcon Icon="done_all" />Select visible</button>
@@ -135,9 +160,9 @@
                     <div class="permission-save-copy">
                         <span class="permission-save-status @(HasUnsavedChanges ? "is-dirty" : "")" role="status" aria-live="polite">
                             <RadzenIcon Icon="@(HasUnsavedChanges ? "edit_note" : "check_circle")" aria-hidden="true" />
-                            @(HasUnsavedChanges ? $"{ChangedPermissionCount} unsaved permission change{(ChangedPermissionCount == 1 ? "" : "s")}" : "No unsaved changes")
+                            @(HasUnsavedChanges ? $"{ChangedPermissionCount} unsaved change{(ChangedPermissionCount == 1 ? "" : "s")}" : "No unsaved changes")
                         </span>
-                        <span class="holiday-footnote permission-hint">@(isAdministrator ? "Changes apply to the selected role in every selected team." : "Delegated changes are limited to this team and permissions you hold. Own, administrator and permission-manager roles are protected.")</span>
+                        <span class="holiday-footnote permission-hint">@(isAdministrator ? "Changes apply to the selected role in every selected team." : "Changes apply only to selected members and projects in this team. Administrator and Project Manager accounts are protected.")</span>
                     </div>
                     <div class="permission-footer-actions">
                         <button type="button" class="holiday-button" disabled="@isSaving" @onclick="ResetSelection">Cancel</button>
@@ -164,6 +189,11 @@
     private IReadOnlyList<Role> roles = [];
     private IReadOnlyList<Team> teams = [];
     private IReadOnlyList<PermissionDefinitionDto> permissions = [];
+    private IReadOnlyList<PermissionProjectDto> projects = [];
+    private IReadOnlyList<PermissionMemberDto> members = [];
+    private IEnumerable<int> selectedMemberIds = [];
+    private IEnumerable<int> selectedProjectIds = [];
+    private bool canEditProjectAccess;
     private readonly Dictionary<int, bool?> states = [];
     private readonly Dictionary<int, bool?> savedStates = [];
     private bool selectionLoaded;
@@ -185,8 +215,9 @@
 
     private int ChangedPermissionCount => permissions.Count(x =>
         PermissionState(x.Id) != (savedStates.TryGetValue(x.Id, out var value) ? value : false));
+    private bool HasTarget => isAdministrator ? selectedRoleId > 0 && selectedTeamIds.Any() : selectedMemberIds.Any();
     private bool HasUnsavedChanges => selectionLoaded && ChangedPermissionCount > 0;
-    private bool CanSave => !isSaving && !isLoading && HasUnsavedChanges && selectedRoleId > 0 && selectedTeamIds.Any();
+    private bool CanSave => !isSaving && !isLoading && HasUnsavedChanges && HasTarget;
 
     protected override async Task OnInitializedAsync()
     {
@@ -198,8 +229,11 @@
             permissions = data.Permissions;
             editablePermissionIds = data.EditablePermissionIds;
             isAdministrator = data.IsAdministrator;
-            selectedRoleId = roles.FirstOrDefault()?.Id ?? 0;
-            selectedTeamIds = teams.Take(1).Select(x => x.Id).ToArray();
+            projects = data.Projects;
+            members = data.Members ?? [];
+            canEditProjectAccess = data.CanEditProjectAccess;
+            selectedRoleId = isAdministrator ? roles.FirstOrDefault()?.Id ?? 0 : 0;
+            selectedTeamIds = isAdministrator ? [] : teams.Select(x => x.Id).ToArray();
             await LoadSelection();
         }
         catch (Exception ex)
@@ -210,31 +244,68 @@
         finally { isLoading = false; }
     }
 
-    private async Task RoleChanged(int value) { selectedRoleId = value; await LoadSelection(); }
-    private async Task TeamsChanged(IEnumerable<int> value) { selectedTeamIds = value?.Distinct().ToArray() ?? []; await LoadSelection(); }
-
+    private async Task RoleChanged(int value)
+    {
+        if (isLoading || isSaving) return;
+        selectedRoleId = value;
+        await LoadSelection();
+    }
+    private async Task TeamsChanged(IEnumerable<int> value)
+    {
+        if (!isAdministrator || isLoading || isSaving) return;
+        selectedTeamIds = value?.Distinct().ToArray() ?? [];
+        selectedRoleId = roles.FirstOrDefault()?.Id ?? 0;
+        await LoadSelection();
+    }
+    private async Task MembersChanged(IEnumerable<int> value)
+    {
+        if (isLoading || isSaving || isAdministrator) return;
+        selectionLoaded = false;
+        states.Clear(); savedStates.Clear();
+        selectedMemberIds = value?.Distinct().ToArray() ?? [];
+        selectedProjectIds = [];
+        projects = [];
+        isLoading = true;
+        try
+        {
+            if (selectedMemberIds.Any() && canEditProjectAccess)
+                projects = await ConfigurationService.GetMemberProjectsAsync(selectedMemberIds.ToArray());
+        }
+        catch (Exception ex) { error = ex.Message; return; }
+        finally { isLoading = false; }
+        await LoadSelection();
+    }
+    private async Task ProjectsChanged(IEnumerable<int> value)
+    {
+        if (isSaving || isLoading || !canEditProjectAccess) return;
+        selectedProjectIds = value?.Distinct().ToArray() ?? [];
+        await LoadSelection();
+    }
     private async Task LoadSelection()
     {
         selectionLoaded = false;
-        savedStates.Clear();
-        if (selectedRoleId <= 0 || !selectedTeamIds.Any()) { states.Clear(); message = null; error = null; return; }
-        isLoading = true; message = null; error = null;
+        states.Clear(); savedStates.Clear();
+        message = null; error = null;
+        if (!HasTarget) return;
+        isLoading = true;
         try
         {
-            states.Clear();
-            foreach (var item in await ConfigurationService.GetSelectionAsync(selectedRoleId, selectedTeamIds.ToArray()))
-                states[item.PermissionId] = item.IsSelected;
+            var selection = isAdministrator
+                ? await ConfigurationService.GetSelectionAsync(selectedRoleId, selectedTeamIds.ToArray())
+                : await ConfigurationService.GetMemberSelectionAsync(selectedMemberIds.ToArray(), selectedProjectIds.ToArray());
+            foreach (var item in selection) states[item.PermissionId] = item.IsSelected;
             foreach (var item in states) savedStates[item.Key] = item.Value;
             selectionLoaded = true;
         }
-        catch (Exception ex) { error = "Permission assignments could not be loaded."; NotificationService.Notify(NotificationSeverity.Error, "Permissions", ex.Message, 5000); }
+        catch (Exception ex) { error = "Permission assignments could not be loaded. " + ex.Message; }
         finally { isLoading = false; }
     }
 
     private bool? PermissionState(int id) => states.TryGetValue(id, out var state) ? state : false;
     private bool IsChecked(int id) => PermissionState(id) == true;
     private bool IsMixed(int id) => states.TryGetValue(id, out var state) && state is null;
-    private bool CanEdit(int id) => editablePermissionIds.Contains(id);
+    private bool CanEdit(int id) => selectionLoaded && !isLoading && editablePermissionIds.Contains(id) &&
+        (isAdministrator || selectedProjectIds.Any() || !permissions.Any(p => p.Id == id && ProjectLens.Application.Services.PermissionService.IsProjectFeature(p.Key)));
     private void SetPermission(int id, bool value) { if (CanEdit(id)) states[id] = value; }
     private void SetModule(IEnumerable<PermissionDefinitionDto> module, bool value) { foreach (var item in module.Where(x => CanEdit(x.Id))) states[item.Id] = value; }
     private void SelectAllVisible() => SetModule(FilteredPermissions, true);
@@ -247,8 +318,12 @@
         isSaving = true; message = null; error = null;
         try
         {
-            await ConfigurationService.SaveAsync(selectedRoleId, selectedTeamIds.ToArray(), permissions.ToDictionary(x => x.Id, x => states.TryGetValue(x.Id, out var value) ? value : false));
-            const string successMessage = "Permissions saved for the selected role and teams.";
+            var selections = permissions.Where(p => CanEdit(p.Id)).ToDictionary(p => p.Id, p => PermissionState(p.Id));
+            if (isAdministrator)
+                await ConfigurationService.SaveAsync(selectedRoleId, selectedTeamIds.ToArray(), selections);
+            else
+                await ConfigurationService.SaveMembersAsync(selectedMemberIds.ToArray(), selectedProjectIds.ToArray(), selections);
+            const string successMessage = "Permissions saved for the selected recipients and scope.";
             NotificationService.Notify(NotificationSeverity.Success, "Permissions saved", successMessage, 4000);
             await LoadSelection();
             if (error is null) message = successMessage;
@@ -263,6 +338,7 @@
         "Tasks" => "task_alt",
         "Projects" => "business_center",
         "Staff" => "groups",
+        "Organization configuration" => "account_tree",
         _ => "settings"
     };
 }

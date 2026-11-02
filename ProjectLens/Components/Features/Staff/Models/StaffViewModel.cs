@@ -5,6 +5,7 @@
         public int Id { get; set; }
         public string Name { get; set; } = string.Empty;
         public string EmployeeId { get; set; } = string.Empty;
+        public string CompanyEmail { get; set; } = string.Empty;
         public string Position { get; set; } = string.Empty;
         public int? RoleId { get; set; }
         public string Nrc { get; set; } = string.Empty;
