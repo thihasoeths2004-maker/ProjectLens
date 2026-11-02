@@ -42,6 +42,16 @@ public partial class Home : IDisposable
         string? DeliveryError, string? ReviewError);
     private DateOnly Today => ExternalReviewRules.Today(Clock.GetUtcNow());
     private IEnumerable<DashboardProjectOption> Scope => access?.Projects.Where(p => projectId == 0 || p.Id == projectId) ?? [];
+    private sealed record ProjectFilterOption(int Id, string Name);
+    private sealed record ReviewPeriodOption(string Value, string Name);
+    private IEnumerable<ProjectFilterOption> ProjectOptions =>
+        new[] { new ProjectFilterOption(0, "All accessible projects") }
+            .Concat(projectId != 0 && access?.Projects.Any(p => p.Id == projectId) != true
+                ? [new ProjectFilterOption(projectId, "Selected project unavailable")] : [])
+            .Concat((access?.Projects ?? []).Select(p => new ProjectFilterOption(p.Id, p.Name)));
+    private IEnumerable<ReviewPeriodOption> ReviewPeriodOptions => Enumerable.Range(0, 12)
+        .Select(i => new DateOnly(Today.Year, Today.Month, 1).AddMonths(-i))
+        .Select(date => new ReviewPeriodOption(date.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture), date.ToString("MMMM yyyy")));
     private bool HasProgress => Scope.Any(p => p.Progress);
     private bool HasReviews => Scope.Any(p => p.Reviews);
     private bool HasFilters => projectId != 0 || upcoming || month != new DateOnly(Today.Year, Today.Month, 1);
@@ -188,8 +198,8 @@ public partial class Home : IDisposable
         catch (Exception ex) { Logger.LogError(ex, "Dashboard delivery refresh failed"); if (Current()) { delivery = null; deliveryError = "Delivery summaries could not be loaded. Refresh to try again."; } }
         finally { if (Current()) { deliveryLoading = false; await InvokeAsync(StateHasChanged); } if (ReferenceEquals(deliveryCancellation, cts)) deliveryCancellation = null; }
     }
-    private async Task ProjectChanged(ChangeEventArgs args) { if (!int.TryParse(args.Value?.ToString(), out var id)) return; projectId = id; projectPage = 0; SaveFilters(); await LoadScope(preserveData: false); }
-    private async Task MonthChanged(ChangeEventArgs args) { if (!DateOnly.TryParseExact(args.Value?.ToString(), "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var date)) return; month = date; SaveFilters(); await LoadReviews(); }
+    private async Task ProjectChanged(int id) { projectId = id; projectPage = 0; SaveFilters(); await LoadScope(preserveData: false); }
+    private async Task MonthChanged(string value) { if (!DateOnly.TryParseExact(value, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var date)) return; month = date; SaveFilters(); await LoadReviews(); }
     private async Task AttentionChanged(bool next) { upcoming = next; SaveFilters(); await LoadDelivery(DeliveryUpdate.Attention); }
     private async Task ProjectPageChanged(int page) { projectPage = page; await LoadDelivery(DeliveryUpdate.Projects); }
     private async Task ClearFilters() { projectId = projectPage = 0; upcoming = false; month = new(Today.Year, Today.Month, 1); SaveFilters(); await LoadScope(preserveData: false); }

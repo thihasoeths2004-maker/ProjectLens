@@ -1,0 +1,50 @@
+@implements IAsyncDisposable
+@inject IJSRuntime JS
+
+@* A hidden anchor scopes the optional animation to this existing card group. *@
+<span hidden aria-hidden="true" @ref="anchor"></span>
+
+@code {
+    private ElementReference anchor;
+    private IJSObjectReference? module;
+    private Task? initialization;
+    private int? registration;
+    private bool disposed;
+
+    protected override Task OnAfterRenderAsync(bool firstRender)
+    {
+        return firstRender ? initialization = InitializeAsync() : Task.CompletedTask;
+    }
+
+    private async Task InitializeAsync()
+    {
+        try
+        {
+            module = await JS.InvokeAsync<IJSObjectReference>("import", "./Components/Pages/DashboardAurora.razor.js");
+            if (!disposed) registration = await module.InvokeAsync<int>("observe", anchor);
+        }
+        catch (JSException) { /* Keep the static Aurora surface if optional motion is unavailable. */ }
+        catch (OperationCanceledException) { /* Navigation or circuit shutdown leaves the static surface. */ }
+    }
+
+    private async ValueTask ReleaseAsync()
+    {
+        if (module is null) return;
+        try
+        {
+            if (registration is { } id) await module.InvokeVoidAsync("release", id);
+            await module.DisposeAsync();
+        }
+        catch (JSException) { /* A disconnected client no longer accepts cleanup calls. */ }
+        catch (OperationCanceledException) { }
+        finally { module = null; registration = null; }
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        disposed = true;
+        // Finish any in-flight registration before releasing its observer and module.
+        if (initialization is not null) await initialization;
+        await ReleaseAsync();
+    }
+}

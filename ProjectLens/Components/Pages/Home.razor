@@ -17,13 +17,16 @@
     <div class="dashboard-filters">
         <div class="dashboard-filter-group">
             <div class="dashboard-field">
-                <label for="dashboard-project-filter">Project</label>
+                <RadzenLabel Text="Project" Component="DashboardProjectFilter" />
                 <div class="dashboard-input"><span class="material-icons" aria-hidden="true">folder_open</span>
-                    <select id="dashboard-project-filter" value="@projectId" @onchange="ProjectChanged" disabled="@(access == null || ControlsUnavailable)" aria-label="Global project filter" aria-describedby="dashboard-project-scope">
-                        <option value="0">All accessible projects</option>
-                        @if (projectId != 0 && access?.Projects.Any(p => p.Id == projectId) != true) { <option value="@projectId">Selected project unavailable</option> }
-                        @foreach (var project in access?.Projects ?? []) { <option value="@project.Id">@project.Name</option> }
-                    </select>
+                    <RadzenDropDown TValue="int" Name="DashboardProjectFilter" id="dashboard-project-filter"
+                                    class="dashboard-dropdown" Value="@projectId" ValueChanged="ProjectChanged"
+                                    Data="@ProjectOptions" TextProperty="Name" ValueProperty="Id"
+                                    AllowFiltering="true" FilterPlaceholder="Search projects"
+                                    FilterCaseSensitivity="FilterCaseSensitivity.CaseInsensitive" ClearSearchAfterSelection="true"
+                                    PopupStyle="--dashboard-liquid-menu: 1; max-height: 320px"
+                                    Disabled="@(access == null || ControlsUnavailable)"
+                                    aria-label="Global project filter" aria-describedby="dashboard-project-scope" />
                 </div>
             </div>
             <span id="dashboard-project-scope" class="dashboard-filter-hint">All dashboard sections</span>
@@ -56,6 +59,7 @@
             }
             @if (refreshing) { <p class="dashboard-update-status" role="status">Updating dashboard summaries…</p> }
             <section class="dashboard-kpis" aria-label="Current delivery metrics" aria-busy="@((refreshing || deliveryLoading && deliveryUpdate == DeliveryUpdate.All) ? "true" : "false")">
+                <DashboardAurora />
                 <a href="#dashboard-projects" class="dashboard-kpi blue"><span class="kpi-top"><span>Active projects</span><span class="material-icons" aria-hidden="true">folder_open</span></span><strong>@data.ActiveProjects</strong><small>Accessible active projects</small></a>
                 <a href="@TaskHref(DashboardTaskFilter.Completed)" class="dashboard-kpi mint"><span class="kpi-top"><span>Tasks completed</span><span class="material-icons" aria-hidden="true">check_circle_outline</span></span><strong>@data.CompletedTasks <em>/ @data.TotalTasks</em></strong><small>All saved phases completed</small></a>
                 <a href="@TaskHref(DashboardTaskFilter.Overdue)" class="dashboard-kpi amber"><span class="kpi-top"><span>Overdue tasks</span><span class="material-icons" aria-hidden="true">error_outline</span></span><strong>@data.OverdueTasks</strong><small>Unfinished · final deadline overdue</small></a>
@@ -114,10 +118,15 @@
             <header class="dashboard-review-heading">
                 <div><h2 id="dashboard-review-title"><span class="heading-icon material-icons" aria-hidden="true">description</span>External review</h2>@if (reviews != null) { <p><strong>@reviews.Findings findings</strong> across @reviews.TasksWithFindings tasks · @reviews.Start.ToString("d MMM")–@reviews.End.ToString("d MMM yyyy")</p> } else if (reviewLoading) { <p class="dashboard-summary-placeholder" aria-hidden="true"><span class="skeleton-block"></span></p> }</div>
                 <div class="review-controls">
-                    <div class="dashboard-field"><label for="dashboard-review-period">Review period</label>
-                        <select id="dashboard-review-period" value="@month.ToString("yyyy-MM-dd")" @onchange="MonthChanged" disabled="@(!HasReviews || reviewLoading || ControlsUnavailable)" aria-label="Review period, affects external review only">
-                            @for (var i = 0; i < 12; i++) { var date = new DateOnly(Today.Year, Today.Month, 1).AddMonths(-i); <option value="@date.ToString("yyyy-MM-dd")">@date.ToString("MMMM yyyy")</option> }
-                        </select>
+                    <div class="dashboard-field"><RadzenLabel Text="Review period" Component="DashboardReviewPeriod" />
+                        <RadzenDropDown TValue="string" Name="DashboardReviewPeriod" id="dashboard-review-period"
+                                        class="dashboard-dropdown dashboard-period-dropdown" Value="@month.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture)" ValueChanged="MonthChanged"
+                                        Data="@ReviewPeriodOptions" TextProperty="Name" ValueProperty="Value"
+                                        AllowFiltering="true" FilterPlaceholder="Search review periods"
+                                        FilterCaseSensitivity="FilterCaseSensitivity.CaseInsensitive" ClearSearchAfterSelection="true"
+                                        PopupStyle="--dashboard-liquid-menu: 1; max-height: 320px"
+                                        Disabled="@(!HasReviews || reviewLoading || ControlsUnavailable)"
+                                        aria-label="Review period, affects external review only" />
                     </div>
                     @if (HasReviews && reviews != null) { <a class="dashboard-button" href="@ReviewHref()">Review register <span class="material-icons" aria-hidden="true">north_east</span></a> }
                 </div>
