@@ -7,7 +7,7 @@ using ProjectLens.Shared.Constants;
 
 namespace ProjectLens.Application.Services;
 
-public sealed partial class PermissionService(IDbContextFactory<ApplicationDbContext> contextFactory) : IPermissionService
+public sealed partial class PermissionService(IDbContextFactory<ApplicationDbContext> contextFactory, TimeProvider? clock = null) : IPermissionService
 {
     public async Task<IReadOnlyList<Role>> GetRolesAsync(CancellationToken cancellationToken = default)
     {
@@ -112,10 +112,11 @@ public sealed partial class PermissionService(IDbContextFactory<ApplicationDbCon
         await using var db = await contextFactory.CreateDbContextAsync(cancellationToken);
         var administrator = await GetAdministratorStatusAsync(db, staffId, cancellationToken);
         if (administrator is null or true) return administrator == true;
-        if (ExternalReviewRules.IsProjectManagerPermission(permissionKey) &&
-            await db.TeamMembers.AsNoTracking().AnyAsync(m => m.StaffId == staffId && m.IsCurrent &&
-                m.Role.Name == ExternalReviewRules.ProjectManagerRole &&
-                (!targetTeamId.HasValue || m.TeamId == targetTeamId.Value), cancellationToken)) return true;
+        // A navigation/team check for reviews means at least one authorized project,
+        // never a fallback to broad recipient rows or an intrinsic manager privilege.
+        if (ExternalReviewRules.IsProjectManagerPermission(permissionKey))
+            return await AccessibleProjects(db, staffId, permissionKey)
+                .AnyAsync(x => !targetTeamId.HasValue || x.TeamId == targetTeamId.Value, cancellationToken);
         if (IsProjectFeature(permissionKey) && await AccessibleProjects(db, staffId, permissionKey)
             .AnyAsync(x => !targetTeamId.HasValue || x.TeamId == targetTeamId.Value, cancellationToken)) return true;
         if (await MemberFeatureGrants(db).AnyAsync(x => x.StaffId == staffId && x.ProjectId == null &&
@@ -150,17 +151,24 @@ public sealed partial class PermissionService(IDbContextFactory<ApplicationDbCon
             (!x.IsDelegated || db.RoleTeamPermissions.Any(parent => parent.StaffId == null && parent.ProjectId == null && !parent.IsDelegated &&
                 parent.TeamId == x.TeamId && parent.PermissionId == x.PermissionId && parent.Role.Name == PermissionScope.ProjectManagerRole)));
 
-    private static IQueryable<Project> AccessibleProjects(ApplicationDbContext db, int staffId, string key)
+    private IQueryable<Project> AccessibleProjects(ApplicationDbContext db, int staffId, string key)
     {
-        var today = DateOnly.FromDateTime(DateTime.Today);
+        // Review project access and review writes use the same business date/clock.
+        var today = ExternalReviewRules.IsProjectManagerPermission(key)
+            ? ExternalReviewRules.Today((clock ?? TimeProvider.System).GetUtcNow()) : DateOnly.FromDateTime(DateTime.Today);
         var requiresTaskView = key.StartsWith("tasks.", StringComparison.Ordinal);
         var requiresProjectView = key == "projects.manage";
+        var requiresReviewView = ExternalReviewRules.IsProjectManagerPermission(key);
         var features = EffectiveFeatureGrants(db);
         var legacy = db.Projects.AsNoTracking().Where(project =>
             (!db.RoleTeamPermissions.Any(scope => scope.StaffId == staffId && scope.TeamId == project.TeamId && scope.ProjectId == null && scope.Permission.Key == PermissionScope.ProjectAccess) || db.TeamMembers.Any(m => m.StaffId == staffId && m.TeamId == project.TeamId && m.IsCurrent && m.Role.Name == PermissionScope.ProjectManagerRole)) && db.TeamMembers.Any(member => member.StaffId == staffId &&
             member.IsCurrent && member.TeamId == project.TeamId &&
             features.Any(g => g.TeamId == member.TeamId && g.RoleId == member.RoleId && g.Permission.Key == key) &&
             (!requiresTaskView || features.Any(g => g.TeamId == member.TeamId && g.RoleId == member.RoleId && g.Permission.Key == "tasks.view")) &&
+            (!requiresReviewView || features.Any(g => g.TeamId == member.TeamId && g.RoleId == member.RoleId && g.Permission.Key == ExternalReviewRules.View)) &&
+            (!requiresReviewView || key == ExternalReviewRules.View || member.Role.Name == PermissionScope.ProjectManagerRole ||
+                db.MemberAssignedProjects.Any(assignment => assignment.ProjectId == project.Id && assignment.StaffId == staffId &&
+                    assignment.StartDate <= today && (assignment.EndDate == null || assignment.EndDate >= today))) &&
             (!requiresProjectView || features.Any(g => g.TeamId == member.TeamId && g.RoleId == member.RoleId && g.Permission.Key == "projects.view")) &&
             (member.Role.Name == PermissionScope.ProjectManagerRole ||
              db.RoleTeamPermissions.Any(access => access.StaffId == null && access.ProjectId == project.Id && access.TeamId == project.TeamId &&
@@ -169,7 +177,7 @@ public sealed partial class PermissionService(IDbContextFactory<ApplicationDbCon
                     parent.TeamId == project.TeamId && parent.Role.Name == PermissionScope.ProjectManagerRole && parent.Permission.Key == "projects.view"))) ||
              db.MemberAssignedProjects.Any(assignment => assignment.ProjectId == project.Id && assignment.StaffId == staffId &&
                 assignment.StartDate <= today && (assignment.EndDate == null || assignment.EndDate >= today)))));
-        return legacy.Union(MemberProjects(db, staffId, key));
+        return legacy.Union(MemberProjects(db, staffId, key, today));
     }
 
     private static UnauthorizedAccessException Denied() => new(
@@ -178,7 +186,7 @@ public sealed partial class PermissionService(IDbContextFactory<ApplicationDbCon
     private static void ValidateProjectFeature(string key)
     {
         if (key is not ("projects.view" or "projects.manage" or "tasks.view" or "tasks.create" or "tasks.edit" or
-            "tasks.delete" or "tasks.export" or "tasks.progress.view"))
+            "tasks.delete" or "tasks.export" or "tasks.progress.view") && !ExternalReviewRules.IsProjectManagerPermission(key))
             throw new ArgumentException("Unknown project feature permission.", nameof(key));
     }
 

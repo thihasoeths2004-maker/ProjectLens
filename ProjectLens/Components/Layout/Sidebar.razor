@@ -211,7 +211,7 @@
             !int.TryParse(user.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value, out var staffId) || staffId <= 0) return;
         canViewProjects = await PermissionService.HasPermissionAsync(staffId, "projects.view");
         canViewTasks = await PermissionService.HasPermissionAsync(staffId, "tasks.view");
-        canViewExternalReviews = await PermissionService.HasPermissionAsync(staffId, "externalreviews.view");
+        canViewExternalReviews = (await PermissionService.GetAccessibleProjectIdsAsync(staffId, "externalreviews.view")).Count > 0;
         canViewStaff = await PermissionService.HasPermissionAsync(staffId, "staff.view");
     }
 

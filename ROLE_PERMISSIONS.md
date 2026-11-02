@@ -6,7 +6,7 @@ All grants remain in `RoleTeamPermissions`; there is no new access table.
 | --- | --- | --- | --- |
 | Administrator grants to Project Manager | NULL | NULL | Existing feature |
 | Explicit member/team feature | Recipient staff ID | NULL | Non-project feature |
-| Explicit member/project feature | Recipient staff ID | Selected project ID | Existing project/task feature |
+| Explicit member/project feature | Recipient staff ID | Selected project ID | Existing project/task/External Review feature |
 | Member configuration marker | Recipient staff ID | NULL | Internal `projects.access` |
 
 `RoleId` records the member's current team role. `AssignedByStaffId` records the grantor; it is distinct from the recipient `StaffId`. `IsDelegated` identifies grants bounded by the Project Manager's current feature ceiling. Separate filtered indexes protect all four scopes, and foreign keys validate references.
@@ -35,6 +35,10 @@ After an explicit member save, the internal member configuration marker makes ex
 
 Project listing, direct project reads, task selectors and operations use the same scoped evaluation. Tasks retain their View prerequisite; project Edit requires project View. A project-specific Edit grant does not authorize creating unrelated projects. Non-project features stay member/team scoped.
 
+External Review View/Add/Edit/Delete/Setup are project features. Every action requires View on the same project. Project Managers have no automatic External Review privileges: their own team scope follows the Administrator-approved feature grants. Their member delegation remains bounded by those grants. Explicit member grants also require a current project assignment and current matching team role. Ordinary members retain the existing task-assignee restriction for adding, editing and deleting reviews; authorized Project Managers and Administrators retain their existing task management scope.
+
+The project selector, All projects, register, grouped rows, summaries, editor lookups, exports, sidebar and Dashboard review data use the same effective project IDs. Inactive project history remains available when authorized; the Dashboard continues to list active projects only. An explicit member configuration marker prevents legacy team/role grants or staffing alone from reopening other projects. Broad recipient External Review rows are not copied automatically to every assigned project.
+
 Project Managers retain their authorized team role scope and Administrators retain global access. Existing unconfigured accounts and historical grants are not silently rewritten. Re-save affected accounts through the member/project form to establish the intended explicit scope.
 
 Administrator revocation suspends dependent member features immediately; restoration reactivates their stored grants. Ending membership or a project assignment makes the corresponding member/project grants ineffective. Existing project-transfer handling removes old project grant rows. Staff deletion cleans up recipient grants atomically.
@@ -45,11 +49,13 @@ The NayZawPyae merge preserves delegation of `externalreviews.setup` as a narrow
 
 For the combined NayZawPyae model, the ignored local `MergeArkarOrganizationPermissions` migration follows `MergeProjectSettings`. It preserves historical role/team grants, archives membership department mappings, and carries unambiguous department mappings onto teams. It stops transactionally for missing or conflicting team departments and invalid or duplicate normalized role/phase names. Assign departments to empty teams through a reviewed mapping before upgrading; it never chooses a department for them. Existing reviewed `Teams.DepartmentId` values are accepted and must agree with legacy membership data. Automatic downgrade is blocked to prevent losing member grants or department mappings.
 
-The combined migration records the equivalent schema migration IDs below, so running the tracked deployment scripts afterward remains idempotent. Do not apply the branch-specific scripts first on the older combined schema. The merge itself does not update the application database; normal application startup attempts the packaged local migrations and remains blocked until all required team mappings are supplied.
+The combined migration records the equivalent schema migration IDs below, so running the tracked deployment scripts afterward remains idempotent. Do not apply the branch-specific scripts first on the older combined schema. The configured application database has already been upgraded with the reviewed team department mappings; no additional schema change is needed for External Review project scope.
 
 The local EF migration `20261101160822_MemberProjectPermissions` adds nullable recipient `StaffId`, updates filtered indexes and adds its foreign key. Earlier role rows remain unchanged with NULL StaffId. The subsequent `20261101165348_UniqueSystemRoles` migration adds normalized role-name uniqueness and validation. Neither creates a new application table. The repository intentionally ignores its local migration directory.
 
-The tracked idempotent deployment script is `ProjectLens.Infrastructure/Schema/MemberProjectPermissions.sql`; it upgrades the preceding `roleconfigure` schema and records the same EF migration ID. Startup applies packaged migrations. No application-database migration or grant rewrite was performed during implementation.
+The tracked idempotent deployment script is `ProjectLens.Infrastructure/Schema/MemberProjectPermissions.sql`; it upgrades the preceding `roleconfigure` schema and records the same EF migration ID. Startup applies packaged migrations.
+
+On 3 November 2026 (Asia/Rangoon), staff `25-00251`'s four existing delegated External Review View/Add/Edit/Delete rows were narrowed to VB.Net Migration. A fresh checksum-verified copy-only database backup and exact rollback rehearsal preceded the transition. Only those four `ProjectId` values changed; their original recipient, role, grantor and grant metadata, all other grants, and application data were preserved. Four explicit audit records describe the transition. Setup was not added; it remains available for future per-project delegation through the permission form. Receipts are retained locally under `artifacts/external-review-project-scope-*.json`.
 
 `ProjectLens.Infrastructure/Schema/UniqueSystemRoles.sql` upgrades the member-permissions schema with role-name uniqueness. After that migration, normal application startup recreates missing system roles. Applying the schema script alone does not run the application initializer.
 
@@ -57,6 +63,8 @@ The tracked idempotent deployment script is `ProjectLens.Infrastructure/Schema/M
 
 Build: `dotnet build ProjectLens.sln --no-restore`
 
-Checks: `dotnet run --project tests/ProjectLens.ProjectAccessChecks/ProjectLens.ProjectAccessChecks.csproj -- .\SQLEXPRESS`
+Checks: `dotnet run --project tests/ProjectLens.ArkarMergeChecks/ProjectLens.ArkarMergeChecks.csproj`
 
 Checks use a uniquely named disposable SQL Server database and exercise the real services and rendered Blazor form. They reproduce inherited Java/Go access, verify explicit isolation, multi-member intersection, mixed grants, revocation, unauthorized IDs, direct reads and writes, and deployment-script idempotency. The local tests directory is ignored by repository convention.
+
+External Review project scope is additionally covered by `tests/ProjectLens.ArkarMergeChecks` (normal run; no maintenance flags), `tests/ProjectLens.ExternalReviewFeatureChecks` and `tests/ProjectLens.DashboardChecks`. These cover the Administrator ceiling, exact member/project scope, independent actions and View prerequisites, delegated setup, stale requests, task ownership, inactive history, register/summary/export isolation and Dashboard access.

@@ -82,39 +82,30 @@ public sealed partial class ExternalReviewService(IDbContextFactory<ApplicationD
         return childData.Select(p => new ExternalReviewChildOption(p.Id, p.Name, p.ReviewPhaseId, p.RowVersion ?? [], p.FindingCount)).ToList();
     }
 
-    // Reports include every project in currently permitted teams, including inactive history.
-    // Ordinary members need a project assignment for writes; Project Managers manage their current team's projects.
+    // Every read surface shares the exact project grant scope, including permitted inactive history.
     private async Task<IQueryable<Project>> ViewableProjectsAsync(ApplicationDbContext db, int actor, bool admin, CancellationToken ct)
     {
         var query = db.Projects.AsNoTracking();
         if (admin) return query;
-        var teams = await db.TeamMembers.AsNoTracking().Where(m => m.StaffId == actor && m.IsCurrent)
-            .Select(m => m.TeamId).Distinct().ToListAsync(ct);
-        var allowed = new List<int>();
-        foreach (var team in teams)
-            if (await permissions.HasPermissionAsync(actor, ExternalReviewRules.View, team, ct)) allowed.Add(team);
-        return query.Where(p => allowed.Contains(p.TeamId));
+        var allowed = await permissions.GetAccessibleProjectIdsAsync(actor, ExternalReviewRules.View, cancellationToken: ct);
+        return query.Where(p => allowed.Contains(p.Id));
     }
 
     private async Task<IReadOnlyDictionary<int, ExternalReviewPermissions>> ProjectPermissionsAsync(ApplicationDbContext db, int actor, bool admin,
         IReadOnlyList<ExternalReviewProject> projects, CancellationToken ct)
     {
         if (admin) return projects.ToDictionary(p => p.Id, _ => new ExternalReviewPermissions(true, true, true, true, true, true));
-        var managedTeams = (await ManagedTeams(db, actor).ToListAsync(ct)).ToHashSet();
-        var ids = projects.Select(p => p.Id).ToArray();
-        var today = Today;
-        var assigned = (await db.MemberAssignedProjects.AsNoTracking().Where(m => m.StaffId == actor && ids.Contains(m.ProjectId) &&
-            m.StartDate <= today && (!m.EndDate.HasValue || m.EndDate >= today)).Select(m => m.ProjectId).ToListAsync(ct)).ToHashSet();
-        var byTeam = new Dictionary<int, ExternalReviewPermissions>();
-        foreach (var team in projects.Where(p => assigned.Contains(p.Id) && !managedTeams.Contains(p.TeamId)).Select(p => p.TeamId).Distinct())
-            byTeam[team] = new(true,
-                await permissions.HasPermissionAsync(actor, ExternalReviewRules.Add, team, ct),
-                await permissions.HasPermissionAsync(actor, ExternalReviewRules.Edit, team, ct),
-                await permissions.HasPermissionAsync(actor, ExternalReviewRules.Delete, team, ct),
-                await permissions.HasPermissionAsync(actor, ExternalReviewRules.Setup, team, ct));
-        return projects.ToDictionary(p => p.Id, p => managedTeams.Contains(p.TeamId)
-            ? new ExternalReviewPermissions(true, true, true, true, true)
-            : assigned.Contains(p.Id) ? byTeam[p.TeamId] : new ExternalReviewPermissions(true, false, false, false));
+        // Resolve each action once for the complete scope rather than querying each grid row.
+        async Task<HashSet<int>> Allowed(string key) =>
+            (await permissions.GetAccessibleProjectIdsAsync(actor, key, cancellationToken: ct)).ToHashSet();
+        var view = await Allowed(ExternalReviewRules.View);
+        var add = await Allowed(ExternalReviewRules.Add);
+        var edit = await Allowed(ExternalReviewRules.Edit);
+        var delete = await Allowed(ExternalReviewRules.Delete);
+        var setup = await Allowed(ExternalReviewRules.Setup);
+        return projects.ToDictionary(p => p.Id, p => view.Contains(p.Id)
+            ? new ExternalReviewPermissions(true, add.Contains(p.Id), edit.Contains(p.Id), delete.Contains(p.Id), setup.Contains(p.Id))
+            : ExternalReviewPermissions.None);
     }
 
     private async Task<int> AuthorizeAsync(ApplicationDbContext db, int projectId, string permission, CancellationToken ct)
@@ -129,14 +120,9 @@ public sealed partial class ExternalReviewService(IDbContextFactory<ApplicationD
         var team = await db.Projects.AsNoTracking().Where(p => p.Id == projectId).Select(p => (int?)p.TeamId).SingleOrDefaultAsync(ct);
         if (team is null) throw Denied();
         if (admin) return actor;
-        if (ExternalReviewRules.IsProjectManagerPermission(permission) &&
-            await ManagedTeams(db, actor).AnyAsync(id => id == team, ct)) return actor;
-        var today = Today;
-        if (!await permissions.HasPermissionAsync(actor, ExternalReviewRules.View, team, ct) ||
+        if (!await permissions.HasProjectPermissionAsync(actor, ExternalReviewRules.View, projectId, ct) ||
             (permission != ExternalReviewRules.View &&
-                (!await db.MemberAssignedProjects.AnyAsync(m => m.ProjectId == projectId && m.StaffId == actor &&
-                    m.StartDate <= today && (!m.EndDate.HasValue || m.EndDate >= today), ct) ||
-                 !await permissions.HasPermissionAsync(actor, permission, team, ct)))) throw Denied();
+                !await permissions.HasProjectPermissionAsync(actor, permission, projectId, ct))) throw Denied();
         return actor;
     }
 
@@ -161,5 +147,5 @@ public sealed partial class ExternalReviewService(IDbContextFactory<ApplicationD
         if (filter != null) query = query.Where(filter);
         return query.OrderBy(c => c.SortOrder).ThenBy(c => c.Id).Select(c => new ExternalReviewCategoryOption(c.Id, c.ReviewPhaseId, c.Code, c.NameJa, c.NameEn, c.SortOrder, c.IsActive, c.RowVersion));
     }
-    private static UnauthorizedAccessException Denied() => new("External Review access is required for this project's team and requested action.");
+    private static UnauthorizedAccessException Denied() => new("External Review access is required for this project and requested action.");
 }

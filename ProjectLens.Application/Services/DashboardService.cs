@@ -23,34 +23,21 @@ public sealed class DashboardService(IDbContextFactory<ApplicationDbContext> fac
         var projectIds = Array.Empty<int>();
         var taskIds = Array.Empty<int>();
         var progressIds = Array.Empty<int>();
-        var reviewTeams = Array.Empty<int>();
-        var managed = Array.Empty<int>();
-        var today = Today;
+        var reviewIds = Array.Empty<int>();
         if (!admin)
         {
             projectIds = (await permissions.GetAccessibleProjectIdsAsync(actor.Value, "projects.view", cancellationToken: cancellationToken)).ToArray();
             taskIds = (await permissions.GetAccessibleProjectIdsAsync(actor.Value, "tasks.view", cancellationToken: cancellationToken)).ToArray();
             progressIds = (await permissions.GetAccessibleProjectIdsAsync(actor.Value, "tasks.progress.view", cancellationToken: cancellationToken)).ToArray();
-            var membership = await db.TeamMembers.AsNoTracking().Where(m => m.StaffId == actor && m.IsCurrent)
-                .Select(m => new { m.TeamId, Manager = m.Role.Name == ExternalReviewRules.ProjectManagerRole }).ToListAsync(cancellationToken);
-            var reviews = new List<int>();
-            foreach (var team in membership.Select(m => m.TeamId).Distinct())
-            {
-                if (await permissions.HasPermissionAsync(actor.Value, ExternalReviewRules.View, team, cancellationToken)) reviews.Add(team);
-            }
-            reviewTeams = reviews.ToArray();
-            managed = membership.Where(m => m.Manager).Select(m => m.TeamId).ToArray();
-            // Project/task grants are exact; review scope retains its existing assignment rules.
+            reviewIds = (await permissions.GetAccessibleProjectIdsAsync(actor.Value, ExternalReviewRules.View, cancellationToken: cancellationToken)).ToArray();
             // Filter before retrieving names or aggregates from inaccessible projects.
             query = query.Where(p => projectIds.Contains(p.Id) || taskIds.Contains(p.Id) ||
-                (reviewTeams.Contains(p.TeamId) && (managed.Contains(p.TeamId) ||
-                    p.Members.Any(m => m.StaffId == actor && m.StartDate <= today && (!m.EndDate.HasValue || m.EndDate >= today)))));
+                reviewIds.Contains(p.Id));
         }
         var rows = await query.OrderBy(p => p.Name).ThenBy(p => p.Id).Select(p => new
         {
             p.Id, p.Name,
-            Reviews = reviewTeams.Contains(p.TeamId) && (managed.Contains(p.TeamId) ||
-                p.Members.Any(m => m.StaffId == actor && m.StartDate <= today && (!m.EndDate.HasValue || m.EndDate >= today)))
+            Reviews = reviewIds.Contains(p.Id)
         }).ToListAsync(cancellationToken);
         return new(rows.Select(p => admin ? new DashboardProjectOption(p.Id, p.Name, true, true, true, true)
             : new(p.Id, p.Name, projectIds.Contains(p.Id), taskIds.Contains(p.Id),

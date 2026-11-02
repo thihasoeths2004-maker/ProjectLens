@@ -3,13 +3,15 @@ using Microsoft.EntityFrameworkCore;
 using ProjectLens.Application.Interfaces.Services;
 using ProjectLens.Domain.Entities;
 using ProjectLens.Infrastructure;
+using ProjectLens.Shared.Constants;
 
 namespace ProjectLens.Application.Services;
 
 public sealed partial class PermissionService
 {
     private sealed record MemberTarget(int StaffId, int RoleId);
-    public static bool IsProjectFeature(string key) => key.StartsWith("projects.", StringComparison.Ordinal) || key.StartsWith("tasks.", StringComparison.Ordinal);
+    public static bool IsProjectFeature(string key) => key.StartsWith("projects.", StringComparison.Ordinal) ||
+        key.StartsWith("tasks.", StringComparison.Ordinal) || ExternalReviewRules.IsProjectManagerPermission(key);
 
     public async Task<bool> HasTeamPermissionAsync(int staffId, string permissionKey, int teamId)
     {
@@ -153,11 +155,11 @@ public sealed partial class PermissionService
             db.RoleTeamPermissions.Any(parent => parent.StaffId == null && parent.ProjectId == null && !parent.IsDelegated &&
                 parent.TeamId == g.TeamId && parent.PermissionId == g.PermissionId && parent.Role.Name == PermissionScope.ProjectManagerRole)));
 
-    private static IQueryable<Project> MemberProjects(ApplicationDbContext db, int staffId, string key)
+    private static IQueryable<Project> MemberProjects(ApplicationDbContext db, int staffId, string key, DateOnly today)
     {
-        var today = DateOnly.FromDateTime(DateTime.Today);
         var features = MemberFeatureGrants(db);
         var task = key.StartsWith("tasks.", StringComparison.Ordinal);
+        var review = ExternalReviewRules.IsProjectManagerPermission(key);
         return db.Projects.AsNoTracking().Where(p =>
             db.RoleTeamPermissions.Any(parent => parent.StaffId == null && parent.ProjectId == null && !parent.IsDelegated && parent.TeamId == p.TeamId &&
                 parent.Role.Name == PermissionScope.ProjectManagerRole && parent.Permission.Key == "projects.view") &&
@@ -165,6 +167,7 @@ public sealed partial class PermissionService
             db.TeamMembers.Any(m => m.StaffId == staffId && m.IsCurrent && m.TeamId == p.TeamId &&
                 features.Any(g => g.StaffId == staffId && g.RoleId == m.RoleId && g.TeamId == p.TeamId && g.ProjectId == p.Id && g.Permission.Key == key) &&
                 (!task || features.Any(g => g.StaffId == staffId && g.RoleId == m.RoleId && g.TeamId == p.TeamId && g.ProjectId == p.Id && g.Permission.Key == "tasks.view")) &&
+                (!review || features.Any(g => g.StaffId == staffId && g.RoleId == m.RoleId && g.TeamId == p.TeamId && g.ProjectId == p.Id && g.Permission.Key == ExternalReviewRules.View)) &&
                 (key != "projects.manage" || features.Any(g => g.StaffId == staffId && g.RoleId == m.RoleId && g.TeamId == p.TeamId && g.ProjectId == p.Id && g.Permission.Key == "projects.view"))));
     }
 }
