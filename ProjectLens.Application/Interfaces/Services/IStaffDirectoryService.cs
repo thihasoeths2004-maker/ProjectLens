@@ -10,6 +10,6 @@ public interface IStaffDirectoryService
     Task<List<Team>> GetTeamsAsync(CancellationToken cancellationToken = default);
     Task<List<Role>> GetRolesAsync(CancellationToken cancellationToken = default);
     Task<List<Department>> GetDepartmentsAsync(CancellationToken cancellationToken = default);
-    Task<StaffDirectoryItem?> UpdateAsync(int staffId, StaffUpdateRequest request, CancellationToken cancellationToken = default);
+    Task<StaffUpdateResult> UpdateAsync(int staffId, StaffUpdateRequest request, CancellationToken cancellationToken = default);
     Task<string?> DeleteAsync(int staffId, CancellationToken cancellationToken = default);
 }

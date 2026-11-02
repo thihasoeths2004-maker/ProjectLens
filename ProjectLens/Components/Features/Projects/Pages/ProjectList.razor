@@ -1,5 +1,6 @@
 @page "/projects"
 @using ProjectLens.Application.Interfaces.Services
+@attribute [Authorize]
 @using ProjectLens.Shared.DTOs
 @using ProjectLens.Domain.Enums
 @using ProjectLens.Components.Features.Projects.Components
@@ -28,9 +29,12 @@
             <p>Project schedules, members and delivery status</p>
         </div>
         <div class="holiday-header-actions">
+            @if (canCreateProjects)
+            {
             <button type="button" class="holiday-button holiday-add-button" disabled="@isLoading" @onclick="OpenAddDialog">
                 <RadzenIcon Icon="add" />New project
             </button>
+            }
             <button type="button" class="holiday-icon-button" disabled="@isLoading" @onclick="LoadProjects"
                     title="Refresh projects" aria-label="Refresh projects">
                 <RadzenIcon Icon="refresh" />
@@ -117,11 +121,14 @@
                             <div class="holiday-row-actions">
                                 <RadzenButton Icon="visibility" Size="ButtonSize.Small" title="@($"View {project.Name}")"
                                               aria-label="@($"View {project.Name}")" Click="@(() => OpenProject(project.Id))" />
+                                @if (manageableProjectIds.Contains(project.Id))
+                                {
                                 <RadzenButton Icon="edit" Size="ButtonSize.Small" title="@($"Edit {project.Name}")"
                                               aria-label="@($"Edit {project.Name}")" Click="@(() => OpenEditDialog(project))" />
                                 <RadzenButton Icon="delete_outline" Size="ButtonSize.Small" ButtonStyle="ButtonStyle.Danger"
                                               title="@($"Delete {project.Name}")" aria-label="@($"Delete {project.Name}")"
                                               Click="@(() => ConfirmDelete(project))" />
+                                }
                             </div>
                         </Template>
                     </RadzenDataGridColumn>
@@ -147,6 +154,8 @@
     private int currentTeamId;
 
     private int currentUserId;
+    private bool canCreateProjects;
+    private HashSet<int> manageableProjectIds = [];
 
 
 
@@ -216,6 +225,9 @@
                 ? await ProjectService.GetAllProjectsAsync()
                 : await ProjectService.GetProjectsByStaffIdAsync(currentUserId);
             projects = result?.ToList() ?? new List<ProjectResponseDto>();
+            manageableProjectIds = (await PermissionService.GetAccessibleProjectIdsAsync(currentUserId, "projects.manage")).ToHashSet();
+            canCreateProjects = currentTeamId > 0 && await PermissionService.HasTeamPermissionAsync(currentUserId, "projects.view", currentTeamId) &&
+                await PermissionService.HasTeamPermissionAsync(currentUserId, "projects.manage", currentTeamId);
             ApplyFilter();
             hasLoadedProjects = true;
         }
@@ -264,6 +276,7 @@
 
     private async Task OpenAddDialog()
     {
+        if (!canCreateProjects || !await PermissionService.HasPermissionAsync(currentUserId, "projects.manage", currentTeamId)) return;
 
         var newRequest = new ProjectSaveRequestDto
         {
@@ -381,6 +394,7 @@
 
     private async Task OpenEditDialog(ProjectResponseDto project)
     {
+        if (!await PermissionService.HasProjectPermissionAsync(currentUserId, "projects.manage", project.Id)) return;
 
         var currentAssignedIds =
             await ProjectService.GetAssignedMemberIdsAsync(project.Id);
@@ -489,6 +503,7 @@
 
     private async Task ConfirmDelete(ProjectResponseDto project)
     {
+        if (!await PermissionService.HasProjectPermissionAsync(currentUserId, "projects.manage", project.Id)) return;
 
         var confirm =
             await DialogService.Confirm(

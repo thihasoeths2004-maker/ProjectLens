@@ -36,7 +36,7 @@ namespace ProjectLens.Application.Services
             var staffId = await _currentUser.GetUserIdAsync();
             var teamId = await _repository.GetProjectTeamIdAsync(projectId);
             return staffId is > 0 && teamId is > 0 &&
-                await _permissions.HasPermissionAsync(staffId.Value, "projects.manage", teamId.Value);
+                await _permissions.HasProjectPermissionAsync(staffId.Value, "projects.manage", projectId);
         }
 
         public async Task SetWorkingHoursPerDayAsync(int projectId, decimal value)

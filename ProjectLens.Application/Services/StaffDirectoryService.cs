@@ -27,22 +27,22 @@ public sealed class StaffDirectoryService(
     public Task<List<Department>> GetDepartmentsAsync(CancellationToken cancellationToken = default) =>
         repository.GetDepartmentsAsync(cancellationToken);
 
-    public async Task<StaffDirectoryItem?> UpdateAsync(
+    public async Task<StaffUpdateResult> UpdateAsync(
         int staffId, StaffUpdateRequest request, CancellationToken cancellationToken = default)
     {
         await authorization.EnsureCanManageAsync(staffId, request.TeamId, request.RoleId,
             request.EmployeeId, cancellationToken);
         var validation = validator.Validate(
-            new StaffRegistrationRequest(request.Name, request.EmployeeId, request.Nrc, request.DateOfBirth,
-                request.JoinDate, request.DepartmentId, request.TeamId, request.RoleId),
-            new HashSet<int> { request.DepartmentId },
+            new StaffRegistrationRequest(request.Name, request.EmployeeId, request.Nrc, request.CompanyEmail, request.DateOfBirth,
+                request.JoinDate, request.TeamId, request.RoleId),
             new HashSet<int> { request.TeamId },
             new HashSet<int> { request.RoleId });
         if (!validation.IsValid)
             throw new ArgumentException(string.Join(" ", validation.Errors));
 
-        await repository.UpdateAsync(staffId, request, cancellationToken);
-        return await repository.GetByIdAsync(staffId, cancellationToken);
+        if (!await repository.UpdateAsync(staffId, request, cancellationToken))
+            return new(false, true, Error: "Employee ID and NRC must be unique.");
+        return new(true, false, await repository.GetByIdAsync(staffId, cancellationToken));
     }
 
     public async Task<string?> DeleteAsync(int staffId, CancellationToken cancellationToken = default)

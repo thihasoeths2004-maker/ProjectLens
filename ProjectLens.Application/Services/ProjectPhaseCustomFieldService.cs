@@ -12,15 +12,20 @@ namespace ProjectLens.Application.Services
     public class ProjectPhaseCustomFieldService : IProjectPhaseCustomFieldService
     {
         private readonly IProjectPhaseCustomFieldRepository _repository;
+        private readonly IProjectPhaseRepository _phases;
+        private readonly IProjectAuthorization _authorization;
 
         public ProjectPhaseCustomFieldService(
-            IProjectPhaseCustomFieldRepository repository)
+            IProjectPhaseCustomFieldRepository repository, IProjectPhaseRepository phases, IProjectAuthorization authorization)
         {
             _repository = repository;
+            _phases = phases;
+            _authorization = authorization;
         }
 
         public async Task<List<ProjectPhaseCustomFieldDto>> GetByProjectPhaseIdAsync(int projectPhaseId)
         {
+            await EnsurePhaseAccessAsync(projectPhaseId, false);
             var fields = await _repository.GetByProjectPhaseIdAsync(projectPhaseId);
 
             return fields.Select(x => new ProjectPhaseCustomFieldDto
@@ -43,6 +48,7 @@ namespace ProjectLens.Application.Services
 
             if (field == null)
                 return null;
+            await EnsurePhaseAccessAsync(field.ProjectPhaseId, false);
 
             return new ProjectPhaseCustomFieldDto
             {
@@ -60,6 +66,7 @@ namespace ProjectLens.Application.Services
 
         public async Task CreateAsync(ProjectPhaseCustomFieldSaveDto dto)
         {
+            await EnsurePhaseAccessAsync(dto.ProjectPhaseId, true);
             if (!CustomFieldTypes.IsSupported(dto.DataType))
                 throw new InvalidOperationException("Select Text, Number, Date, or Boolean for the custom field type.");
             var entity = new ProjectPhaseCustomField
@@ -86,6 +93,9 @@ namespace ProjectLens.Application.Services
             if (entity is null)
                 throw new KeyNotFoundException(
                     $"Custom field with ID {dto.Id} was not found.");
+            if (entity.ProjectPhaseId != dto.ProjectPhaseId)
+                throw new UnauthorizedAccessException("The phase of a custom field cannot be changed.");
+            await EnsurePhaseAccessAsync(entity.ProjectPhaseId, true);
 
             entity.FieldName = dto.FieldName;
             entity.DataType = CustomFieldTypes.Normalize(dto.DataType);
@@ -100,7 +110,16 @@ namespace ProjectLens.Application.Services
 
         public async Task DeleteAsync(int id)
         {
+            var entity = await _repository.GetByIdAsync(id) ?? throw new KeyNotFoundException("The custom field no longer exists.");
+            await EnsurePhaseAccessAsync(entity.ProjectPhaseId, true);
             await _repository.DeleteAsync(id);
+        }
+
+        private async Task EnsurePhaseAccessAsync(int phaseId, bool manage)
+        {
+            var phase = await _phases.GetByIdAsync(phaseId) ?? throw new KeyNotFoundException("The project phase no longer exists.");
+            if (manage) await _authorization.EnsureAsync(phase.ProjectId, "projects.manage");
+            else await _authorization.EnsureReadAsync(phase.ProjectId);
         }
     }
 }

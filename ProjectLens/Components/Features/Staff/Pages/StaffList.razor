@@ -65,7 +65,7 @@
                        aria-label="Search staff" autocomplete="off" />
             </div>
             <RadzenDropDown TValue="string" Data="@departments" @bind-Value="selectedDepartment"
-                            AllowClear="true" Placeholder="All departments" Change="@(_ => ApplyFilters())"
+                            AllowClear="true" Placeholder="All departments" Change="@(_ => DepartmentFilterChanged())"
                             class="holiday-selector-dropdown filter-select" PopupStyle="--holiday-liquid-menu: 1; max-height: 320px" aria-label="Filter by department" />
             <RadzenDropDown TValue="string" Data="@teams" @bind-Value="selectedTeam"
                             AllowClear="true" Placeholder="All teams" Change="@(_ => ApplyFilters())"
