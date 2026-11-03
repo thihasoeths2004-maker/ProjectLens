@@ -17,7 +17,7 @@ public sealed class ProjectLifecycleService(IDbContextFactory<ApplicationDbConte
     {
         var actor = await currentUser.GetUserIdAsync();
         if (actor is not > 0 || !await currentUser.IsAuthenticatedAsync()) throw new UnauthorizedAccessException("Sign in to manage projects.");
-        var manage = await permissions.HasPermissionAsync(actor.Value, "projects.manage", project.TeamId);
+        var manage = await permissions.HasProjectPermissionAsync(actor.Value, "projects.manage", project.Id);
         if (!manage) throw new UnauthorizedAccessException("Manage projects permission is required for this project's team.");
         return manage;
     }
@@ -85,6 +85,7 @@ public sealed class ProjectLifecycleService(IDbContextFactory<ApplicationDbConte
                     db.ProjectPhases.RemoveRange(phases);
                     db.MemberAssignedProjects.RemoveRange(await db.MemberAssignedProjects.Where(x => x.ProjectId == projectId).ToListAsync());
                     db.SystemSettings.RemoveRange(await db.SystemSettings.Where(x => x.ProjectId == projectId).ToListAsync());
+                    db.RoleTeamPermissions.RemoveRange(await db.RoleTeamPermissions.Where(x => x.ProjectId == projectId).ToListAsync());
                     db.Projects.Remove(project);
                     break;
             }

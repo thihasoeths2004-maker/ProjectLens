@@ -130,7 +130,7 @@
                             <div class="holiday-row-actions">
                                 <RadzenButton Icon="visibility" Size="ButtonSize.Small" title="@($"View {project.Name}")"
                                               aria-label="@($"View {project.Name}")" Click="@(() => OpenProject(project.Id))" />
-                                @if (manageableTeams.Contains(project.TeamId))
+                                @if (manageableProjectIds.Contains(project.Id))
                                 {
                                     @if (!project.IsArchived)
                                     {
@@ -147,13 +147,6 @@
                                                       title="@($"Permanently delete {project.Name}")" aria-label="@($"Permanently delete {project.Name}")"
                                                       Click="@(() => OpenLifecycle(project, ProjectLifecycleAction.Delete))" />
                                     }
-                                @if (manageableProjectIds.Contains(project.Id))
-                                {
-                                <RadzenButton Icon="edit" Size="ButtonSize.Small" title="@($"Edit {project.Name}")"
-                                              aria-label="@($"Edit {project.Name}")" Click="@(() => OpenEditDialog(project))" />
-                                <RadzenButton Icon="delete_outline" Size="ButtonSize.Small" ButtonStyle="ButtonStyle.Danger"
-                                              title="@($"Delete {project.Name}")" aria-label="@($"Delete {project.Name}")"
-                                              Click="@(() => ConfirmDelete(project))" />
                                 }
                             </div>
                         </Template>
@@ -170,7 +163,6 @@
     private List<ProjectResponseDto> projects = new();
 
     private List<ProjectResponseDto> filteredProjects = new();
-    private HashSet<int> manageableTeams = new();
     private RadzenDataGrid<ProjectResponseDto>? projectGrid;
     private static readonly string[] ProjectViews = ["Current", "Archived", "All"];
     private string selectedView = "Current";
@@ -256,14 +248,10 @@
                 ? await ProjectService.GetAllProjectsAsync()
                 : await ProjectService.GetProjectsByStaffIdAsync(currentUserId);
             projects = result?.ToList() ?? new List<ProjectResponseDto>();
-            manageableTeams.Clear();
-            foreach (var team in projects.Select(p => p.TeamId).Distinct())
-                if (await PermissionService.HasPermissionAsync(currentUserId, "projects.manage", team)) manageableTeams.Add(team);
-            await ApplyFilter();
             manageableProjectIds = (await PermissionService.GetAccessibleProjectIdsAsync(currentUserId, "projects.manage")).ToHashSet();
             canCreateProjects = currentTeamId > 0 && await PermissionService.HasTeamPermissionAsync(currentUserId, "projects.view", currentTeamId) &&
                 await PermissionService.HasTeamPermissionAsync(currentUserId, "projects.manage", currentTeamId);
-            ApplyFilter();
+            await ApplyFilter();
             hasLoadedProjects = true;
         }
         finally
@@ -532,18 +520,8 @@
     private async Task OpenLifecycle(ProjectResponseDto project, ProjectLifecycleAction action)
     {
         try
-        if (!await PermissionService.HasProjectPermissionAsync(currentUserId, "projects.manage", project.Id)) return;
-
-        var confirm =
-            await DialogService.Confirm(
-                $"Delete {project.Name}?",
-                "Confirm",
-                new ConfirmOptions()
-            );
-
-
-        if (confirm == true)
         {
+            if (!await PermissionService.HasProjectPermissionAsync(currentUserId, "projects.manage", project.Id)) return;
             var summary = await ProjectLifecycle.GetAsync(project.Id);
             var changed = await DialogService.OpenAsync<ProjectLifecycleDialog>(
                 $"{action} project",

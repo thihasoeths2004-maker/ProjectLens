@@ -118,7 +118,7 @@
             <RadzenColumn Size="12">
                 <RadzenFormField Text="Company email" Variant="Variant.Outlined" Style="width:100%" class="@(companyEmailDuplicate ? "edit-field-invalid" : null)">
                     <ChildContent>
-                        <RadzenTextBox @bind-Value="model.CompanyEmail" @bind-Value:after="ClearCompanyEmailDuplicate" Name="CompanyEmail" Style="width:100%" Placeholder="name@@diracetechnology.com" MaxLength="@CompanyEmailRules.MaximumLength" class="@(companyEmailDuplicate ? "edit-input-invalid" : null)" />
+                        <RadzenTextBox @bind-Value="model.CompanyEmail" @bind-Value:after="ClearCompanyEmailDuplicate" Name="CompanyEmail" Style="width:100%" Placeholder="@("name@diracetechnology.com")" MaxLength="@CompanyEmailRules.MaximumLength" class="@(companyEmailDuplicate ? "edit-input-invalid" : null)" />
                     </ChildContent>
                     <Helper>
                         <RadzenCustomValidator Component="CompanyEmail" Validator="@IsCompanyEmailValid" Text="@CompanyEmailRules.ValidationMessage" />

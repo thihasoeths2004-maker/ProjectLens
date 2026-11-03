@@ -73,7 +73,7 @@ namespace ProjectLens.Application.Repositories
                     .Include(x => x.ProjectPhase).ThenInclude(x => x.Project)
                     .SingleOrDefaultAsync(x => x.Id == id)
                     ?? throw new InvalidOperationException("This column no longer exists. Refresh the configuration.");
-                await AuthorizeDeletionAsync(entity.ProjectPhase.Project.TeamId);
+                await AuthorizeDeletionAsync(entity.ProjectPhase.ProjectId);
                 // Protect every stored row, including blank, zero and false values.
                 // The serializable range lock prevents a new value arriving between this check and deletion.
                 if (await context.TaskCustomValues.AnyAsync(x => x.CustomFieldId == id))
@@ -85,11 +85,11 @@ namespace ProjectLens.Application.Repositories
             });
         }
 
-        private async Task<int> AuthorizeDeletionAsync(int teamId)
+        private async Task<int> AuthorizeDeletionAsync(int projectId)
         {
             var actor = await _currentUser.GetUserIdAsync();
             if (actor is not > 0 || !await _currentUser.IsAuthenticatedAsync() ||
-                !await _permissions.HasPermissionAsync(actor.Value, "projects.manage", teamId))
+                !await _permissions.HasProjectPermissionAsync(actor.Value, "projects.manage", projectId))
                 throw new UnauthorizedAccessException("Manage projects permission is required for this project's team.");
             return actor.Value;
         }
@@ -101,8 +101,8 @@ namespace ProjectLens.Application.Repositories
                 .Select(x => new { x.FieldName, x.ProjectPhase.ProjectId, x.ProjectPhase.Project.TeamId,
                     PhaseName = x.ProjectPhase.PhaseMaster.Name }).SingleOrDefaultAsync()
                 ?? throw new InvalidOperationException("This column no longer exists. Refresh the configuration.");
-            var actor = await AuthorizeDeletionAsync(field.TeamId);
-            var canViewTasks = await _permissions.HasPermissionAsync(actor, "tasks.view", field.TeamId);
+            var actor = await AuthorizeDeletionAsync(field.ProjectId);
+            var canViewTasks = await _permissions.HasProjectPermissionAsync(actor, "tasks.view", field.ProjectId);
             var usedTasks = context.Tasks.AsNoTracking()
                 .Where(t => context.TaskCustomValues.Any(v => v.CustomFieldId == id && v.TaskId == t.Id));
             var count = await usedTasks.CountAsync();

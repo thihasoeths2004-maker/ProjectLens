@@ -272,13 +272,6 @@ namespace ProjectLens.Application.Services
                 .ToList();
         }
 
-        public async Task DeleteProjectAsync(int id)
-        {
-            await _authorization.EnsureAsync(id, "projects.manage");
-            await _repository.DeleteAsync(id);
-            await _repository.SaveChangesAsync();
-        }
-
         public async Task<IEnumerable<ProjectResponseDto>> GetProjectsByTeamIdAsync(int teamId)
         {
             // Make sure your IProjectRepository has a way to get projects by TeamId, or filter via GetAllAsync()
