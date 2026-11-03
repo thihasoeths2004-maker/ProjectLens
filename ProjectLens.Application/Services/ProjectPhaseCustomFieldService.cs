@@ -102,5 +102,8 @@ namespace ProjectLens.Application.Services
         {
             await _repository.DeleteAsync(id);
         }
+
+        public Task<CustomFieldDeletionInfoDto> GetDeletionInfoAsync(int id, int skip = 0)
+            => _repository.GetDeletionInfoAsync(id, skip);
     }
 }

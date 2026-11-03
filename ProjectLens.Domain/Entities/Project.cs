@@ -27,6 +27,8 @@ namespace ProjectLens.Domain.Entities
 
         public string? Remark { get; set; }
 
+        public DateTime? ArchivedAtUtc { get; set; }
+
         public Team Team { get; set; } = null!;
 
         public SystemSetting? SystemSetting { get; set; }

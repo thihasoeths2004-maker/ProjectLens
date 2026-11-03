@@ -59,20 +59,6 @@ namespace ProjectLens.Application.Repositories
         }
 
 
-        public async Task DeleteAsync(int id)
-        {
-            await using var context = await _factory.CreateDbContextAsync();
-
-            var project = await context.Projects.FindAsync(id);
-
-            if (project != null)
-            {
-                context.Projects.Remove(project);
-                await context.SaveChangesAsync();
-            }
-        }
-
-
         public async Task<bool> SaveChangesAsync()
         {
             await using var context = await _factory.CreateDbContextAsync();

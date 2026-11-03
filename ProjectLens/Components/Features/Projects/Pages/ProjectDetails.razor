@@ -310,7 +310,13 @@ else
         await DialogService.OpenAsync<PhaseConfiguration>(
             "Configure Phase",
             new Dictionary<string, object?> { { "ProjectPhaseId", phaseId } },
-            new DialogOptions { Width = "900px", Height = "700px" });
+            new DialogOptions
+            {
+                Width = "900px", Height = "700px",
+                ContentCssClass = "p-0 overflow-x-hidden",
+                WrapperCssClass = "pl-glass-dialog-wrapper",
+                CssClass = "phase-configuration-dialog pl-smoky-glass pl-glass-dialog pl-glass-dialog--frosted"
+            });
     }
 
 }

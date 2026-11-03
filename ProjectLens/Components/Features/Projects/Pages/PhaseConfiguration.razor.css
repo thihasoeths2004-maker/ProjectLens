@@ -1,29 +1,28 @@
-﻿/* =========================================================
+/* =========================================================
    Project Phase — Custom Field Configuration
    Scoped stylesheet (::deep used for child/JS-rendered nodes)
    ========================================================= */
 
 .pcf {
-    --pcf-bg: #f6f8fb;
-    --pcf-surface: #ffffff;
-    --pcf-ink: #0f172a;
-    --pcf-ink-soft: #64748b;
-    --pcf-line: #e6ebf2;
-    --pcf-brand: #2563eb;
-    --pcf-brand-ink: #1d4ed8;
-    --pcf-brand-soft: #eff5ff;
-    --pcf-amber: #b45309;
-    --pcf-amber-soft: #fff7ed;
-    --pcf-green: #047857;
-    --pcf-green-soft: #ecfdf5;
-    --pcf-danger: #dc2626;
-    --pcf-danger-soft: #fef2f2;
+    --pcf-surface: var(--pl-confirm-control-top);
+    --pcf-ink: var(--pl-glass-ink);
+    --pcf-ink-soft: var(--pl-glass-muted);
+    --pcf-line: var(--pl-confirm-control-line);
+    --pcf-brand: var(--pl-glass-focus);
+    --pcf-brand-ink: var(--pl-glass-focus);
+    --pcf-brand-soft: color-mix(in srgb, var(--pl-glass-focus) 6%, var(--pl-confirm-control-top));
+    --pcf-amber: var(--pl-glass-warning);
+    --pcf-amber-soft: color-mix(in srgb, var(--pl-glass-warning) 6%, var(--pl-confirm-control-top));
+    --pcf-green: var(--pl-glass-success);
+    --pcf-green-soft: color-mix(in srgb, var(--pl-glass-success) 6%, var(--pl-confirm-control-top));
+    --pcf-danger: var(--pl-glass-danger);
+    --pcf-danger-soft: var(--pl-glass-button-surface);
     --pcf-radius: 16px;
-    --pcf-shadow: 0 1px 2px rgba(15, 23, 42, .04), 0 8px 24px -12px rgba(15, 23, 42, .18);
-    --pcf-shadow-lg: 0 24px 48px -24px rgba(15, 23, 42, .35);
+    --pcf-shadow: inset 0 1px 0 var(--pl-confirm-rim);
+    --pcf-shadow-lg: inset 0 1px 0 var(--pl-confirm-rim), 0 4px 12px rgba(24, 36, 54, .08);
     min-height: 100%;
     padding: 28px clamp(16px, 3vw, 40px) 64px;
-    background: radial-gradient(1100px 420px at 88% -12%, #e6efff 0%, transparent 60%), radial-gradient(900px 380px at -5% -10%, #eef2ff 0%, transparent 55%), var(--pcf-bg);
+    background: transparent;
     color: var(--pcf-ink);
     font-family: "Inter", "Segoe UI", system-ui, -apple-system, sans-serif;
 }
@@ -31,15 +30,15 @@
     /* ---------- reveal animation ---------- */
     .pcf ::deep .reveal,
     .pcf .reveal {
-        opacity: 0;
-        transform: translateY(10px);
+        opacity: 1;
+        transform: none;
     }
 
         .pcf .reveal.is-in,
         .pcf ::deep .reveal.is-in {
             opacity: 1;
             transform: none;
-            transition: opacity .5s ease var(--d, 0ms), transform .5s cubic-bezier(.22,.85,.3,1) var(--d, 0ms);
+            transition: none;
         }
 
 @media (prefers-reduced-motion: reduce) {
@@ -75,7 +74,7 @@
     text-transform: uppercase;
     color: var(--pcf-brand-ink);
     background: var(--pcf-brand-soft);
-    border: 1px solid #dbe7ff;
+    border: 1px solid var(--pcf-line);
     padding: 6px 12px;
     border-radius: 999px;
 }
@@ -85,18 +84,6 @@
     height: 6px;
     border-radius: 50%;
     background: var(--pcf-brand);
-    box-shadow: 0 0 0 0 rgba(37, 99, 235, .5);
-    animation: pcf-pulse 2.2s infinite;
-}
-
-@keyframes pcf-pulse {
-    70% {
-        box-shadow: 0 0 0 8px rgba(37, 99, 235, 0);
-    }
-
-    100% {
-        box-shadow: 0 0 0 0 rgba(37, 99, 235, 0);
-    }
 }
 
 .pcf-title {
@@ -121,7 +108,7 @@
     gap: 8px;
     height: 44px;
     padding: 0 20px;
-    border: 0;
+    border: 1px solid var(--pcf-line);
     border-radius: 12px;
     font-size: 14px;
     font-weight: 600;
@@ -134,14 +121,14 @@
     }
 
 .pcf-btn--primary {
-    color: #fff;
-    background: linear-gradient(180deg, #3b82f6, var(--pcf-brand));
-    box-shadow: 0 10px 22px -12px rgba(37, 99, 235, .9);
+    color: var(--pcf-ink);
+    background: var(--pcf-surface);
+    box-shadow: var(--pcf-shadow);
 }
 
     .pcf-btn--primary:hover {
         transform: translateY(-1px);
-        box-shadow: 0 16px 28px -14px rgba(37, 99, 235, .95);
+        box-shadow: var(--pcf-shadow-lg);
     }
 
     .pcf-btn--primary:active {
@@ -245,8 +232,8 @@
 }
 
     .pcf-search:focus-within {
-        border-color: #bfd4ff;
-        box-shadow: 0 0 0 4px rgba(37, 99, 235, .12);
+        border-color: var(--pcf-line);
+        box-shadow: 0 0 0 3px var(--pl-confirm-rim);
     }
 
     .pcf-search .material-icons {
@@ -275,7 +262,7 @@
 }
 
     .pcf-search__clear:hover {
-        background: #f1f5f9;
+        background: var(--pcf-surface);
     }
 
 .pcf-filters {
@@ -299,13 +286,13 @@
 
     .pcf-chip:hover {
         color: var(--pcf-ink);
-        border-color: #cfdaea;
+        border-color: var(--pcf-line);
     }
 
     .pcf-chip.is-active {
         color: #fff;
-        background: var(--pcf-ink);
-        border-color: var(--pcf-ink);
+        background: var(--pl-glass-primary-surface);
+        border-color: var(--pcf-brand);
     }
 
 /* ---------- list ---------- */
@@ -337,14 +324,14 @@
         bottom: 14px;
         width: 3px;
         border-radius: 0 3px 3px 0;
-        background: linear-gradient(180deg, #60a5fa, var(--pcf-brand));
+        background: var(--pcf-brand);
         opacity: 0;
         transition: opacity .18s ease;
     }
 
     .pcf-card:hover {
         transform: translateY(-2px);
-        border-color: #d7e3f5;
+        border-color: var(--pcf-line);
         box-shadow: var(--pcf-shadow-lg);
     }
 
@@ -359,13 +346,13 @@
 
     .pcf-card.pcf-drop-target {
         border-color: var(--pcf-brand);
-        box-shadow: 0 0 0 3px rgba(37,99,235,.12);
+        box-shadow: 0 0 0 3px var(--pl-confirm-rim);
     }
 
 .pcf-card__handle {
     display: grid;
     place-items: center;
-    color: #b6c2d3;
+    color: var(--pcf-ink-soft);
     cursor: grab;
     border-radius: 8px;
     height: 32px;
@@ -377,7 +364,7 @@
 
     .pcf-card__handle:hover {
         color: var(--pcf-ink-soft);
-        background: #f4f7fb;
+        background: var(--pcf-surface);
     }
 
 .pcf-card__type {
@@ -386,7 +373,7 @@
     width: 46px;
     height: 46px;
     border-radius: 13px;
-    background: #f4f7fb;
+    background: var(--pcf-surface);
     color: var(--pcf-ink-soft);
     border: 1px solid var(--pcf-line);
 }
@@ -400,19 +387,19 @@
     .pcf-card__type[data-type*="number"] {
         background: var(--pcf-brand-soft);
         color: var(--pcf-brand-ink);
-        border-color: #dbe7ff;
+        border-color: var(--pcf-line);
     }
 
     .pcf-card__type[data-type*="date"] {
-        background: #f5f3ff;
-        color: #6d28d9;
-        border-color: #e9e3ff;
+        background: var(--pcf-surface);
+        color: var(--pcf-ink-soft);
+        border-color: var(--pcf-line);
     }
 
     .pcf-card__type[data-type*="bool"] {
         background: var(--pcf-green-soft);
         color: var(--pcf-green);
-        border-color: #d5f5e6;
+        border-color: var(--pcf-line);
     }
 
 .pcf-card__titleRow {
@@ -436,7 +423,7 @@
     letter-spacing: .04em;
     text-transform: uppercase;
     color: var(--pcf-ink-soft);
-    background: #f4f7fb;
+    background: var(--pcf-surface);
     border: 1px solid var(--pcf-line);
     border-radius: 6px;
     padding: 2px 8px;
@@ -456,7 +443,7 @@
     font-weight: 600;
     padding: 4px 10px;
     border-radius: 999px;
-    background: #f4f7fb;
+    background: var(--pcf-surface);
     color: var(--pcf-ink-soft);
     border: 1px solid var(--pcf-line);
 }
@@ -468,19 +455,19 @@
 .pcf-tag--required {
     background: var(--pcf-amber-soft);
     color: var(--pcf-amber);
-    border-color: #fde6c8;
+    border-color: var(--pcf-line);
 }
 
 .pcf-tag--visible {
     background: var(--pcf-green-soft);
     color: var(--pcf-green);
-    border-color: #d5f5e6;
+    border-color: var(--pcf-line);
 }
 
 .pcf-tag--unit {
     background: var(--pcf-brand-soft);
     color: var(--pcf-brand-ink);
-    border-color: #dbe7ff;
+    border-color: var(--pcf-line);
 }
 
 .pcf-card__hint {
@@ -523,13 +510,13 @@
     .pcf-icon-btn:hover {
         color: var(--pcf-brand-ink);
         background: var(--pcf-brand-soft);
-        border-color: #dbe7ff;
+        border-color: var(--pcf-line);
     }
 
 .pcf-icon-btn--danger:hover {
     color: var(--pcf-danger);
     background: var(--pcf-danger-soft);
-    border-color: #fbdada;
+    border-color: var(--pcf-line);
 }
 
 .pcf-card__order {
@@ -538,7 +525,7 @@
     right: 14px;
     font-size: 11px;
     font-weight: 600;
-    color: #c2cddb;
+    color: var(--pcf-ink-soft);
     font-variant-numeric: tabular-nums;
 }
 
@@ -550,7 +537,7 @@
     text-align: center;
     padding: 64px 24px;
     background: var(--pcf-surface);
-    border: 1px dashed #d8e1ee;
+    border: 1px dashed var(--pcf-line);
     border-radius: 20px;
     box-shadow: var(--pcf-shadow);
 }
@@ -561,7 +548,7 @@
     width: 76px;
     height: 76px;
     border-radius: 22px;
-    background: linear-gradient(160deg, #eff5ff, #e6efff);
+    background: var(--pcf-surface);
     color: var(--pcf-brand-ink);
     margin-bottom: 18px;
 }

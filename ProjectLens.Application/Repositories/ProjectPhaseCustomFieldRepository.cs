@@ -2,6 +2,9 @@
 using ProjectLens.Application.Interfaces.Repositories;
 using ProjectLens.Domain.Entities;
 using ProjectLens.Infrastructure;
+using ProjectLens.Application.Interfaces.Services;
+using ProjectLens.Shared.Services;
+using ProjectLens.Shared.DTOs;
 using System;
 using System.Collections.Generic;
 using System.Text;
@@ -11,11 +14,16 @@ namespace ProjectLens.Application.Repositories
     public class ProjectPhaseCustomFieldRepository : IProjectPhaseCustomFieldRepository
     {
         private readonly IDbContextFactory<ApplicationDbContext> _factory;
+        private readonly ICurrentUserService _currentUser;
+        private readonly IPermissionService _permissions;
 
         public ProjectPhaseCustomFieldRepository(
-            IDbContextFactory<ApplicationDbContext> factory)
+            IDbContextFactory<ApplicationDbContext> factory,
+            ICurrentUserService currentUser, IPermissionService permissions)
         {
             _factory = factory;
+            _currentUser = currentUser;
+            _permissions = permissions;
         }
 
         public async Task<List<ProjectPhaseCustomField>> GetByProjectPhaseIdAsync(int projectPhaseId)
@@ -56,16 +64,52 @@ namespace ProjectLens.Application.Repositories
 
         public async Task DeleteAsync(int id)
         {
+            await using var strategyContext = await _factory.CreateDbContextAsync();
+            await strategyContext.Database.CreateExecutionStrategy().ExecuteAsync(async () =>
+            {
+                await using var context = await _factory.CreateDbContextAsync();
+                await using var transaction = await context.Database.BeginTransactionAsync(System.Data.IsolationLevel.Serializable);
+                var entity = await context.ProjectPhaseCustomFields
+                    .Include(x => x.ProjectPhase).ThenInclude(x => x.Project)
+                    .SingleOrDefaultAsync(x => x.Id == id)
+                    ?? throw new InvalidOperationException("This column no longer exists. Refresh the configuration.");
+                await AuthorizeDeletionAsync(entity.ProjectPhase.Project.TeamId);
+                // Protect every stored row, including blank, zero and false values.
+                // The serializable range lock prevents a new value arriving between this check and deletion.
+                if (await context.TaskCustomValues.AnyAsync(x => x.CustomFieldId == id))
+                    throw new InvalidOperationException("This column is used by tasks and cannot be deleted. Refresh the usage list to see which tasks use it.");
+                context.ProjectPhaseCustomFields.Remove(entity);
+                // Existing interceptor records the deletion and its actor in project history.
+                await context.SaveChangesAsync();
+                await transaction.CommitAsync();
+            });
+        }
+
+        private async Task<int> AuthorizeDeletionAsync(int teamId)
+        {
+            var actor = await _currentUser.GetUserIdAsync();
+            if (actor is not > 0 || !await _currentUser.IsAuthenticatedAsync() ||
+                !await _permissions.HasPermissionAsync(actor.Value, "projects.manage", teamId))
+                throw new UnauthorizedAccessException("Manage projects permission is required for this project's team.");
+            return actor.Value;
+        }
+
+        public async Task<CustomFieldDeletionInfoDto> GetDeletionInfoAsync(int id, int skip = 0)
+        {
             await using var context = await _factory.CreateDbContextAsync();
-
-            var entity = await context.ProjectPhaseCustomFields.FindAsync(id);
-
-            if (entity == null)
-                return;
-
-            context.ProjectPhaseCustomFields.Remove(entity);
-
-            await context.SaveChangesAsync();
+            var field = await context.ProjectPhaseCustomFields.AsNoTracking().Where(x => x.Id == id)
+                .Select(x => new { x.FieldName, x.ProjectPhase.ProjectId, x.ProjectPhase.Project.TeamId,
+                    PhaseName = x.ProjectPhase.PhaseMaster.Name }).SingleOrDefaultAsync()
+                ?? throw new InvalidOperationException("This column no longer exists. Refresh the configuration.");
+            var actor = await AuthorizeDeletionAsync(field.TeamId);
+            var canViewTasks = await _permissions.HasPermissionAsync(actor, "tasks.view", field.TeamId);
+            var usedTasks = context.Tasks.AsNoTracking()
+                .Where(t => context.TaskCustomValues.Any(v => v.CustomFieldId == id && v.TaskId == t.Id));
+            var count = await usedTasks.CountAsync();
+            var offset = Math.Clamp(skip, 0, count == 0 ? 0 : (count - 1) / 10 * 10);
+            var tasks = canViewTasks ? await usedTasks.OrderBy(t => t.Name).ThenBy(t => t.Id)
+                .Skip(offset).Take(10).Select(t => new CustomFieldTaskUsageDto(t.Id, t.Name)).ToListAsync() : [];
+            return new(id, field.FieldName, field.ProjectId, field.PhaseName, count, offset, canViewTasks, tasks);
         }
     }
 }

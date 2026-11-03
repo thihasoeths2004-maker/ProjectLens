@@ -1,4 +1,4 @@
-﻿@using ProjectLens.Application.Interfaces.Services
+@using ProjectLens.Application.Interfaces.Services
 @using ProjectLens.Shared.DTOs
 @using ProjectLens.Components.Features.Projects.Components
 @using Microsoft.JSInterop
@@ -10,6 +10,7 @@
 @inject IProjectPhaseCustomFieldService CustomFieldService
 @inject IProjectPhaseService ProjectPhaseService
 @inject IJSRuntime JS
+@inject ILogger<PhaseConfiguration> Logger
 
 <div class="pcf" @ref="_root">
 
@@ -284,8 +285,8 @@
 
         var result = await DialogService.OpenAsync<ProjectPhaseCustomFieldForm>(
             "Add Custom Field",
-            new Dictionary<string, object> { { "Model", dto } },
-            new DialogOptions { Width = "520px", Resizable = false });
+            new Dictionary<string, object?> { { "Model", dto } },
+            FieldEditorOptions());
 
         if (result is ProjectPhaseCustomFieldSaveDto saved)
         {
@@ -324,15 +325,11 @@
 
         var result = await DialogService.OpenAsync<ProjectPhaseCustomFieldForm>(
             "Edit Custom Field",
-            new Dictionary<string, object>
+            new Dictionary<string, object?>
             {
             { "Model", dto }
             },
-            new DialogOptions
-            {
-                Width = "520px",
-                Resizable = false
-            });
+            FieldEditorOptions());
 
         if (result is ProjectPhaseCustomFieldSaveDto updated)
         {
@@ -347,17 +344,48 @@
         }
     }
 
+    private static DialogOptions FieldEditorOptions() => new()
+    {
+        Width = "520px", Resizable = false,
+        CloseDialogOnOverlayClick = false,
+        WrapperCssClass = "pl-glass-dialog-wrapper",
+        CssClass = "phase-field-editor pl-smoky-glass pl-glass-dialog pl-glass-dialog--frosted"
+    };
+
     private async Task DeleteField(int id)
     {
-        var ok = await DialogService.Confirm("Delete this custom field?", "Confirmation");
-        if (ok != true) return;
-
-        // TODO Delete
-
-        NotificationService.Notify(NotificationSeverity.Success, "Deleted", "Custom field deleted.");
-        await LoadData();
+        try
+        {
+            var deleted = await DialogService.OpenAsync<CustomFieldDeleteDialog>(
+                "Delete custom column", new Dictionary<string, object?> { ["FieldId"] = id },
+                new DialogOptions
+                {
+                    Width = "650px", ShowTitle = false, ShowClose = false,
+                    CloseDialogOnEsc = false, CloseDialogOnOverlayClick = false,
+                    ContentCssClass = "p-4 overflow-x-hidden",
+                    WrapperCssClass = "pl-glass-dialog-wrapper",
+                    CssClass = "holiday-modal holiday-editor-dialog pl-smoky-glass pl-glass-dialog pl-glass-dialog--frosted"
+                });
+            if (deleted is true)
+            {
+                NotificationService.Notify(new NotificationMessage
+                {
+                    Severity = NotificationSeverity.Success, Summary = "Column deleted",
+                    Detail = "The unused custom column was deleted.", Style = "--pl-smoky-message: 1", Duration = 5000
+                });
+                await LoadData();
+            }
+        }
+        catch (Exception ex)
+        {
+            Logger.LogWarning(ex, "Could not open delete dialog for field {FieldId}", id);
+            NotificationService.Notify(new NotificationMessage
+            {
+                Severity = NotificationSeverity.Error, Summary = "Column action unavailable",
+                Detail = "Refresh the configuration and try again.", Style = "--pl-smoky-message: 1", Duration = 5000
+            });
+        }
     }
-
     public async ValueTask DisposeAsync()
     {
         try
