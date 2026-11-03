@@ -1,5 +1,6 @@
 @page "/projects"
 @using ProjectLens.Application.Interfaces.Services
+@attribute [Authorize]
 @using ProjectLens.Shared.DTOs
 @using ProjectLens.Domain.Enums
 @using ProjectLens.Components.Features.Projects.Components
@@ -30,9 +31,12 @@
             <p>Project schedules, members and delivery status</p>
         </div>
         <div class="holiday-header-actions">
+            @if (canCreateProjects)
+            {
             <button type="button" class="holiday-button holiday-add-button" disabled="@isLoading" @onclick="OpenAddDialog">
                 <RadzenIcon Icon="add" />New project
             </button>
+            }
             <button type="button" class="holiday-icon-button" disabled="@isLoading" @onclick="LoadProjects"
                     title="Refresh projects" aria-label="Refresh projects">
                 <RadzenIcon Icon="refresh" />
@@ -143,6 +147,13 @@
                                                       title="@($"Permanently delete {project.Name}")" aria-label="@($"Permanently delete {project.Name}")"
                                                       Click="@(() => OpenLifecycle(project, ProjectLifecycleAction.Delete))" />
                                     }
+                                @if (manageableProjectIds.Contains(project.Id))
+                                {
+                                <RadzenButton Icon="edit" Size="ButtonSize.Small" title="@($"Edit {project.Name}")"
+                                              aria-label="@($"Edit {project.Name}")" Click="@(() => OpenEditDialog(project))" />
+                                <RadzenButton Icon="delete_outline" Size="ButtonSize.Small" ButtonStyle="ButtonStyle.Danger"
+                                              title="@($"Delete {project.Name}")" aria-label="@($"Delete {project.Name}")"
+                                              Click="@(() => ConfirmDelete(project))" />
                                 }
                             </div>
                         </Template>
@@ -174,6 +185,8 @@
     private int currentTeamId;
 
     private int currentUserId;
+    private bool canCreateProjects;
+    private HashSet<int> manageableProjectIds = [];
 
 
 
@@ -247,6 +260,10 @@
             foreach (var team in projects.Select(p => p.TeamId).Distinct())
                 if (await PermissionService.HasPermissionAsync(currentUserId, "projects.manage", team)) manageableTeams.Add(team);
             await ApplyFilter();
+            manageableProjectIds = (await PermissionService.GetAccessibleProjectIdsAsync(currentUserId, "projects.manage")).ToHashSet();
+            canCreateProjects = currentTeamId > 0 && await PermissionService.HasTeamPermissionAsync(currentUserId, "projects.view", currentTeamId) &&
+                await PermissionService.HasTeamPermissionAsync(currentUserId, "projects.manage", currentTeamId);
+            ApplyFilter();
             hasLoadedProjects = true;
         }
         finally
@@ -287,6 +304,7 @@
 
     private async Task OpenAddDialog()
     {
+        if (!canCreateProjects || !await PermissionService.HasPermissionAsync(currentUserId, "projects.manage", currentTeamId)) return;
 
         var newRequest = new ProjectSaveRequestDto
         {
@@ -404,6 +422,7 @@
 
     private async Task OpenEditDialog(ProjectResponseDto project)
     {
+        if (!await PermissionService.HasProjectPermissionAsync(currentUserId, "projects.manage", project.Id)) return;
 
         var currentAssignedIds =
             await ProjectService.GetAssignedMemberIdsAsync(project.Id);
@@ -513,6 +532,17 @@
     private async Task OpenLifecycle(ProjectResponseDto project, ProjectLifecycleAction action)
     {
         try
+        if (!await PermissionService.HasProjectPermissionAsync(currentUserId, "projects.manage", project.Id)) return;
+
+        var confirm =
+            await DialogService.Confirm(
+                $"Delete {project.Name}?",
+                "Confirm",
+                new ConfirmOptions()
+            );
+
+
+        if (confirm == true)
         {
             var summary = await ProjectLifecycle.GetAsync(project.Id);
             var changed = await DialogService.OpenAsync<ProjectLifecycleDialog>(

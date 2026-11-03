@@ -20,29 +20,28 @@ public sealed class DashboardService(IDbContextFactory<ApplicationDbContext> fac
         await using var db = await factory.CreateDbContextAsync(cancellationToken);
         var admin = await permissions.IsAdministratorAsync(actor.Value, cancellationToken);
         var query = db.Projects.AsNoTracking().Where(p => p.IsActive);
-        var grants = new Dictionary<int, (bool Projects, bool Tasks, bool Progress, bool Reviews)>();
+        var projectIds = Array.Empty<int>();
+        var taskIds = Array.Empty<int>();
+        var progressIds = Array.Empty<int>();
+        var reviewIds = Array.Empty<int>();
         if (!admin)
         {
-            var membership = await db.TeamMembers.AsNoTracking().Where(m => m.StaffId == actor && m.IsCurrent)
-                .Select(m => new { m.TeamId, Manager = m.Role.Name == ExternalReviewRules.ProjectManagerRole }).ToListAsync(cancellationToken);
-            foreach (var team in membership.Select(m => m.TeamId).Distinct())
-            {
-                var projects = await permissions.HasPermissionAsync(actor.Value, "projects.view", team, cancellationToken);
-                var tasks = await permissions.HasPermissionAsync(actor.Value, "tasks.view", team, cancellationToken);
-                var progress = tasks && await permissions.HasPermissionAsync(actor.Value, "tasks.progress.view", team, cancellationToken);
-                var reviews = await permissions.HasPermissionAsync(actor.Value, ExternalReviewRules.View, team, cancellationToken);
-                if (projects || tasks || reviews) grants[team] = (projects, tasks, progress, reviews);
-            }
-            var teams = grants.Keys.ToArray();
-            var managed = membership.Where(m => m.Manager).Select(m => m.TeamId).ToArray();
-            var today = Today;
-            // Narrow scope in SQL, before retrieving names or any summary facts.
-            query = query.Where(p => teams.Contains(p.TeamId) && (managed.Contains(p.TeamId) ||
-                p.Members.Any(m => m.StaffId == actor && m.StartDate <= today && (!m.EndDate.HasValue || m.EndDate >= today))));
+            projectIds = (await permissions.GetAccessibleProjectIdsAsync(actor.Value, "projects.view", cancellationToken: cancellationToken)).ToArray();
+            taskIds = (await permissions.GetAccessibleProjectIdsAsync(actor.Value, "tasks.view", cancellationToken: cancellationToken)).ToArray();
+            progressIds = (await permissions.GetAccessibleProjectIdsAsync(actor.Value, "tasks.progress.view", cancellationToken: cancellationToken)).ToArray();
+            reviewIds = (await permissions.GetAccessibleProjectIdsAsync(actor.Value, ExternalReviewRules.View, cancellationToken: cancellationToken)).ToArray();
+            // Filter before retrieving names or aggregates from inaccessible projects.
+            query = query.Where(p => projectIds.Contains(p.Id) || taskIds.Contains(p.Id) ||
+                reviewIds.Contains(p.Id));
         }
-        var rows = await query.OrderBy(p => p.Name).ThenBy(p => p.Id).Select(p => new { p.Id, p.Name, p.TeamId }).ToListAsync(cancellationToken);
+        var rows = await query.OrderBy(p => p.Name).ThenBy(p => p.Id).Select(p => new
+        {
+            p.Id, p.Name,
+            Reviews = reviewIds.Contains(p.Id)
+        }).ToListAsync(cancellationToken);
         return new(rows.Select(p => admin ? new DashboardProjectOption(p.Id, p.Name, true, true, true, true)
-            : new(p.Id, p.Name, grants[p.TeamId].Projects, grants[p.TeamId].Tasks, grants[p.TeamId].Progress, grants[p.TeamId].Reviews)).ToArray());
+            : new(p.Id, p.Name, projectIds.Contains(p.Id), taskIds.Contains(p.Id),
+                taskIds.Contains(p.Id) && progressIds.Contains(p.Id), p.Reviews)).ToArray());
     }
 
     private async Task<IReadOnlyList<DashboardProjectOption>> ScopeAsync(int projectId, CancellationToken ct)

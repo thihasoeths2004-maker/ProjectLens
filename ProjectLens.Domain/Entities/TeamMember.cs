@@ -14,8 +14,6 @@ namespace ProjectLens.Domain.Entities
 
         public int RoleId { get; set; }
 
-        public int DepartmentId { get; set; }
-
         public DateTime StartDate { get; set; }
 
         public DateTime AssignedDate { get; set; }
@@ -29,8 +27,6 @@ namespace ProjectLens.Domain.Entities
         public Staff Staff { get; set; } = null!;
 
         public Role Role { get; set; } = null!;
-
-        public Department Department { get; set; } = null!;
 
     }
 }

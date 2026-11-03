@@ -121,7 +121,7 @@
                 </nav>
             </div>
 
-            @if (canManageHolidays || canViewPermissions)
+            @if (canManageHolidays || canViewPermissions || canConfigureOrganization)
             {
                 <div class="pl-sidebar__group pl-sidebar__group--configuration">
                     @if (Expanded)
@@ -141,6 +141,23 @@
                                     @if (Expanded)
                                     {
                                         <span class="pl-sidebar__text">Holidays</span>
+                                    }
+                                </NavLink>
+                            </SidebarNavTooltip>
+                        }
+
+                        @if (canConfigureOrganization)
+                        {
+                            <SidebarNavTooltip Label="Organization" Expanded="Expanded">
+                                <NavLink href="/organization-configuration" Match="NavLinkMatch.Prefix"
+                                         class="nav-link pl-sidebar__link" ActiveClass="is-active" data-label="Organization"
+                                         aria-label="Organization">
+                                    <span class="pl-sidebar__icon" aria-hidden="true">
+                                        <span class="material-icons">account_tree</span>
+                                    </span>
+                                    @if (Expanded)
+                                    {
+                                        <span class="pl-sidebar__text">Organization</span>
                                     }
                                 </NavLink>
                             </SidebarNavTooltip>
@@ -182,17 +199,19 @@
     private bool canViewExternalReviews;
     private bool canManageHolidays;
     private bool canViewPermissions;
+    private bool canConfigureOrganization;
 
     protected override async Task OnInitializedAsync()
     {
         var user = (await AuthenticationStateProvider.GetAuthenticationStateAsync()).User;
+        canConfigureOrganization = (await AuthorizationService.AuthorizeAsync(user, null, ConfigurationAuthorization.OrganizationAccess)).Succeeded;
         canManageHolidays = (await AuthorizationService.AuthorizeAsync(user, null, ConfigurationAuthorization.HolidaysAccess)).Succeeded;
         canViewPermissions = (await AuthorizationService.AuthorizeAsync(user, null, ConfigurationAuthorization.PermissionsAccess)).Succeeded;
         if (user.Identity?.IsAuthenticated != true ||
             !int.TryParse(user.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value, out var staffId) || staffId <= 0) return;
         canViewProjects = await PermissionService.HasPermissionAsync(staffId, "projects.view");
         canViewTasks = await PermissionService.HasPermissionAsync(staffId, "tasks.view");
-        canViewExternalReviews = await PermissionService.HasPermissionAsync(staffId, "externalreviews.view");
+        canViewExternalReviews = (await PermissionService.GetAccessibleProjectIdsAsync(staffId, "externalreviews.view")).Count > 0;
         canViewStaff = await PermissionService.HasPermissionAsync(staffId, "staff.view");
     }
 

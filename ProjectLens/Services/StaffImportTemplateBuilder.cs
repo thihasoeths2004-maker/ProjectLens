@@ -136,6 +136,7 @@ public static class StaffImportTemplateBuilder
         var worksheet = importPart.Worksheet
             ?? throw new InvalidDataException($"The '{ImportSheetName}' worksheet has no content.");
 
+        EnsureCompanyEmailColumn(importPart, worksheet);
         worksheet.Elements<DataValidations>().ToList().ForEach(x => x.Remove());
 
         var validations = new DataValidations { Count = 3 };
@@ -155,6 +156,41 @@ public static class StaffImportTemplateBuilder
         }
 
         worksheet.Save();
+    }
+
+    private static void EnsureCompanyEmailColumn(WorksheetPart importPart, Worksheet worksheet)
+    {
+        var dimension = worksheet.GetFirstChild<SheetDimension>();
+        if (dimension is not null) dimension.Reference = "A1:I200";
+
+        var columns = worksheet.GetFirstChild<Columns>();
+        if (columns is null)
+        {
+            columns = new Columns();
+            worksheet.InsertAt(columns, 0);
+        }
+
+        if (!columns.Elements<Column>().Any(column => column.Min?.Value == 9 && column.Max?.Value == 9))
+            columns.Append(new Column { Min = 9, Max = 9, Width = 30, CustomWidth = true });
+
+        var sheetData = worksheet.GetFirstChild<SheetData>();
+        var header = sheetData?.Elements<Row>().FirstOrDefault(row => row.RowIndex?.Value == 1);
+        if (header is not null && !header.Elements<Cell>().Any(cell => cell.CellReference?.Value == "I1"))
+        {
+            var style = header.Elements<Cell>().FirstOrDefault(cell => cell.CellReference?.Value == "H1")?.StyleIndex;
+            var emailCell = CreateTextCell("I1", "CompanyEmail");
+            if (style is not null) emailCell.StyleIndex = style;
+            header.Append(emailCell);
+        }
+
+        foreach (var tablePart in importPart.TableDefinitionParts)
+        {
+            if (tablePart.Table is { } table)
+            {
+                table.Reference = "A1:I200";
+                table.Save();
+            }
+        }
     }
 
     private static DataValidation CreateListValidation(string range, string definedName) => new()

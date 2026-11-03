@@ -1,0 +1,59 @@
+@implements IAsyncDisposable
+@inject IJSRuntime JS
+
+@* A hidden anchor scopes the optional animation to this existing card group. *@
+<span hidden aria-hidden="true" @ref="anchor"></span>
+
+@code {
+    private ElementReference anchor;
+    private IJSObjectReference? module;
+    private Task? initialization;
+    private Task? disposal;
+    private bool disposed;
+
+    protected override Task OnAfterRenderAsync(bool firstRender)
+    {
+        return firstRender && !disposed ? initialization = InitializeAsync() : Task.CompletedTask;
+    }
+
+    private async Task InitializeAsync()
+    {
+        try
+        {
+            module = await JS.InvokeAsync<IJSObjectReference>("import", "./Components/Pages/DashboardAurora.razor.js");
+            if (!disposed) await module.InvokeVoidAsync("observe", anchor);
+        }
+        catch (JSDisconnectedException) { /* Sign-out can disconnect the circuit during import or observe. */ }
+        catch (JSException) { /* Keep the static Aurora surface if optional motion is unavailable. */ }
+        catch (OperationCanceledException) { /* Navigation or circuit shutdown leaves the static surface. */ }
+    }
+
+    private async Task DisposeCoreAsync()
+    {
+        try
+        {
+            // Let an in-flight import/observe finish before releasing its module reference.
+            if (initialization is not null) await initialization;
+        }
+        finally
+        {
+            var reference = module;
+            module = null;
+            initialization = null;
+            // DOM cleanup belongs to the browser's removal observer, not a disposed circuit.
+            if (reference is not null)
+            {
+                try { await reference.DisposeAsync(); }
+                catch (JSDisconnectedException) { /* Expected when logout tears down InteractiveServer. */ }
+                catch (JSException) { /* Optional animation cleanup must not interrupt navigation. */ }
+                catch (OperationCanceledException) { }
+            }
+        }
+    }
+
+    public ValueTask DisposeAsync()
+    {
+        disposed = true;
+        return new ValueTask(disposal ??= DisposeCoreAsync());
+    }
+}

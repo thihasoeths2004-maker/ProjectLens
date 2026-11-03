@@ -153,7 +153,9 @@ builder.Services.AddScoped<IExternalReviewService, ExternalReviewService>();
 builder.Services.AddScoped<IDashboardService, DashboardService>();
 builder.Services.AddScoped<IStaffManagementAuthorization, StaffManagementAuthorization>();
 builder.Services.AddScoped<RolePermissionConfigurationService>();
+builder.Services.AddScoped<OrganizationConfigurationService>();
 builder.Services.AddScoped<ITaskAuthorization, TaskAuthorization>();
+builder.Services.AddScoped<IProjectAuthorization, ProjectAuthorization>();
 builder.Services.AddProfilePasswordSecurity();
 builder.Services.AddPasswordRecovery(
    builder.Configuration,

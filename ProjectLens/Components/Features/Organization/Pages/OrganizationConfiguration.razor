@@ -1,0 +1,351 @@
+@page "/organization-configuration"
+@attribute [Authorize(Policy = ConfigurationAuthorization.OrganizationAccess)]
+@using ProjectLens.Domain.Entities
+@inject OrganizationConfigurationService ConfigurationService
+@inject DialogService DialogService
+
+<PageTitle>Organization configuration</PageTitle>
+<link rel="stylesheet" href="@Assets["css/holiday-liquid-glass.css"]" />
+
+<main class="holiday-shell organization-page" aria-label="Organization configuration">
+    <header class="holiday-header">
+        <span class="holiday-header-icon" aria-hidden="true"><RadzenIcon Icon="account_tree" /></span>
+        <div class="holiday-heading">
+            <h1>Organization</h1>
+            <p>Manage departments, teams, roles, and phases from one place.</p>
+        </div>
+        <div class="holiday-header-actions">
+            @* <button type="button" class="holiday-button holiday-add-button" disabled="@(loading || saving)" @onclick="NewEntry">
+                <RadzenIcon Icon="add" />Add @ActiveLabel
+            </button> *@
+            <button type="button" class="holiday-icon-button" aria-label="Refresh organization configuration" disabled="@(loading || saving)" @onclick="Load">
+                <RadzenIcon Icon="refresh" />
+            </button>
+        </div>
+    </header>
+
+    <div class="holiday-content organization-content">
+        <nav class="holiday-tabs organization-tabs" aria-label="Organization configuration">
+            @foreach (var tab in VisibleTabs)
+            {
+                <button type="button" class="@(activeTab == tab.Key ? "active" : "")"
+                        disabled="@(loading || saving)" aria-selected="@(activeTab == tab.Key)" @onclick="() => SelectTab(tab.Key)">
+                    <RadzenIcon Icon="@tab.Icon" />@tab.Label
+                </button>
+            }
+        </nav>
+
+        @if (!string.IsNullOrWhiteSpace(message))
+        {
+            <div class="pl-smoky-glass pl-glass-message holiday-alert success" role="status">@message</div>
+        }
+        @if (!string.IsNullOrWhiteSpace(error))
+        {
+            <div class="pl-smoky-glass pl-glass-message holiday-alert danger" role="alert">@error</div>
+        }
+
+        @if (loading)
+        {
+            <section class="holiday-glass organization-state" aria-live="polite" aria-busy="true">
+                <RadzenProgressBarCircular Mode="ProgressBarMode.Indeterminate" Size="ProgressBarCircularSize.Large" />
+                <strong>Loading organization configuration</strong>
+            </section>
+        }
+        else if (VisibleTabs.Any())
+        {
+            <div class="organization-layout">
+                <section class="holiday-glass organization-list-panel" aria-label="@($"{ActiveLabel} list")">
+                    <div class="organization-panel-heading">
+                        <div class="organization-panel-title">
+                            <span class="holiday-eyebrow">@ActiveLabel configuration</span>
+                            <h2>@ActiveLabel<span id="organization-search-results" class="organization-count" role="status" aria-live="polite"
+                                                 aria-label="@SearchResultDescription">@(HasSearch ? $"{FilteredItemsCount}/{ActiveItemsCount}" : ActiveItemsCount.ToString())</span></h2>
+                        </div>
+                        <div class="organization-panel-tools">
+                            <div class="organization-search">
+                                <RadzenIcon Icon="search" aria-hidden="true" />
+                                <input @ref="searchInput" type="search" @bind="SearchText" @bind:event="oninput"
+                                       @onkeydown="SearchKeyDown" placeholder="Search…" title="@SearchPlaceholder"
+                                       aria-label="@($"Search {ActivePlural}")" aria-describedby="organization-search-results" autocomplete="off" />
+                                @if (SearchText.Length > 0)
+                                {
+                                    <button type="button" class="organization-search-clear" aria-label="Clear search" @onclick="ClearSearch"><RadzenIcon Icon="close" /></button>
+                                }
+                            </div>
+                            <button type="button" class="holiday-button organization-new-button" disabled="@saving" @onclick="NewEntry"><RadzenIcon Icon="add" />New</button>
+                        </div>
+                    </div>
+
+                    @if (ActiveItemsCount == 0)
+                    {
+                        <div class="organization-empty" role="status">
+                            <RadzenIcon Icon="@ActiveIcon" />
+                            <strong>No @ActiveLabel.ToLowerInvariant()s yet</strong>
+                            <span>Add the first one using the editor.</span>
+                        </div>
+                    }
+                    else if (FilteredItemsCount == 0)
+                    {
+                        <div class="organization-empty">
+                            <RadzenIcon Icon="search_off" />
+                            <strong>No matches found</strong>
+                            <span>Try another name or clear your search.</span>
+                            <button type="button" class="holiday-button" @onclick="ClearSearch">Clear search</button>
+                        </div>
+                    }
+                    else
+                    {
+                        <div class="organization-rows">
+                            @if (activeTab == OrganizationTab.Department)
+                            {
+                                @foreach (var item in FilteredDepartments)
+                                {
+                                    <div class="organization-row @(editor.Id == item.Id ? "is-selected" : "")" @key="RowKey(OrganizationTab.Department, item.Id)">
+                                        <div class="organization-row-icon"><RadzenIcon Icon="account_tree" /></div>
+                                        <div class="organization-row-copy"><strong>@HighlightSearch(item.Name)</strong><small>@item.Teams.Count team@(item.Teams.Count == 1 ? "" : "s")</small></div>
+                                        <div class="organization-row-actions"><button type="button" aria-label="@($"Edit {item.Name}")" @onclick="() => EditDepartment(item)"><RadzenIcon Icon="edit" /></button><button type="button" aria-label="@($"Delete {item.Name}")" @onclick="() => DeleteDepartment(item)" disabled="@saving"><RadzenIcon Icon="delete_outline" /></button></div>
+                                    </div>
+                                }
+                            }
+                            else if (activeTab == OrganizationTab.Team)
+                            {
+                                @foreach (var item in FilteredTeams)
+                                {
+                                    <div class="organization-row @(editor.Id == item.Id ? "is-selected" : "")" @key="RowKey(OrganizationTab.Team, item.Id)">
+                                        <div class="organization-row-icon"><RadzenIcon Icon="groups" /></div>
+                                        <div class="organization-row-copy"><strong>@HighlightSearch(item.Name)</strong><small>@HighlightSearch(item.Department?.Name ?? "Unassigned")</small></div>
+                                        <div class="organization-row-actions"><button type="button" aria-label="@($"Edit {item.Name}")" @onclick="() => EditTeam(item)"><RadzenIcon Icon="edit" /></button><button type="button" aria-label="@($"Delete {item.Name}")" @onclick="() => DeleteTeam(item)" disabled="@saving"><RadzenIcon Icon="delete_outline" /></button></div>
+                                    </div>
+                                }
+                            }
+                            else if (activeTab == OrganizationTab.Phase)
+                            {
+                                @foreach (var item in FilteredPhases)
+                                {
+                                    <div class="organization-row @(editor.Id == item.Id ? "is-selected" : "")" @key="RowKey(OrganizationTab.Phase, item.Id)">
+                                        <div class="organization-row-icon"><RadzenIcon Icon="flag" /></div>
+                                        <div class="organization-row-copy"><strong>@HighlightSearch(item.Name)</strong><small>Available to projects</small></div>
+                                        <div class="organization-row-actions"><button type="button" aria-label="@($"Edit {item.Name}")" @onclick="() => EditPhase(item)" disabled="@saving"><RadzenIcon Icon="edit" /></button><button type="button" aria-label="@($"Delete {item.Name}")" @onclick="() => DeletePhase(item)" disabled="@saving"><RadzenIcon Icon="delete_outline" /></button></div>
+                                    </div>
+                                }
+                            }
+                            else
+                            {
+                                @foreach (var item in FilteredRoles)
+                                {
+                                    var protectedRole = string.Equals(item.Name, AuthorizationRoles.Administrator, StringComparison.OrdinalIgnoreCase) ||
+                                        string.Equals(item.Name, AuthorizationRoles.ProjectManager, StringComparison.OrdinalIgnoreCase);
+                                    <div class="organization-row @(editor.Id == item.Id ? "is-selected" : "")" @key="RowKey(OrganizationTab.Role, item.Id)">
+                                        <div class="organization-row-icon"><RadzenIcon Icon="badge" /></div>
+                                        <div class="organization-row-copy"><strong>@HighlightSearch(item.Name)</strong><small>@(protectedRole ? "Protected system role" : "Available to team members")</small></div>
+                                        <div class="organization-row-actions"><button type="button" aria-label="@($"Edit {item.Name}")" @onclick="() => EditRole(item)" disabled="@protectedRole"><RadzenIcon Icon="edit" /></button><button type="button" aria-label="@($"Delete {item.Name}")" @onclick="() => DeleteRole(item)" disabled="@(saving || protectedRole)"><RadzenIcon Icon="delete_outline" /></button></div>
+                                    </div>
+                                }
+                            }
+                        </div>
+                    }
+                </section>
+
+                <section class="holiday-glass organization-editor" aria-label="@($"{ActiveLabel} editor")">
+                    <div class="organization-editor-heading">
+                        <span class="organization-editor-icon"><RadzenIcon Icon="@ActiveIcon" /></span>
+                        <div><span class="holiday-eyebrow">Shared editor</span><h2>@(editor.Id == 0 ? $"Add {ActiveLabel}" : $"Edit {ActiveLabel}")</h2><p>Use one consistent form for every organization item.</p></div>
+                    </div>
+
+                    <RadzenTemplateForm TItem="OrganizationEditor" Data="@editor" Submit="@Save" class="organization-form">
+                        <RadzenFormField Text="@($"{ActiveLabel} name")" Variant="Variant.Outlined" Style="width:100%; margin-bottom:5.5px">
+                            <RadzenTextBox @bind-Value="editor.Name" Name="OrganizationName" Placeholder="@($"Enter {ActiveLabel.ToLowerInvariant()} name")" MaxLength="100" Style="width:100%" />
+                            <RadzenRequiredValidator Component="OrganizationName" Text="@($"{ActiveLabel} name is required")" />
+                        </RadzenFormField>
+
+                        @if (activeTab == OrganizationTab.Team)
+                        {
+                            <RadzenFormField Text="Department" Variant="Variant.Outlined" Style="width:100%; margin-bottom:5.5px">
+                                <RadzenDropDown TValue="int?" @bind-Value="editor.DepartmentId" Name="OrganizationDepartment" Data="@departments" TextProperty="Name" ValueProperty="Id" Placeholder="Select department" Style="width:100%" />
+                                <RadzenRequiredValidator Component="OrganizationDepartment" Text="Department is required for every team" />
+                            </RadzenFormField>
+                        }
+
+                        <div class="organization-form-note"><RadzenIcon Icon="info" />@(activeTab == OrganizationTab.Phase ? "Phase names are trimmed and must be unique, ignoring case." : "Names are trimmed and must be unique within their scope.")</div>
+                        <div class="organization-form-actions">
+                            <button type="button" class="holiday-button" disabled="@saving" @onclick="NewEntry">Clear</button>
+                            <RadzenButton ButtonType="ButtonType.Submit" ButtonStyle="ButtonStyle.Primary" class="holiday-button primary" Disabled="@saving"><RadzenIcon Icon="save" />@(saving ? "Saving…" : $"Save {ActiveLabel}")</RadzenButton>
+                        </div>
+                    </RadzenTemplateForm>
+                </section>
+            </div>
+        }
+    </div>
+</main>
+
+@code {
+    private enum OrganizationTab { Department, Team, Role, Phase }
+    private sealed record TabOption(OrganizationTab Key, string Label, string Icon);
+    private sealed class OrganizationEditor { public int Id { get; set; } public string Name { get; set; } = string.Empty; public int? DepartmentId { get; set; } }
+    private static readonly IReadOnlyList<TabOption> Tabs = [
+        new(OrganizationTab.Department, "Department", "account_tree"),
+        new(OrganizationTab.Team, "Team", "groups"),
+        new(OrganizationTab.Role, "Role", "badge"),
+        new(OrganizationTab.Phase, "Phase", "flag")
+    ];
+
+    private IReadOnlyList<Department> departments = [];
+    private IReadOnlyList<Team> teams = [];
+    private IReadOnlyList<Role> roles = [];
+    private IReadOnlyList<PhaseMaster> phases = [];
+    private OrganizationConfigurationAccess access = new(false, false, false, false);
+    private IEnumerable<TabOption> VisibleTabs => Tabs.Where(tab => tab.Key switch
+    {
+        OrganizationTab.Department => access.Departments,
+        OrganizationTab.Team => access.Teams,
+        OrganizationTab.Role => access.Roles,
+        _ => access.Phases
+    });
+    private OrganizationTab activeTab = OrganizationTab.Department;
+    private OrganizationEditor editor = new();
+    private bool loading = true;
+    private bool saving;
+    private string? message;
+    private string? error;
+    private readonly Dictionary<OrganizationTab, string> searches = [];
+    private ElementReference searchInput;
+
+    private string SearchText
+    {
+        get => searches.GetValueOrDefault(activeTab, string.Empty);
+        set => searches[activeTab] = value ?? string.Empty;
+    }
+    private string SearchTerm => SearchText.Trim();
+    private bool HasSearch => SearchTerm.Length > 0;
+    private string ActivePlural => $"{ActiveLabel.ToLowerInvariant()}s";
+    private string SearchPlaceholder => activeTab == OrganizationTab.Team ? "Search teams or departments…" : $"Search {ActivePlural}…";
+    private string SearchResultDescription => HasSearch ? $"{FilteredItemsCount} of {ActiveItemsCount} {ActivePlural}" : $"{ActiveItemsCount} {ActivePlural}";
+    private bool MatchesSearch(string? text) => !HasSearch || text?.Contains(SearchTerm, StringComparison.OrdinalIgnoreCase) == true;
+    private IEnumerable<Department> FilteredDepartments => departments.Where(x => MatchesSearch(x.Name));
+    private IEnumerable<Team> FilteredTeams => teams.Where(x => MatchesSearch(x.Name) || MatchesSearch(x.Department?.Name));
+    private IEnumerable<PhaseMaster> FilteredPhases => phases.Where(x => MatchesSearch(x.Name));
+    private IEnumerable<Role> FilteredRoles => roles.Where(x => MatchesSearch(x.Name));
+    private int FilteredItemsCount => activeTab switch
+    {
+        OrganizationTab.Department => FilteredDepartments.Count(),
+        OrganizationTab.Team => FilteredTeams.Count(),
+        OrganizationTab.Phase => FilteredPhases.Count(),
+        _ => FilteredRoles.Count()
+    };
+
+    private async Task ClearSearch()
+    {
+        SearchText = string.Empty;
+        await searchInput.FocusAsync();
+    }
+
+    private async Task SearchKeyDown(KeyboardEventArgs args)
+    {
+        if (args.Key == "Escape") await ClearSearch();
+    }
+
+    private RenderFragment HighlightSearch(string text) => builder =>
+    {
+        var term = SearchTerm;
+        if (term.Length == 0) { builder.AddContent(0, text); return; }
+        var start = 0;
+        int match;
+        while ((match = text.IndexOf(term, start, StringComparison.OrdinalIgnoreCase)) >= 0)
+        {
+            builder.AddContent(1, text[start..match]);
+            builder.OpenElement(2, "mark");
+            builder.AddContent(3, text.Substring(match, term.Length));
+            builder.CloseElement();
+            start = match + term.Length;
+        }
+        builder.AddContent(4, text[start..]);
+    };
+
+    private TabOption ActiveTab => Tabs.First(x => x.Key == activeTab);
+    private string ActiveLabel => ActiveTab.Label;
+    private string ActiveIcon => ActiveTab.Icon;
+    private int ActiveItemsCount => activeTab switch { OrganizationTab.Department => departments.Count, OrganizationTab.Team => teams.Count, OrganizationTab.Phase => phases.Count, _ => roles.Count };
+    private static string RowKey(OrganizationTab tab, int id) => $"{tab}:{id}";
+
+    protected override async Task OnInitializedAsync() => await Load();
+
+    private async Task Load()
+    {
+        loading = true; error = null;
+        try
+        {
+            var data = await ConfigurationService.GetDataAsync();
+            access = data.Access;
+            if (!VisibleTabs.Any(tab => tab.Key == activeTab) && VisibleTabs.FirstOrDefault() is { } first)
+            {
+                activeTab = first.Key;
+                editor = new();
+            }
+            departments = data.Departments; teams = data.Teams; roles = data.Roles; phases = data.Phases;
+        }
+        catch (Exception ex) { access = new(false, false, false, false); error = ex is UnauthorizedAccessException ? ex.Message : "Organization configuration could not be loaded."; }
+        finally { loading = false; }
+    }
+
+    private void SelectTab(OrganizationTab tab) { if (!VisibleTabs.Any(x => x.Key == tab)) return; activeTab = tab; NewEntry(); }
+    private void NewEntry() { editor = new OrganizationEditor { DepartmentId = activeTab == OrganizationTab.Team ? departments.FirstOrDefault()?.Id : null }; message = null; error = null; }
+    private void EditDepartment(Department item) { activeTab = OrganizationTab.Department; editor = new() { Id = item.Id, Name = item.Name }; }
+    private void EditTeam(Team item) { activeTab = OrganizationTab.Team; editor = new() { Id = item.Id, Name = item.Name, DepartmentId = item.DepartmentId }; }
+    private void EditPhase(PhaseMaster item) { activeTab = OrganizationTab.Phase; editor = new() { Id = item.Id, Name = item.Name }; }
+    private void EditRole(Role item) { activeTab = OrganizationTab.Role; editor = new() { Id = item.Id, Name = item.Name }; }
+
+    private async Task Save(OrganizationEditor _)
+    {
+        saving = true; message = null; error = null;
+        try
+        {
+            var result = activeTab switch
+            {
+                OrganizationTab.Department => await ConfigurationService.SaveDepartmentAsync(editor.Id, editor.Name),
+                OrganizationTab.Team => await ConfigurationService.SaveTeamAsync(editor.Id, editor.Name, editor.DepartmentId ?? 0),
+                OrganizationTab.Phase => await ConfigurationService.SavePhaseAsync(editor.Id, editor.Name),
+                _ => await ConfigurationService.SaveRoleAsync(editor.Id, editor.Name)
+            };
+            if (!result.Succeeded) { error = result.Error; return; }
+            var label = ActiveLabel;
+            await Load();
+            NewEntry();
+            message = $"{label} saved.";
+        }
+        catch (Exception ex) { error = ex is UnauthorizedAccessException ? ex.Message : "The item could not be saved."; }
+        finally { saving = false; }
+    }
+
+    private async Task DeleteDepartment(Department item)
+    {
+        if (await DialogService.Confirm($"Delete {item.Name}?", "Delete department", new ConfirmOptions { OkButtonText = "Delete", CancelButtonText = "Keep" }) != true) return;
+        await DeleteAsync(() => ConfigurationService.DeleteDepartmentAsync(item.Id), "Department");
+    }
+    private async Task DeleteTeam(Team item)
+    {
+        if (await DialogService.Confirm($"Delete {item.Name}?", "Delete team", new ConfirmOptions { OkButtonText = "Delete", CancelButtonText = "Keep" }) != true) return;
+        await DeleteAsync(() => ConfigurationService.DeleteTeamAsync(item.Id), "Team");
+    }
+    private async Task DeletePhase(PhaseMaster item)
+    {
+        if (await DialogService.Confirm($"Delete {item.Name}?", "Delete phase", new ConfirmOptions { OkButtonText = "Delete", CancelButtonText = "Keep", CssClass = "pl-smoky-glass pl-glass-dialog pl-glass-dialog--danger", WrapperCssClass = "pl-glass-dialog-wrapper" }) != true) return;
+        await DeleteAsync(() => ConfigurationService.DeletePhaseAsync(item.Id), "Phase");
+    }
+    private async Task DeleteRole(Role item)
+    {
+        if (await DialogService.Confirm($"Delete {item.Name}?", "Delete role", new ConfirmOptions { OkButtonText = "Delete", CancelButtonText = "Keep" }) != true) return;
+        await DeleteAsync(() => ConfigurationService.DeleteRoleAsync(item.Id), "Role");
+    }
+    private async Task DeleteAsync(Func<Task<OrganizationConfigurationResult>> operation, string label)
+    {
+        saving = true; message = null; error = null;
+        try
+        {
+            var result = await operation();
+            if (!result.Succeeded) { error = result.Error; return; }
+            await Load(); NewEntry(); message = $"{label} deleted.";
+        }
+        catch (Exception ex) { error = ex is UnauthorizedAccessException ? ex.Message : $"The {label.ToLowerInvariant()} could not be deleted."; }
+        finally { saving = false; }
+    }
+}

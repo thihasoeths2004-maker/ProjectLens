@@ -11,18 +11,22 @@ namespace ProjectLens.Application.Services
     {
         private readonly IWBSRepository _wBSRepository;
         private readonly ITaskAuthorization _authorization;
+        private readonly IProjectAuthorization _projects;
 
-        public WBSService(IWBSRepository repository, ITaskAuthorization authorization)
+        public WBSService(IWBSRepository repository, ITaskAuthorization authorization, IProjectAuthorization projects)
         {
             _wBSRepository = repository;
             _authorization = authorization;
+            _projects = projects;
         }
         public async Task<List<ProjectResponseDto>> GetAccessibleActiveProjectsAsync()
         {
             var teamId = await _authorization.GetProjectSelectionTeamAsync();
-            return teamId.HasValue
+            var projects = teamId.HasValue
                 ? await _wBSRepository.GetActiveProjectsByTeamAsync(teamId.Value)
                 : await _wBSRepository.GetActiveProjectsAsync();
+            var allowedIds = (await _projects.GetAccessibleIdsAsync("tasks.view", teamId)).ToHashSet();
+            return projects.Where(x => allowedIds.Contains(x.Id)).ToList();
         }
         public async Task<List<CodePhaseDTO>> GetAllCodePhaseTaskDetailsAsync(int projectId)
         {
@@ -89,7 +93,8 @@ namespace ProjectLens.Application.Services
         public async Task<List<ProjectResponseDto>> GetActiveProjectsByTeamAsync(int teamId)
         {
             await _authorization.EnsureTeamPermissionAsync(teamId, "tasks.view");
-            return await _wBSRepository.GetActiveProjectsByTeamAsync(teamId);
+            var allowedIds = (await _projects.GetAccessibleIdsAsync("tasks.view", teamId)).ToHashSet();
+            return (await _wBSRepository.GetActiveProjectsByTeamAsync(teamId)).Where(x => allowedIds.Contains(x.Id)).ToList();
         }
     }
 }

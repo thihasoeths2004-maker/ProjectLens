@@ -38,7 +38,13 @@ public sealed class TaskAuthorization(ICurrentUserService currentUser, IPermissi
         var context = await GetContextAsync(projectId);
         if (context is null) return TaskPermissionSet.None;
         var (staffId, teamId) = context.Value;
-        return await ReadPermissionsAsync(staffId, teamId);
+        if (!await permissions.HasProjectPermissionAsync(staffId, "tasks.view", projectId)) return TaskPermissionSet.None;
+        return new(true,
+            await permissions.HasProjectPermissionAsync(staffId, "tasks.create", projectId),
+            await permissions.HasProjectPermissionAsync(staffId, "tasks.edit", projectId),
+            await permissions.HasProjectPermissionAsync(staffId, "tasks.delete", projectId),
+            await permissions.HasProjectPermissionAsync(staffId, "tasks.export", projectId),
+            await permissions.HasProjectPermissionAsync(staffId, "tasks.progress.view", projectId));
     }
 
     public async Task<TaskPermissionSet> GetTeamPermissionsAsync(int teamId)
@@ -65,13 +71,13 @@ public sealed class TaskAuthorization(ICurrentUserService currentUser, IPermissi
         ValidatePermissionKey(permissionKey);
         var context = await GetContextAsync(projectId);
         if (context is null) throw Denied();
-        await EnsureStaffPermissionAsync(context.Value.StaffId, context.Value.TeamId, permissionKey);
+        if (!await permissions.HasProjectPermissionAsync(context.Value.StaffId, permissionKey, projectId)) throw Denied();
     }
 
     public async Task<TaskMutationScope> GetMutationScopeAsync(int projectId)
     {
         var actor = await GetContextAsync(projectId) ?? throw Denied();
-        var grants = await ReadPermissionsAsync(actor.StaffId, actor.TeamId);
+        var grants = await GetPermissionsAsync(projectId);
         if (!grants.View) throw Denied();
         var manageAll = await permissions.IsAdministratorAsync(actor.StaffId);
         if (!manageAll)

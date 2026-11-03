@@ -8,9 +8,13 @@ public partial class TaskDetails
 {
     [Inject] private ITaskAuthorization TaskAuthorization { get; set; } = default!;
     private TaskPermissionSet taskPermissions = TaskPermissionSet.None;
+    private bool taskAccessDenied;
+
+    private void OpenAccessibleTasks() => NavigationManager?.NavigateTo("/task-details", forceLoad: true);
 
     private void DenyTaskAccess()
-      {
+    {
+        taskAccessDenied = true;
         taskPermissions = TaskPermissionSet.None;
         CancelPendingFilterReload();
         if (editingRow != null) wbsGrid?.CancelEditRow(editingRow);
@@ -23,7 +27,6 @@ public partial class TaskDetails
         count = countMain = 0;
         InvalidateFilteredExport();
         ClearProgress();
-        //NavigationManager?.NavigateTo("/access-denied");
     }
 
     private async Task<bool> CheckTaskPermissionAsync(int targetProjectId, string permissionKey)
@@ -37,6 +40,7 @@ public partial class TaskDetails
             DenyTaskAccess();
             return false;
         }
+        taskAccessDenied = false;
         var allowed = permissionKey switch
         {
             "tasks.view" => permissions.View,

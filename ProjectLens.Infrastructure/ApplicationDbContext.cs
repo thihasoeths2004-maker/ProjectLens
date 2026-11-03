@@ -133,14 +133,43 @@ namespace ProjectLens.Infrastructure
                 .HasForeignKey(m => m.StaffId)
                 .OnDelete(DeleteBehavior.Restrict);
 
+            modelBuilder.Entity<PhaseMaster>(phase =>
+            {
+                phase.Property(x => x.Name).HasMaxLength(100).IsRequired();
+                phase.Property<string>("NormalizedName").HasMaxLength(100)
+                    .HasComputedColumnSql("UPPER(LTRIM(RTRIM([Name])) COLLATE Latin1_General_100_CI_AS)", stored: true);
+                phase.HasIndex("NormalizedName").IsUnique().HasFilter(null);
+                phase.ToTable(table => table.HasCheckConstraint("CK_PhaseMasters_Name", "LEN(LTRIM(RTRIM([Name]))) > 0"));
+                phase.HasMany(x => x.Projects).WithOne(x => x.PhaseMaster)
+                    .HasForeignKey(x => x.PhaseMasterId).OnDelete(DeleteBehavior.Restrict);
+            });
+
             modelBuilder.Entity<Department>()
                 .HasIndex(department => department.Name)
                 .IsUnique();
 
+            modelBuilder.Entity<Role>(role =>
+            {
+                role.Property(x => x.Name).HasMaxLength(200).IsRequired();
+                role.Property<string>("NormalizedName").HasMaxLength(200)
+                    .HasComputedColumnSql("UPPER(LTRIM(RTRIM([Name])) COLLATE Latin1_General_100_CI_AS)", stored: true);
+                role.HasIndex("NormalizedName").IsUnique().HasFilter(null);
+                role.ToTable(table => table.HasCheckConstraint("CK_Roles_Name", "LEN(LTRIM(RTRIM([Name]))) > 0"));
+            });
+
+            modelBuilder.Entity<Team>()
+                .HasOne(team => team.Department)
+                .WithMany(department => department.Teams)
+                .HasForeignKey(team => team.DepartmentId)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            modelBuilder.Entity<Team>()
+                .HasIndex(team => team.DepartmentId);
+
             modelBuilder.Entity<TeamMember>()
-                .HasOne(member => member.Department)
-                .WithMany(department => department.TeamMembers)
-                .HasForeignKey(member => member.DepartmentId)
+                .HasOne(member => member.Team)
+                .WithMany(team => team.Members)
+                .HasForeignKey(member => member.TeamId)
                 .OnDelete(DeleteBehavior.Restrict);
 
 
@@ -159,7 +188,19 @@ namespace ProjectLens.Infrastructure
             modelBuilder.Entity<Permission>().Property(x => x.Module).HasMaxLength(100);
             modelBuilder.Entity<Permission>().Property(x => x.Description).HasMaxLength(500);
             modelBuilder.Entity<Permission>().HasIndex(x => x.Key).IsUnique();
-            modelBuilder.Entity<RoleTeamPermission>().HasIndex(x => new { x.RoleId, x.TeamId, x.PermissionId }).IsUnique();
+            modelBuilder.Entity<RoleTeamPermission>().Property(x => x.IsDelegated).HasDefaultValue(false);
+            modelBuilder.Entity<RoleTeamPermission>().HasIndex(x => new { x.RoleId, x.TeamId, x.PermissionId })
+                .IsUnique().HasFilter("[ProjectId] IS NULL AND [StaffId] IS NULL");
+            modelBuilder.Entity<RoleTeamPermission>().HasIndex(x => new { x.RoleId, x.TeamId, x.ProjectId, x.PermissionId })
+                .IsUnique().HasFilter("[ProjectId] IS NOT NULL AND [StaffId] IS NULL");
+            modelBuilder.Entity<RoleTeamPermission>().HasIndex(x => new { x.StaffId, x.TeamId, x.RoleId, x.PermissionId })
+                .IsUnique().HasFilter("[StaffId] IS NOT NULL AND [ProjectId] IS NULL");
+            modelBuilder.Entity<RoleTeamPermission>().HasIndex(x => new { x.StaffId, x.TeamId, x.RoleId, x.ProjectId, x.PermissionId })
+                .IsUnique().HasFilter("[StaffId] IS NOT NULL AND [ProjectId] IS NOT NULL");
+            modelBuilder.Entity<RoleTeamPermission>().HasOne(x => x.Staff).WithMany().HasForeignKey(x => x.StaffId)
+                .OnDelete(DeleteBehavior.NoAction);
+            modelBuilder.Entity<RoleTeamPermission>().HasOne(x => x.Project).WithMany().HasForeignKey(x => x.ProjectId)
+                .OnDelete(DeleteBehavior.NoAction);
             modelBuilder.Entity<RoleTeamPermission>().HasOne(x => x.Role).WithMany().HasForeignKey(x => x.RoleId).OnDelete(DeleteBehavior.Cascade);
             modelBuilder.Entity<RoleTeamPermission>().HasOne(x => x.Team).WithMany().HasForeignKey(x => x.TeamId).OnDelete(DeleteBehavior.Cascade);
             modelBuilder.Entity<RoleTeamPermission>().HasOne(x => x.Permission).WithMany(x => x.RoleTeamPermissions).HasForeignKey(x => x.PermissionId).OnDelete(DeleteBehavior.Cascade);

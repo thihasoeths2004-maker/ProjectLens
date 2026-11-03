@@ -113,9 +113,12 @@
                         }
                         <footer class="phase-card-footer">
                             <span><span class="material-icons" aria-hidden="true">layers</span>Phase-specific fields</span>
+                            @if (CanConfigure)
+                            {
                             <button type="button" class="phase-button phase-button--primary" @onclick="() => ConfigurePhase(phase.Id)" aria-label="@($"Configure custom fields for {phase.Name}")">
                                 <span class="material-icons" aria-hidden="true">settings</span>Configure
                             </button>
+                            }
                         </footer>
                     </article>
                 }
@@ -127,6 +130,7 @@
 @code {
     [Parameter] public int ProjectId { get; set; }
     [Parameter] public EventCallback<int> OnConfigure { get; set; }
+    [Parameter] public bool CanConfigure { get; set; }
     private List<ProjectPhaseDto> Phases = [];
     private Dictionary<int, List<ProjectPhaseCustomFieldDto>> CustomFields = [];
     private bool loading = true;
@@ -198,6 +202,7 @@
 
     private async Task ConfigurePhase(int phaseId)
     {
+        if (!CanConfigure) return;
         var projectId = ProjectId;
         await OnConfigure.InvokeAsync(phaseId);
         if (projectId == ProjectId) await LoadPhases();

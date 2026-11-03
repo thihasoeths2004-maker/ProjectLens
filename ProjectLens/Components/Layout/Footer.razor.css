@@ -34,6 +34,19 @@
     font-size: .6875rem;
 }
 
+.projectlens-footer__about {
+    margin-left: auto;
+    color: #376ba4;
+    font-size: .75rem;
+    text-underline-offset: 3px;
+}
+
+.projectlens-footer__about:focus-visible {
+    outline: 2px solid #376ba4;
+    outline-offset: 4px;
+    border-radius: 2px;
+}
+
 @supports ((backdrop-filter: blur(10px)) or (-webkit-backdrop-filter: blur(10px))) {
     .projectlens-footer {
         background-color: rgba(238, 242, 247, .72);

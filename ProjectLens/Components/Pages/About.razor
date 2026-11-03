@@ -1,0 +1,173 @@
+@page "/about"
+@attribute [Authorize]
+@implements IAsyncDisposable
+@inject IJSRuntime JS
+
+<PageTitle>@Text("Title")</PageTitle>
+<link href="@Assets["css/about-language-menu.css"]" rel="stylesheet" />
+
+<article class="about-page" lang="@language" aria-labelledby="about-title">
+    <div class="about-language">
+        <span class="material-icons" aria-hidden="true">translate</span>
+        <label id="about-language-label" for="about-language-control" @onclick="FocusLanguageAsync" @onclick:preventDefault>@Text("Language")</label>
+        <RadzenDropDown @ref="languageSelector" TValue="string" id="about-language-control" Name="about-language"
+                        Value="@language" Change="ChangeLanguageAsync" Data="@Languages"
+                        TextProperty="@nameof(LanguageOption.Name)" ValueProperty="@nameof(LanguageOption.Code)"
+                        aria-labelledby="about-language-label" class="about-language-dropdown"
+                        PopupStyle="--about-language-menu: 1; max-height: 240px">
+            <Template Context="option">
+                @{ var item = (LanguageOption)option; }
+                <span class="about-language-option" lang="@item.Code">@item.Name</span>
+            </Template>
+            <ValueTemplate Context="option">
+                @{ var item = (LanguageOption)option; }
+                <span class="about-language-option" lang="@item.Code">@item.Name</span>
+            </ValueTemplate>
+        </RadzenDropDown>
+    </div>
+
+    <section class="about-hero" aria-labelledby="about-title">
+        <div class="about-hero-copy">
+            <h1 id="about-title">@Text("Heading1")</h1>
+            <p class="about-subtitle">@Text("Subtitle")</p>
+            <p class="about-intro">@Text("Intro")</p>
+        </div>
+        <div class="about-illustration" aria-hidden="true">
+            <div class="about-flow">
+                <div class="about-workbooks">
+                    <div class="about-sheet"></div><div class="about-sheet"></div>
+                    <div class="about-sheet"><span class="material-icons">table_chart</span><i></i><i></i><i></i></div>
+                </div>
+                <span class="material-icons about-arrow">east</span>
+                <div class="about-lens"><img src="@Assets["images/projectlens-icon.png"]" width="68" height="68" alt="" /></div>
+                <span class="material-icons about-arrow">east</span>
+                <div class="about-overview">
+                    <div class="about-overview-top"><i></i><i></i><i></i></div>
+                    <div class="about-overview-bars"><i></i><i></i><i></i><i></i></div>
+                    <div class="about-overview-symbols"><span class="material-icons">schedule</span><span class="material-icons">fact_check</span></div>
+                </div>
+            </div>
+            <div class="about-flow-labels"><span>@Text("Workbooks")</span><strong>@Text("Lens")</strong><span>@Text("Overview")</span></div>
+        </div>
+    </section>
+
+    <section class="about-section about-origin" aria-labelledby="about-origin-title">
+        <h2 id="about-origin-title">@Text("Heading2")</h2>
+        <p>@Text("Origin")</p>
+    </section>
+
+    <section class="about-section about-functions" aria-labelledby="about-capabilities-title">
+        <h2 id="about-capabilities-title">@Text("Heading3")</h2>
+        <div class="about-capabilities">
+            @for (var i = 0; i < CapabilityIcons.Length; i++)
+            {
+                <div class="about-capability">
+                    <span class="about-capability-icon @(i == 5 ? "about-capability-icon--atlas" : "material-icons")" aria-hidden="true">
+                        @if (i == 5)
+                        {
+                            <svg class="about-atlas-mark" viewBox="0 0 40 40" fill="none">
+                                <path d="M8 30 20 7l12 23M13 23h14" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" />
+                                <path class="about-atlas-orbit" d="M5 23c5 7 21 10 30-4" stroke-width="2.4" stroke-linecap="round" />
+                                <circle class="about-atlas-node" cx="34" cy="18" r="2.6" />
+                            </svg>
+                        }
+                        else
+                        {
+                            @CapabilityIcons[i]
+                        }
+                    </span>
+                    <h3>@Text($"Capability{i}Title")</h3>
+                    <p>@Text($"Capability{i}Description")</p>
+                </div>
+            }
+        </div>
+        <p class="about-atlas-note">@Text("AtlasNote")</p>
+    </section>
+
+    <section class="about-purpose" aria-labelledby="about-purpose-title">
+        <h2 id="about-purpose-title">@Text("Heading4")</h2>
+        <p>@Text("Purpose")</p>
+    </section>
+
+    <section class="about-section about-credits" aria-labelledby="about-developers-title">
+        <div class="about-credits-heading">
+            <h2 id="about-developers-title">@Text("Heading5")</h2>
+            <span class="about-team" lang="en"><span class="material-icons" aria-hidden="true">terminal</span>FAIMS-IT</span>
+        </div>
+        <ul class="about-developers" lang="en">
+            @for (var i = 0; i < AboutContent.Developers.Length; i++)
+            {
+                <li><span class="about-initials" aria-hidden="true">@DeveloperInitials[i]</span><span class="about-developer-name">@AboutContent.Developers[i]</span><span class="about-developer-symbol material-icons" aria-hidden="true">code</span></li>
+            }
+        </ul>
+    </section>
+
+    <section class="about-section about-foundation" aria-labelledby="about-technologies-title">
+        <h2 id="about-technologies-title">@Text("Heading6")</h2>
+        <div class="about-technologies">
+            @for (var i = 0; i < 9; i++)
+            {
+                <details>
+                    <summary><span lang="en">@Text($"Technology{i}Title")</span><span class="about-technology-icon material-icons" aria-hidden="true">@TechnologyIcons[i]</span><span class="about-disclosure-icon material-icons" aria-hidden="true">expand_more</span></summary>
+                    <p>@Text($"Technology{i}Description")</p>
+                </details>
+            }
+        </div>
+    </section>
+</article>
+
+@code {
+    private sealed record LanguageOption(string Code, string Name);
+    private static readonly LanguageOption[] Languages =
+        [new("en", "English"), new("my", "မြန်မာ"), new("ja", "日本語")];
+    private static readonly string[] CapabilityIcons = ["folder_open", "query_stats", "fact_check", "table_chart", "filter_alt", "auto_awesome"];
+    private static readonly string[] DeveloperInitials = ["NZ", "TS", "AO", "AM"];
+    private static readonly string[] TechnologyIcons = ["terminal", "web", "widgets", "language", "account_tree", "storage", "table_view", "auto_awesome", "alternate_email"];
+    private string language = "en";
+    private RadzenDropDown<string>? languageSelector;
+    private IJSObjectReference? module;
+    private bool languageChanged;
+
+    private string Text(string key) => AboutContent.Get(language, key);
+
+    private async Task FocusLanguageAsync()
+    {
+        if (languageSelector is not null) await languageSelector.FocusAsync();
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender) return;
+        try
+        {
+            module = await JS.InvokeAsync<IJSObjectReference>("import", "./Components/Pages/About.razor.js");
+            var remembered = await module.InvokeAsync<string>("readLanguage");
+            if (!languageChanged && AboutContent.IsSupported(remembered)) language = remembered;
+            if (languageChanged) await module.InvokeVoidAsync("writeLanguage", language);
+            StateHasChanged();
+        }
+        catch (JSException) { /* Storage or interop failure must not prevent reading or switching. */ }
+    }
+
+    private async Task ChangeLanguageAsync(object? value)
+    {
+        var selected = value as string;
+        language = AboutContent.IsSupported(selected) ? selected! : "en";
+        languageChanged = true;
+        try
+        {
+            if (module is not null)
+            {
+                await module.InvokeVoidAsync("writeLanguage", language);
+            }
+        }
+        catch (JSException) { /* The current visit remains usable if persistence fails. */ }
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        if (module is null) return;
+        try { await module.DisposeAsync(); }
+        catch (JSDisconnectedException) { }
+    }
+}

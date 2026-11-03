@@ -10,16 +10,19 @@ namespace ProjectLens.Application.Services
     public class ProjectPhaseService : IProjectPhaseService
     {
         private readonly IProjectPhaseRepository _repository;
+        private readonly IProjectAuthorization _authorization;
 
         public ProjectPhaseService(
-            IProjectPhaseRepository repository)
+            IProjectPhaseRepository repository, IProjectAuthorization authorization)
         {
             _repository = repository;
+            _authorization = authorization;
         }
 
 
         public async Task<List<ProjectPhaseDto>> GetByProjectIdAsync(int projectId)
         {
+            await _authorization.EnsureReadAsync(projectId);
             var phases = await _repository.GetByProjectIdAsync(projectId);
 
 
@@ -43,6 +46,7 @@ namespace ProjectLens.Application.Services
 
             if (phase == null)
                 return null;
+            await _authorization.EnsureReadAsync(phase.ProjectId);
 
             return new ProjectPhaseDto
             {

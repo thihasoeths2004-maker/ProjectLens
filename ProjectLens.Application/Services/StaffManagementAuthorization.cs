@@ -59,12 +59,15 @@ public sealed class StaffManagementAuthorization(
             if (role is null || string.Equals(role.Name, "Administrator", StringComparison.OrdinalIgnoreCase)) throw Denied();
             if (target is null || target.PrimaryRoleId != roleId || target.PrimaryTeamId != teamId)
             {
+                if (string.Equals(role.Name, ProjectLens.Domain.Entities.PermissionScope.ProjectManagerRole, StringComparison.OrdinalIgnoreCase)) throw Denied();
                 if (teamId is null or <= 0) throw Denied();
                 // A manager may assign only permissions they already hold in the destination team.
                 var selection = await permissions.GetSelectionAsync(roleId.Value, [teamId.Value], cancellationToken);
                 var definitions = await permissions.GetPermissionsAsync(cancellationToken);
                 foreach (var definition in definitions.Where(d => selection.Any(s => s.PermissionId == d.Id && s.IsSelected == true)))
                     if (!await permissions.HasPermissionAsync(actorId.Value, definition.Key, teamId, cancellationToken)) throw Denied();
+                foreach (var projectId in await permissions.GetProjectSelectionAsync(roleId.Value, teamId.Value, cancellationToken))
+                    if (!await permissions.HasProjectPermissionAsync(actorId.Value, "projects.view", projectId, cancellationToken)) throw Denied();
             }
         }
     }

@@ -17,6 +17,23 @@
 {
     <WBSLoadingPage />
 }
+@if (!isPageLoading && taskAccessDenied)
+{
+    <section class="wbs-access-denied pl-smoky-glass pl-glass-message pl-glass-dialog--frosted"
+             role="alert" aria-labelledby="wbs-access-denied-title">
+        <span class="wbs-access-denied-icon material-symbols-rounded" aria-hidden="true">lock</span>
+        <div class="wbs-access-denied-copy">
+            <h1 id="wbs-access-denied-title">Access denied</h1>
+            <p>You don’t have permission to view tasks for this project.</p>
+            <p>Open an accessible project, or ask your project manager to review your access.</p>
+        </div>
+        <div class="wbs-access-denied-actions">
+            <a class="pl-glass-button wbs-access-denied-primary" href="/task-details" data-enhance-nav="false"
+               @onclick="OpenAccessibleTasks" @onclick:preventDefault="true">Open accessible tasks</a>
+            <a class="pl-glass-button" href="/">Back to dashboard</a>
+        </div>
+    </section>
+}
 @if (taskPermissions.View)
 {
 <div class="wbs-toolbar-shell">

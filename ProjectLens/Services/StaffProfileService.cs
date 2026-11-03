@@ -39,7 +39,7 @@ public sealed class StaffProfileService(
                     .ThenByDescending(member => member.Id)
                     .Select(member => new
                     {
-                        Department = member.Department.Name,
+                        Department = member.Team.Department.Name,
                         Team = member.Team.Name,
                         Role = member.Role.Name
                     }).FirstOrDefault()

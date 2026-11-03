@@ -1,3 +1,78 @@
+.wbs-access-denied {
+    width: min(100%, 640px);
+    margin: clamp(24px, 7vh, 72px) auto;
+    padding: clamp(24px, 4vw, 40px);
+    display: grid;
+    gap: 24px;
+}
+
+.wbs-access-denied-icon {
+    display: grid;
+    place-items: center;
+    width: 52px;
+    height: 52px;
+    border: 1px solid var(--pl-confirm-control-line);
+    border-radius: 16px;
+    background: var(--pl-glass-button-surface);
+    color: var(--pl-glass-focus);
+    font-size: 26px;
+}
+
+.wbs-access-denied-copy h1 {
+    margin: 0 0 12px;
+    color: var(--pl-glass-ink);
+    font-size: clamp(24px, 3vw, 28px);
+    font-weight: 700;
+    line-height: 1.2;
+}
+
+.wbs-access-denied-copy p {
+    margin: 8px 0 0;
+    font-size: 14px;
+    line-height: 1.6;
+}
+
+.wbs-access-denied-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+}
+
+.wbs-access-denied-actions a {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 44px;
+    padding: 10px 16px;
+    border: 1px solid var(--pl-confirm-control-line);
+    border-radius: 12px;
+    background: var(--pl-glass-button-surface);
+    box-shadow: var(--pl-glass-button-shadow);
+    color: var(--pl-glass-ink);
+    font-size: 14px;
+    font-weight: 600;
+    line-height: 1.4;
+    text-decoration: none;
+}
+
+.wbs-access-denied-actions a:hover {
+    background: var(--pl-glass-button-hover);
+    border-color: var(--pl-glass-focus);
+}
+
+.wbs-access-denied-actions .wbs-access-denied-primary {
+    background: var(--pl-glass-primary-surface);
+    border-color: #315987;
+    color: #fff;
+}
+
+.wbs-access-denied-actions .wbs-access-denied-primary:hover { background: #234b80; }
+.wbs-access-denied-actions a:focus-visible { outline: 3px solid var(--pl-glass-focus); outline-offset: 3px; }
+
+@media (max-width: 480px) {
+    .wbs-access-denied-actions a { width: 100%; }
+}
+
 /* Match External Review's Add finding finish without restyling other actions. */
 .task-details-page ::deep .wbs-header .rz-button.wbs-add-task:not(:disabled) {
     --wbs-frost-background: var(--rz-info-dark);

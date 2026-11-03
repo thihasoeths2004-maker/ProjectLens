@@ -29,7 +29,7 @@ namespace ProjectLens.Application.Services
                     Id = tm.StaffId,
                     FullName = tm.Staff.Name,
                     RoleName = tm.Role.Name,
-                    DepartmentName = tm.Department.Name
+                    DepartmentName = tm.Team.Department.Name
                 })
                 .Distinct()
                 .ToListAsync();

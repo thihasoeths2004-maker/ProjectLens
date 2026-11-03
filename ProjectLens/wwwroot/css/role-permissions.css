@@ -16,6 +16,8 @@
 }
 .permission-page .permission-field { display: flex; flex-direction: column; align-items: stretch; gap: 8px; min-width: 0; }
 .permission-page .permission-field > label { color: var(--hg-muted); font-size: 12px; font-weight: 650; }
+.permission-page .permission-project-field { margin-bottom: 24px; }
+.permission-page .permission-project-field > small { color: var(--hg-muted); font-size: 12px; line-height: 1.6; }
 .permission-page .permission-select { width: 100%; max-width: 100%; }
 .permission-page .permission-select .rz-dropdown-label { line-height: 20px; white-space: normal; overflow-wrap: anywhere; }
 /* Holiday's zero outer padding leaves Radzen chips at the top of the control. */

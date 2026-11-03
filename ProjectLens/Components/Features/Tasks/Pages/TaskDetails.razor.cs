@@ -193,6 +193,7 @@ namespace ProjectLens.Components.Features.Tasks.Pages
             else
             {
                 // Successful selector authorization can legitimately return no projects.
+                taskAccessDenied = false;
                 taskPermissions = new(true, false, false, false, false);
                 allWBSTasks = new List<WBSGridRowDTO>();
             }

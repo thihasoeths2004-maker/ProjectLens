@@ -12,17 +12,21 @@ namespace ProjectLens.Application.Services
         private readonly IProjectRepository _repository;
         private readonly IMemberAssignedProjectRepository _memberRepository;
         private readonly IProjectPhaseRepository _projectPhaseRepository;
+        private readonly IProjectAuthorization _authorization;
 
-        public ProjectService(IProjectRepository repository, IMemberAssignedProjectRepository memberRepository, IProjectPhaseRepository projectPhaseRepository)
+        public ProjectService(IProjectRepository repository, IMemberAssignedProjectRepository memberRepository, IProjectPhaseRepository projectPhaseRepository,
+            IProjectAuthorization authorization)
         {
             _repository = repository;
             _memberRepository = memberRepository;
             _projectPhaseRepository = projectPhaseRepository;
+            _authorization = authorization;
         }
 
         public async Task<IEnumerable<ProjectResponseDto>> GetAllProjectsAsync()
         {
-            var projects = await _repository.GetAllAsync();
+            var allowedIds = (await _authorization.GetAccessibleIdsAsync("projects.view")).ToHashSet();
+            var projects = (await _repository.GetAllAsync()).Where(x => allowedIds.Contains(x.Id));
 
             // Map Entity list to Response DTO list
             return projects.Select(p => new ProjectResponseDto
@@ -46,6 +50,7 @@ namespace ProjectLens.Application.Services
 
         public async Task<ProjectResponseDto?> GetProjectByIdAsync(int id)
         {
+            await _authorization.EnsureReadAsync(id);
             var p = await _repository.GetByIdAsync(id);
             if (p == null) return null;
 
@@ -72,6 +77,7 @@ namespace ProjectLens.Application.Services
     ProjectSaveRequestDto dto,
     int currentUserId)
         {
+            await _authorization.EnsureTeamManagementAsync(dto.TeamId, currentUserId, requireTeamGrant: true);
             ValidateProjectDates(dto);
 
             var project = new Project
@@ -151,6 +157,9 @@ namespace ProjectLens.Application.Services
             if (project == null)
                 throw new Exception("Project not found");
 
+            await _authorization.EnsureAsync(id, "projects.manage");
+            await _authorization.EnsureTeamManagementAsync(project.TeamId, currentUserId);
+            if (dto.TeamId != project.TeamId) throw new UnauthorizedAccessException("A project cannot be moved between teams through this form.");
             ValidateProjectDates(dto);
 
             // Update project fields first.
@@ -248,6 +257,7 @@ namespace ProjectLens.Application.Services
 
         public async Task<List<int>> GetAssignedMemberIdsAsync(int projectId)
         {
+            await _authorization.EnsureReadAsync(projectId);
             var project = await _repository.GetByIdWithMembersAsync(projectId);
 
             if (project == null)
@@ -262,10 +272,18 @@ namespace ProjectLens.Application.Services
                 .ToList();
         }
 
+        public async Task DeleteProjectAsync(int id)
+        {
+            await _authorization.EnsureAsync(id, "projects.manage");
+            await _repository.DeleteAsync(id);
+            await _repository.SaveChangesAsync();
+        }
+
         public async Task<IEnumerable<ProjectResponseDto>> GetProjectsByTeamIdAsync(int teamId)
         {
             // Make sure your IProjectRepository has a way to get projects by TeamId, or filter via GetAllAsync()
-            var projects = await _repository.GetAllAsync();
+            var allowedIds = (await _authorization.GetAccessibleIdsAsync("projects.view", teamId)).ToHashSet();
+            var projects = (await _repository.GetAllAsync()).Where(x => allowedIds.Contains(x.Id));
 
             return projects
                 .Where(p => p.TeamId == teamId)
@@ -288,6 +306,7 @@ namespace ProjectLens.Application.Services
         }
         public async Task<List<int>> GetAssignedPhaseIdsAsync(int projectId)
         {
+            await _authorization.EnsureReadAsync(projectId);
             var phases = await _projectPhaseRepository.GetByProjectIdAsync(projectId);
 
             return phases
@@ -297,7 +316,9 @@ namespace ProjectLens.Application.Services
 
         public async Task<IEnumerable<ProjectResponseDto>> GetProjectsByStaffIdAsync(int staffId)
         {
-            var projects = await _repository.GetByStaffIdAsync(staffId);
+            // Authorization is based on the authenticated actor, never the caller-supplied staff ID.
+            var allowedIds = (await _authorization.GetAccessibleIdsAsync("projects.view")).ToHashSet();
+            var projects = (await _repository.GetAllAsync()).Where(x => allowedIds.Contains(x.Id));
 
             return projects.Select(p => new ProjectResponseDto
             {

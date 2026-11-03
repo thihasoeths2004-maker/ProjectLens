@@ -1,0 +1,290 @@
+.about-page {
+    --about-ink: #182b43;
+    --about-muted: #53667d;
+    --about-line: #e0e8f0;
+    --about-accent: #265fb1;
+    max-width: 1160px;
+    min-width: 0;
+    margin: 0 auto;
+    color: var(--about-ink);
+    font: 400 .9375rem/1.85 Inter, "Segoe UI", "Myanmar Text", "Yu Gothic UI", Meiryo, sans-serif;
+    overflow-wrap: anywhere;
+}
+
+.about-page *, .about-page *::before, .about-page *::after { box-sizing: border-box; }
+.about-page[lang="my"] { line-height: 2.15; }
+.about-page h1, .about-page h2, .about-page h3 { color: var(--about-ink); font-weight: 600; text-wrap: balance; }
+.about-page h1 { font-size: clamp(1.9rem, 3.15vw, 2.9rem); line-height: 1.25; letter-spacing: -.045em; margin: 0 0 18px; }
+.about-page h2 { font-size: 1.4rem; line-height: 1.6; letter-spacing: -.025em; margin: 0 0 14px; }
+.about-page h3 { line-height: 1.7; letter-spacing: -.015em; }
+.about-page[lang="my"] h1, .about-page[lang="my"] h2, .about-page[lang="my"] h3 { line-height: 1.9; letter-spacing: normal; }
+.about-page[lang="ja"] h1, .about-page[lang="ja"] h2, .about-page[lang="ja"] h3 { letter-spacing: normal; }
+.about-page p { margin: 0; color: var(--about-muted); }
+
+/* Solid, lightweight surfaces without nested blur. */
+.about-language {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    flex-wrap: wrap;
+    gap: 6px 10px;
+    width: fit-content;
+    max-width: 100%;
+    margin: 0 0 18px auto;
+    padding: 5px 6px 5px 14px;
+    border: 1px solid var(--about-line);
+    border-radius: 18px;
+    background: #fff;
+    box-shadow: 0 3px 12px #182b4304;
+    font-size: .8125rem;
+    color: var(--about-muted);
+}
+.about-language > .material-icons { display: grid; place-items: center; width: 34px; height: 34px; border: 1px solid #e1eaf4; border-radius: 11px; background: linear-gradient(155deg, #f8fbff, #edf4fb); font-size: 18px; color: #168bba; }
+.about-language label { margin: 0; color: var(--about-muted); font: inherit; cursor: pointer; }
+.about-language ::deep .about-language-dropdown {
+    display: inline-flex;
+    align-items: center;
+    width: 126px;
+    min-width: 0;
+    max-width: 100%;
+    min-height: 44px;
+    height: 44px;
+    padding: 0;
+    font: inherit;
+    line-height: 1.8;
+    color: var(--about-ink);
+    background: linear-gradient(155deg, #fbfdff, #edf4fb);
+    border: 1px solid #d9e5f1;
+    border-radius: 14px;
+    box-shadow: inset 0 1px 0 #ffffffed, 0 2px 4px #08183209;
+    cursor: pointer;
+}
+.about-language ::deep .about-language-dropdown .rz-dropdown-label { display: flex; align-items: center; flex: 1 1 auto; min-width: 0; height: 42px; min-height: 42px; padding: 0 10px; font: inherit; color: inherit; }
+.about-language ::deep .about-language-dropdown .rz-dropdown-trigger { position: static; display: flex; align-items: center; justify-content: center; flex: 0 0 30px; width: 30px; height: 100%; color: #496383; }
+.about-language ::deep .about-language-dropdown[aria-expanded="true"] .rz-dropdown-trigger { transform: rotate(180deg); }
+.about-language ::deep .about-language-dropdown.rz-dropdown:not(.rz-state-disabled):is(:focus, :focus-visible, :focus-within) { outline: 2px solid #1c61d2; outline-offset: 3px; border-color: #a9c6df; box-shadow: inset 0 1px 0 #ffffffed; }
+.about-language-option { font: 400 .875rem/1.9 Inter, "Segoe UI", "Myanmar Text", "Yu Gothic UI", Meiryo, sans-serif; }
+.about-page summary:focus-visible { outline: 3px solid var(--about-accent); outline-offset: 4px; }
+
+.about-hero {
+    position: relative;
+    isolation: isolate;
+    display: grid;
+    grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
+    align-items: center;
+    gap: 36px;
+    padding: 44px 38px;
+    margin-bottom: 10px;
+    border: 1px solid #294464;
+    border-radius: 26px;
+    background: radial-gradient(ellipse at 98% 4%, #146c803b, transparent 62%), linear-gradient(125deg, #101e33, #172c47 72%, #17374b);
+    box-shadow: 0 12px 32px #12263f0c, inset 0 1px 0 #ffffff0d;
+    overflow: hidden;
+}
+.about-hero::before {
+    content: "";
+    position: absolute;
+    z-index: -1;
+    inset: 0;
+    background-image: linear-gradient(#91c6f008 1px, transparent 1px), linear-gradient(90deg, #91c6f008 1px, transparent 1px);
+    background-size: 32px 32px;
+    mask-image: linear-gradient(90deg, transparent 25%, #000);
+    pointer-events: none;
+}
+.about-hero-copy { min-width: 0; }
+.about-hero-copy::before {
+    content: "";
+    display: block;
+    width: 38px;
+    height: 4px;
+    margin-bottom: 22px;
+    border-radius: 4px;
+    background: linear-gradient(90deg, #64dce2, #8bbaff);
+}
+.about-hero h1 { color: #f5f9ff; }
+.about-page .about-subtitle { font-size: .875rem; color: #94dce6; font-weight: 500; margin-bottom: 20px; }
+.about-page .about-intro { max-width: 40em; color: #c4d2e4; line-height: 1.95; }
+.about-page[lang="my"] .about-intro { line-height: 2.2; }
+
+.about-illustration {
+    position: relative;
+    padding: 30px 18px 24px;
+    border: 1px solid #8bb4d738;
+    border-radius: 20px;
+    background: linear-gradient(145deg, #ffffff0e, #ffffff04);
+    box-shadow: inset 0 1px 0 #ffffff0c, 0 8px 24px #030c1914;
+}
+.about-flow { display: grid; grid-template-columns: minmax(0, 1fr) 16px minmax(0, 1fr) 16px minmax(0, 1fr); align-items: center; gap: 4px; min-height: 118px; }
+.about-arrow { color: #88b5d4; font-size: 16px; }
+.about-workbooks { position: relative; width: 54px; height: 72px; margin: auto; }
+.about-sheet { position: absolute; inset: 5px 0; background: #e6eff8; border: 1px solid #bfcee0; border-radius: 7px; transform: rotate(-13deg) translateX(-9px); }
+.about-sheet:nth-child(2) { transform: rotate(11deg) translateX(7px); background: #a9c2d8; }
+.about-sheet:last-child { transform: none; padding: 8px; background: #f9fcff; border-color: #f9fcff; box-shadow: 0 4px 12px #07142626; }
+.about-sheet .material-icons { font-size: 19px; color: #2b8078; display: block; margin-bottom: 6px; }
+.about-sheet i { display: block; height: 3px; background: #d5e1ec; border-radius: 2px; margin-bottom: 4px; }
+.about-lens {
+    position: relative;
+    display: grid;
+    place-items: center;
+    width: 84px;
+    max-width: 100%;
+    aspect-ratio: 1;
+    margin: auto;
+}
+.about-lens img { display: block; width: 100%; height: 100%; object-fit: contain; }
+.about-overview { width: 78px; border: 1px solid #a5c7e25c; border-radius: 10px; padding: 9px; margin: auto; background: #f3f9ff; box-shadow: 0 5px 16px #07142626; }
+.about-overview-top { display: flex; gap: 3px; padding-bottom: 7px; border-bottom: 1px solid #d5e1ec; }
+.about-overview-top i { width: 4px; height: 4px; border-radius: 50%; background: #86a0b9; }
+.about-overview-bars { height: 40px; display: flex; align-items: flex-end; gap: 5px; padding: 9px 2px 0; }
+.about-overview-bars i { flex: 1; background: linear-gradient(0deg, #518ccb, #80bfdd); border-radius: 3px 3px 0 0; }
+.about-overview-bars i:nth-child(1) { height: 38%; }
+.about-overview-bars i:nth-child(2) { height: 62%; }
+.about-overview-bars i:nth-child(3) { height: 50%; }
+.about-overview-bars i:nth-child(4) { height: 92%; background: linear-gradient(0deg, #318b91, #66bcb8); }
+.about-overview-symbols { display: flex; justify-content: space-between; color: #327c73; margin-top: 7px; }
+.about-overview-symbols .material-icons { font-size: 14px; }
+.about-flow-labels { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); text-align: center; gap: 10px; margin-top: 14px; color: #c4d2e4; font-size: .75rem; line-height: 1.9; }
+.about-flow-labels strong { color: #e2f6ff; font-weight: 600; }
+
+/* Reuse the approved frost paint; individual sections retain their layout. */
+.about-origin, .about-functions, .about-purpose, .about-credits, .about-foundation {
+    padding: 20px;
+    border: 1px solid #d4dfe9;
+    border-radius: 20px;
+    background: radial-gradient(ellipse at 100% 0, #d6e9f2b3, transparent 65%), linear-gradient(145deg, #edf2f7, #dfe8f1);
+    box-shadow: inset 0 1px 0 #ffffffed, inset 0 -1px 0 #c2d0df40;
+}
+.about-capability, .about-developers li, .about-technologies details {
+    min-width: 0;
+    background: radial-gradient(ellipse at 100% 0, #d4e7f440, transparent 70%), linear-gradient(145deg, #ffffffbf, #f1f6fb8c);
+    border: 1px solid #ffffffed;
+    border-radius: 14px;
+    box-shadow: inset 0 1px 0 #fff, inset 0 -1px 0 #bfcedd24, 0 5px 16px #263f5910;
+}
+.about-origin p, .about-purpose p {
+    padding: 12px 14px;
+    border: 1px solid #ffffffed;
+    border-radius: 14px;
+    background: linear-gradient(145deg, #ffffffbf, #f1f6fb8c);
+    box-shadow: inset 0 1px 0 #fff, 0 4px 12px #263f590a;
+}
+.about-origin h2, .about-credits-heading h2, .about-foundation h2, .about-functions h2 { margin: 0; }
+.about-capabilities, .about-developers, .about-technologies { display: grid; gap: 10px; margin-top: 16px; }
+
+.about-origin { display: grid; grid-template-columns: minmax(0, .85fr) minmax(0, 1.3fr); align-items: center; gap: 20px; margin: 24px 0; }
+
+.about-functions { margin-bottom: 24px; }
+.about-capabilities { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.about-capability { display: grid; grid-template-rows: 52px auto 1fr; align-content: start; gap: 8px; padding: 14px; }
+.about-capability h3 { margin: 0; font-size: .9375rem; }
+.about-capability-icon { display: grid; place-items: center; width: 42px; height: 42px; font-size: 21px; background: linear-gradient(145deg, #eff6ff, #e6eefc); color: #3163aa; border: 1px solid #d9e5f5; border-radius: 13px; box-shadow: inset 0 1px 0 #ffffffb3; }
+.about-capability:nth-child(2) .about-capability-icon,
+.about-capability:nth-child(4) .about-capability-icon { background: linear-gradient(145deg, #edf9f5, #e3f2ef); color: #267769; border-color: #d5e9e2; }
+.about-capability:nth-child(3) .about-capability-icon { background: linear-gradient(145deg, #f4f2ff, #eae8f8); color: #6a5c9c; border-color: #e1dff1; }
+/* Match the Atlas page's welcome mark, including its original SVG colors. */
+.about-capability:nth-child(6) .about-capability-icon--atlas {
+    width: 52px;
+    height: 52px;
+    padding: 10px;
+    border-radius: 16px;
+    background: oklch(1 0 0);
+    color: oklch(.177 .031 259);
+    border-color: oklch(.915 .010 258);
+    box-shadow: 0 5px 25px oklch(.177 .031 259 / .045);
+}
+.about-atlas-mark { display: block; width: 100%; height: 100%; }
+.about-atlas-orbit { stroke: oklch(.797 .133 211); }
+.about-atlas-node { fill: oklch(.797 .133 211); }
+.about-capability p { font-size: .875rem; }
+.about-page .about-atlas-note { position: relative; background: linear-gradient(145deg, #ffffffa6, #f1f6fb80); padding: 12px 14px; border: 1px solid #ffffffed; border-left: 3px solid #8bb6c8; border-radius: 4px 12px 12px 4px; box-shadow: inset 0 1px 0 #fff; margin-top: 14px; font-size: .8125rem; }
+
+.about-purpose { position: relative; isolation: isolate; margin: 0 0 24px; overflow: hidden; }
+.about-purpose::after, .about-developers li::after { content: ""; position: absolute; z-index: -1; width: 140px; height: 140px; right: -45px; top: -54px; border: 1px solid #ffffffa6; border-radius: 50%; pointer-events: none; }
+.about-purpose h2 { margin-bottom: 12px; }
+
+.about-credits { margin-bottom: 24px; }
+.about-credits-heading { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 16px; }
+
+.about-team { display: inline-flex; align-items: center; gap: 9px; background: linear-gradient(145deg, #ffffffcc, #eef5fba6); border: 1px solid #fffffff0; color: #284864; font-size: .8125rem; font-weight: 600; letter-spacing: .075em; border-radius: 12px; padding: 9px 14px; box-shadow: inset 0 1px 0 #fff, 0 3px 10px #223c5810; }
+.about-team .material-icons { font-size: 18px; color: #277e98; }
+.about-developers { margin-right: 0; margin-bottom: 0; margin-left: 0; list-style: none; grid-template-columns: repeat(2, minmax(0, 1fr)); padding: 0; }
+.about-developers li { position: relative; isolation: isolate; display: flex; align-items: center; min-height: 72px; gap: 12px; padding: 14px; overflow: hidden; }
+.about-developers li::before { content: ""; position: absolute; top: 0; left: 24px; width: 48px; height: 2px; background: linear-gradient(90deg, #8bb6c8, #8bb6c800); }
+.about-initials { display: grid; place-items: center; flex-shrink: 0; width: 40px; height: 40px; background: linear-gradient(145deg, #ffffffe6, #dce9f4b3); color: #315976; border: 1px solid #fffffff2; box-shadow: 0 0 0 3px #c6d8e52e, inset 0 1px 0 #fff, 0 3px 8px #2444640d; font-size: .75rem; font-weight: 600; letter-spacing: .02em; border-radius: 12px; }
+.about-developer-name { min-width: 0; color: #20394f; font-size: 1rem; font-weight: 500; line-height: 1.65; }
+.about-developer-symbol { flex-shrink: 0; margin-left: auto; color: #6c92ae80; font-size: 23px; }
+
+.about-technologies { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.about-technologies details { align-self: start; transition: border-color 140ms ease, box-shadow 140ms ease; }
+.about-technologies summary { display: grid; grid-template-columns: 30px minmax(0, 1fr) 16px; align-items: center; gap: 10px; min-height: 64px; padding: 10px 12px; list-style: none; cursor: pointer; font-size: .8125rem; font-weight: 500; line-height: 1.7; border-radius: 14px; }
+.about-technologies summary::-webkit-details-marker { display: none; }
+.about-technologies summary > span:first-child { grid-column: 2; grid-row: 1; min-width: 0; }
+.about-technologies summary .about-technology-icon { grid-column: 1; grid-row: 1; display: grid; place-items: center; width: 30px; height: 32px; font-size: 18px; color: #315976; background: linear-gradient(145deg, #ffffffe6, #dce9f4b3); border: 1px solid #fffffff2; box-shadow: inset 0 1px 0 #fff, 0 2px 5px #2444640d; border-radius: 10px; }
+.about-technologies summary .about-disclosure-icon { grid-column: 3; grid-row: 1; font-size: 17px; color: #778ca3; transition: transform 140ms ease; }
+.about-technologies details[open] { border-color: #a9c6df; box-shadow: inset 0 1px 0 #fff, 0 4px 14px #265fb10c; }
+.about-technologies details[open] summary .about-disclosure-icon { transform: rotate(180deg); }
+.about-technologies details p { padding: 0 12px 12px; font-size: .8125rem; }
+
+@media (hover: hover) {
+    .about-technologies details:hover { border-color: #a9c6df; box-shadow: 0 4px 14px #265fb10a; }
+    .about-language ::deep .about-language-dropdown:hover { border-color: #a9c6df; }
+}
+
+@media (max-width: 1100px) {
+    .about-hero { grid-template-columns: minmax(0, 1fr); gap: 30px; padding: 34px; }
+    .about-illustration { max-width: 540px; width: 100%; justify-self: center; }
+    .about-capabilities, .about-technologies { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+@media (max-width: 600px) {
+    .about-origin { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+    .about-hero { padding: 28px 22px; border-radius: 22px; }
+    .about-page h2 { font-size: 1.25rem; }
+    .about-purpose { padding: 18px 14px; }
+    .about-developers { grid-template-columns: minmax(0, 1fr); }
+    .about-credits, .about-foundation, .about-functions, .about-origin { padding: 18px 14px; }
+    .about-developers li { min-height: 68px; padding: 12px; gap: 12px; }
+    .about-developer-symbol { display: none; }
+}
+
+@media (max-width: 420px) {
+    .about-capabilities, .about-technologies { grid-template-columns: minmax(0, 1fr); }
+    .about-hero { padding: 26px 14px; gap: 24px; }
+    .about-illustration { padding: 20px 8px 18px; border-radius: 14px; }
+    .about-workbooks { width: 46px; }
+    .about-lens { width: 60px; }
+    .about-overview { width: 60px; padding: 7px; }
+    .about-flow { gap: 2px; grid-template-columns: minmax(0, 1fr) 12px minmax(0, 1fr) 12px minmax(0, 1fr); min-height: 100px; }
+    .about-flow-labels { gap: 6px; font-size: .6875rem; }
+    .about-language { padding-left: 10px; gap: 6px; }
+}
+
+@media (max-width: 360px) {
+    .about-page h1 { font-size: 1.55rem; }
+    .about-page .about-subtitle { font-size: .8125rem; }
+    .about-workbooks { width: 34px; height: 54px; }
+    .about-sheet { transform: rotate(-11deg) translateX(-5px); }
+    .about-sheet:nth-child(2) { transform: rotate(9deg) translateX(5px); }
+    .about-sheet:last-child { padding: 5px; }
+    .about-sheet .material-icons { font-size: 15px; margin-bottom: 4px; }
+    .about-sheet i { height: 2px; margin-bottom: 3px; }
+    .about-lens { width: 46px; }
+    .about-overview { width: 44px; padding: 5px; }
+    .about-overview-bars { height: 30px; gap: 3px; padding-top: 6px; }
+    .about-overview-symbols .material-icons { font-size: 11px; }
+    .about-arrow { font-size: 12px; }
+    .about-flow { grid-template-columns: minmax(0, 1fr) 10px minmax(0, 1fr) 10px minmax(0, 1fr); min-height: 80px; }
+    .about-flow-labels { font-size: .625rem; }
+    .about-technologies summary { padding: 12px; gap: 8px; }
+    .about-developers li { padding: 10px; gap: 10px; }
+    .about-language { justify-content: center; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .about-technologies details, .about-technologies summary .about-disclosure-icon { transition: none; }
+}
+
+@media (forced-colors: active) {
+    .about-hero, .about-illustration, .about-purpose, .about-lens, .about-developers li, .about-initials { border-color: CanvasText; }
+    .about-hero h1, .about-page .about-subtitle, .about-page .about-intro, .about-flow-labels, .about-flow-labels strong { color: CanvasText; }
+}
