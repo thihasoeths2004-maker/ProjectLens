@@ -8,12 +8,12 @@
     private ElementReference anchor;
     private IJSObjectReference? module;
     private Task? initialization;
-    private int? registration;
+    private Task? disposal;
     private bool disposed;
 
     protected override Task OnAfterRenderAsync(bool firstRender)
     {
-        return firstRender ? initialization = InitializeAsync() : Task.CompletedTask;
+        return firstRender && !disposed ? initialization = InitializeAsync() : Task.CompletedTask;
     }
 
     private async Task InitializeAsync()
@@ -21,30 +21,39 @@
         try
         {
             module = await JS.InvokeAsync<IJSObjectReference>("import", "./Components/Pages/DashboardAurora.razor.js");
-            if (!disposed) registration = await module.InvokeAsync<int>("observe", anchor);
+            if (!disposed) await module.InvokeVoidAsync("observe", anchor);
         }
+        catch (JSDisconnectedException) { /* Sign-out can disconnect the circuit during import or observe. */ }
         catch (JSException) { /* Keep the static Aurora surface if optional motion is unavailable. */ }
         catch (OperationCanceledException) { /* Navigation or circuit shutdown leaves the static surface. */ }
     }
 
-    private async ValueTask ReleaseAsync()
+    private async Task DisposeCoreAsync()
     {
-        if (module is null) return;
         try
         {
-            if (registration is { } id) await module.InvokeVoidAsync("release", id);
-            await module.DisposeAsync();
+            // Let an in-flight import/observe finish before releasing its module reference.
+            if (initialization is not null) await initialization;
         }
-        catch (JSException) { /* A disconnected client no longer accepts cleanup calls. */ }
-        catch (OperationCanceledException) { }
-        finally { module = null; registration = null; }
+        finally
+        {
+            var reference = module;
+            module = null;
+            initialization = null;
+            // DOM cleanup belongs to the browser's removal observer, not a disposed circuit.
+            if (reference is not null)
+            {
+                try { await reference.DisposeAsync(); }
+                catch (JSDisconnectedException) { /* Expected when logout tears down InteractiveServer. */ }
+                catch (JSException) { /* Optional animation cleanup must not interrupt navigation. */ }
+                catch (OperationCanceledException) { }
+            }
+        }
     }
 
-    public async ValueTask DisposeAsync()
+    public ValueTask DisposeAsync()
     {
         disposed = true;
-        // Finish any in-flight registration before releasing its observer and module.
-        if (initialization is not null) await initialization;
-        await ReleaseAsync();
+        return new ValueTask(disposal ??= DisposeCoreAsync());
     }
 }
