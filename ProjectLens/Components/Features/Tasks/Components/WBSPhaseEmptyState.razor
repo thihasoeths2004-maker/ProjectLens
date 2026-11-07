@@ -1,0 +1,17 @@
+﻿<div class="wbs-phase-empty-state" role="status">
+    <div class="wbs-phase-empty-illustration" aria-hidden="true">
+        <RadzenIcon Icon="layers" />
+    </div>
+    <h3>@(NoPhases ? "No phases available" : "Select a phase to view tasks")</h3>
+    <p>@(NoPhases ? "This project has no configured phases yet." : "Choose one or more phases to display their task details.")</p>
+    @if (!NoPhases)
+    {
+        <RadzenButton Text="Select phases" Icon="layers" ButtonStyle="ButtonStyle.Light" Size="ButtonSize.Small"
+                      class="wbs-phase-empty-select" Click="@(() => SelectPhases.InvokeAsync())" />
+    }
+</div>
+
+@code {
+    [Parameter] public bool NoPhases { get; set; }
+    [Parameter] public EventCallback SelectPhases { get; set; }
+}

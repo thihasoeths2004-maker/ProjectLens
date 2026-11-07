@@ -4,6 +4,12 @@
 <PageTitle>Holiday configuration</PageTitle>
 
 <section class="holiday-shell" aria-label="Holiday configuration">
+    @if (!startupReady)
+    {
+        <HolidaySkeleton />
+    }
+    else
+    {
     <header class="holiday-header">
         <span class="holiday-header-icon" aria-hidden="true"><RadzenIcon Icon="event_available" /></span>
         <div class="holiday-heading"><h1>Holidays</h1><p>Working calendar configuration</p></div>
@@ -106,6 +112,7 @@
             <div hidden="@(!importView)"><HolidayImport OnImported="Imported" /></div>
         }
     </div>
+    }
 </section>
 
 @if (editorOpen) { <HolidayEditor Original="editing" OnSaved="Saved" OnClose="CloseEditor" /> }

@@ -12,20 +12,20 @@
             <div class="dashboard-kpis">
                 @for (var i = 0; i < 4; i++)
                 {
-                    <div class="dashboard-panel skeleton-kpi"><span class="skeleton-block skeleton-caption"></span><span class="skeleton-block skeleton-value"></span><span class="skeleton-block skeleton-note"></span></div>
+                    <div class="dashboard-panel skeleton-kpi"><span class="skeleton-block skeleton-caption"></span><span class="skeleton-block skeleton-value"></span></div>
                 }
             </div>
             <div class="dashboard-primary-grid">
-                <div class="dashboard-panel"><div class="skeleton-panel-heading"><span class="skeleton-block skeleton-title"></span><span class="skeleton-block skeleton-caption"></span></div><DashboardSkeleton Layout="Projects" Announce="false" /><div class="skeleton-footer"><span class="skeleton-block skeleton-caption"></span></div></div>
-                <div class="dashboard-panel"><div class="skeleton-panel-heading"><span class="skeleton-block skeleton-title"></span><span class="skeleton-block skeleton-control"></span></div><DashboardSkeleton Layout="Attention" Announce="false" /><div class="skeleton-footer"><span class="skeleton-block skeleton-caption"></span></div></div>
+                <div class="dashboard-panel"><div class="skeleton-panel-heading"><span class="skeleton-block skeleton-title"></span></div><div class="dashboard-panel-scroll"><DashboardSkeleton Layout="Projects" Announce="false" /></div></div>
+                <div class="dashboard-panel"><div class="skeleton-panel-heading"><span class="skeleton-block skeleton-title"></span><span class="skeleton-block skeleton-control"></span></div><div class="dashboard-panel-scroll"><DashboardSkeleton Layout="Attention" Announce="false" /></div></div>
             </div>
         }
         else if (Layout == "Projects")
         {
-            <div class="skeleton-table-header"><span class="skeleton-block"></span><span class="skeleton-block"></span><span class="skeleton-block"></span></div>
+            <div class="skeleton-table-header"><span class="skeleton-block"></span><span class="skeleton-block"></span><span class="skeleton-block"></span><span class="skeleton-block"></span></div>
             @for (var i = 0; i < 4; i++)
             {
-                <div class="skeleton-project-row"><div><span class="skeleton-block skeleton-title"></span><span class="skeleton-block skeleton-caption"></span></div><span class="skeleton-block skeleton-track"></span><span class="skeleton-block skeleton-tag"></span></div>
+                <div class="skeleton-project-row"><span class="skeleton-block skeleton-title"></span><div><span class="skeleton-block skeleton-track"></span><span class="skeleton-block skeleton-caption"></span></div><span class="skeleton-block skeleton-tag"></span><span class="skeleton-block skeleton-note"></span></div>
             }
         }
         else if (Layout == "Attention")

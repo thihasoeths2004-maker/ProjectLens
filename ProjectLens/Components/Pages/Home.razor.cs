@@ -1,6 +1,7 @@
 using System.Globalization;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Web;
+using Radzen;
 using ProjectLens.Application.Interfaces.Services;
 using ProjectLens.Shared.Constants;
 using ProjectLens.Shared.DTOs;
@@ -16,6 +17,17 @@ public partial class Home : IDisposable
     [Inject] public NavigationManager Navigation { get; set; } = default!;
     [Inject] public PersistentComponentState ApplicationState { get; set; } = default!;
     [Inject] public ICurrentUserService CurrentUser { get; set; } = default!;
+    [Inject] public TooltipService TooltipService { get; set; } = default!;
+    private ElementReference refreshTooltip, activeProjectsTooltip, completedTasksTooltip,
+        overdueTasksTooltip, effortOverrunsTooltip, completionTooltip;
+    private void ShowDashboardTooltip(ElementReference element, string text) =>
+        TooltipService.Open(element, text, new TooltipOptions
+        {
+            Position = TooltipPosition.Bottom,
+            Style = "background-color: #1F2937; color: #ffffff; font-size: 11px;",
+            Duration = null
+        });
+    private void CloseDashboardTooltip() => TooltipService.Close();
     [SupplyParameterFromQuery(Name = "project")] public int? InitialProject { get; set; }
     [SupplyParameterFromQuery(Name = "month")] public string? InitialMonth { get; set; }
     [SupplyParameterFromQuery(Name = "upcoming")] public bool? InitialUpcoming { get; set; }
@@ -43,15 +55,11 @@ public partial class Home : IDisposable
     private DateOnly Today => ExternalReviewRules.Today(Clock.GetUtcNow());
     private IEnumerable<DashboardProjectOption> Scope => access?.Projects.Where(p => projectId == 0 || p.Id == projectId) ?? [];
     private sealed record ProjectFilterOption(int Id, string Name);
-    private sealed record ReviewPeriodOption(string Value, string Name);
     private IEnumerable<ProjectFilterOption> ProjectOptions =>
-        new[] { new ProjectFilterOption(0, "All accessible projects") }
+        new[] { new ProjectFilterOption(0, "All projects") }
             .Concat(projectId != 0 && access?.Projects.Any(p => p.Id == projectId) != true
                 ? [new ProjectFilterOption(projectId, "Selected project unavailable")] : [])
             .Concat((access?.Projects ?? []).Select(p => new ProjectFilterOption(p.Id, p.Name)));
-    private IEnumerable<ReviewPeriodOption> ReviewPeriodOptions => Enumerable.Range(0, 12)
-        .Select(i => new DateOnly(Today.Year, Today.Month, 1).AddMonths(-i))
-        .Select(date => new ReviewPeriodOption(date.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture), date.ToString("MMMM yyyy")));
     private bool HasProgress => Scope.Any(p => p.Progress);
     private bool HasReviews => Scope.Any(p => p.Reviews);
     private bool HasFilters => projectId != 0 || upcoming || month != new DateOnly(Today.Year, Today.Month, 1);
@@ -85,7 +93,11 @@ public partial class Home : IDisposable
     private void SaveFilters() => Navigation.NavigateTo(Navigation.GetUriWithQueryParameters(new Dictionary<string, object?>
         { ["project"] = projectId == 0 ? null : projectId, ["month"] = month.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture), ["upcoming"] = upcoming ? true : null }), replace: true);
 
-    private Task Reload() => LoadScope(preserveData: true);
+    private Task Reload()
+    {
+        CloseDashboardTooltip();
+        return LoadScope(preserveData: true);
+    }
 
     private async Task LoadScope(bool preserveData, InitialState? initial = null)
     {
@@ -205,6 +217,7 @@ public partial class Home : IDisposable
     private async Task ClearFilters() { projectId = projectPage = 0; upcoming = false; month = new(Today.Year, Today.Month, 1); SaveFilters(); await LoadScope(preserveData: false); }
     public void Dispose()
     {
+        CloseDashboardTooltip();
         disposed = true; ++scopeGeneration; ++deliveryGeneration; ++reviewGeneration;
         accessCancellation?.Cancel(); deliveryCancellation?.Cancel(); reviewCancellation?.Cancel();
         persistenceSubscription?.Dispose();

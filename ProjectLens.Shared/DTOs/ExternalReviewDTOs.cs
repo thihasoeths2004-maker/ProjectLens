@@ -12,6 +12,8 @@ public sealed record ExternalReviewPhaseOption(int Id, string Name, int SortOrde
     string Code = "", string? ReportLabel = null, string? Color = null, string? AutomaticColor = null, byte[]? RowVersion = null);
 public sealed record ExternalReviewPhaseSave(int? Id, string Code, string Name, string? ReportLabel,
     int SortOrder, bool IsActive, string? Color, byte[] RowVersion);
+public sealed record ExternalReviewPhaseOrderSave(int Id, byte[] RowVersion);
+public sealed record ExternalReviewCategoryOrderSave(int Id, byte[] RowVersion);
 public sealed record ExternalReviewCategoryOption(int Id, int ReviewPhaseId, string Code, string NameJa,
     string? NameEn, int SortOrder, bool IsActive, byte[] RowVersion);
 public sealed record ExternalReviewChildOption(int Id, string Name, int? ReviewPhaseId, byte[] RowVersion, int FindingCount = 0);

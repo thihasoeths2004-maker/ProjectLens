@@ -416,6 +416,7 @@ namespace ProjectLens.Components.Features.Tasks.Pages
         protected override async Task OnAfterRenderAsync(bool firstRender)
         {
             await base.OnAfterRenderAsync(firstRender);
+            await FocusPhaseSelectorAsync();
             await RestoreTaskProfileFocusAsync();
             await LocateDashboardTaskAsync();
             await FocusLocatedGridTaskAsync();

@@ -10,6 +10,80 @@ namespace ProjectLens.Application.Services;
 
 public sealed partial class ExternalReviewService
 {
+    public async Task<IReadOnlyList<ExternalReviewCategoryOption>> SaveCategoryOrderAsync(int projectId, int reviewPhaseId,
+        IReadOnlyList<ExternalReviewCategoryOrderSave> order, CancellationToken cancellationToken = default)
+    {
+        await using var strategyDb = await factory.CreateDbContextAsync(cancellationToken);
+        var actor = await AuthorizeAsync(strategyDb, projectId, ExternalReviewRules.Setup, cancellationToken);
+        if (!await permissions.IsAdministratorAsync(actor, cancellationToken)) throw Denied();
+        var requests = order.Select(item => item with { RowVersion = item.RowVersion?.ToArray() ?? [] }).ToArray();
+        if (requests.Select(item => item.Id).Distinct().Count() != requests.Length)
+            throw new InvalidOperationException("Each review category must appear exactly once in the order.");
+
+        return await strategyDb.Database.CreateExecutionStrategy().ExecuteAsync(async () =>
+        {
+            await using var db = await factory.CreateDbContextAsync(cancellationToken);
+            await using var transaction = await db.Database.BeginTransactionAsync(System.Data.IsolationLevel.Serializable, cancellationToken);
+            actor = await AuthorizeAsync(db, projectId, ExternalReviewRules.Setup, cancellationToken);
+            if (!await permissions.IsAdministratorAsync(actor, cancellationToken)) throw Denied();
+            if (!await db.ExternalReviewPhases.AnyAsync(p => p.Id == reviewPhaseId, cancellationToken)) throw new InvalidOperationException("Choose an existing standard review phase.");
+            var categories = await db.ExternalReviewPhaseCategories.Where(p => p.ReviewPhaseId == reviewPhaseId).OrderBy(p => p.Id).ToListAsync(cancellationToken);
+            var byId = categories.ToDictionary(p => p.Id);
+            if (requests.Length != categories.Count || requests.Any(item => !byId.ContainsKey(item.Id)))
+                throw new InvalidOperationException("Review categories changed. Close and reopen setup before saving the order. Your draft was retained.");
+            // Validate the complete snapshot before modifying anything, including inactive categories.
+            foreach (var item in requests) CheckVersion(byId[item.Id].RowVersion, item.RowVersion);
+            for (var index = 0; index < requests.Length; index++)
+                byId[requests[index].Id].SortOrder = checked((index + 1) * 10);
+            try
+            {
+                await db.SaveChangesAsync(cancellationToken);
+                await transaction.CommitAsync(cancellationToken);
+            }
+            catch (DbUpdateConcurrencyException ex) { throw Changed(ex); }
+            // Return the committed versions without another read that could erase a retained editor draft.
+            return (IReadOnlyList<ExternalReviewCategoryOption>)categories.OrderBy(p => p.SortOrder).ThenBy(p => p.Id)
+                .Select(p => new ExternalReviewCategoryOption(p.Id, p.ReviewPhaseId, p.Code, p.NameJa,
+                    p.NameEn, p.SortOrder, p.IsActive, p.RowVersion)).ToArray();
+        });
+    }
+    public async Task<IReadOnlyList<ExternalReviewPhaseOption>> SavePhaseOrderAsync(int projectId,
+        IReadOnlyList<ExternalReviewPhaseOrderSave> order, CancellationToken cancellationToken = default)
+    {
+        await using var strategyDb = await factory.CreateDbContextAsync(cancellationToken);
+        var actor = await AuthorizeAsync(strategyDb, projectId, ExternalReviewRules.Setup, cancellationToken);
+        if (!await permissions.IsAdministratorAsync(actor, cancellationToken)) throw Denied();
+        var requests = order.Select(item => item with { RowVersion = item.RowVersion?.ToArray() ?? [] }).ToArray();
+        if (requests.Select(item => item.Id).Distinct().Count() != requests.Length)
+            throw new InvalidOperationException("Each standard review phase must appear exactly once in the order.");
+
+        return await strategyDb.Database.CreateExecutionStrategy().ExecuteAsync(async () =>
+        {
+            await using var db = await factory.CreateDbContextAsync(cancellationToken);
+            await using var transaction = await db.Database.BeginTransactionAsync(System.Data.IsolationLevel.Serializable, cancellationToken);
+            actor = await AuthorizeAsync(db, projectId, ExternalReviewRules.Setup, cancellationToken);
+            if (!await permissions.IsAdministratorAsync(actor, cancellationToken)) throw Denied();
+            var phases = await db.ExternalReviewPhases.OrderBy(p => p.Id).ToListAsync(cancellationToken);
+            var byId = phases.ToDictionary(p => p.Id);
+            if (requests.Length != phases.Count || requests.Any(item => !byId.ContainsKey(item.Id)))
+                throw new InvalidOperationException("Standard review phases changed. Close and reopen setup before saving the order. Your draft was retained.");
+            // Validate the complete snapshot before modifying anything, including inactive phases.
+            foreach (var item in requests) CheckVersion(byId[item.Id].RowVersion, item.RowVersion);
+            for (var index = 0; index < requests.Length; index++)
+                byId[requests[index].Id].SortOrder = checked((index + 1) * 10);
+            try
+            {
+                await db.SaveChangesAsync(cancellationToken);
+                await transaction.CommitAsync(cancellationToken);
+            }
+            catch (DbUpdateConcurrencyException ex) { throw Changed(ex); }
+            // Return the committed versions without another read that could erase a retained editor draft.
+            return (IReadOnlyList<ExternalReviewPhaseOption>)phases.OrderBy(p => p.SortOrder).ThenBy(p => p.Id)
+                .Select(p => new ExternalReviewPhaseOption(p.Id, p.Name, p.SortOrder, p.IsActive, p.Code,
+                    p.ReportLabel, p.Color, p.AutomaticColor, p.RowVersion)).ToArray();
+        });
+    }
+
     // Standard review phases are shared masters, just like categories. Recheck administrator access at the write boundary.
     public async Task SavePhaseAsync(int projectId, ExternalReviewPhaseSave request, CancellationToken cancellationToken = default)
     {

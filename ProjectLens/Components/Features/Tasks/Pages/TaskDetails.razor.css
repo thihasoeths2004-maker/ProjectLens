@@ -1,4 +1,4 @@
-.wbs-access-denied {
+﻿.wbs-access-denied {
     width: min(100%, 640px);
     margin: clamp(24px, 7vh, 72px) auto;
     padding: clamp(24px, 4vw, 40px);
@@ -411,3 +411,4 @@
         transition: none;
     }
 }
+.wbs-grid-visibility[hidden] { display: none !important; }

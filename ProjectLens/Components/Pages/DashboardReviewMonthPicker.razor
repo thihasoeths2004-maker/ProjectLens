@@ -1,0 +1,116 @@
+@using System.Globalization
+@inject IJSRuntime JS
+
+<div class="dashboard-field dashboard-review-month">
+    <label id="dashboard-review-month-label" for="dashboard-review-period">Review month</label>
+    <div class="review-month-navigator" role="group" aria-labelledby="dashboard-review-month-label">
+        <button type="button" class="review-month-step" disabled="@(Disabled || Selected <= Earliest || Selected > Latest)"
+                aria-label="Previous review month" @onclick="() => SelectMonth(Selected.AddMonths(-1))">
+            <span class="material-icons" aria-hidden="true">chevron_left</span>
+        </button>
+        <button type="button" id="dashboard-review-period" class="review-month-trigger" disabled="@Disabled"
+                aria-label="@($"Review month: {Selected:MMMM yyyy}. Affects external review only.")"
+                aria-haspopup="dialog" aria-expanded="@(popup?.IsOpen == true ? "true" : "false")"
+                aria-controls="dashboard-review-month-popup" @ref="trigger" @onclick="TogglePicker">
+            <span>@Selected.ToString("MMMM yyyy", CultureInfo.InvariantCulture)</span>
+            <span class="material-icons" aria-hidden="true">expand_more</span>
+        </button>
+        <button type="button" class="review-month-step" disabled="@(Disabled || Selected >= Latest || Selected < Earliest)"
+                aria-label="Next review month" @onclick="() => SelectMonth(Selected.AddMonths(1))">
+            <span class="material-icons" aria-hidden="true">chevron_right</span>
+        </button>
+    </div>
+</div>
+
+@* Reuse Radzen's positioning, outside-click/Escape handling and close completion. *@
+<RadzenPopup @ref="popup" id="dashboard-review-month-popup" class="rz-popup dashboard-month-popup"
+             style="display:none" role="dialog" aria-label="Choose review month"
+             aria-describedby="dashboard-review-month-range" Lazy="true" PreventDefault="false"
+             AutoFocusFirstElement="false" CloseOnClickOutside="true" Open="PreparePicker" Close="PickerClosed">
+    <header class="review-month-year">
+        <button type="button" disabled="@(Disabled || displayYear <= Earliest.Year)" aria-label="Previous year" @onclick="() => ChangeYear(-1)">
+            <span class="material-icons" aria-hidden="true">chevron_left</span>
+        </button>
+        <strong aria-live="polite">@displayYear</strong>
+        <button type="button" disabled="@(Disabled || displayYear >= Latest.Year)" aria-label="Next year" @onclick="() => ChangeYear(1)">
+            <span class="material-icons" aria-hidden="true">chevron_right</span>
+        </button>
+    </header>
+    <div class="review-month-grid" role="group" aria-label="@($"Months in {displayYear}. Use arrow keys to move between months.")">
+        @for (var i = 1; i <= 12; i++)
+        {
+            var candidate = new DateOnly(displayYear, i, 1);
+            <button type="button" data-review-month="@i" disabled="@(Disabled || !CanSelect(candidate))"
+                    aria-label="@candidate.ToString("MMMM yyyy", CultureInfo.InvariantCulture)"
+                    aria-pressed="@(candidate == Selected ? "true" : "false")"
+                    aria-current="@(candidate == Latest ? "date" : null)" @onclick="() => SelectMonth(candidate)">
+                @candidate.ToString("MMM", CultureInfo.InvariantCulture)
+                @if (candidate == Selected) { <span class="material-icons" aria-hidden="true">check</span> }
+            </button>
+        }
+    </div>
+    <footer class="review-month-footer">
+        <button type="button" class="review-month-today" disabled="@Disabled" @onclick="() => SelectMonth(Latest)">This month</button>
+        <small id="dashboard-review-month-range">Available: @Earliest.ToString("MMM yyyy", CultureInfo.InvariantCulture) – @Latest.ToString("MMM yyyy", CultureInfo.InvariantCulture)</small>
+    </footer>
+</RadzenPopup>
+
+@code {
+    [Parameter, EditorRequired] public DateOnly Value { get; set; }
+    [Parameter, EditorRequired] public DateOnly Today { get; set; }
+    [Parameter] public bool Disabled { get; set; }
+    [Parameter] public EventCallback<DateOnly> ValueChanged { get; set; }
+    private RadzenPopup? popup;
+    private ElementReference trigger;
+    private int displayYear;
+    private bool focusAfterRender;
+    private DateOnly Selected => new(Value.Year, Value.Month, 1);
+    private DateOnly Latest => new(Today.Year, Today.Month, 1);
+    private DateOnly Earliest => Latest.AddMonths(-11);
+    private bool CanSelect(DateOnly date) => date >= Earliest && date <= Latest;
+
+    protected override void OnParametersSet()
+    {
+        if (popup?.IsOpen != true) displayYear = Math.Clamp(Selected.Year, Earliest.Year, Latest.Year);
+    }
+
+    private async Task TogglePicker()
+    {
+        if (Disabled || popup is null) return;
+        if (!popup.IsOpen) displayYear = Math.Clamp(Selected.Year, Earliest.Year, Latest.Year);
+        await popup.ToggleAsync(trigger, disableSmartPosition: false, syncWidth: false);
+    }
+
+    private async Task SelectMonth(DateOnly date)
+    {
+        if (Disabled || !CanSelect(date)) return;
+        if (popup?.IsOpen == true) await popup.CloseAsync(trigger);
+        if (date != Selected) await ValueChanged.InvokeAsync(date);
+    }
+
+    private void ChangeYear(int delta)
+    {
+        if (Disabled) return;
+        displayYear = Math.Clamp(displayYear + delta, Earliest.Year, Latest.Year);
+        focusAfterRender = true;
+    }
+
+    private void PreparePicker() { focusAfterRender = true; StateHasChanged(); }
+    private void PickerClosed() { focusAfterRender = false; StateHasChanged(); }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        try
+        {
+            if (Disabled && popup?.IsOpen == true) await popup.CloseAsync(trigger);
+            if (!focusAfterRender) return;
+            focusAfterRender = false;
+            // DOM-local enhancement: no document listeners, timers or per-frame work.
+            await using var module = await JS.InvokeAsync<IJSObjectReference>("import", "./Components/Pages/DashboardReviewMonthPicker.razor.js");
+            await module.InvokeVoidAsync("prepare", "dashboard-review-month-popup", trigger);
+        }
+        catch (JSDisconnectedException) { /* Navigation/logout may disconnect the circuit. */ }
+        catch (JSException) { /* Do not interrupt page navigation if the popup has been removed. */ }
+        catch (OperationCanceledException) { }
+    }
+}

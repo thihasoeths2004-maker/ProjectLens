@@ -14,6 +14,12 @@
 
 @* Reuse the WBS title, frosted controls and smoky message surfaces without changing TaskDetails. *@
 <main class="external-review-page wbs-frosted @(!loading && !permissions.View ? "er-access-unavailable" : "")" aria-label="External Review">
+    @if (loading)
+    {
+        <ExternalReviewHeaderSkeleton />
+    }
+    else
+    {
     <div class="wbs-toolbar-shell">
     <header class="wbs-header">
         <div class="wbs-bar">
@@ -77,8 +83,8 @@
                     </div>
                 </div>
                 <div class="er-date-controls">
-                    <div class="project-selector phase-selector"><RadzenLabel Text="From" class="phase-selector-label" Component="ExternalReviewFromFilter" /><RadzenDatePicker Name="ExternalReviewFromFilter" class="project-selector-dropdown" TValue="DateTime?" InputAttributes="fromAttributes" @bind-Value="dates.From" DateFormat="yyyy-MM-dd" AllowInput="true" Disabled="Busy" /></div>
-                    <div class="project-selector phase-selector"><RadzenLabel Text="Through" class="phase-selector-label" Component="ExternalReviewThroughFilter" /><RadzenDatePicker Name="ExternalReviewThroughFilter" class="project-selector-dropdown" TValue="DateTime?" InputAttributes="throughAttributes" @bind-Value="dates.Through" DateFormat="yyyy-MM-dd" AllowInput="true" Disabled="Busy" /></div>
+                    <div class="project-selector phase-selector"><RadzenLabel Text="From" class="phase-selector-label" Component="ExternalReviewFromFilter" /><ProjectLens.Components.Features.Tasks.Components.WBSDatePicker Name="ExternalReviewFromFilter" class="project-selector-dropdown" InputAttributes="fromAttributes" @bind-Value="dates.From" DateFormat="yyyy-MM-dd" AllowInput="true" Disabled="Busy" /></div>
+                    <div class="project-selector phase-selector"><RadzenLabel Text="Through" class="phase-selector-label" Component="ExternalReviewThroughFilter" /><ProjectLens.Components.Features.Tasks.Components.WBSDatePicker Name="ExternalReviewThroughFilter" class="project-selector-dropdown" InputAttributes="throughAttributes" @bind-Value="dates.Through" DateFormat="yyyy-MM-dd" AllowInput="true" Disabled="Busy" /></div>
                     <RadzenButton Text="Apply" Icon="check" class="er-apply-dates" Click="ApplyDates" Disabled="@(Busy || dateRangeError != null || !dates.HasPendingChanges)" />
                 </div>
                 @if (dates.HasPendingChanges && dateRangeError == null)
@@ -103,6 +109,7 @@
         </div>
     </section>
     </div>
+    }
     @if (dateRangeError != null || error != null)
     {
         @* Reuse TaskDetails' notice layout for every message, retaining warning/error severity. *@
@@ -130,7 +137,11 @@
             </div>
         </section>
     }
-    @if (permissions.View)
+    @if (loading)
+    {
+        <ExternalReviewSkeleton />
+    }
+    else if (permissions.View)
     {
         RenderFragment registerEmpty = @<ExternalReviewEmptyState NoReviewsYet="@(projectId > 0 && !hasProjectReviews)" Busy="Busy" HasError="@(error != null)" CanClearFilters="CanClearFilters" OnClearFilters="ClearFilters" />;
         @* Share one responsive row for the tabs and applied report context. *@
@@ -191,5 +202,4 @@
         </RadzenTabs>
         </div>
     }
-    else if (loading) { <p class="er-state" role="status">Loading external reviews…</p> }
 </main>
