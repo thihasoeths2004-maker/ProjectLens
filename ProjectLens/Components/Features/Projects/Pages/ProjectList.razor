@@ -10,6 +10,7 @@
 @inject NotificationService NotificationService
 @inject IProjectService ProjectService
 @inject IProjectLifecycleService ProjectLifecycle
+@inject IGitHubCopilotService CopilotService
 @inject ILogger<ProjectList> Logger
 @inject IPermissionService PermissionService
 @inject IUserService userService
@@ -33,6 +34,9 @@
         <div class="holiday-header-actions">
             @if (canCreateProjects)
             {
+            <button type="button" class="holiday-button holiday-add-button" disabled="@(isLoading || openingImport)" @onclick="OpenExcelImport" title="Create a new project from Excel workbooks">
+                <RadzenIcon Icon="upload_file" />@(openingImport ? "Opening import…" : "Import Excel")
+            </button>
             <button type="button" class="holiday-button holiday-add-button" disabled="@isLoading" @onclick="OpenAddDialog">
                 <RadzenIcon Icon="add" />New project
             </button>
@@ -178,6 +182,19 @@
 
     private int currentUserId;
     private bool canCreateProjects;
+    private bool openingImport;
+    private async Task OpenExcelImport()
+    {
+        if (openingImport || !canCreateProjects) return;
+        openingImport = true;
+        try { await WbsImportDialog.OpenAsync(DialogService, CopilotService, Navigation); }
+        catch (Exception ex)
+        {
+            Logger.LogWarning(ex, "Could not open project Excel import");
+            NotificationService.Notify(NotificationSeverity.Error, "Could not open Excel import", "Check your Copilot connection in Atlas and try again.");
+        }
+        finally { openingImport = false; }
+    }
     private HashSet<int> manageableProjectIds = [];
 
 

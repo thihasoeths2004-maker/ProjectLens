@@ -1,0 +1,35 @@
+.wi-layout { display: flex; flex-direction: column; height: min(76dvh, 820px); max-height: calc(100dvh - 160px); min-height: 0; }
+.wi-body { flex: 1 1 auto; min-height: 0; overflow-y: auto; overflow-x: hidden; scrollbar-gutter: stable; overscroll-behavior-y: contain; padding: 0 12px 16px 0; }
+.wi-fields { border: 0; padding: 0; margin: 0; min-width: 0; display: grid; gap: 14px; }
+.wi-fields label { display: grid; gap: 6px; font-size: 13px; font-weight: 600; }
+.wi-fields .holiday-input { width: 100%; }
+.wi-fields .wi-check { display: flex; align-items: center; gap: 8px; }
+.wi-row { border: 1px solid var(--pl-confirm-control-line); border-radius: 12px; padding: 14px; background: var(--pl-confirm-control-top); }
+.wi-row summary { cursor: pointer; font-weight: 650; }
+.wi-row summary small { display: block; margin-top: 4px; color: var(--pl-glass-muted); font-weight: 400; overflow-wrap: anywhere; }
+.wi-row[open] > * + * { margin-top: 12px; }
+.wi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; }
+.wi-fields ::deep :is(.rz-datepicker, .rz-numeric) { width: 100%; }
+.wi-footer { flex: 0 0 auto; padding: 14px 0 0; border-top: 1px solid var(--pl-confirm-control-line, #aebfce); }
+.wi-feedback { margin: 0 0 10px; white-space: pre-line; overflow-wrap: anywhere; max-height: 28vh; overflow-y: auto; }
+.wi-footer .holiday-dialog-actions { margin: 0; padding-top: 0; border-top: 0; flex-wrap: wrap; gap: 10px; }
+.wi-source-cells { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 8px; margin-top: 12px; }
+.wi-source-cells span { padding: 8px; border: 1px solid var(--pl-confirm-control-line, #aebfce); border-radius: 8px; overflow-wrap: anywhere; }
+.wi-source-cells strong { display: block; }
+.wi-file { display: grid; gap: 12px; padding: 16px; border: 1px solid var(--pl-confirm-control-line, #aebfce); border-radius: 12px; background: var(--pl-confirm-control-top, #eef3f7); }
+.wi-file > strong { overflow-wrap: anywhere; }
+.wi-mapping-table { border: 1px solid var(--pl-confirm-control-line, #aebfce); border-radius: 10px; overflow: hidden; }
+.wi-mapping-line { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1fr) auto; gap: 14px; align-items: center; padding: 10px 12px; font-size: 14px; }
+.wi-mapping-line + .wi-mapping-line { border-top: 1px solid var(--pl-confirm-control-line, #aebfce); }
+.wi-mapping-heading { font-weight: 600; background: rgba(255, 255, 255, .32); }
+.wi-mapping-line > * { min-width: 0; overflow-wrap: anywhere; }
+.wi-mapping-line .holiday-button { padding: 6px 12px; min-height: 34px; }
+.wi-sample { max-height: 80px; overflow-y: auto; font-weight: 400; }
+@media (max-width: 640px) {
+    .wi-mapping-heading { display: none; }
+    .wi-mapping-line { grid-template-columns: minmax(0, 1fr) auto; }
+    .wi-mapping-line > :first-child::before { content: "Excel: "; font-weight: 600; }
+    .wi-mapping-line > strong::before { content: "ProjectLens: "; }
+    .wi-mapping-line > strong, .wi-mapping-line > .wi-sample { grid-column: 1; }
+    .wi-mapping-line > button { grid-column: 2; grid-row: 1 / span 3; }
+}

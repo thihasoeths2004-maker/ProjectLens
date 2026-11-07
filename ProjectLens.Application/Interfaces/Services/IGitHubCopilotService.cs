@@ -10,4 +10,6 @@ public interface IGitHubCopilotService
     Task<string> AskAboutProjectAsync(int projectId, string question);
 
     Task<string?> GetConnectedGitHubLoginAsync();
+
+    Task<string> InterpretWorkbookAsync(string prompt);
 }

@@ -12,6 +12,8 @@
 @inject IStaffProfileService ProfileService
 @inject ILogger<Atlas> Logger
 @inject IWebHostEnvironment HostEnvironment
+@inject Radzen.DialogService DialogService
+@inject NavigationManager Navigation
 
 <PageTitle>Atlas · ProjectLens</PageTitle>
 
@@ -85,6 +87,10 @@
             </div>
             <button type="button" class="atlas-mobile-control" aria-label="New conversation"
                     title="New conversation" disabled="@isBusy" @onclick="NewChat">@PlusIcon</button>
+            <button type="button" class="atlas-connection-toggle atlas-import-button" disabled="@(isBusy || openingImport || isLoadingGitHubConnection)" @onclick="OpenWbsImport" title="Create a new project from Excel workbooks">
+                <svg class="atlas-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3H5v18h14V8zM14 3v5h5M8 12h8M8 16h8M11 10v8" /></svg>
+                <span>@(openingImport ? "Opening import…" : "Import Excel WBS")</span>
+            </button>
             @if (IsGitHubConnected)
             {
                 <button type="button" class="atlas-connection-toggle @(connectionDetailsExpanded ? "is-expanded" : "")"
@@ -701,6 +707,22 @@
 </section>
 
 @code {
+    private bool openingImport;
+    private async Task OpenWbsImport()
+    {
+        if (openingImport || isBusy) return;
+        openingImport = true;
+        try
+        {
+            await ProjectLens.Components.Features.Projects.Components.WbsImportDialog.OpenAsync(DialogService, CopilotService, Navigation);
+        }
+        catch (Exception ex)
+        {
+            Logger.LogWarning(ex, "Could not open Atlas Excel import");
+            connectionNotice = "Could not open Excel import. Check your Copilot connection and try again.";
+        }
+        finally { openingImport = false; }
+    }
     [Parameter]
     public string ScriptPath { get; set; } = "./Components/Pages/Atlas.razor.js";
 
@@ -1272,6 +1294,11 @@
         {
             githubNotice =
                 "GitHub disconnected. You're still signed in to ProjectLens.";
+        }
+        else if (GitHubStatus is "token-network-error" or "profile-network-error")
+        {
+            var endpoint = GitHubStatus == "token-network-error" ? "github.com during authorization" : "api.github.com while checking your account";
+            connectionNotice = $"ProjectLens could not complete its secure connection to {endpoint}. Your connection was not saved. Use Connect GitHub again after connectivity is restored; refreshing the callback page cannot restart sign-in.";
         }
     }
 
