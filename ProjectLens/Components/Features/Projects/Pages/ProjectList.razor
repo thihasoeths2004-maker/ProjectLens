@@ -9,6 +9,9 @@
 @inject Radzen.DialogService DialogService
 @inject NotificationService NotificationService
 @inject IProjectService ProjectService
+@inject IProjectLifecycleService ProjectLifecycle
+@inject IGitHubCopilotService CopilotService
+@inject ILogger<ProjectList> Logger
 @inject IPermissionService PermissionService
 @inject IUserService userService
 @inject IPhaseMasterService PhaseMasterService
@@ -31,6 +34,9 @@
         <div class="holiday-header-actions">
             @if (canCreateProjects)
             {
+            <button type="button" class="holiday-button holiday-add-button" disabled="@(isLoading || openingImport)" @onclick="OpenExcelImport" title="Create a new project from Excel workbooks">
+                <RadzenIcon Icon="upload_file" />@(openingImport ? "Opening import…" : "Import Excel")
+            </button>
             <button type="button" class="holiday-button holiday-add-button" disabled="@isLoading" @onclick="OpenAddDialog">
                 <RadzenIcon Icon="add" />New project
             </button>
@@ -44,9 +50,12 @@
 
     <div class="holiday-content">
         <nav class="holiday-tabs" aria-label="Project views">
-            <button type="button" class="active" aria-current="page">
-                <RadzenIcon Icon="folder_open" />Project list
-            </button>
+            @foreach (var view in ProjectViews)
+            {
+                <button type="button" class="@(selectedView == view ? "active" : "")" aria-current="@(selectedView == view ? "page" : null)" @onclick="() => SetView(view)">
+                    <RadzenIcon Icon="@(view == "Archived" ? "archive" : "folder_open")" />@view
+                </button>
+            }
         </nav>
 
         <div class="holiday-toolbar">
@@ -56,21 +65,21 @@
                        aria-label="Search projects by name" @bind="searchText" @bind:event="oninput" @bind:after="ApplyFilter" />
             </label>
             <div class="d-flex flex-wrap align-items-center gap-2" role="group" aria-label="Project overview">
-                <span>Total <strong>@(hasLoadedProjects ? projects.Count.ToString() : "—")</strong></span>
+                <span>Total <strong>@(hasLoadedProjects ? ViewProjects.Count().ToString() : "—")</strong></span>
                 @foreach (var status in ProjectStatuses)
                 {
                     <span class="holiday-badge @GetStatusCssClass(status)">
-                        @GetStatusText(status) @(hasLoadedProjects ? projects.Count(project => project.Status == status).ToString() : "—")
+                        @GetStatusText(status) @(hasLoadedProjects ? ViewProjects.Count(project => project.Status == status).ToString() : "—")
                     </span>
                 }
             </div>
             <span class="holiday-count" aria-live="polite">
-                @(hasLoadedProjects ? $"{filteredProjects.Count} of {projects.Count} projects" : "Loading projects…")
+                @(hasLoadedProjects ? $"{filteredProjects.Count} of {ViewProjects.Count()} projects" : "Loading projects…")
             </span>
         </div>
 
         <div class="holiday-glass holiday-grid" aria-busy="@isLoading">
-            <RadzenDataGrid Data="@filteredProjects" TItem="ProjectResponseDto"
+            <RadzenDataGrid @ref="projectGrid" Data="@filteredProjects" TItem="ProjectResponseDto"
                             AllowPaging="true" AllowSorting="true" AllowColumnResize="true" PageSize="10" PageSizeOptions="@([5, 10, 20, 30])"
                             ShowPagingSummary="true" IsLoading="@isLoading" GridLines="DataGridGridLines.None"
                             EmptyText="No projects match your search.">
@@ -89,6 +98,10 @@
                     <RadzenDataGridColumn TItem="ProjectResponseDto" Property="Name" Title="Project" Width="260px" MinWidth="220px">
                         <Template Context="project">
                             <strong>@project.Name</strong>
+                            @if (project.IsArchived)
+                            {
+                                <span class="holiday-badge neutral" title="@($"Archived {project.ArchivedAtUtc:dd MMM yyyy} UTC")">Archived</span>
+                            }
                             <small class="holiday-cell-sub">@project.TeamName</small>
                         </Template>
                     </RadzenDataGridColumn>
@@ -123,11 +136,21 @@
                                               aria-label="@($"View {project.Name}")" Click="@(() => OpenProject(project.Id))" />
                                 @if (manageableProjectIds.Contains(project.Id))
                                 {
-                                <RadzenButton Icon="edit" Size="ButtonSize.Small" title="@($"Edit {project.Name}")"
-                                              aria-label="@($"Edit {project.Name}")" Click="@(() => OpenEditDialog(project))" />
-                                <RadzenButton Icon="delete_outline" Size="ButtonSize.Small" ButtonStyle="ButtonStyle.Danger"
-                                              title="@($"Delete {project.Name}")" aria-label="@($"Delete {project.Name}")"
-                                              Click="@(() => ConfirmDelete(project))" />
+                                    @if (!project.IsArchived)
+                                    {
+                                        <RadzenButton Icon="edit" Size="ButtonSize.Small" title="@($"Edit {project.Name}")"
+                                                      aria-label="@($"Edit {project.Name}")" Click="@(() => OpenEditDialog(project))" />
+                                        <RadzenButton Icon="archive" Size="ButtonSize.Small" title="@($"Archive {project.Name}")"
+                                                      aria-label="@($"Archive {project.Name}")" Click="@(() => OpenLifecycle(project, ProjectLifecycleAction.Archive))" />
+                                    }
+                                    else
+                                    {
+                                        <RadzenButton Icon="unarchive" Size="ButtonSize.Small" title="@($"Restore {project.Name}")"
+                                                      aria-label="@($"Restore {project.Name}")" Click="@(() => OpenLifecycle(project, ProjectLifecycleAction.Restore))" />
+                                        <RadzenButton Icon="delete_forever" Size="ButtonSize.Small" ButtonStyle="ButtonStyle.Danger"
+                                                      title="@($"Permanently delete {project.Name}")" aria-label="@($"Permanently delete {project.Name}")"
+                                                      Click="@(() => OpenLifecycle(project, ProjectLifecycleAction.Delete))" />
+                                    }
                                 }
                             </div>
                         </Template>
@@ -144,6 +167,10 @@
     private List<ProjectResponseDto> projects = new();
 
     private List<ProjectResponseDto> filteredProjects = new();
+    private RadzenDataGrid<ProjectResponseDto>? projectGrid;
+    private static readonly string[] ProjectViews = ["Current", "Archived", "All"];
+    private string selectedView = "Current";
+    private IEnumerable<ProjectResponseDto> ViewProjects => projects.Where(p => selectedView == "All" || p.IsArchived == (selectedView == "Archived"));
 
 
     private List<TeamMemberLookupDto> myTeamMembers = new();
@@ -155,6 +182,19 @@
 
     private int currentUserId;
     private bool canCreateProjects;
+    private bool openingImport;
+    private async Task OpenExcelImport()
+    {
+        if (openingImport || !canCreateProjects) return;
+        openingImport = true;
+        try { await WbsImportDialog.OpenAsync(DialogService, CopilotService, Navigation); }
+        catch (Exception ex)
+        {
+            Logger.LogWarning(ex, "Could not open project Excel import");
+            NotificationService.Notify(NotificationSeverity.Error, "Could not open Excel import", "Check your Copilot connection in Atlas and try again.");
+        }
+        finally { openingImport = false; }
+    }
     private HashSet<int> manageableProjectIds = [];
 
 
@@ -228,7 +268,7 @@
             manageableProjectIds = (await PermissionService.GetAccessibleProjectIdsAsync(currentUserId, "projects.manage")).ToHashSet();
             canCreateProjects = currentTeamId > 0 && await PermissionService.HasTeamPermissionAsync(currentUserId, "projects.view", currentTeamId) &&
                 await PermissionService.HasTeamPermissionAsync(currentUserId, "projects.manage", currentTeamId);
-            ApplyFilter();
+            await ApplyFilter();
             hasLoadedProjects = true;
         }
         finally
@@ -250,24 +290,17 @@
         }
     }
 
-    private void ApplyFilter()
+    private async Task SetView(string view)
     {
+        selectedView = view;
+        await ApplyFilter();
+    }
 
-        if (string.IsNullOrWhiteSpace(searchText))
-        {
-            filteredProjects = projects.ToList();
-            return;
-        }
-
-
-
-        filteredProjects =
-            projects
-            .Where(x =>
-                x.Name.Contains(searchText,
-                StringComparison.OrdinalIgnoreCase))
-            .ToList();
-
+    private async Task ApplyFilter()
+    {
+        filteredProjects = ViewProjects.Where(p => string.IsNullOrWhiteSpace(searchText) ||
+            p.Name.Contains(searchText, StringComparison.OrdinalIgnoreCase)).ToList();
+        if (projectGrid is not null) await projectGrid.FirstPage();
     }
 
 
@@ -501,29 +534,47 @@
 
 
 
-    private async Task ConfirmDelete(ProjectResponseDto project)
+    private async Task OpenLifecycle(ProjectResponseDto project, ProjectLifecycleAction action)
     {
-        if (!await PermissionService.HasProjectPermissionAsync(currentUserId, "projects.manage", project.Id)) return;
-
-        var confirm =
-            await DialogService.Confirm(
-                $"Delete {project.Name}?",
-                "Confirm",
-                new ConfirmOptions()
-            );
-
-
-        if (confirm == true)
+        try
         {
-
-            // await ProjectService.DeleteProjectAsync(project.Id);
-
-            await LoadProjects();
-
+            if (!await PermissionService.HasProjectPermissionAsync(currentUserId, "projects.manage", project.Id)) return;
+            var summary = await ProjectLifecycle.GetAsync(project.Id);
+            var changed = await DialogService.OpenAsync<ProjectLifecycleDialog>(
+                $"{action} project",
+                new Dictionary<string, object?> { ["Summary"] = summary, ["Action"] = action },
+                new DialogOptions
+                {
+                    Width = "560px", ShowTitle = false, ShowClose = false,
+                    CloseDialogOnEsc = false, CloseDialogOnOverlayClick = false,
+                    ContentCssClass = "p-4 overflow-x-hidden",
+                    WrapperCssClass = "pl-glass-dialog-wrapper",
+                    CssClass = "holiday-modal holiday-editor-dialog pl-smoky-glass pl-glass-dialog pl-glass-dialog--frosted" +
+                        (action == ProjectLifecycleAction.Delete ? " pl-glass-dialog--danger" : "")
+                });
+            if (changed is true)
+            {
+                NotificationService.Notify(new NotificationMessage
+                {
+                    Severity = NotificationSeverity.Success, Summary = "Project updated",
+                    Detail = action switch { ProjectLifecycleAction.Archive => "Project archived. Find it in Archived to restore it.",
+                        ProjectLifecycleAction.Restore => "Project restored to Current.", _ => "Project permanently deleted." },
+                    Style = "--pl-smoky-message: 1", Duration = 5000
+                });
+                await LoadProjects();
+            }
         }
-
+        catch (Exception ex)
+        {
+            Logger.LogWarning(ex, "Could not open project action for {ProjectId}", project.Id);
+            NotificationService.Notify(new NotificationMessage
+            {
+                Severity = NotificationSeverity.Error, Summary = "Project action unavailable",
+                Detail = ex is UnauthorizedAccessException or InvalidOperationException ? ex.Message : "Could not load the project. Refresh and try again.",
+                Style = "--pl-smoky-message: 1", Duration = 5000
+            });
+        }
     }
-
     private void OpenProject(int projectId)
     {
         Navigation.NavigateTo($"/projects/{projectId}");

@@ -1,0 +1,95 @@
+@using ProjectLens.Shared.DTOs
+@using ProjectLens.Application.Interfaces.Services
+@inject IProjectLifecycleService Lifecycle
+@inject Radzen.DialogService DialogService
+@inject ILogger<ProjectLifecycleDialog> Logger
+
+<div class="holiday-dialog-head mx-0">
+    <div class="holiday-dialog-heading">
+        <span class="holiday-dialog-icon" aria-hidden="true"><RadzenIcon Icon="@Icon" /></span>
+        <h2>@Label project</h2>
+    </div>
+</div>
+<form @onsubmit="Submit" @onsubmit:preventDefault aria-busy="@busy">
+    <p><strong>@Summary.Name</strong></p>
+    <div class="d-flex flex-wrap gap-2 mb-3" aria-label="Project contents">
+        <span class="holiday-badge neutral">@Summary.TaskCount tasks</span>
+        <span class="holiday-badge neutral">@Summary.PhaseCount phases</span>
+        <span class="holiday-badge neutral">@Summary.MemberCount current members</span>
+        <span class="holiday-badge neutral">@Summary.ReviewCount reviews</span>
+    </div>
+    @if (Action == ProjectLifecycleAction.Archive)
+    {
+        <p>The project will be hidden from the Current list. Its data, status and history will be preserved. You can restore it from Archived.</p>
+        @if (Summary.UnfinishedTaskCount > 0)
+        {
+            <p class="holiday-help"><strong>@Summary.UnfinishedTaskCount tasks are unfinished.</strong> Their statuses will stay unchanged.</p>
+        }
+    }
+    else if (Action == ProjectLifecycleAction.Restore)
+    {
+        <p>The project will return to the Current list with its existing status and data.</p>
+    }
+    else if (!Summary.CanPermanentlyDelete)
+    {
+        <div class="pl-smoky-glass pl-glass-message holiday-alert danger" role="alert">
+            @(Summary.HasWork ? "This project contains tasks or review records. Keep it archived to preserve its history." : "Archive this project before permanently deleting it.")
+        </div>
+    }
+    else
+    {
+        <p><strong>This cannot be undone.</strong> The project, its phase settings, working-hours setting and all member assignments will be removed. Staff accounts, shared phase definitions and audit history will be preserved.</p>
+    }
+    @if (Allowed)
+    {
+        <div class="holiday-fields">
+            <label for="project-lifecycle-name">Type <strong>@Summary.Name</strong> to confirm</label>
+            <input id="project-lifecycle-name" class="holiday-input" type="text" autocomplete="off" spellcheck="false"
+                   @bind="confirmation" @bind:event="oninput" disabled="@busy" aria-describedby="project-lifecycle-help" />
+            <p id="project-lifecycle-help" class="holiday-help">The name must match exactly, including uppercase and lowercase letters.</p>
+        </div>
+    }
+    @if (error is not null)
+    {
+        <div class="pl-smoky-glass pl-glass-message holiday-alert danger" role="alert">@error</div>
+    }
+    <div class="holiday-dialog-actions">
+        <button type="button" class="holiday-button pl-glass-button" disabled="@busy" @onclick="() => DialogService.Close(false)">@(Allowed ? "Cancel" : "Close")</button>
+        @if (Allowed)
+        {
+            <button type="submit" class="holiday-button @(Action == ProjectLifecycleAction.Delete ? "destructive" : "primary")"
+                    disabled="@(busy || confirmation != Summary.Name)">@(busy ? "Saving…" : Action == ProjectLifecycleAction.Delete ? "Delete permanently" : $"{Label} project")</button>
+        }
+    </div>
+</form>
+
+@code {
+    [Parameter, EditorRequired] public ProjectLifecycleDto Summary { get; set; } = default!;
+    [Parameter] public ProjectLifecycleAction Action { get; set; }
+    private string confirmation = "";
+    private bool busy;
+    private string? error;
+    private string Label => Action.ToString();
+    private string Icon => Action switch { ProjectLifecycleAction.Archive => "archive", ProjectLifecycleAction.Restore => "unarchive", _ => "delete_forever" };
+    private bool Allowed => Action == ProjectLifecycleAction.Delete ? Summary.CanPermanentlyDelete : Summary.CanManage;
+
+    private async Task Submit()
+    {
+        if (busy || !Allowed || confirmation != Summary.Name) return;
+        busy = true;
+        error = null;
+        try
+        {
+            await Lifecycle.ApplyAsync(Summary.Id, Action, confirmation);
+            DialogService.Close(true);
+        }
+        catch (Exception ex) when (ex is UnauthorizedAccessException or ArgumentException or InvalidOperationException)
+        { error = ex.Message; }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Project lifecycle action {Action} failed for project {ProjectId}", Action, Summary.Id);
+            error = "The project could not be changed. Close this dialog, refresh the list and try again.";
+        }
+        finally { busy = false; }
+    }
+}

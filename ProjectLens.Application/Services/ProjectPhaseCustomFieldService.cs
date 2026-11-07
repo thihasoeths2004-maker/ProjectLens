@@ -115,6 +115,8 @@ namespace ProjectLens.Application.Services
             await _repository.DeleteAsync(id);
         }
 
+        public Task<CustomFieldDeletionInfoDto> GetDeletionInfoAsync(int id, int skip = 0)
+            => _repository.GetDeletionInfoAsync(id, skip);
         private async Task EnsurePhaseAccessAsync(int phaseId, bool manage)
         {
             var phase = await _phases.GetByIdAsync(phaseId) ?? throw new KeyNotFoundException("The project phase no longer exists.");

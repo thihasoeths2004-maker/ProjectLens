@@ -65,6 +65,35 @@ IConfiguration configuration)
         return AskCoreAsync(prompt, null, onStatus);
     }
 
+    public async Task<string> InterpretWorkbookAsync(string prompt)
+    {
+        if (string.IsNullOrWhiteSpace(prompt) || prompt.Length > 250000)
+            throw new ArgumentException("Workbook structure exceeds the analysis limit. Split this workbook into smaller files.");
+        var user = (await _authenticationStateProvider.GetAuthenticationStateAsync()).User;
+        if (!int.TryParse(user.FindFirst(ClaimTypes.NameIdentifier)?.Value, out var staffId) || user.Identity?.IsAuthenticated != true)
+            throw new UnauthorizedAccessException("Sign in before importing a workbook.");
+        var token = await GetValidAccessTokenAsync(staffId);
+        try
+        {
+            await using var client = new CopilotClient(new CopilotClientOptions { UseLoggedInUser = false });
+            await client.StartAsync();
+            // Workbook content is untrusted. This session has no application tools or write capability.
+            await using var session = await client.CreateSessionAsync(new SessionConfig
+            { Model = "gpt-5", GitHubToken = token, AvailableTools = [], Tools = [] });
+            var response = await session.SendAndWaitAsync(new MessageOptions { Prompt = prompt }, TimeSpan.FromMinutes(3));
+            return response?.Data?.Content ?? throw new InvalidOperationException("Atlas returned no workbook interpretation.");
+        }
+        catch (IOException ex) when (ex.Message.Contains("network fetch failed", StringComparison.OrdinalIgnoreCase)
+            || ex.Message.Contains("error sending request", StringComparison.OrdinalIgnoreCase))
+        {
+            throw new InvalidOperationException("Copilot could not reach GitHub to start workbook analysis. Check the application computer's internet connection, VPN or company proxy access to api.github.com, then retry. A connected account does not guarantee network access. Your files are still selected and no project was created.", ex);
+        }
+        catch (TimeoutException ex)
+        {
+            throw new InvalidOperationException("Copilot did not finish workbook analysis within three minutes. Retry with fewer files or a smaller workbook. No project was created.", ex);
+        }
+    }
+
     public async Task<string> AskAboutProjectAsync(
         int projectId,
         string question)

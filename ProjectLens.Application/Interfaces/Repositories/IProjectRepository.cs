@@ -11,7 +11,6 @@ namespace ProjectLens.Application.Interfaces.Repositories
         Task<Project?> GetByIdAsync(int id);
         Task AddAsync(Project project);
         Task UpdateAsync(Project project);
-        Task DeleteAsync(int id);
         Task<bool> SaveChangesAsync();
 
         Task<Project?> GetByIdWithMembersAsync(int id);

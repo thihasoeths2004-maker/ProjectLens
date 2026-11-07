@@ -16,5 +16,6 @@ namespace ProjectLens.Application.Interfaces.Services
         Task UpdateAsync(ProjectPhaseCustomFieldSaveDto dto);
 
         Task DeleteAsync(int id);
+        Task<CustomFieldDeletionInfoDto> GetDeletionInfoAsync(int id, int skip = 0);
     }
 }

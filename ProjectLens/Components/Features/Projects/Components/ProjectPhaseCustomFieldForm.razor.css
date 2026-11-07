@@ -1,107 +1,51 @@
-﻿.form-group {
-    margin-bottom: 20px;
-}
-
-
-    .form-group label {
-        display: block;
-        margin-bottom: 8px;
-        font-weight: 600;
-        color: #374151;
-    }
-
-
-/* Radzen inputs */
-
-::deep .rz-textbox,
-::deep .rz-dropdown {
-    width: 100%;
-}
-
-```css
 .custom-field-form {
+    --rz-input-focus-border-color: var(--pl-glass-focus);
     padding: 4px 2px;
+    color: var(--pl-glass-ink);
 }
 
-/* ==========================================
-   FORM GROUP
-   ========================================== */
-
-.form-group {
-    margin-bottom: 20px;
+.form-group { margin-bottom: 20px; }
+.form-group ::deep .rz-label {
+    display: block;
+    margin-bottom: 7px;
+    font-size: 12px;
+    font-weight: 650;
+    color: var(--pl-glass-ink);
 }
-
-    .form-group .rz-label {
-        display: block;
-        margin-bottom: 7px;
-        font-size: 12px;
-        font-weight: 650;
-        color: #334155;
-    }
-
-
-/* ==========================================
-   HELP TEXT
-   ========================================== */
-
 .form-help {
     display: block;
     margin-top: 6px;
-    color: #94a3b8;
+    color: var(--pl-glass-muted);
     font-size: 10px;
     line-height: 1.5;
 }
-
-
-/* ==========================================
-   CHECKBOX OPTIONS
-   ========================================== */
-
 .form-option {
     display: flex;
     align-items: flex-start;
     gap: 10px;
     margin-bottom: 12px;
     padding: 12px;
-    background: #f8fafc;
-    border: 1px solid #edf0f4;
+    border: 1px solid var(--pl-confirm-control-line);
     border-radius: 10px;
-    transition: border-color 0.15s ease, background 0.15s ease;
+    background: var(--pl-confirm-control-top);
+    box-shadow: inset 0 1px 0 var(--pl-confirm-rim);
+    transition: border-color .15s ease;
 }
-
-    .form-option:hover {
-        background: #f4f7fb;
-        border-color: #dce3ec;
-    }
-
-
-/* ==========================================
-   CHECKBOX TEXT
-   ========================================== */
-
-.form-option-text {
-    display: flex;
-    flex-direction: column;
-    gap: 3px;
+.form-option:hover,
+.form-option:has(.rz-state-active) {
+    border-color: var(--pl-glass-focus);
 }
-
-    .form-option-text span {
-        color: #334155;
-        font-size: 12px;
-        font-weight: 650;
-    }
-
-    .form-option-text small {
-        color: #94a3b8;
-        font-size: 10px;
-        line-height: 1.4;
-    }
-
-
-/* ==========================================
-   ACTIONS
-   ========================================== */
-
+.form-option-text { display: flex; flex-direction: column; gap: 3px; }
+.form-option-text span {
+    color: var(--pl-glass-ink);
+    font-size: 12px;
+    font-weight: 650;
+}
+.form-option-text small {
+    color: var(--pl-glass-muted);
+    font-size: 10px;
+    line-height: 1.4;
+}
 .form-actions {
     display: flex;
     justify-content: flex-end;
@@ -109,75 +53,50 @@
     gap: 8px;
     margin-top: 25px;
     padding-top: 17px;
-    border-top: 1px solid #edf0f4;
+    border-top: 1px solid var(--pl-confirm-control-line);
 }
-
-
-/* ==========================================
-   RADZEN INPUTS
-   ========================================== */
-
-.custom-field-form .rz-textbox,
-.custom-field-form .rz-dropdown {
-    border-radius: 8px;
-}
-
-
-/* ==========================================
-   RESPONSIVE
-   ========================================== */
-
-@media (max-width: 500px) {
-
-    .custom-field-form {
-        padding: 2px;
-    }
-
-    .form-actions {
-        flex-direction: column-reverse;
-        align-items: stretch;
-    }
-
-        .form-actions .rz-button {
-            width: 100%;
-        }
-}
-
-```
-
-
-
-::deep .rz-inputtext {
+.custom-field-form ::deep :is(.rz-textbox, .rz-inputtext, .rz-dropdown) {
+    width: 100%;
+    border: 1px solid var(--pl-confirm-control-line);
     border-radius: 10px;
+    background: var(--pl-confirm-control-top);
+    color: var(--pl-glass-ink);
+    box-shadow: inset 0 1px 0 var(--pl-confirm-rim);
+    transition: border-color .15s ease, box-shadow .15s ease;
 }
-
-
-
-/* Checkbox rows */
-
-.form-group:has(.rz-chkbox) {
-    display: flex;
-    align-items: center;
-    gap: 10px;
+.custom-field-form ::deep :is(.rz-textbox, .rz-inputtext)::placeholder {
+    color: var(--pl-glass-muted);
+    opacity: .85;
 }
-
-
-    .form-group:has(.rz-chkbox) label {
-        margin: 0;
-    }
-
-
-
-/* Save button */
-
-::deep .rz-button {
+.custom-field-form ::deep :is(.rz-dropdown-label, .rz-dropdown-trigger) {
+    background: transparent;
+    color: var(--pl-glass-ink);
+}
+.custom-field-form ::deep :is(.rz-textbox, .rz-inputtext):focus,
+.custom-field-form ::deep .rz-dropdown:focus-within {
+    border-color: var(--pl-glass-focus);
+    box-shadow: inset 0 1px 0 var(--pl-confirm-rim), 0 0 0 3px color-mix(in srgb, var(--pl-glass-focus) 14%, transparent);
+}
+.custom-field-form ::deep .rz-chkbox-box {
+    border-color: var(--pl-confirm-control-line);
+    background: var(--pl-confirm-control-top);
+    box-shadow: inset 0 1px 0 var(--pl-confirm-rim);
+}
+.custom-field-form ::deep .rz-chkbox-box.rz-state-active {
+    border-color: var(--pl-glass-focus);
+    background: var(--pl-glass-primary-surface);
+    color: #fff;
+}
+.form-actions ::deep .rz-button {
     border-radius: 10px;
     padding: 10px 25px;
 }
-
-
-/* Make dialog content cleaner */
-
-::deep .rz-dialog-content {
-    padding: 25px;
+@media (max-width: 500px) {
+    .custom-field-form { padding: 2px; }
+    .form-actions { flex-direction: column-reverse; align-items: stretch; }
+    .form-actions ::deep .rz-button { width: 100%; }
+}
+@media (prefers-reduced-motion: reduce) {
+    .form-option,
+    .custom-field-form ::deep :is(.rz-textbox, .rz-inputtext, .rz-dropdown) { transition: none; }
 }

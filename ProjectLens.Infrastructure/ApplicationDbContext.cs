@@ -74,6 +74,8 @@ namespace ProjectLens.Infrastructure
 
         public DbSet<AuditLog> AuditLogs => Set<AuditLog>();
 
+
+
         public DbSet<GitHubCopilotConnection> GitHubCopilotConnections
     => Set<GitHubCopilotConnection>();
 
@@ -227,6 +229,7 @@ namespace ProjectLens.Infrastructure
                     .HasForeignKey(x => x.StaffId)
                     .OnDelete(DeleteBehavior.Cascade);
             });
+            modelBuilder.Entity<Project>().Property(x => x.ArchivedAtUtc).IsConcurrencyToken();
         }
     }
 }

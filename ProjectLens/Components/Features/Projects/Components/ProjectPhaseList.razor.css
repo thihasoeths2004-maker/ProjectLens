@@ -4,13 +4,20 @@
     --pp-muted: var(--rz-text-secondary-color, #64748b);
     --pp-line: color-mix(in srgb, #94a3b8 25%, var(--pp-surface));
     --pp-soft: color-mix(in srgb, #94a3b8 6%, var(--pp-surface));
+    --pp-frost-top: color-mix(in srgb, #abbccc 10%, var(--pp-surface));
+    --pp-frost-bottom: color-mix(in srgb, #9aaec4 30%, var(--pp-surface));
+    --pp-frost-edge: color-mix(in srgb, #7b90a8 42%, var(--pp-surface));
+    --pp-frost-shine: inset 0 1px 0 #ffffffcc, inset 0 -1px 0 #233d5918;
+    --pp-control-glass: linear-gradient(180deg, color-mix(in srgb, #94a3b8 12%, var(--pp-surface)), color-mix(in srgb, #71849c 32%, var(--pp-surface)));
     --pp-brand: var(--rz-primary, #4f46e5);
+    --pp-teal: var(--rz-success, #08784e);
     --pp-danger: var(--rz-danger, #bf3e46);
     width: 100%; min-width: 0; color: var(--pp-ink);
     font-family: Inter, "Segoe UI", system-ui, sans-serif;
 }
-.phase-header { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 14px; padding: 16px 18px; border: 1px solid var(--pp-line); border-radius: 16px; background: linear-gradient(125deg, #ffffff30, transparent 65%), linear-gradient(110deg, color-mix(in srgb, var(--pp-brand) 7%, var(--pp-surface)), var(--pp-soft)); box-shadow: inset 0 1px 0 #ffffff80, 0 4px 14px #17243b06; }
+.phase-header { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 14px; padding: 16px 18px; margin-bottom: 0; border-radius: 16px; }
 .phase-header-content { display: flex; align-items: center; gap: 12px; min-width: 0; flex: 1 1 360px; }
+.phase-header-icon { flex: 0 0 40px; width: 40px; height: 40px; border-radius: 11px; font-size: 23px; }
 .phase-header-icon, .phase-icon { display: grid; place-items: center; flex: 0 0 40px; height: 40px; border: 1px solid color-mix(in srgb, var(--pp-brand) 18%, var(--pp-line)); border-radius: 11px; background: color-mix(in srgb, var(--pp-brand) 8%, var(--pp-surface)); color: var(--pp-brand); box-shadow: inset 0 1px 0 #ffffff66; font-size: 23px; }
 .phase-header h2 { margin: 0; font-size: 1.08rem; font-weight: 700; letter-spacing: -.3px; }
 .phase-header p { margin: 4px 0 0; color: var(--pp-muted); font-size: .76rem; line-height: 1.5; }
@@ -23,7 +30,7 @@
 .phase-button--primary:hover { background: color-mix(in srgb, var(--pp-brand) 15%, var(--pp-surface)); }
 .phase-page button:disabled { opacity: .5; cursor: not-allowed; }
 .phase-page button:focus-visible { outline: 2px solid var(--pp-brand); outline-offset: 3px; }
-.standard-fields { margin-top: 14px; padding: 14px 16px; border: 1px solid var(--pp-line); border-radius: 14px; background: linear-gradient(150deg, #ffffff18, transparent), var(--pp-soft); box-shadow: inset 0 1px 0 #ffffff66; }
+.standard-fields { margin-top: 14px; padding: 14px 16px; border: 1px solid var(--pp-line); border-radius: 14px; background: var(--pp-soft); box-shadow: inset 0 1px 0 #ffffff66; }
 .phase-section-heading { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px; margin-bottom: 12px; }
 .phase-section-heading h3 { display: flex; align-items: center; gap: 7px; margin: 0; font-size: .86rem; font-weight: 650; }
 .phase-section-heading h3 .material-icons { color: var(--pp-brand); font-size: 18px; }
@@ -36,7 +43,7 @@
 .phase-custom-section { margin-top: 20px; }
 .phase-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(310px, 100%), 1fr)); gap: 14px; align-items: stretch; }
 .phase-card { display: flex; flex-direction: column; min-width: 0; padding: 16px; border: 1px solid var(--pp-line); border-radius: 14px; background: var(--pp-surface); box-shadow: inset 0 1px 0 #ffffff55, 0 3px 12px #17243b06; }
-.phase-card-header { display: flex; align-items: center; gap: 10px; min-width: 0; margin: -16px -16px 0; padding: 14px 16px; border-bottom: 1px solid var(--pp-line); border-radius: 13px 13px 0 0; background: linear-gradient(130deg, #ffffff20, transparent), linear-gradient(110deg, color-mix(in srgb, var(--pp-brand) 5%, var(--pp-surface)), var(--pp-soft)); box-shadow: inset 0 1px 0 #ffffff66; }
+.phase-card-header { display: flex; align-items: center; gap: 10px; min-width: 0; margin: -16px -16px 0; padding: 14px 16px; border-bottom: 1px solid var(--pp-line); border-radius: 13px 13px 0 0; background: var(--pp-soft); box-shadow: inset 0 1px 0 #ffffff66; }
 .phase-icon { flex-basis: 34px; height: 34px; border-radius: 9px; font-size: 20px; }
 .phase-card-title { min-width: 0; }
 .phase-card-title h4 { margin: 0; font-size: .86rem; line-height: 1.4; font-weight: 650; overflow-wrap: anywhere; }
@@ -51,7 +58,7 @@
 .field-row-tags { display: grid; justify-items: end; gap: 6px; flex-shrink: 0; }
 .field-tag { padding: 2px 5px; border-radius: 4px; background: var(--pp-soft); color: var(--pp-muted); font-size: .59rem; font-weight: 600; }
 .field-tag.is-required { background: color-mix(in srgb, var(--pp-danger) 8%, var(--pp-surface)); color: var(--pp-danger); }
-.field-visibility { display: inline-flex; align-items: center; gap: 3px; color: var(--pp-muted); font-size: .6rem; }
+.field-visibility { display: inline-flex; align-items: center; gap: 3px; color: var(--pp-teal); font-size: .6rem; }
 .field-visibility .material-icons { font-size: 13px; }
 .more-fields { margin: 0 0 10px; color: var(--pp-muted); font-size: .68rem; }
 .no-fields { display: flex; align-items: center; gap: 9px; margin: 14px 0; padding: 11px; border: 1px dashed var(--pp-line); border-radius: 9px; background: var(--pp-soft); color: var(--pp-muted); }
@@ -65,6 +72,45 @@
 .phase-state > .material-icons { font-size: 28px; color: var(--pp-brand); }
 .phase-state strong { color: var(--pp-ink); font-size: .85rem; }
 .phase-state p { max-width: 420px; margin: 0; font-size: .75rem; line-height: 1.6; }
+/* Glass belongs on the cards and controls; the heading remains plain. */
+.phase-header {
+    background: transparent;
+    border: 0;
+    box-shadow: none;
+    color: var(--pp-ink);
+}
+.standard-fields {
+    background: var(--pp-soft);
+    border-color: var(--pp-line);
+    box-shadow: none;
+}
+.phase-card {
+    background: radial-gradient(ellipse at 8% 0, #ffffff66, transparent 58%), linear-gradient(155deg, var(--pp-frost-top), var(--pp-frost-bottom));
+    border-color: var(--pp-frost-edge);
+    box-shadow: var(--pp-frost-shine), 0 6px 18px #17243b0c;
+}
+.phase-card-header {
+    background: transparent;
+    border-color: var(--pp-frost-edge);
+    box-shadow: none;
+}
+.standard-field {
+    background: linear-gradient(155deg, var(--pp-surface), var(--pp-frost-top));
+    border-color: var(--pp-frost-edge);
+    box-shadow: inset 0 1px 0 #ffffffcc;
+}
+.phase-button {
+    background: var(--pp-control-glass);
+    border-color: var(--pp-frost-edge);
+    box-shadow: var(--pp-frost-shine), 0 2px 5px #17243b0c;
+}
+.phase-button--primary {
+    background: linear-gradient(160deg, color-mix(in srgb, var(--pp-brand) 9%, var(--pp-surface)), color-mix(in srgb, var(--pp-brand) 20%, var(--pp-surface)));
+}
+.no-fields {
+    background: color-mix(in srgb, var(--pp-surface) 50%, transparent);
+}
+.phase-card-footer { border-color: var(--pp-frost-edge); }
 @media (max-width: 640px) {
     .phase-header { padding: 14px; }
     .phase-header-content { flex-basis: 100%; gap: 9px; }
@@ -77,7 +123,7 @@
     .standard-field-list { grid-template-columns: 1fr; }
 }
 @media (prefers-reduced-transparency: reduce) {
-    .phase-header, .standard-fields, .phase-card-header, .phase-button { background: var(--pp-surface); box-shadow: none; }
+    .phase-card, .standard-field, .phase-button, .no-fields { background: var(--pp-surface); box-shadow: none; }
 }
 @media (prefers-reduced-motion: reduce) {
     .phase-page *, .phase-page *::before, .phase-page *::after { transition: none !important; animation: none !important; }

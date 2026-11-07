@@ -180,6 +180,7 @@ builder.Services.AddScoped<
     GitHubCopilotService>();
 // Services
 builder.Services.AddScoped<IProjectService, ProjectService>();
+builder.Services.AddScoped<ProjectLens.Services.WbsImport.WbsImportService>();
 builder.Services.AddScoped<IUserService, UserService>();
 builder.Services.AddScoped<IPhaseMasterService, PhaseMasterService>();
 builder.Services.AddScoped<ICurrentUserService, CurrentUserService>();
@@ -187,6 +188,7 @@ builder.Services.AddHttpContextAccessor();
 builder.Services.AddScoped<AuditSaveChangesInterceptor>();
 builder.Services.AddScoped<IAuditLogRepository, AuditLogRepository>();
 builder.Services.AddScoped<IAuditLogService, AuditLogService>();
+builder.Services.AddScoped<IProjectLifecycleService, ProjectLifecycleService>();
 builder.Services.AddSweetAlert2();
 builder.Services.AddHttpClient();
 var app = builder.Build();
@@ -502,12 +504,15 @@ app.MapGet("/auth/github/callback", async (
         tokenResponse = await http.SendAsync(
             tokenRequest, context.RequestAborted);
     }
-    catch (HttpRequestException)
+    catch (HttpRequestException ex)
     {
-        return Results.Problem(
-            "ProjectLens could not reach GitHub over HTTPS. Check the laptop's " +
-            "VPN, antivirus HTTPS inspection, or firewall settings and try again.",
-            statusCode: StatusCodes.Status502BadGateway);
+        app.Logger.LogWarning(ex, "GitHub OAuth token exchange transport failure ({Error})", ex.HttpRequestError);
+        return Results.LocalRedirect("/atlas?github=token-network-error");
+    }
+    catch (OperationCanceledException ex) when (!context.RequestAborted.IsCancellationRequested)
+    {
+        app.Logger.LogWarning(ex, "GitHub OAuth token exchange timed out");
+        return Results.LocalRedirect("/atlas?github=token-network-error");
     }
 
     if (!tokenResponse.IsSuccessStatusCode)
@@ -605,12 +610,15 @@ string? accessToken;
         userResponse = await http.SendAsync(
             userRequest, context.RequestAborted);
     }
-    catch (HttpRequestException)
+    catch (HttpRequestException ex)
     {
-        return Results.Problem(
-            "ProjectLens could not reach GitHub over HTTPS. Check the laptop's " +
-            "VPN, antivirus HTTPS inspection, or firewall settings and try again.",
-            statusCode: StatusCodes.Status502BadGateway);
+        app.Logger.LogWarning(ex, "GitHub OAuth account lookup transport failure ({Error})", ex.HttpRequestError);
+        return Results.LocalRedirect("/atlas?github=profile-network-error");
+    }
+    catch (OperationCanceledException ex) when (!context.RequestAborted.IsCancellationRequested)
+    {
+        app.Logger.LogWarning(ex, "GitHub OAuth account lookup timed out");
+        return Results.LocalRedirect("/atlas?github=profile-network-error");
     }
 
     if (!userResponse.IsSuccessStatusCode)

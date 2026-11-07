@@ -1,0 +1,268 @@
+@using ProjectLens.Services.WbsImport
+@inject WbsImportService Importer
+@inject Radzen.DialogService DialogService
+@inject NavigationManager Navigation
+@inject ILogger<WbsImportWizard> Logger
+
+<link rel="stylesheet" href="css/holiday-liquid-glass.css" />
+<div class="wi-layout">
+<div class="wi-body" tabindex="0" aria-label="Import review content">
+<div class="holiday-dialog-head mx-0"><div class="holiday-dialog-heading"><h2>Import WBS workbooks</h2></div></div>
+<p class="holiday-help">@(step switch { 0 => "1 · Files and new project", 1 => "2 · Confirm standard columns", 2 => "3 · Confirm phase matches", 3 => "4 · Confirm member matches", _ => "5 · Edit and confirm preview" })</p>
+@if (loading) { <p role="status">Loading permitted teams…</p> }
+else if (teams.Count == 0) { <p>You need team-level View/Manage projects and View/Create tasks permissions to create a project from Excel.</p> }
+else
+{
+    <fieldset disabled="@busy" class="wi-fields">
+    @if (step == 0)
+    {
+        <label>New project name<input class="holiday-input" maxlength="200" @bind="draft.ProjectName" /></label>
+        <label>Team<select class="holiday-input" @bind="draft.TeamId" disabled="@(!canSelectTeam)">@if (canSelectTeam) { <option value="0">Select team</option> }@foreach (var team in teams) { <option value="@team.Id">@team.Name</option> }</select></label>
+        @if (!canSelectTeam) { <small class="holiday-help">Your current team is selected automatically.</small> }
+        <label>Excel workbooks<InputFile OnChange="FilesChanged" multiple accept=".xlsx" /></label>
+        <p class="holiday-help">Up to 5 .xlsx files, 5 MB each. Visible data only; no image extraction. Each workbook supports up to 4,000 populated cells and the combined preview up to 250 task-phase rows.</p>
+        @foreach (var file in files)
+        {
+            <div class="wi-file" @key="file">
+                <strong>@file.Name <small>(@(file.Bytes.Length / 1024) KB)</small></strong>
+                <label>Description for this file (optional)<textarea class="holiday-input" maxlength="2000" rows="2" @bind="file.Description" placeholder="Explain this file's sheets, phases, abbreviations or anything Atlas should know." /></label>
+            </div>
+        }
+        <p class="holiday-help">Analyze sends visible workbook contents to your connected GitHub Copilot for interpretation. You will review the result before creating any records.</p>
+        <p class="holiday-help">This draft is temporary. Closing the dialog or leaving the page discards it; no project is saved until your final confirmation.</p>
+    }
+    else if (step == 1)
+    {
+        <p>Review the suggested column matches. The left column is from Excel; the middle column is where that value will be saved in ProjectLens.</p>
+        <p class="holiday-help">If a match is wrong, choose Change to select another Excel column. This selects a source column, not a member or a new value. You can edit individual values later in the preview.</p>
+        @foreach (var row in draft.Rows)
+        {
+            var columnChoices = WbsStandardColumns.ColumnChoices(row).ToList();
+            <details class="wi-row" open="@(draft.Rows.Count == 1)" @key="row">
+                <summary>@row.Name · @row.Phase <small>@row.Source</small></summary>
+                <div class="wi-mapping-table" role="table" aria-label="Standard column matches">
+                    <div class="wi-mapping-line wi-mapping-heading" role="row"><span role="columnheader">Excel column</span><span role="columnheader">ProjectLens field</span><span role="columnheader">Sample value</span><span></span></div>
+                    @foreach (var field in WbsStandardColumns.Fields)
+                    {
+                        var mapped = row.StandardCells[field.Key];
+                        var editing = ReferenceEquals(editingRow, row) && editingField == field.Key;
+                        <div class="wi-mapping-line" role="row">
+                            <div role="cell">
+                                @if (editing)
+                                {
+                                    <label class="wi-source-picker">Source Excel column
+                                        <select class="holiday-input" @bind="row.StandardCells[field.Key]">
+                                            <option value="">No source — keep interpreted value</option>
+                                            @foreach (var choice in columnChoices)
+                                            {
+                                                <option value="@choice.Address">@WbsStandardColumns.ColumnLabel(row, choice.Address)</option>
+                                            }
+                                        </select>
+                                    </label>
+                                }
+                                else { <span>@(string.IsNullOrWhiteSpace(mapped) ? "No source column" : WbsStandardColumns.ColumnLabel(row, mapped))</span> }
+                            </div>
+                            <strong role="cell">@field.Value</strong>
+                            <span class="wi-sample" role="cell">@(string.IsNullOrWhiteSpace(mapped) ? WbsStandardColumns.CurrentValue(row, field.Key) : WbsStandardColumns.SourceValue(row, field.Key))</span>
+                            <button type="button" class="holiday-button" @onclick="() => ChangeMapping(row, field.Key)">@(editing ? "Done" : "Change")</button>
+                        </div>
+                    }
+                </div>
+                <details><summary>Advanced: source cell addresses</summary>
+                    <div class="wi-grid">
+                        @foreach (var field in WbsStandardColumns.Fields)
+                        {
+                            <label>@field.Value<input class="holiday-input" maxlength="12" placeholder="No source cell" @bind="row.StandardCells[field.Key]" /></label>
+                        }
+                    </div>
+                    <div class="wi-source-cells">
+                        @foreach (var cell in row.SourceSheet!.Cells.Where(c => new string(c.Address.SkipWhile(char.IsLetter).ToArray()) == new string(row.SourceAddress.SkipWhile(char.IsLetter).ToArray())))
+                        {
+                            <span><strong>@cell.Address</strong> @(cell.Date ?? cell.Text)</span>
+                        }
+                    </div>
+                </details>
+            </details>
+        }
+    }
+    else if (step == 2)
+    {
+        <p>Match each detected phase to an existing workflow definition. Nothing is saved yet. Create missing shared definitions in Organization configuration, then refresh choices.</p>
+        @foreach (var source in draft.Phases.Keys.ToList())
+        {
+            <label>@source<select class="holiday-input" @bind="draft.Phases[source]"><option value="0">Choose phase</option>@foreach (var phase in phases) { <option value="@phase.Id">@phase.Name</option> }</select></label>
+        }
+        <button type="button" class="holiday-button" @onclick="ReloadChoices">Refresh choices</button>
+    }
+    else if (step == 3)
+    {
+        <p>These are suggestions only. Confirm the employee for each original workbook name. Only current members of the selected team are offered; no employees or permanent aliases are created.</p>
+        @foreach (var source in draft.Members.Keys.ToList())
+        {
+            <label>@source
+                @if (ImportMemberMatcher.Romanize(source) != source) { <small class="holiday-help">@ImportMemberMatcher.Romanize(source)</small> }
+                <select class="holiday-input" value="@(draft.Members[source]?.ToString() ?? "")" @onchange="e => MapMember(source, e.Value?.ToString())">
+                    <option value="">Leave unassigned</option>@foreach (var member in members) { <option value="@member.Id">@member.Name</option> }
+                </select>
+            </label>
+        }
+        <p class="holiday-help">Required assignees will be checked in the final preview. Unmatched names must be resolved before tasks requiring an assignee can be imported.</p>
+    }
+    else
+    {
+        <p><strong>@draft.ProjectName</strong> · @draft.Rows.Count(x => x.Include) task-phase rows. The new project starts Inactive; its planned dates come from the included task schedules.</p>
+        <details><summary>Analysis notes and limitations (@draft.Warnings.Count)</summary><ul>@foreach (var note in draft.Warnings) { <li>@note</li> }</ul></details>
+        @if (draft.Columns.Count > 0)
+        {
+            <details class="wi-row"><summary>Extra column mappings (@draft.Columns.Count)</summary>
+                @foreach (var pair in draft.Columns)
+                {
+                    <div class="wi-grid">
+                        <label class="wi-check"><input type="checkbox" @bind="pair.Value.Include" />Excel: @pair.Key</label>
+                        <label>ProjectLens field name<input class="holiday-input" @bind="pair.Value.Name" /></label>
+                        <label>Field type (review suggestion)<select class="holiday-input" @bind="pair.Value.Type">@foreach (var type in CustomFieldTypes.Supported) { <option value="@type">@type</option> }</select></label>
+                    </div>
+                }
+            </details>
+        }
+        <p class="holiday-help">Check against your source workbooks. Edit names, task keys, dates, status, hours and extra values below. Rows with the same key become one task across phases. Different files start with separate keys to prevent accidental merging.</p>
+        @foreach (var row in draft.Rows)
+        {
+            <details class="wi-row" @key="row">
+                <summary>@row.Name · @row.Phase <small>@row.Source</small></summary>
+                <label class="wi-check"><input type="checkbox" @bind="row.Include" />Include this task-phase row</label>
+                <div class="wi-grid">
+                    <label>Task name<input class="holiday-input" @bind="row.Name" /></label>
+                    <label>Task key<input class="holiday-input" @bind="row.Key" /></label>
+                    <label>Status<select class="holiday-input" @bind="row.Status"><option value="0">Not started</option><option value="1">In progress</option><option value="2">Completed</option><option value="3">On hold</option><option value="4">Cancelled</option></select></label>
+                    <label>Planned start<RadzenDatePicker TValue="DateTime?" @bind-Value="row.PlannedStart" DateFormat="dd MMM yyyy" /></label>
+                    <label>Planned end<RadzenDatePicker TValue="DateTime?" @bind-Value="row.PlannedEnd" DateFormat="dd MMM yyyy" /></label>
+                    <label>Actual start<RadzenDatePicker TValue="DateTime?" @bind-Value="row.ActualStart" DateFormat="dd MMM yyyy" /></label>
+                    <label>Actual end<RadzenDatePicker TValue="DateTime?" @bind-Value="row.ActualEnd" DateFormat="dd MMM yyyy" /></label>
+                    <label>Planned hours<RadzenNumeric TValue="decimal?" @bind-Value="row.Hours" Min="0" /></label>
+                    <label>Actual hours<RadzenNumeric TValue="decimal?" @bind-Value="row.ActualHours" Min="0" /></label>
+                </div>
+                <p class="holiday-help">Assignee: @MemberName(draft.Members.GetValueOrDefault(row.Assignee)) · Reviewer: @MemberName(draft.Members.GetValueOrDefault(row.Reviewer))</p>
+                <label>Remark<textarea class="holiday-input" @bind="row.Remark" /></label>
+                @foreach (var key in row.Custom.Keys.Where(x => draft.Columns[x].Include).ToList()) { <label>@draft.Columns[key].Name (@draft.Columns[key].Type)<input class="holiday-input" @bind="row.Custom[key]" /></label> }
+            </details>
+        }
+        <label class="wi-check"><input type="checkbox" @bind="finalConfirmed" />I reviewed the source workbooks, mappings and edited preview. Create this new project.</label>
+    }
+    </fieldset>
+}
+</div>
+<div class="wi-footer" aria-busy="@busy">
+@if (error is not null) { <div class="holiday-alert danger pl-smoky-glass pl-glass-message wi-feedback" role="alert">@error</div> }
+@if (busy) { <p class="wi-feedback" role="status" aria-live="polite">@status</p> }
+<div class="holiday-dialog-actions">
+    <button type="button" class="holiday-button" disabled="@busy" @onclick="() => DialogService.Close()">Cancel</button>
+    @if (step > 0) { <button type="button" class="holiday-button" disabled="@busy" @onclick="Back">Back</button> }
+    @if (teams.Count > 0 && !loading)
+    {
+        <button type="button" class="holiday-button primary" disabled="@(busy || step == 4 && !finalConfirmed)" @onclick="Next">@(busy ? "Please wait…" : step switch { 0 => "Analyze workbooks", 1 => "Confirm standard columns", 2 => "Confirm phases", 3 => "Confirm members", _ => "Create project" })</button>
+    }
+</div>
+</div>
+</div>
+
+@code {
+    private WbsImportDraft draft = new();
+    private List<ImportChoice> teams = [], phases = [], members = [];
+    private List<WbsImportFile> files = [];
+    private WbsImportRow? editingRow;
+    private string? editingField;
+    private bool busy, loading = true, finalConfirmed, canSelectTeam;
+    private int step;
+    private string? error;
+    private string status = "";
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            var selection = await Importer.TeamSelectionAsync();
+            teams = selection.Teams;
+            canSelectTeam = selection.CanSelectTeam;
+            if (!canSelectTeam) draft.TeamId = selection.CurrentTeamId ?? 0;
+        }
+        catch (Exception ex) { Fail(ex); }
+        finally { loading = false; }
+    }
+    private async Task FilesChanged(InputFileChangeEventArgs e)
+    {
+        files.Clear(); error = null; busy = true; status = "Reading selected workbooks…";
+        try
+        {
+            foreach (var file in e.GetMultipleFiles(5))
+            {
+                if (!file.Name.EndsWith(".xlsx", StringComparison.OrdinalIgnoreCase)) throw new ArgumentException("Choose .xlsx workbooks only.");
+                await using var input = file.OpenReadStream(5_000_000);
+                using var output = new MemoryStream(); await input.CopyToAsync(output);
+                files.Add(new WbsImportFile { Name = file.Name, Bytes = output.ToArray() });
+            }
+        }
+        catch (Exception ex) { files.Clear(); Fail(ex); }
+        finally { busy = false; }
+    }
+    private async Task RefreshChoices() { (phases, members) = await Importer.ChoicesAsync(draft.TeamId); }
+    private async Task ReloadChoices()
+    {
+        try { await RefreshChoices(); }
+        catch (Exception ex) { Fail(ex); }
+    }
+    private void MapMember(string source, string? value) => draft.Members[source] = int.TryParse(value, out var id) ? id : null;
+    private void ChangeMapping(WbsImportRow row, string field)
+    {
+        if (ReferenceEquals(editingRow, row) && editingField == field) { editingRow = null; editingField = null; }
+        else { editingRow = row; editingField = field; }
+    }
+    private string MemberName(int? id) => members.FirstOrDefault(x => x.Id == id)?.Name ?? "Unassigned";
+    private void Back()
+    {
+        step--; finalConfirmed = false;
+        if (step <= 1) draft.StandardColumnsConfirmed = false;
+        if (step <= 2) draft.PhasesConfirmed = false;
+        draft.MembersConfirmed = false;
+    }
+    private async Task Next()
+    {
+        if (busy) return;
+        busy = true; error = null;
+        try
+        {
+            if (step == 0)
+            {
+                if (string.IsNullOrWhiteSpace(draft.ProjectName)) throw new ArgumentException("Enter the new project name at the top of this dialog before analyzing.");
+                if (draft.TeamId <= 0) throw new ArgumentException("Choose a team before analyzing.");
+                if (files.Count == 0) throw new ArgumentException("Choose at least one .xlsx workbook before analyzing.");
+                status = "Atlas is inspecting your workbook layouts. This can take a few minutes…";
+                await Importer.AnalyzeAsync(draft, files); await RefreshChoices(); step = 1;
+            }
+            else if (step == 1)
+            {
+                await Importer.ConfirmStandardColumnsAsync(draft); step = 2;
+            }
+            else if (step == 2)
+            {
+                if (draft.Phases.Values.Any(x => x <= 0)) throw new ArgumentException("Match every detected phase before confirming.");
+                draft.PhasesConfirmed = true; step = 3;
+            }
+            else if (step == 3) { draft.MembersConfirmed = true; step = 4; }
+            else
+            {
+                if (!finalConfirmed) return;
+                status = "Validating and creating your project…";
+                var id = await Importer.CommitAsync(draft);
+                DialogService.Close(id); Navigation.NavigateTo($"/projects/{id}");
+            }
+        }
+        catch (Exception ex) { Fail(ex); }
+        finally { busy = false; }
+    }
+    private void Fail(Exception ex)
+    {
+        Logger.LogWarning(ex, "WBS import failed at step {Step}", step);
+        error = ex is ArgumentException or InvalidOperationException or UnauthorizedAccessException ? ex.Message : "The import could not finish. Your draft is still available; review it and try again.";
+        finalConfirmed = false;
+    }
+}

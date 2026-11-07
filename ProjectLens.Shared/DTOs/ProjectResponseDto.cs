@@ -18,6 +18,8 @@ namespace ProjectLens.Shared.DTOs
         public bool IsActive { get; set; }
         public ProjectStatus Status { get; set; } = ProjectStatus.Active;
         public string? Remark { get; set; }
+        public DateTime? ArchivedAtUtc { get; set; }
+        public bool IsArchived => ArchivedAtUtc.HasValue;
 
         public int MemberCount { get; set; }
 
