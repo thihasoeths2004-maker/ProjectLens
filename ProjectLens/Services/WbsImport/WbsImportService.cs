@@ -225,7 +225,9 @@ public sealed class WbsImportService(IDbContextFactory<ApplicationDbContext> fac
             if (await db.TeamMembers.Where(x => x.TeamId == draft.TeamId && x.IsCurrent && mappedIds.Contains(x.StaffId))
                 .Select(x => x.StaffId).Distinct().CountAsync() != mappedIds.Length)
                 throw new ArgumentException("Imported assignees and reviewers must be current members of the selected team.");
-            var project = new Project { Name = draft.ProjectName.Trim(), TeamId = draft.TeamId,
+            var projectName = await ProjectLens.Infrastructure.Validation.ProjectNameGuard
+                .EnsureAvailableAsync(db, draft.TeamId, draft.ProjectName);
+            var project = new Project { Name = projectName, TeamId = draft.TeamId,
                 PlanStartDate = DateOnly.FromDateTime(rows.Min(x => x.PlannedStart!.Value)),
                 PlanEndDate = DateOnly.FromDateTime(rows.Max(x => x.PlannedEnd!.Value)),
                 Status = ProjectStatus.Inactive, IsActive = false, Remark = "",

@@ -182,6 +182,7 @@ builder.Services.AddScoped<
     GitHubCopilotService>();
 // Services
 builder.Services.AddScoped<IProjectService, ProjectService>();
+builder.Services.AddScoped<ProjectNameValidationService>();
 builder.Services.AddScoped<ProjectLens.Services.WbsImport.WbsImportService>();
 builder.Services.AddScoped<IUserService, UserService>();
 builder.Services.AddScoped<IPhaseMasterService, PhaseMasterService>();
