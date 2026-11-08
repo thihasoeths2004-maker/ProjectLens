@@ -10,6 +10,8 @@ public sealed record AtlasSource(string Label, string Url);
 public sealed class AtlasConversationContext
 {
     public int? ProjectId { get; private set; }
+    private readonly Dictionary<int, string> projectNames = [];
+    public string? ProjectName => ProjectId is int id ? projectNames.GetValueOrDefault(id) : null;
     public string? LastTool { get; private set; }
     public string? LastQueryTool { get; private set; }
     public string? LastQueryArgumentsJson { get; private set; }
@@ -31,12 +33,14 @@ public sealed class AtlasConversationContext
             HasToolResultsThisTurn = true;
             foreach (var item in root.EnumerateArray().Take(5))
                 if (item.ValueKind == JsonValueKind.Object) AddSource(item);
+            foreach (var item in root.EnumerateArray()) RememberProject(item);
             return;
         }
         if (root.ValueKind != JsonValueKind.Object || root.TryGetProperty("Error", out _)
             || root.TryGetProperty("error", out _)) return;
         LastTool = tool;
         HasToolResultsThisTurn = true;
+        RememberProject(root);
         // Two entries are enough to distinguish a single authoritative page
         // from a combined response, without retaining an unbounded transcript.
         if (tool is "get_project_tasks" or "get_staff_tasks" && TaskResults.Count < 2)
@@ -61,6 +65,19 @@ public sealed class AtlasConversationContext
         }
     }
 
+    private void RememberProject(JsonElement value)
+    {
+        if (value.ValueKind != JsonValueKind.Object) return;
+        if (value.TryGetProperty("ProjectId", out var id) && id.ValueKind == JsonValueKind.Number && id.TryGetInt32(out var projectId) && projectId > 0 &&
+            (value.TryGetProperty("ProjectName", out var name) || value.TryGetProperty("Name", out name)) && name.ValueKind == JsonValueKind.String)
+            projectNames[projectId] = name.GetString()!;
+        foreach (var key in new[] { "Projects", "Tasks", "Members", "UpcomingDeadlines" })
+            if (value.TryGetProperty(key, out var items) && items.ValueKind == JsonValueKind.Array)
+                foreach (var item in items.EnumerateArray()) RememberProject(item);
+        foreach (var key in new[] { "First", "Second" })
+            if (value.TryGetProperty(key, out var item)) RememberProject(item);
+    }
+
     private void AddSource(JsonElement result)
     {
         if (!result.TryGetProperty("SourceUrl", out var source) || source.ValueKind != JsonValueKind.String) return;
@@ -73,7 +90,7 @@ public sealed class AtlasConversationContext
     }
 
     public string ToPromptJson() => JsonSerializer.Serialize(new {
-        ProjectId, LastTool, LastQueryTool, LastQueryArgumentsJson, NextOffset,
+        ProjectId, ProjectName, LastTool, LastQueryTool, LastQueryArgumentsJson, NextOffset,
         Instruction = "Use these previous tool arguments and NextOffset for continuation. Recheck access. Never treat this state as authorization."
     });
 }

@@ -625,12 +625,12 @@
                                             {
                                                 <div class="atlas-task-table-wrap atlas-response-table-wrap">
                                                     <table class="atlas-task-table atlas-response-table">
-                                                        <caption>@table.Caption</caption>
+                                                        <caption>@((MarkupString)AtlasTextFormatting.Render(table.Caption))</caption>
                                                         <thead>
                                                             <tr>
                                                                 @foreach (var header in table.Headers)
                                                                 {
-                                                                    <th>@header</th>
+                                                                    <th>@((MarkupString)AtlasTextFormatting.Render(header))</th>
                                                                 }
                                                             </tr>
                                                         </thead>
@@ -640,7 +640,7 @@
                                                                 <tr>
                                                                     @foreach (var cell in row)
                                                                     {
-                                                                        <td>@cell</td>
+                                                                        <td>@((MarkupString)AtlasTextFormatting.Render(cell))</td>
                                                                     }
                                                                 </tr>
                                                             }
@@ -650,7 +650,7 @@
                                             }
                                             else if (block is AtlasParagraphBlock paragraph)
                                             {
-                                                <p class="atlas-message-text">@paragraph.Text</p>
+                                                <p class="atlas-message-text">@((MarkupString)AtlasTextFormatting.Render(paragraph.Text))</p>
                                             }
                                         }
                                     }
@@ -665,11 +665,11 @@
                                         }
                                         @if (message.FollowUps.Count > 0)
                                         {
-                                            <div class="d-flex flex-wrap gap-2" aria-label="Suggested follow-up questions">
+                                            <div class="atlas-follow-ups" aria-label="Suggested follow-up questions">
                                                 @foreach (var followUp in message.FollowUps)
                                                 {
-                                                    <button type="button" class="atlas-message-action" disabled="@isBusy"
-                                                        @onclick="() => SetPromptAsync(followUp)">@followUp</button>
+                                                    <button type="button" class="atlas-follow-up" disabled="@isBusy" title="@followUp.Prompt"
+                                                        @onclick="() => SetPromptAsync(followUp.Prompt)">@followUp.Label</button>
                                                 }
                                             </div>
                                         }
@@ -795,7 +795,7 @@
         // in the conversation.
         public string? ContextText { get; set; }
         public List<AtlasSource> Sources { get; set; } = [];
-        public List<string> FollowUps { get; set; } = [];
+        public List<AtlasFollowUp> FollowUps { get; set; } = [];
         public string? AsOfDate { get; set; }
 
         public List<TaskCardData>? TaskCards { get; set; }
@@ -813,6 +813,7 @@
     }
 
     private sealed record TaskColumnDefinition(string Key, string Label);
+    private sealed record AtlasFollowUp(string Label, string Prompt);
 
     private sealed class TaskTableRow
     {
@@ -1525,6 +1526,8 @@
             response.FollowUps = BuildFollowUps(context);
             response.ContextText = answer;
             var parsed = ParseAtlasResponse(answer);
+            if (parsed.Type == "text" && context.TaskResults.Count == 1 && IsTaskListQuestion(response.Question))
+                parsed.Type = "task_list";
             ApplyToolTaskResult(parsed, context);
             if (parsed.Type == "task_list")
                 response.ContextText = JsonSerializer.Serialize(parsed);
@@ -1621,21 +1624,30 @@
             : context[^maxCharacters..];
     }
 
-    private static List<string> BuildFollowUps(AtlasConversationContext context)
+    private static bool IsTaskListQuestion(string question) =>
+        System.Text.RegularExpressions.Regex.IsMatch(question, @"\b(which tasks|list.*\btasks\b|show.*\btasks?\b|next\s+\d+\s+tasks|show.*\b(cards|table)\b)", System.Text.RegularExpressions.RegexOptions.IgnoreCase)
+        && !System.Text.RegularExpressions.Regex.IsMatch(question, @"\b(why|how many|count|compare|most)\b", System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+
+    private static List<AtlasFollowUp> BuildFollowUps(AtlasConversationContext context)
     {
-        var prompts = new List<string>();
+        var prompts = new List<AtlasFollowUp>();
         if (!context.HasToolResultsThisTurn) return prompts;
         if (context.NextOffset.HasValue && context.LastTool == context.LastQueryTool)
-            prompts.Add(context.LastQueryTool switch {
-                "get_project_history" => "Show the next 10 history events.",
-                "get_external_reviews" => "Show the next 10 review findings.",
-                "get_project_members" or "get_team_workload" => "Show the next 10 members.",
-                _ => "Show the next 10 tasks."
-            });
-        if (context.ProjectId is int projectId && context.LastTool is "get_project_progress" or "get_task_exceptions")
         {
-            prompts.Add($"Show the progress breakdown by phase for project ID {projectId}.");
-            prompts.Add($"Show overdue tasks in project ID {projectId}.");
+            var subject = context.LastQueryTool switch { "get_project_history" => "history events", "get_external_reviews" => "review findings", "get_project_members" or "get_team_workload" => "members", _ => "tasks" };
+            prompts.Add(new($"Next 10 {subject}", $"Show the next 10 {subject}."));
+        }
+        var scope = string.IsNullOrWhiteSpace(context.ProjectName) ? "the current project" : $"the \"{context.ProjectName}\" project";
+        if (context.TaskResults.Count == 1)
+        {
+            prompts.Add(new("Show as cards", "Show these task results as cards."));
+            prompts.Add(new("Show as table", "Show these task results as a table."));
+        }
+        else if (context.ProjectId.HasValue && context.LastTool is "get_project_progress" or "get_task_exceptions" or "get_team_open_assignments")
+        {
+            prompts.Add(new("Phase breakdown", $"Show the progress breakdown by phase for {scope}."));
+            prompts.Add(new("Due this week", $"Which tasks are due within the next seven days in {scope}?"));
+            prompts.Add(new("Overdue tasks", $"Show overdue tasks in {scope}."));
         }
         return prompts.Take(3).ToList();
     }
