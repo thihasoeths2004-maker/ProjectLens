@@ -177,6 +177,7 @@ builder.Services.AddScoped<StaffProfilePhotoChanges>();
 
 builder.Services.AddScoped<ProjectLens.Infrastructure.Services.Copilot.GitHubCopilotConnectionService>();
 builder.Services.AddScoped<ProjectLens.Infrastructure.Services.Copilot.AtlasToolHandlers>();
+builder.Services.AddScoped<ProjectLens.Infrastructure.Services.Copilot.AtlasInsightsTools>();
 builder.Services.AddScoped<
     IGitHubCopilotService,
     GitHubCopilotService>();

@@ -311,7 +311,10 @@ namespace ProjectLens.Application.Services
         {
             // Authorization is based on the authenticated actor, never the caller-supplied staff ID.
             var allowedIds = (await _authorization.GetAccessibleIdsAsync("projects.view")).ToHashSet();
-            var projects = (await _repository.GetAllAsync()).Where(x => allowedIds.Contains(x.Id));
+            var today = DateOnly.FromDateTime(DateTime.Today);
+            var projects = (await _repository.GetAllAsync()).Where(x => allowedIds.Contains(x.Id) &&
+                x.Members.Any(m => m.StaffId == staffId && m.StartDate <= today &&
+                    (!m.EndDate.HasValue || m.EndDate.Value >= today)));
 
             return projects.Select(p => new ProjectResponseDto
             {

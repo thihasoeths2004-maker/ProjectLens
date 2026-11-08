@@ -12,6 +12,7 @@ public sealed class WbsImportDraft
     public bool PhasesConfirmed { get; set; }
     public bool MembersConfirmed { get; set; }
     public bool StandardColumnsConfirmed { get; set; }
+    public List<ImportStandardLayout> StandardLayouts { get; set; } = [];
     public int? CreatedProjectId { get; set; }
 }
 
@@ -55,5 +56,7 @@ public sealed class WbsImportRow
 }
 
 public sealed record ImportChoice(int Id, string Name);
+public sealed record ImportStandardLayout(WbsImportRow Sample, List<WbsImportRow> Rows);
 public sealed record WorkbookCell(string Address, string Text, string? Date, string Formula, string Color, int Indent);
-public sealed record WorkbookSheet(string File, string Sheet, List<string> MergedRanges, List<WorkbookCell> Cells);
+public sealed record WorkbookSheet(string File, string Sheet, List<string> MergedRanges, List<WorkbookCell> Cells,
+    List<int>? DataRows = null);

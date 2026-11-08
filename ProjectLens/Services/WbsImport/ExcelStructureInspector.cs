@@ -24,7 +24,7 @@ public static class ExcelStructureInspector
             foreach (var cell in sheet.CellsUsed(XLCellsUsedOptions.Contents))
             {
                 if (sheet.Row(cell.Address.RowNumber).IsHidden || sheet.Column(cell.Address.ColumnNumber).IsHidden) continue;
-                if (++count > 4000) throw new ArgumentException("A workbook can contain up to 4,000 populated visible cells per import. Split larger workbooks; nothing was imported.");
+                if (++count > 200_000) throw new ArgumentException("A workbook can contain up to 200,000 populated visible cells per import. Split larger workbooks; nothing was imported.");
                 var text = cell.HasFormula ? cell.CachedValue.ToString() : cell.GetFormattedString();
                 if (text.Length > 2000) throw new ArgumentException($"Cell {sheet.Name}!{cell.Address} contains too much text.");
                 string? date = !cell.HasFormula && cell.DataType == XLDataType.DateTime && cell.TryGetValue<DateTime>(out var value)

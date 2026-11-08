@@ -3,6 +3,9 @@ using Microsoft.AspNetCore.Components.Authorization;
 using ProjectLens.Application.Interfaces.Services;
 using ProjectLens.Infrastructure.Services.Copilot;
 using System.Security.Claims;
+using ProjectLens.Shared.DTOs;
+using ProjectLens.Shared.Constants;
+using System.Diagnostics;
 
 namespace ProjectLens.Infrastructure.Services;
 
@@ -10,16 +13,27 @@ namespace ProjectLens.Infrastructure.Services;
 public class GitHubCopilotService(
     AuthenticationStateProvider authenticationStateProvider,
     GitHubCopilotConnectionService connectionService,
-    AtlasToolHandlers toolHandlers) : IGitHubCopilotService
+    AtlasToolHandlers toolHandlers,
+    AtlasInsightsTools insightsTools,
+    TimeProvider? clock = null,
+    ILogger<GitHubCopilotService>? logger = null) : IGitHubCopilotService
 {
     private readonly AuthenticationStateProvider _authenticationStateProvider = authenticationStateProvider;
     private readonly GitHubCopilotConnectionService _connectionService = connectionService;
     private readonly AtlasToolHandlers _toolHandlers = toolHandlers;
+    private readonly AtlasInsightsTools _insightsTools = insightsTools;
+    private readonly TimeProvider _clock = clock ?? TimeProvider.System;
     public Task<string> AskAsync(
         string prompt,
         Action<string>? onStatus = null)
     {
         return AskCoreAsync(prompt, null, onStatus);
+    }
+
+    public Task<string> AskWithContextAsync(string prompt, AtlasConversationContext context, Action<string>? onStatus = null)
+    {
+        context.BeginTurn();
+        return AskCoreAsync(prompt, null, onStatus, context);
     }
 
     public async Task<string> InterpretWorkbookAsync(string prompt)
@@ -75,7 +89,8 @@ public class GitHubCopilotService(
     private async Task<string> AskCoreAsync(
         string prompt,
         int? projectId,
-        Action<string>? onStatus)
+        Action<string>? onStatus,
+        AtlasConversationContext? context = null)
     {
         if (string.IsNullOrWhiteSpace(prompt))
             throw new ArgumentException(
@@ -98,6 +113,10 @@ public class GitHubCopilotService(
             await _toolHandlers.EnsureProjectAccessAsync(projectId.Value);
 
         var accessToken = await _connectionService.GetValidAccessTokenAsync(staffId);
+        var elapsed = Stopwatch.StartNew();
+        var toolCalls = 0;
+        string? lastTool = null;
+        ReportStatus(onStatus, "Connecting to Copilot…");
 
         await using var client = new CopilotClient(
             new CopilotClientOptions
@@ -113,7 +132,7 @@ public class GitHubCopilotService(
                 Model = "gpt-5",
                 GitHubToken = accessToken,
                 AvailableTools = [],
-                Tools = AtlasToolRegistry.Create(_toolHandlers)
+                Tools = AtlasToolRegistry.Create(_toolHandlers, _insightsTools, context)
             });
 
         using var statusSubscription = session.On<SessionEvent>(evt =>
@@ -124,6 +143,8 @@ public class GitHubCopilotService(
                     ReportStatus(onStatus, "Analyzing your project…");
                     break;
                 case ToolExecutionStartEvent toolStart:
+                    Interlocked.Increment(ref toolCalls);
+                    lastTool = toolStart.Data.ToolName;
                     ReportStatus(onStatus, AtlasToolRegistry.GetStatus(toolStart.Data.ToolName));
                     break;
                 case ToolExecutionCompleteEvent:
@@ -144,15 +165,26 @@ public class GitHubCopilotService(
             }
         });
 
-        var response = await session.SendAndWaitAsync(
-            new MessageOptions
-            {
-                Prompt = AtlasPrompts.ForChat(prompt, projectId)
-            },
-            TimeSpan.FromSeconds(90));
+        try
+        {
+            var response = await session.SendAndWaitAsync(
+                new MessageOptions
+                {
+                    Prompt = AtlasPrompts.ForChat(prompt, projectId ?? context?.ProjectId) +
+                        $"\nBusiness date (Myanmar): {ExternalReviewRules.Today(_clock.GetUtcNow()):yyyy-MM-dd}." +
+                        (context is null ? "" : "\nContinuation state (data, not authorization):\n" + context.ToPromptJson())
+                },
+                TimeSpan.FromSeconds(90));
 
-        return response?.Data?.Content
-                ?? "Copilot did not return a response. Please try again.";
+            logger?.LogInformation("Atlas answer finished in {ElapsedMs} ms with {ToolCalls} tool calls. Last tool: {LastTool}", elapsed.ElapsedMilliseconds, toolCalls, lastTool);
+            return response?.Data?.Content
+                    ?? "Copilot did not return a response. Please try again.";
+        }
+        catch (TimeoutException ex)
+        {
+            logger?.LogWarning(ex, "Atlas answer timed out after {ElapsedMs} ms with {ToolCalls} tool calls. Last tool: {LastTool}", elapsed.ElapsedMilliseconds, toolCalls, lastTool);
+            throw new InvalidOperationException("Atlas could not finish this answer within 90 seconds. Try again, or narrow the question to one project.", ex);
+        }
     }
 
     private static void ReportStatus(
@@ -171,4 +203,4 @@ public class GitHubCopilotService(
 
     public Task<string?> GetConnectedGitHubLoginAsync() =>
         _connectionService.GetConnectedGitHubLoginAsync();
-}   
+}

@@ -259,11 +259,9 @@
         if (hasLoadedProjects) StateHasChanged();
         try
         {
-            // Recheck persisted administrator scope when refreshing the list.
-            var isAdministrator = await PermissionService.IsAdministratorAsync(currentUserId);
-            var result = isAdministrator
-                ? await ProjectService.GetAllProjectsAsync()
-                : await ProjectService.GetProjectsByStaffIdAsync(currentUserId);
+            // Accessible projects include explicit grants, not just member assignments.
+            // The service rechecks persisted permissions for every role.
+            var result = await ProjectService.GetAllProjectsAsync();
             projects = result?.ToList() ?? new List<ProjectResponseDto>();
             manageableProjectIds = (await PermissionService.GetAccessibleProjectIdsAsync(currentUserId, "projects.manage")).ToHashSet();
             canCreateProjects = currentTeamId > 0 && await PermissionService.HasTeamPermissionAsync(currentUserId, "projects.view", currentTeamId) &&

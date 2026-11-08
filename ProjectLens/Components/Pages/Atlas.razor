@@ -5,6 +5,7 @@
 @using System.Text.Json
 @using System.Linq
 @using System.Collections.Generic
+@using ProjectLens.Shared.DTOs
 @attribute [Authorize]
 @implements IAsyncDisposable
 @inject ProjectLens.Application.Interfaces.Services.IGitHubCopilotService CopilotService
@@ -337,7 +338,7 @@
                                             <div class="atlas-task-list">
                                                 @foreach (var task in tasks)
                                                 {
-                                                    <article @key="task.TaskId" class="atlas-task-card">
+                                                    <article @key="GetTaskIdentity(task)" class="atlas-task-card">
                                                         <div class="atlas-task-card-header">
                                                             <div>
                                                                 <span class="atlas-task-label">TASK</span>
@@ -656,6 +657,22 @@
 
                                     @if (!message.IsUser)
                                     {
+                                        @if (message.AsOfDate is not null)
+                                        {
+                                            <div class="text-muted">
+                                                <small>As of @message.AsOfDate</small>
+                                            </div>
+                                        }
+                                        @if (message.FollowUps.Count > 0)
+                                        {
+                                            <div class="d-flex flex-wrap gap-2" aria-label="Suggested follow-up questions">
+                                                @foreach (var followUp in message.FollowUps)
+                                                {
+                                                    <button type="button" class="atlas-message-action" disabled="@isBusy"
+                                                        @onclick="() => SetPromptAsync(followUp)">@followUp</button>
+                                                }
+                                            </div>
+                                        }
                                         <button type="button"
                                                 class="atlas-message-action"
                                                 title="Copy response"
@@ -757,6 +774,7 @@
 
     private sealed class Conversation
     {
+        public AtlasConversationContext Context { get; } = new();
         public DateTimeOffset CreatedAt { get; } = DateTimeOffset.Now;
         public string Title { get; set; } = "New conversation";
         public List<ChatMessage> Messages { get; } = new();
@@ -776,6 +794,9 @@
         // structured task-list results, not only the short card summary shown
         // in the conversation.
         public string? ContextText { get; set; }
+        public List<AtlasSource> Sources { get; set; } = [];
+        public List<string> FollowUps { get; set; } = [];
+        public string? AsOfDate { get; set; }
 
         public List<TaskCardData>? TaskCards { get; set; }
         public TaskPresentation Presentation { get; set; } = TaskPresentation.Cards;
@@ -824,6 +845,7 @@
 
     private sealed class TaskCardData
     {
+        public int ProjectId { get; set; }
         public int TaskId { get; set; }
         public string TaskName { get; set; } = string.Empty;
         public string? ProjectName { get; set; }
@@ -1049,7 +1071,7 @@
         var normalized = question.Trim().ToLowerInvariant();
 
         if (ContainsAny(normalized, "grade", "grading", "score"))
-            return "Task grading results";
+            return "Recorded task metrics";
 
         if (ContainsAny(normalized, "delivery", "deliver", "plan end", "planned end", "deadline"))
             return "Tasks by delivery date";
@@ -1239,7 +1261,7 @@
             {
                 yield return new TaskTableRow
                 {
-                    Key = $"{task.TaskId}-task",
+                    Key = $"{GetTaskIdentity(task)}-task",
                     Task = task
                 };
                 continue;
@@ -1249,7 +1271,7 @@
             {
                 yield return new TaskTableRow
                 {
-                    Key = $"{task.TaskId}-{phase.TaskDetailId}",
+                    Key = $"{GetTaskIdentity(task)}-{phase.TaskDetailId}",
                     Task = task,
                     Phase = phase
                 };
@@ -1308,6 +1330,8 @@
             _ => string.Empty
         };
     }
+
+    private static string GetTaskIdentity(TaskCardData task) => $"{task.ProjectId}-{task.TaskId}";
 
     protected override async Task OnInitializedAsync()
     {
@@ -1471,6 +1495,7 @@
     private async Task RequestAnswerAsync(ChatMessage response)
     {
         isBusy = true;
+        var context = activeConversation.Context;
 
         try
         {
@@ -1491,11 +1516,18 @@
                     {response.Question}
                     """;
 
-            var answer = await CopilotService.AskAsync(
+            var answer = await CopilotService.AskWithContextAsync(
                 request,
+                context,
                 status => ReportLoadingStatus(response, status));
+            response.Sources = context.Sources.ToList();
+            response.AsOfDate = context.AsOfDate;
+            response.FollowUps = BuildFollowUps(context);
             response.ContextText = answer;
             var parsed = ParseAtlasResponse(answer);
+            ApplyToolTaskResult(parsed, context);
+            if (parsed.Type == "task_list")
+                response.ContextText = JsonSerializer.Serialize(parsed);
             response.Presentation = ResolveTaskPresentation(
                 response.Question,
                 parsed,
@@ -1587,6 +1619,41 @@
         return context.Length <= maxCharacters
             ? context
             : context[^maxCharacters..];
+    }
+
+    private static List<string> BuildFollowUps(AtlasConversationContext context)
+    {
+        var prompts = new List<string>();
+        if (!context.HasToolResultsThisTurn) return prompts;
+        if (context.NextOffset.HasValue && context.LastTool == context.LastQueryTool)
+            prompts.Add(context.LastQueryTool switch {
+                "get_project_history" => "Show the next 10 history events.",
+                "get_external_reviews" => "Show the next 10 review findings.",
+                "get_project_members" or "get_team_workload" => "Show the next 10 members.",
+                _ => "Show the next 10 tasks."
+            });
+        if (context.ProjectId is int projectId && context.LastTool is "get_project_progress" or "get_task_exceptions")
+        {
+            prompts.Add($"Show the progress breakdown by phase for project ID {projectId}.");
+            prompts.Add($"Show overdue tasks in project ID {projectId}.");
+        }
+        return prompts.Take(3).ToList();
+    }
+
+    private static void ApplyToolTaskResult(AtlasResponse response, AtlasConversationContext context)
+    {
+        if (response.Type != "task_list" || context.TaskResults.Count != 1) return;
+        using var json = JsonDocument.Parse(context.TaskResults[0]);
+        var root = json.RootElement;
+        var options = new JsonSerializerOptions { PropertyNameCaseInsensitive = true };
+        if (root.TryGetProperty("Tasks", out var tasks))
+            response.Tasks = JsonSerializer.Deserialize<List<TaskCardData>>(tasks.GetRawText(), options) ?? [];
+        else if (root.TryGetProperty("Projects", out var projects))
+            response.Tasks = projects.EnumerateArray().SelectMany(project =>
+                JsonSerializer.Deserialize<List<TaskCardData>>(project.GetProperty("Tasks").GetRawText(), options) ?? []).ToList();
+        else return;
+        if (root.TryGetProperty("TotalCount", out var total) && total.TryGetInt32(out var count)) response.TotalCount = count;
+        if (root.TryGetProperty("Offset", out var offset) && offset.TryGetInt32(out var start)) response.Offset = start;
     }
 
     private async Task SetPromptAsync(string value)
