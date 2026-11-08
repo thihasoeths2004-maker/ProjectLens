@@ -332,7 +332,7 @@
                                                 </table>
                                             </div>
                                         }
-                                        else if (tasks.Count <= 5 && tasks.Sum(task => task.Phases.Count) <= 5)
+                                        else if (message.Presentation == TaskPresentation.Cards)
                                         {
                                             <div class="atlas-task-list">
                                                 @foreach (var task in tasks)
@@ -816,6 +816,9 @@
         public string Title { get; set; } = string.Empty;
         public string? View { get; set; }
         public List<string> Columns { get; set; } = new();
+        public bool ColumnsExplicit { get; set; }
+        public int? TotalCount { get; set; }
+        public int Offset { get; set; }
         public List<TaskCardData> Tasks { get; set; } = new();
     }
 
@@ -868,7 +871,7 @@
                     PropertyNameCaseInsensitive = true
                 });
 
-            if (result?.Type == "task_list" && result.Tasks is { Count: > 0 })
+            if (result?.Type == "task_list" && result.Tasks is not null)
                 return result;
         }
         catch (JsonException)
@@ -1003,8 +1006,9 @@
     {
         var normalized = question.Trim().ToLowerInvariant();
 
-        if (string.Equals(response.View, "table", StringComparison.OrdinalIgnoreCase))
-            return TaskPresentation.Table;
+        // The user's requested format wins over the model's suggested view.
+        if (ContainsAny(normalized, "cards", "card view", "as a card", "in a card"))
+            return TaskPresentation.Cards;
 
         if (ContainsAny(normalized,
                 "table",
@@ -1016,22 +1020,28 @@
             return TaskPresentation.Table;
         }
 
-        var hasExplicitColumns = HasExplicitTaskColumns(normalized)
-            || (response.Columns?.Count ?? 0) > 0;
-        var asksForSpecificColumns = hasExplicitColumns && ContainsAny(normalized,
-            "only",
-            "just",
-            "with their",
-            "with the",
-            "include",
-            "display",
-            "show");
-
-        return asksForSpecificColumns
+        return response.ColumnsExplicit
             ? TaskPresentation.Table
-            : taskCount > 5
+            : taskCount > 5 || response.Tasks.Sum(task => task.Phases.Count) > 5
                 ? TaskPresentation.Table
                 : TaskPresentation.Cards;
+    }
+
+    private static string BuildTaskResultSummary(AtlasResponse response)
+    {
+        var loaded = response.Tasks.Count;
+        var offset = Math.Max(0, response.Offset);
+        if (response.TotalCount is not int total || total < 0 || (loaded > 0 && total < offset + loaded))
+            return $"Showing {loaded:N0} loaded {(loaded == 1 ? "task" : "tasks")}. The full matching count was not provided.";
+        if (total == 0)
+            return "No matching tasks were found.";
+        if (loaded == 0)
+            return $"There are {total:N0} matching tasks, but none on this page. Ask for the first 10 tasks to start again.";
+
+        var summary = $"{total:N0} matching {(total == 1 ? "task" : "tasks")}. Showing {offset + 1:N0}–{offset + loaded:N0} ({loaded:N0} loaded).";
+        if (offset + loaded < total)
+            summary += " Details are loaded in batches of up to 100 to keep responses readable. Ask ‘show the next 10 tasks’, request another batch size, or narrow by status, phase, assignee, reviewer, or task name.";
+        return summary;
     }
 
     private static string BuildTaskCaption(string question)
@@ -1055,15 +1065,37 @@
 
     private static List<TaskColumnDefinition> ResolveTaskColumns(
         string question,
-        IEnumerable<string>? responseColumns = null)
+        IEnumerable<string>? responseColumns = null,
+        bool columnsExplicit = false,
+        IEnumerable<TaskCardData>? tasks = null)
     {
         var normalized = question.Trim().ToLowerInvariant();
         var columns = new List<TaskColumnDefinition>();
+        var customFields = (tasks ?? []).SelectMany(t => t.Phases)
+            .SelectMany(p => p.CustomFields).DistinctBy(f => f.CustomFieldId).ToList();
+        var showAll = !columnsExplicit || ContainsAny(normalized,
+            "all columns", "every column", "all fields", "every field");
+
+        if (showAll)
+        {
+            columns = DefaultTaskColumns();
+            columns.AddRange(customFields.Select(f => new TaskColumnDefinition(
+                $"custom:{f.CustomFieldId}", string.IsNullOrWhiteSpace(f.Unit)
+                    ? f.FieldName : $"{f.FieldName} ({f.Unit})")));
+            return columns;
+        }
 
         foreach (var key in responseColumns ?? [])
         {
             AddTaskColumn(columns, key);
+            var custom = customFields.FirstOrDefault(f => key == $"custom:{f.CustomFieldId}");
+            if (custom is not null && !columns.Any(c => c.Key == key))
+                columns.Add(new TaskColumnDefinition(key, custom.FieldName));
         }
+
+        // The model selects fields; do not turn filter words into extra columns.
+        if (columns.Count > 0)
+            return columns;
 
         var hasOnly = ContainsAny(normalized, "only", "just");
         AddColumnWhenMentioned(columns, normalized, "project",
@@ -1173,13 +1205,18 @@
 
     private static List<TaskColumnDefinition> DefaultTaskColumns() =>
     [
+        new("project", "Project"),
         new("task", "Task"),
         new("phase", "Phase"),
         new("status", "Status"),
         new("plannedDates", "Planned dates"),
         new("actualDates", "Actual dates"),
         new("plannedHours", "Planned effort"),
-        new("actualHours", "Actual effort")
+        new("actualHours", "Actual effort"),
+        new("variance", "Schedule"),
+        new("assignee", "Assignee"),
+        new("reviewer", "Reviewer"),
+        new("remark", "Remark")
     ];
 
     private static bool ContainsAny(string value, params string[] terms) =>
@@ -1190,7 +1227,8 @@
         IEnumerable<TaskColumnDefinition> columns)
     {
         var phaseColumns = columns.Any(column =>
-            column.Key is "phase" or "plannedDates" or "actualDates" or
+            column.Key.StartsWith("custom:", StringComparison.Ordinal) ||
+            column.Key is "phase" or "status" or "plannedDates" or "actualDates" or
             "plannedEndDate" or
             "plannedHours" or "actualHours" or "variance" or "assignee" or
             "reviewer" or "remark");
@@ -1222,6 +1260,13 @@
     private static string GetTaskColumnValue(TaskTableRow row, string column)
     {
         var phase = row.Phase;
+
+        if (column.StartsWith("custom:", StringComparison.Ordinal) &&
+            int.TryParse(column.AsSpan(7), out var customFieldId))
+        {
+            var field = phase?.CustomFields.FirstOrDefault(f => f.CustomFieldId == customFieldId);
+            return string.IsNullOrWhiteSpace(field?.Value) ? "Not available" : field.Value;
+        }
 
         return column switch
         {
@@ -1294,11 +1339,6 @@
         {
             githubNotice =
                 "GitHub disconnected. You're still signed in to ProjectLens.";
-        }
-        else if (GitHubStatus is "token-network-error" or "profile-network-error")
-        {
-            var endpoint = GitHubStatus == "token-network-error" ? "github.com during authorization" : "api.github.com while checking your account";
-            connectionNotice = $"ProjectLens could not complete its secure connection to {endpoint}. Your connection was not saved. Use Connect GitHub again after connectivity is restored; refreshing the callback page cannot restart sign-in.";
         }
     }
 
@@ -1462,15 +1502,14 @@
                 parsed.Tasks.Count);
             response.TaskColumns = ResolveTaskColumns(
                 response.Question,
-                parsed.Columns);
+                parsed.Columns,
+                parsed.ColumnsExplicit,
+                parsed.Tasks);
             response.TableCaption = BuildTaskCaption(response.Question);
 
-            if (parsed.Type == "task_list" && parsed.Tasks is { Count: > 0 })
+            if (parsed.Type == "task_list")
             {
-                var taskCount = parsed.Tasks.Count;
-                response.Text = taskCount == 1
-                    ? "I found 1 task matching your request."
-                    : $"I found {taskCount} tasks matching your request.";
+                response.Text = BuildTaskResultSummary(parsed);
                 response.TaskCards = parsed.Tasks;
             }
             else
