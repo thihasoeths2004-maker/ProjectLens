@@ -137,11 +137,11 @@ namespace ProjectLens.Infrastructure
 
             modelBuilder.Entity<PhaseMaster>(phase =>
             {
-                phase.Property(x => x.Name).HasMaxLength(100).IsRequired();
-                phase.Property<string>("NormalizedName").HasMaxLength(100)
-                    .HasComputedColumnSql("UPPER(LTRIM(RTRIM([Name])) COLLATE Latin1_General_100_CI_AS)", stored: true);
-                phase.HasIndex("NormalizedName").IsUnique().HasFilter(null);
-                phase.ToTable(table => table.HasCheckConstraint("CK_PhaseMasters_Name", "LEN(LTRIM(RTRIM([Name]))) > 0"));
+                phase.Property(x => x.Name).HasMaxLength(100).IsRequired()
+                    .UseCollation("Latin1_General_100_CI_AS");
+                phase.HasIndex(x => x.Name).IsUnique();
+                phase.ToTable(table => table.HasCheckConstraint("CK_PhaseMasters_Name",
+                    "LEN(LTRIM(RTRIM([Name]))) > 0 AND DATALENGTH([Name]) = DATALENGTH(LTRIM(RTRIM([Name])))"));
                 phase.HasMany(x => x.Projects).WithOne(x => x.PhaseMaster)
                     .HasForeignKey(x => x.PhaseMasterId).OnDelete(DeleteBehavior.Restrict);
             });

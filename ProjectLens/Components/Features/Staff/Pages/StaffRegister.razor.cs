@@ -264,9 +264,10 @@ public partial class StaffRegister
             }
             else if (existing.TryGetValue(employeeKey, out var staff))
             {
-                var changed = HasChanges(staff, request);
+                var changed = !staff.IsInactive && HasChanges(staff, request);
                 row.ImportStatus = changed ? "Update" : "Skipped";
-                row.ImportMessage = changed ? "Employee exists and changed values will update Staffs." : "Employee exists with no changes; this row will be skipped.";
+                row.ImportMessage = staff.IsInactive ? "Employee is inactive. Use Reactivate in the Staff directory." :
+                    changed ? "Employee exists and changed values will update Staffs." : "Employee exists with no changes; this row will be skipped.";
             }
             else
             {

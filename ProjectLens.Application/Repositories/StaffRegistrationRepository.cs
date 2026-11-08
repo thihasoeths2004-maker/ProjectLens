@@ -1,3 +1,4 @@
+using System.Data;
 using Microsoft.EntityFrameworkCore;
 using ProjectLens.Application.Interfaces.Repositories;
 using ProjectLens.Application.Models;
@@ -34,8 +35,11 @@ public sealed class StaffRegistrationRepository(IDbContextFactory<ApplicationDbC
         var matches = await db.Staffs.AsNoTracking()
             .Where(x => ids.Contains(x.StaffId.ToUpper()))
             .Select(x => new ExistingStaffRegistration(x.Id, x.Name, x.StaffId, x.NRC, x.CompanyEmail, x.BtithDay, x.JoinDate,
-                x.TeamMemberships.Where(m => m.IsCurrent).Select(m => m.TeamId).FirstOrDefault(),
-                x.TeamMemberships.Where(m => m.IsCurrent).Select(m => m.RoleId).FirstOrDefault()))
+                x.TeamMemberships.Where(m => m.IsCurrent).OrderByDescending(m => m.AssignedDate).ThenByDescending(m => m.Id)
+                    .Select(m => m.TeamId).FirstOrDefault(),
+                x.TeamMemberships.Where(m => m.IsCurrent).OrderByDescending(m => m.AssignedDate).ThenByDescending(m => m.Id)
+                    .Select(m => m.RoleId).FirstOrDefault(),
+                x.TeamMemberships.Any() && !x.TeamMemberships.Any(m => m.IsCurrent)))
             .ToListAsync(cancellationToken);
         return matches.ToDictionary(x => Normalize(x.EmployeeId), StringComparer.OrdinalIgnoreCase);
     }
@@ -143,67 +147,52 @@ public sealed class StaffRegistrationRepository(IDbContextFactory<ApplicationDbC
     //    });
     //}
 
-    public async Task UpdateAsync(
-    int staffId,
-    StaffRegistrationRequest request,
-    CancellationToken cancellationToken = default)
+    public async Task<bool> UpdateAsync(
+        int staffId, StaffRegistrationRequest request, CancellationToken cancellationToken = default)
     {
-        await using var db =
-            await contextFactory.CreateDbContextAsync(cancellationToken);
-
-        var staff = await db.Staffs
-            .Include(x => x.TeamMemberships)
-            .SingleAsync(x => x.Id == staffId, cancellationToken);
-
-        var employeeId = Normalize(request.EmployeeId);
-        var nrc = Normalize(request.Nrc);
-        var companyEmail = CompanyEmailRules.Normalize(request.CompanyEmail);
-
-        var duplicateExists = await db.Staffs.AnyAsync(
-            x => x.Id != staffId &&
-                 (x.StaffId.ToUpper() == employeeId ||
-                  x.NRC.ToUpper() == nrc ||
-                  (companyEmail != null && x.CompanyEmail == companyEmail)),
-            cancellationToken);
-
-        if (duplicateExists)
+        await using var strategyContext = await contextFactory.CreateDbContextAsync(cancellationToken);
+        return await strategyContext.Database.CreateExecutionStrategy().ExecuteAsync(async () =>
         {
-            throw new DuplicateStaffException();
-        }
+            await using var db = await contextFactory.CreateDbContextAsync(cancellationToken);
+            await using var transaction = await db.Database.BeginTransactionAsync(IsolationLevel.Serializable, cancellationToken);
+            var staff = await db.Staffs.Include(x => x.TeamMemberships).SingleAsync(x => x.Id == staffId, cancellationToken);
+            var membership = staff.TeamMemberships.Where(x => x.IsCurrent)
+                .OrderByDescending(x => x.AssignedDate).ThenByDescending(x => x.Id).FirstOrDefault();
+            if (membership is null && staff.TeamMemberships.Count > 0) return false;
 
-        await EnsureReferencesExistAsync(db, request.TeamId, request.RoleId, cancellationToken);
+            var employeeId = Normalize(request.EmployeeId);
+            var nrc = Normalize(request.Nrc);
+            var companyEmail = CompanyEmailRules.Normalize(request.CompanyEmail);
+            if (await db.Staffs.AnyAsync(x => x.Id != staffId &&
+                (x.StaffId.ToUpper() == employeeId || x.NRC.ToUpper() == nrc ||
+                 (companyEmail != null && x.CompanyEmail == companyEmail)), cancellationToken))
+                throw new DuplicateStaffException();
 
-        staff.Name = request.Name.Trim();
-        staff.StaffId = request.EmployeeId.Trim();
-        staff.NRC = request.Nrc.Trim();
-        // A blank email in an older import template means "not supplied";
-        // preserve an already registered address during an update.
-        if (companyEmail is not null)
-            staff.CompanyEmail = companyEmail;
-        staff.BtithDay = request.DateOfBirth!.Value.Date;
-        staff.JoinDate = request.JoinDate!.Value.Date;
-        var membership = staff.TeamMemberships
-            .FirstOrDefault(x => x.IsCurrent);
-
-        if (membership is null)
-        {
-            db.TeamMembers.Add(new TeamMember
+            await EnsureReferencesExistAsync(db, request.TeamId, request.RoleId, cancellationToken);
+            staff.Name = request.Name.Trim();
+            staff.StaffId = request.EmployeeId.Trim();
+            staff.NRC = request.Nrc.Trim();
+            // Older templates without an email preserve the existing address.
+            if (companyEmail is not null) staff.CompanyEmail = companyEmail;
+            staff.BtithDay = request.DateOfBirth!.Value.Date;
+            staff.JoinDate = request.JoinDate!.Value.Date;
+            if (membership is null)
+                db.TeamMembers.Add(new TeamMember
+                {
+                    StaffId = staff.Id, TeamId = request.TeamId, RoleId = request.RoleId,
+                    StartDate = request.JoinDate.Value.Date, IsCurrent = true
+                });
+            else
             {
-                StaffId = staff.Id,
-                TeamId = request.TeamId,
-                RoleId = request.RoleId,
-                StartDate = request.JoinDate.Value.Date,
-                IsCurrent = true
-            });
-        }
-        else
-        {
-            membership.TeamId = request.TeamId;
-            membership.RoleId = request.RoleId;
-            membership.StartDate = request.JoinDate.Value.Date;
-        }
+                membership.TeamId = request.TeamId;
+                membership.RoleId = request.RoleId;
+                membership.StartDate = request.JoinDate.Value.Date;
+            }
 
-        await db.SaveChangesAsync(cancellationToken);
+            await db.SaveChangesAsync(cancellationToken);
+            await transaction.CommitAsync(cancellationToken);
+            return true;
+        });
     }
 
     private static async Task EnsureReferencesExistAsync(ApplicationDbContext db, int teamId, int roleId, CancellationToken cancellationToken)

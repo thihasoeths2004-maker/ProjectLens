@@ -16,6 +16,7 @@
         public int? TeamId { get; set; }
         public DateTime? JoinDate { get; set; }
         public string AvatarUrl { get; set; } = string.Empty;
+        public ProjectLens.Application.Models.StaffMembershipStatus Status { get; set; }
         public string ImportStatus { get; set; } = string.Empty;
         public string ImportMessage { get; set; } = string.Empty;
     }
