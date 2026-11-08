@@ -41,8 +41,7 @@ public sealed class OrganizationConfigurationService(
     {
         var normalized = NormalizeName(name);
         if (normalized is null) return Invalid("Enter a phase name of 1 to 100 characters.");
-        var key = normalized.ToUpperInvariant();
-        if (await db.PhaseMasters.AnyAsync(x => x.Id != id && EF.Property<string>(x, "NormalizedName") == key, cancellationToken))
+        if (await db.PhaseMasters.AnyAsync(x => x.Id != id && x.Name == normalized, cancellationToken))
             return Invalid("A phase with this name already exists.");
         var phase = id == 0 ? new PhaseMaster() : await db.PhaseMasters.SingleOrDefaultAsync(x => x.Id == id, cancellationToken);
         if (phase is null) return Invalid("The phase no longer exists. Refresh and try again.");

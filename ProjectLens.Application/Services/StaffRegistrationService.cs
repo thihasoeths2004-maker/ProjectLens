@@ -47,8 +47,13 @@ public sealed class StaffRegistrationService(IStaffRegistrationRepository reposi
         foreach (var row in importRows)
         {
             if (!validator.Validate(row, teamIds, roleIds).IsValid) continue;
-            var targetId = existing.TryGetValue(Normalize(row.EmployeeId), out var target) ? (int?)target.Id : null;
-            await authorization.EnsureCanManageAsync(targetId, row.TeamId, row.RoleId, row.EmployeeId, cancellationToken);
+            existing.TryGetValue(Normalize(row.EmployeeId), out var target);
+            if (target?.IsInactive == true)
+            {
+                await authorization.EnsureCanManageAsync(target.Id, cancellationToken: cancellationToken);
+                continue;
+            }
+            await authorization.EnsureCanManageAsync(target?.Id, row.TeamId, row.RoleId, row.EmployeeId, cancellationToken);
         }
         foreach (var row in importRows)
         {
@@ -56,13 +61,13 @@ public sealed class StaffRegistrationService(IStaffRegistrationRepository reposi
             if (!validation.IsValid) { invalid++; continue; }
             if (existing.TryGetValue(Normalize(row.EmployeeId), out var staff))
             {
-                if (HasChanges(staff, row))
+                if (!staff.IsInactive && HasChanges(staff, row))
                 {
                     await authorization.EnsureCanManageAsync(staff.Id, row.TeamId, row.RoleId, row.EmployeeId, cancellationToken);
                     try
                     {
-                        await repository.UpdateAsync(staff.Id, row, cancellationToken);
-                        updated++;
+                        if (await repository.UpdateAsync(staff.Id, row, cancellationToken)) updated++;
+                        else skipped++;
                     }
                     catch (DuplicateStaffException)
                     {

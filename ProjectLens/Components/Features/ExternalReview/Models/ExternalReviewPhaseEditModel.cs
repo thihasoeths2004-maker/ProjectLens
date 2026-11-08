@@ -10,7 +10,6 @@ public sealed class ExternalReviewPhaseEditModel : IValidatableObject
     public string Code { get; set; } = "";
     [Required, StringLength(200)] public string Name { get; set; } = "";
     [StringLength(50)] public string? ReportLabel { get; set; }
-    [Range(0, int.MaxValue)] public int SortOrder { get; set; }
     public bool IsActive { get; set; } = true;
     public bool CustomColor { get; set; }
     public string Color { get; set; } = ExternalReviewPhaseColors.Palette[0];
@@ -22,7 +21,7 @@ public sealed class ExternalReviewPhaseEditModel : IValidatableObject
     }
     public static ExternalReviewPhaseEditModel From(ExternalReviewPhaseOption phase) => new()
     {
-        Code = phase.Code, Name = phase.Name, ReportLabel = phase.ReportLabel, SortOrder = phase.SortOrder,
+        Code = phase.Code, Name = phase.Name, ReportLabel = phase.ReportLabel,
         IsActive = phase.IsActive, CustomColor = phase.Color != null, Color = ExternalReviewPhaseColors.Resolve(phase)
     };
 }

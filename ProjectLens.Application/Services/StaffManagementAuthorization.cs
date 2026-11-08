@@ -29,7 +29,7 @@ public sealed class StaffManagementAuthorization(
         if (!await currentUser.IsAuthenticatedAsync() || actorId is null or <= 0)
             throw Denied();
         var actor = await repository.GetManagementScopeAsync(actorId.Value, cancellationToken);
-        if (actor is null) throw Denied();
+        if (actor is null || (actor.Status == StaffMembershipStatus.Inactive && !actor.IsAdministrator)) throw Denied();
         if (actor.IsAdministrator) return;
 
         var currentTeamId = await currentUser.GetTeamIdAsync();
@@ -42,7 +42,7 @@ public sealed class StaffManagementAuthorization(
         if (staffId.HasValue)
         {
             target = await repository.GetManagementScopeAsync(staffId.Value, cancellationToken);
-            // Staff fields/deletion affect the entire person, including every active membership.
+            // Staff changes require permission across the current or most recently ended teams.
             if (target is null || target.IsAdministrator || target.TeamIds.Count == 0) throw Denied();
             affectedTeams.UnionWith(target.TeamIds);
         }

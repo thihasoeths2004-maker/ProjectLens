@@ -1,0 +1,40 @@
+﻿.wbs-phase-empty-state {
+    box-sizing: border-box;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    min-height: clamp(280px, 48vh, 480px);
+    padding: 32px 16px;
+    text-align: center;
+    color: var(--rz-text-color);
+}
+.wbs-phase-empty-state h3 { margin: 0; font-size: 1.2rem; font-weight: 600; }
+.wbs-phase-empty-state p { max-width: 480px; margin: 0; color: var(--rz-text-secondary-color); font-size: .875rem; line-height: 1.6; }
+.wbs-phase-empty-illustration {
+    display: grid;
+    place-items: center;
+    width: 110px;
+    height: 86px;
+    margin-bottom: 8px;
+    border-radius: 50%;
+    background: radial-gradient(ellipse, color-mix(in srgb, var(--wbs-glass-blue, #1c61d2) 10%, transparent), transparent 72%);
+}
+.wbs-phase-empty-illustration ::deep .rzi { font-size: 76px; color: var(--wbs-glass-blue, #1c61d2); }
+.wbs-phase-empty-state ::deep button.wbs-phase-empty-select.rz-button.rz-light {
+    --wbs-frost-tone: var(--wbs-glass-blue, #1c61d2);
+    --wbs-frost-button-border: 1px solid color-mix(in srgb, var(--wbs-glass-blue, #1c61d2) 45%, var(--wbs-frost-line));
+    --wbs-frost-backdrop: none;
+    color: var(--wbs-glass-blue, #1c61d2);
+    margin-top: 4px;
+    min-height: 36px;
+    padding: 6px 14px;
+}
+.wbs-phase-empty-state ::deep .wbs-phase-empty-select .rz-button-text,
+.wbs-phase-empty-state ::deep .wbs-phase-empty-select .rz-button-icon-left {
+    color: inherit;
+}
+@media (pointer: coarse) {
+    .wbs-phase-empty-state ::deep .wbs-phase-empty-select.rz-button { min-height: 44px; }
+}

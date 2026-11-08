@@ -13,7 +13,5 @@ public sealed class ExternalReviewCategoryEditModel
     public string NameJa { get; set; } = "";
     [StringLength(300, ErrorMessage = "English name must contain at most 300 characters.")]
     public string? NameEn { get; set; }
-    [Range(0, int.MaxValue, ErrorMessage = "Sort order must be zero or greater.")]
-    public int SortOrder { get; set; }
     public bool IsActive { get; set; } = true;
 }

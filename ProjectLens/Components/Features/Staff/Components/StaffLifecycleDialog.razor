@@ -1,0 +1,86 @@
+@using ProjectLens.Application.Models
+@using ProjectLens.Components.Features.Staff.Models
+@using ProjectLens.Domain.Entities
+@inject DialogService DialogService
+
+<p><strong>@Staff.Name</strong> · @Staff.EmployeeId</p>
+<form @onsubmit="Submit" @onsubmit:preventDefault>
+    @if (IsPermanentDelete)
+    {
+        @if (DeleteBlockReason is not null)
+        {
+            <p>@DeleteBlockReason</p>
+        }
+        else
+        {
+            <p>This removes the employee record and its team memberships. This action cannot be undone.</p>
+            <div class="holiday-fields">
+                <label for="staff-delete-confirmation">Type <strong>@Staff.EmployeeId</strong> to confirm</label>
+                <input id="staff-delete-confirmation" class="holiday-input" autocomplete="off" spellcheck="false"
+                       @bind="confirmation" @bind:event="oninput" />
+            </div>
+        }
+    }
+    else
+    {
+        <p>Confirm a team and role to restore sign-in. Other previous memberships stay inactive.</p>
+        <div class="holiday-fields">
+            <label for="staff-reactivate-team">Team</label>
+            <select id="staff-reactivate-team" class="holiday-input" @bind="teamId" required>
+                <option value="">Choose team</option>
+                @foreach (var team in Teams)
+                {
+                    <option value="@team.Id">@team.Name</option>
+                }
+            </select>
+            <label for="staff-reactivate-role">Role</label>
+            <select id="staff-reactivate-role" class="holiday-input" @bind="roleId" required>
+                <option value="">Choose role</option>
+                @foreach (var role in Roles)
+                {
+                    <option value="@role.Id">@role.Name</option>
+                }
+            </select>
+        </div>
+    }
+
+    <div class="holiday-dialog-actions">
+        <button type="button" class="holiday-button" @onclick="() => DialogService.Close(null)">
+            @(DeleteBlockReason is null ? "Cancel" : "Close")
+        </button>
+        @if (DeleteBlockReason is null)
+        {
+            <button type="submit" class="holiday-button @(IsPermanentDelete ? "destructive" : "primary")" disabled="@(!CanSubmit)">
+                @(IsPermanentDelete ? "Delete permanently" : "Reactivate")
+            </button>
+        }
+    </div>
+</form>
+
+@code {
+    [Parameter, EditorRequired] public StaffViewModel Staff { get; set; } = default!;
+    [Parameter] public bool IsPermanentDelete { get; set; }
+    [Parameter] public string? DeleteBlockReason { get; set; }
+    [Parameter] public IReadOnlyList<Team> Teams { get; set; } = [];
+    [Parameter] public IReadOnlyList<Role> Roles { get; set; } = [];
+
+    private int? teamId;
+    private int? roleId;
+    private string confirmation = "";
+    private bool CanSubmit => IsPermanentDelete
+        ? DeleteBlockReason is null && string.Equals(confirmation.Trim(), Staff.EmployeeId, StringComparison.Ordinal)
+        : teamId.HasValue && roleId.HasValue;
+
+    protected override void OnInitialized()
+    {
+        if (Teams.Any(team => team.Id == Staff.TeamId)) teamId = Staff.TeamId;
+        if (Roles.Any(role => role.Id == Staff.RoleId)) roleId = Staff.RoleId;
+    }
+
+    private void Submit()
+    {
+        if (!CanSubmit) return;
+        if (IsPermanentDelete) DialogService.Close(confirmation.Trim());
+        else DialogService.Close(new StaffReactivationRequest(teamId!.Value, roleId!.Value));
+    }
+}

@@ -24,7 +24,7 @@
     <DataAnnotationsValidator />
     <fieldset disabled="@busy" class="er-form">
         <div class="er-finding-fields er-span">
-        <div class="er-field"><label for="er-edit-date">Review date *</label><RadzenDatePicker TValue="DateTime?" Name="er-edit-date" @bind-Value="model.ReviewDate" DateFormat="dd MMM yyyy" AllowInput="true" AllowClear="true" Disabled="@busy" InputAttributes="@(new Dictionary<string, object> { ["id"] = "er-edit-date", ["aria-label"] = "Review date" })" /><ValidationMessage For="@(() => model.ReviewDate)" /></div>
+        <div class="er-field"><label for="er-edit-date">Review date *</label><ProjectLens.Components.Features.Tasks.Components.WBSDatePicker Name="er-edit-date" @bind-Value="model.ReviewDate" DateFormat="dd MMM yyyy" AllowInput="true" AllowClear="true" Disabled="@busy" InputAttributes="@(new Dictionary<string, object> { ["id"] = "er-edit-date", ["aria-label"] = "Review date" })" /><ValidationMessage For="@(() => model.ReviewDate)" /></div>
         <label class="er-field"><span>Review No *</span><InputText @ref="reviewNumberInput" @bind-Value="model.ReviewNo" class="er-input" maxlength="50" autofocus /><ValidationMessage For="@(() => model.ReviewNo)" /></label>
         </div>
         <section class="er-finding-group er-span" aria-label="Phase and assignment">

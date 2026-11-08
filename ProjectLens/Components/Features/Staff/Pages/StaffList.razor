@@ -1,69 +1,83 @@
 @page "/staff"
+@using ProjectLens.Application.Models
 
 @attribute [Authorize]
 
 <PageTitle>Staff Directory</PageTitle>
-<link rel="stylesheet" href="css/holiday-liquid-glass.css" />
 
-<main class="holiday-shell staff-page" aria-labelledby="staff-title">
-    <header class="staff-hero">
-        <div>
-            <span class="eyebrow"><RadzenIcon Icon="groups" aria-hidden="true" /> People &amp; culture</span>
+<main class="holiday-shell" aria-labelledby="staff-title">
+    <header class="holiday-header">
+        <span class="holiday-header-icon" aria-hidden="true"><RadzenIcon Icon="groups" /></span>
+        <div class="holiday-heading">
             <h1 id="staff-title">Staff directory</h1>
-            <p>Manage your people, teams and organization details in one place.</p>
+            <p>Employees, departments and teams</p>
         </div>
         @if (canManageStaff)
         {
-            <RadzenButton Icon="person_add" Text="Add employee" Click="@NavigateToRegister"
-                          ButtonStyle="ButtonStyle.Primary" class="staff-primary-action staff-add-action" />
+            <div class="holiday-header-actions">
+                <button type="button" class="holiday-button holiday-add-button" @onclick="NavigateToRegister">
+                    <RadzenIcon Icon="person_add" aria-hidden="true" />Add employee
+                </button>
+            </div>
         }
     </header>
 
     <section class="metric-grid" aria-label="Staff overview">
-        <article class="metric-card metric-primary">
-            <span class="metric-icon"><RadzenIcon Icon="groups" /></span>
-            <div><strong>@allStaff.Count</strong><span>Total employees</span></div>
-            <small>Current workforce</small>
+        <article class="metric-card">
+            <span class="metric-icon" aria-hidden="true"><RadzenIcon Icon="groups" /></span>
+            <div>
+                <strong>@allStaff.Count</strong>
+                <span>Total employees</span>
+            </div>
         </article>
         <article class="metric-card">
-            <span class="metric-icon purple"><RadzenIcon Icon="domain" /></span>
-            <div><strong>@allStaff.Select(x => x.Department).Distinct().Count()</strong><span>Departments</span></div>
-            <small>Across the company</small>
+            <span class="metric-icon" aria-hidden="true"><RadzenIcon Icon="domain" /></span>
+            <div>
+                <strong>@allStaff.Select(x => x.Department).Distinct().Count()</strong>
+                <span>Departments</span>
+            </div>
         </article>
         <article class="metric-card">
-            <span class="metric-icon green"><RadzenIcon Icon="hub" /></span>
-            <div><strong>@allStaff.Select(x => x.TeamName).Distinct().Count()</strong><span>Active teams</span></div>
-            <small>Collaborating today</small>
+            <span class="metric-icon" aria-hidden="true"><RadzenIcon Icon="hub" /></span>
+            <div>
+                <strong>@allStaff.Where(x => x.Status == StaffMembershipStatus.Active).Select(x => x.TeamId).Distinct().Count()</strong>
+                <span>Active teams</span>
+            </div>
         </article>
         <article class="metric-card">
-            <span class="metric-icon amber"><RadzenIcon Icon="person_add_alt" /></span>
-            <div><strong>@NewJoinersCount</strong><span>Recent joiners</span></div>
-            <small>In the last 12 months</small>
+            <span class="metric-icon" aria-hidden="true"><RadzenIcon Icon="person_add_alt" /></span>
+            <div>
+                <strong>@NewJoinersCount</strong>
+                <span>Joined in the last 12 months</span>
+            </div>
         </article>
     </section>
 
-    <section class="directory-panel">
+    <section class="holiday-content directory-panel" aria-labelledby="employee-list-title">
         <header class="panel-header">
             <div>
-                <span class="section-kicker">STAFF DIRECTORY</span>
-                <h2>All employees</h2>
-                <p role="status">@FilteredStaff.Count() people match your view</p>
+                <h2 id="employee-list-title">All employees</h2>
+                <p role="status">@(isLoading ? "Loading employees…" : $"{FilteredStaff.Count()} of {allStaff.Count} employees")</p>
             </div>
-            <RadzenSelectBar @bind-Value="viewMode" TValue="string" Size="ButtonSize.Small" class="view-switcher" aria-label="Staff directory view">
-                <Items>
-                    <RadzenSelectBarItem Text="Cards" Value="@("card")" Icon="grid_view" />
-                    <RadzenSelectBarItem Text="Table" Value="@("table")" Icon="table_rows" />
-                </Items>
-            </RadzenSelectBar>
+            <div class="holiday-tabs view-switcher" role="group" aria-label="Staff directory view">
+                <button type="button" class="@(viewMode == "card" ? "active" : null)"
+                        aria-pressed="@(viewMode == "card" ? "true" : "false")" @onclick='() => viewMode = "card"'>
+                    <RadzenIcon Icon="grid_view" aria-hidden="true" />Cards
+                </button>
+                <button type="button" class="@(viewMode == "table" ? "active" : null)"
+                        aria-pressed="@(viewMode == "table" ? "true" : "false")" @onclick='() => viewMode = "table"'>
+                    <RadzenIcon Icon="table_rows" aria-hidden="true" />Table
+                </button>
+            </div>
         </header>
 
-        <div class="filter-bar">
-            <div class="search-field">
+        <div class="holiday-toolbar">
+            <label class="holiday-search">
                 <RadzenIcon Icon="search" aria-hidden="true" />
-                <input @bind="searchText" @bind:event="oninput"
-                       placeholder="Search name, role or employee ID..."
+                <input type="search" class="holiday-input" @bind="searchText" @bind:event="oninput"
+                       placeholder="Search name, role or employee ID…"
                        aria-label="Search staff" autocomplete="off" />
-            </div>
+            </label>
             <RadzenDropDown TValue="string" Data="@departments" @bind-Value="selectedDepartment"
                             AllowClear="true" Placeholder="All departments" Change="@(_ => DepartmentFilterChanged())"
                             class="holiday-selector-dropdown filter-select" PopupStyle="--holiday-liquid-menu: 1; max-height: 320px" aria-label="Filter by department" />
@@ -72,26 +86,32 @@
                             class="holiday-selector-dropdown filter-select" PopupStyle="--holiday-liquid-menu: 1; max-height: 320px" aria-label="Filter by team" />
             @if (HasActiveFilters)
             {
-                <RadzenButton Icon="close" Text="Clear filters" ButtonStyle="ButtonStyle.Light"
-                              Variant="Variant.Outlined" Click="@ClearFilters" class="clear-filter" />
+                <button type="button" class="holiday-button" @onclick="ClearFilters">
+                    <RadzenIcon Icon="close" aria-hidden="true" />Clear filters
+                </button>
             }
         </div>
 
         @if (isLoading)
         {
-            <div class="loading-state" role="status" aria-live="polite">
-                <RadzenProgressBarCircular Mode="ProgressBarMode.Indeterminate" Size="ProgressBarCircularSize.Large" />
-                <strong>Loading your staff directory</strong>
-                <span>Bringing employee profiles and teams together…</span>
+            <div class="holiday-empty-stage" aria-busy="true">
+                <div class="holiday-empty-card" role="status">
+                    <RadzenProgressBarCircular Mode="ProgressBarMode.Indeterminate" Size="ProgressBarCircularSize.Large" />
+                    <h3>Loading your staff directory</h3>
+                </div>
             </div>
         }
         else if (!FilteredStaff.Any())
         {
-            <div class="empty-state" role="status">
-                <span><RadzenIcon Icon="person_search" /></span>
-                <h3>No employees found</h3>
-                <p>Try a different search or clear your current filters.</p>
-                <RadzenButton Text="Clear filters" Icon="filter_alt_off" Click="@ClearFilters" ButtonStyle="ButtonStyle.Light" Variant="Variant.Outlined" class="clear-filter" />
+            <div class="holiday-empty-stage">
+                <div class="holiday-empty-card" role="status">
+                    <span class="holiday-empty-icon" aria-hidden="true"><RadzenIcon Icon="person_search" /></span>
+                    <h3>No employees found</h3>
+                    <p>Try a different search or clear your current filters.</p>
+                    <button type="button" class="holiday-button" @onclick="ClearFilters">
+                        <RadzenIcon Icon="filter_alt_off" aria-hidden="true" />Clear filters
+                    </button>
+                </div>
             </div>
         }
         else if (viewMode == "card")
@@ -100,15 +120,14 @@
                 @foreach (var staff in FilteredStaff)
                 {
                     <article class="employee-card" @key="staff.Id">
-                        <div class="card-accent"></div>
-                        <header>
-                            <img src="@AvatarFor(staff)" alt="@($"{staff.Name}'s profile photo")" class="employee-avatar" />
+                        <header class="employee-heading">
+                            <img src="@AvatarFor(staff)" alt="" class="employee-avatar" />
+                            <div class="employee-identity">
+                                <h3>@staff.Name</h3>
+                                <p>@staff.Position</p>
+                            </div>
+                            <span class="holiday-badge @StatusColor(staff.Status)">@staff.Status</span>
                         </header>
-                        <div class="employee-identity">
-                            <h3>@staff.Name</h3>
-                            <p>@staff.Position</p>
-                            <span class="status"><i></i> Active</span>
-                        </div>
                         <dl class="employee-meta">
                             <div><dt>Employee ID</dt><dd>@staff.EmployeeId</dd></div>
                             <div><dt>Department</dt><dd>@staff.Department</dd></div>
@@ -117,13 +136,28 @@
                         </dl>
                         @if (canManageStaff)
                         {
-                            <footer>
-                                <RadzenButton Icon="edit" Text="Edit profile" ButtonStyle="ButtonStyle.Primary"
-                                              class="staff-primary-action staff-edit-action" Size="ButtonSize.Small" Click="@(() => OpenEditDialog(staff))"
-                                              aria-label="@($"Edit profile for {staff.Name}")" />
-                                <RadzenButton Icon="delete_outline" ButtonStyle="ButtonStyle.Danger" Variant="Variant.Text"
-                                              class="staff-delete-action" Size="ButtonSize.Small" Click="@(() => ConfirmDelete(staff))" Title="Delete employee"
-                                              aria-label="@($"Delete {staff.Name}")" />
+                            <footer class="employee-actions">
+                                <button type="button" class="holiday-button" @onclick="() => OpenEditDialog(staff)"
+                                        aria-label="@($"Edit profile for {staff.Name}")">
+                                    <RadzenIcon Icon="edit" aria-hidden="true" />Edit profile
+                                </button>
+                                @if (HasMembershipAction(staff))
+                                {
+                                    <button type="button" class="holiday-button employee-membership" data-staff-status="@staff.Status"
+                                            disabled="@changingStaffIds.Contains(staff.Id)"
+                                            @onclick="() => ChangeMembership(staff)"
+                                            aria-label="@($"{MembershipActionLabel(staff)} {staff.Name}")">
+                                        @MembershipActionLabel(staff)
+                                    </button>
+                                }
+                                @if (canPermanentlyDelete)
+                                {
+                                    <button type="button" class="holiday-icon-button employee-delete" disabled="@changingStaffIds.Contains(staff.Id)"
+                                            @onclick="() => ConfirmDelete(staff)" title="Delete permanently"
+                                            aria-label="@($"Delete {staff.Name} permanently")">
+                                        <RadzenIcon Icon="delete_outline" aria-hidden="true" />
+                                    </button>
+                                }
                             </footer>
                         }
                     </article>
@@ -132,15 +166,15 @@
         }
         else
         {
-            <div class="holiday-grid table-shell">
+            <div class="holiday-glass holiday-grid">
                 <RadzenDataGrid Data="@FilteredStaff" TItem="StaffViewModel" AllowPaging="true" PageSize="10"
-                                AllowSorting="true" Density="Density.Compact" class="staff-table">
+                                AllowSorting="true" Density="Density.Compact" GridLines="DataGridGridLines.None">
                     <Columns>
                         <RadzenDataGridColumn TItem="StaffViewModel" Title="Employee" Sortable="false" Filterable="false" Width="260px">
                             <Template Context="staff">
                                 <div class="table-person">
                                     <img src="@AvatarFor(staff)" alt="" class="table-avatar" />
-                                    <div><strong>@staff.Name</strong><span>@staff.EmployeeId</span></div>
+                                    <div><strong>@staff.Name</strong><small class="holiday-cell-sub">@staff.EmployeeId</small></div>
                                 </div>
                             </Template>
                         </RadzenDataGridColumn>
@@ -148,16 +182,30 @@
                         <RadzenDataGridColumn TItem="StaffViewModel" Property="Department" Title="Department" />
                         <RadzenDataGridColumn TItem="StaffViewModel" Property="TeamName" Title="Team" />
                         <RadzenDataGridColumn TItem="StaffViewModel" Title="Status" Sortable="false">
-                            <Template><span class="status"><i></i> Active</span></Template>
+                            <Template Context="staff"><span class="holiday-badge @StatusColor(staff.Status)">@staff.Status</span></Template>
                         </RadzenDataGridColumn>
-                        <RadzenDataGridColumn TItem="StaffViewModel" Title="Actions" Sortable="false" Filterable="false" Width="210px" Visible="@canManageStaff">
+                        <RadzenDataGridColumn TItem="StaffViewModel" Title="Actions" Sortable="false" Filterable="false" Width="200px"
+                                              TextAlign="TextAlign.Center" CssClass="holiday-actions-cell" Visible="@canManageStaff">
                             <Template Context="staff">
-                                <div class="table-actions">
-                                    <RadzenButton Icon="edit" Text="Edit profile" ButtonStyle="ButtonStyle.Primary" class="staff-primary-action staff-edit-action"
-                                                  Size="ButtonSize.Small" Click="@(() => OpenEditDialog(staff))" Title="Edit" aria-label="@($"Edit profile for {staff.Name}")" />
-                                    <RadzenButton Icon="delete_outline" ButtonStyle="ButtonStyle.Danger" Variant="Variant.Text" class="staff-delete-action"
-                                                  Size="ButtonSize.Small" Disabled="@deletingStaffIds.Contains(staff.Id)" Click="@(() => ConfirmDelete(staff))" Title="Delete"
-                                                  aria-label="@($"Delete {staff.Name}")" />
+                                <div class="holiday-row-actions">
+                                    <RadzenButton Icon="edit" Size="ButtonSize.Small" Click="@(() => OpenEditDialog(staff))"
+                                                  Title="Edit profile" aria-label="@($"Edit profile for {staff.Name}")" />
+                                    @if (HasMembershipAction(staff))
+                                    {
+                                        <button type="button" class="holiday-button employee-membership" data-staff-status="@staff.Status"
+                                                disabled="@changingStaffIds.Contains(staff.Id)"
+                                                @onclick="() => ChangeMembership(staff)"
+                                                aria-label="@($"{MembershipActionLabel(staff)} {staff.Name}")">
+                                            @MembershipActionLabel(staff)
+                                        </button>
+                                    }
+                                    @if (canPermanentlyDelete)
+                                    {
+                                        <RadzenButton Icon="delete_outline" ButtonStyle="ButtonStyle.Danger"
+                                                      Size="ButtonSize.Small" Disabled="@changingStaffIds.Contains(staff.Id)"
+                                                      Click="@(() => ConfirmDelete(staff))" Title="Delete permanently"
+                                                      aria-label="@($"Delete {staff.Name} permanently")" />
+                                    }
                                 </div>
                             </Template>
                         </RadzenDataGridColumn>

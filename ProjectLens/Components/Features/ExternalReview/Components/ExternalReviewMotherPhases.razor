@@ -2,10 +2,11 @@
 @using ProjectLens.Components.Features.ExternalReview.Models
 @using ProjectLens.Shared.Constants
 @using ProjectLens.Shared.Exceptions
-@implements IDisposable
+@implements IAsyncDisposable
 @inject IExternalReviewService Service
 @inject DialogService Dialogs
 @inject ILogger<ExternalReviewMotherPhases> Logger
+@inject IJSRuntime JS
 
 <div class="er-mother-phases" aria-label="Standard review phase configuration" aria-busy="@busy">
     <p class="er-help er-mother-intro">Standard review phases and their colors are shared across projects. Deactivate a phase to keep its history.</p>
@@ -14,27 +15,36 @@
         <section class="er-mother-list" aria-label="Standard review phases">
             <div class="er-sectionbar er-mother-list-heading"><h3>Standard review phases</h3><button type="button" class="pl-glass-button" disabled="@busy" @onclick="NewPhase"><RadzenIcon Icon="add" aria-hidden="true" /><span>Add phase</span></button></div>
             <div class="er-mother-counts" role="status" aria-label="Standard review phase counts"><span><strong>@InitialLookups.Phases.Count(p => p.IsActive)</strong> active</span><span><strong>@InitialLookups.Phases.Count(p => !p.IsActive)</strong> inactive</span></div>
-            <div class="er-mother-items">
-                @foreach (var phase in InitialLookups.Phases.OrderBy(p => p.SortOrder).ThenBy(p => p.Id))
+            <p class="er-help er-phase-reorder-help"><RadzenIcon Icon="drag_indicator" aria-hidden="true" />Drag to reorder, or use the arrow buttons.</p>
+            <div @ref="orderZone" class="er-mother-items er-phase-order-zone" aria-label="Standard review phase order" aria-disabled="@(busy ? "true" : "false")">
+                @foreach (var phase in order.Items)
                 {
-                    <button type="button" @key="phase.Id" class="er-mother-item @(selected?.Id == phase.Id ? "is-selected" : "")" aria-pressed="@(selected?.Id == phase.Id ? "true" : "false")" disabled="@busy" @onclick="() => SelectPhase(phase)">
-                        <i class="er-phase-dot" style="background: @ExternalReviewPhaseColors.Resolve(phase)" aria-hidden="true"></i>
-                        <span class="er-mother-item-copy">
-                            <strong>@phase.Name</strong>
+                    <div @key="phase.Id" data-phase-id="@phase.Id" class="er-mother-item @(selected?.Id == phase.Id ? "is-selected" : "")">
+                        <button @ref="reorderHandles[phase.Id]" type="button" class="er-phase-reorder-handle" disabled="@busy" aria-label="@($"Reorder {phase.Name}")"><RadzenIcon Icon="drag_indicator" aria-hidden="true" /></button>
+                        <button type="button" class="er-mother-select" aria-pressed="@(selected?.Id == phase.Id ? "true" : "false")" disabled="@busy" @onclick="() => SelectPhase(phase)">
+                            <span class="er-mother-item-name"><i class="er-phase-dot" style="background: @ExternalReviewPhaseColors.Resolve(phase)" aria-hidden="true"></i><strong>@phase.Name</strong></span>
                             <span class="er-mother-code">@phase.Code</span>
-                            <span class="er-mother-item-meta"><span>Order @phase.SortOrder</span><span class="er-mother-state">@(phase.IsActive ? "Active" : "Inactive")</span></span>
-                        </span>
-                    </button>
+                            <span class="er-mother-item-meta"><span>@(order.IndexOf(phase.Id) + 1) of @order.Items.Count</span><span class="er-mother-state">@(phase.IsActive ? "Active" : "Inactive")</span></span>
+                        </button>
+                        <div class="er-phase-order-moves">
+                            <button type="button" aria-label="@($"Move {phase.Name} up")" disabled="@(busy || order.Items.First().Id == phase.Id)" @onclick="() => MovePhase(phase.Id, -1)"><RadzenIcon Icon="keyboard_arrow_up" aria-hidden="true" /></button>
+                            <button type="button" aria-label="@($"Move {phase.Name} down")" disabled="@(busy || order.Items.Last().Id == phase.Id)" @onclick="() => MovePhase(phase.Id, 1)"><RadzenIcon Icon="keyboard_arrow_down" aria-hidden="true" /></button>
+                        </div>
+                    </div>
                 }
             </div>
+            <div class="er-phase-order-footer">
+                <small class="er-mother-save-state @(order.IsDirty ? "is-dirty" : "")" role="status">@(order.IsDirty ? "Unsaved order" : null)</small>
+                <div><button type="button" class="pl-glass-button" disabled="@(busy || !order.IsDirty)" @onclick="ResetOrder">Reset</button><button type="button" class="pl-glass-button pl-glass-button--primary" disabled="@(busy || !order.IsDirty)" @onclick="SaveOrder">@(savingOrder ? "Saving…" : "Save order")</button></div>
+            </div>
+            <small class="er-help er-phase-order-status" role="status">@(orderStatus ?? "Saved order applies across projects.")</small>
         </section>
         <section class="er-mother-editor" aria-label="Standard review phase editor">
-            <div class="er-sectionbar er-mother-editor-heading"><h3>@(selected == null ? "Add standard review phase" : "Edit standard review phase")</h3><small class="er-mother-save-state @(IsDirty ? "is-dirty" : "")" role="status">@(IsDirty ? "Unsaved changes" : "No unsaved changes")</small></div>
+            <div class="er-sectionbar er-mother-editor-heading"><h3>@(selected == null ? "Add standard review phase" : "Edit standard review phase")</h3><small class="er-mother-save-state @(IsPhaseDirty ? "is-dirty" : "")" role="status">@(IsPhaseDirty ? "Unsaved changes" : "No unsaved changes")</small></div>
             <EditForm EditContext="context" OnValidSubmit="SavePhase" @key="context">
                 <DataAnnotationsValidator />
                 <fieldset class="er-form er-mother-form" disabled="@busy">
                     <label class="er-field"><span>Code *</span><InputText aria-label="Standard review phase code" @bind-Value="model.Code" @oninput="e => EditText(nameof(model.Code), e)" class="er-input" maxlength="50" /><ValidationMessage For="() => model.Code" /></label>
-                    <label class="er-field"><span>Sort order</span><InputNumber aria-label="Standard review phase sort order" @bind-Value="model.SortOrder" @oninput="EditOrder" class="er-input" min="0" step="1" /><ValidationMessage For="() => model.SortOrder" /></label>
                     <label class="er-field er-span"><span>Standard review phase name *</span><InputText aria-label="Standard review phase name" @bind-Value="model.Name" @oninput="e => EditText(nameof(model.Name), e)" class="er-input" maxlength="200" /><ValidationMessage For="() => model.Name" /></label>
                     <label class="er-field er-span"><span>Report label <span class="er-mother-optional">(optional)</span></span><InputText aria-label="Standard review phase report label" @bind-Value="model.ReportLabel" @oninput="e => EditText(nameof(model.ReportLabel), e)" class="er-input" maxlength="50" /><ValidationMessage For="() => model.ReportLabel" /></label>
                     <div class="er-mother-appearance er-span">
@@ -59,7 +69,7 @@
                     </div>
                 </fieldset>
                 <div class="er-phase-preview" aria-label="Report preview"><small>Report preview</small><span><i class="er-phase-dot" style="background: @PreviewColor" aria-hidden="true"></i><strong>@(string.IsNullOrWhiteSpace(model.ReportLabel) ? string.IsNullOrWhiteSpace(model.Name) ? "Standard review phase name" : model.Name : model.ReportLabel)</strong><small>@(model.IsActive ? "Active" : "Inactive")</small></span></div>
-                <div class="er-dialog-actions"><button type="button" class="pl-glass-button" disabled="@(busy || !IsDirty)" @onclick="Reset">Discard changes</button><button type="submit" class="pl-glass-button pl-glass-button--primary" disabled="@(busy || !IsDirty)">@(busy ? "Saving…" : "Save phase")</button></div>
+                <div class="er-dialog-actions"><button type="button" class="pl-glass-button" disabled="@(busy || !IsPhaseDirty)" @onclick="Reset">Discard changes</button><button type="submit" class="pl-glass-button pl-glass-button--primary" disabled="@(busy || !IsPhaseDirty)">@(busy && !savingOrder ? "Saving…" : "Save phase")</button></div>
             </EditForm>
             @if (status != null) { <p class="er-help" role="status">@status</p> }
         </section>
@@ -76,22 +86,48 @@
     private ExternalReviewPhaseEditModel baseline = new();
     private EditContext context = default!;
     private ValidationMessageStore messages = default!;
-    private bool busy, confirming, pendingOrder;
-    private string? error, status;
-    private bool IsDirty => pendingOrder || model.Code != baseline.Code || model.Name != baseline.Name || model.ReportLabel != baseline.ReportLabel || model.SortOrder != baseline.SortOrder || model.IsActive != baseline.IsActive || model.CustomColor != baseline.CustomColor || (model.CustomColor && model.Color != baseline.Color);
+    private bool busy, confirming, savingOrder;
+    private string? error, status, orderStatus;
+    private readonly ExternalReviewPhaseOrderDraft order = new();
+    private readonly Dictionary<int, ElementReference> reorderHandles = [];
+    private ElementReference orderZone;
+    private IJSObjectReference? dragObserver;
+    private DotNetObjectReference<ExternalReviewMotherPhases>? dragReference;
+    private bool disposed;
+    private int? focusPhaseId;
+    private bool IsPhaseDirty => model.Code != baseline.Code || model.Name != baseline.Name || model.ReportLabel != baseline.ReportLabel || model.IsActive != baseline.IsActive || model.CustomColor != baseline.CustomColor || (model.CustomColor && model.Color != baseline.Color);
     private string AutomaticColor => selected is { } phase && !InitialLookups.Phases.Where(p => p.Id != phase.Id).Any(p => ExternalReviewPhaseColors.Resolve(p) == ExternalReviewPhaseColors.Resolve(phase.Id, null, phase.AutomaticColor))
         ? ExternalReviewPhaseColors.Resolve(phase.Id, null, phase.AutomaticColor)
         : ExternalReviewPhaseColors.NextAvailable(InitialLookups.Phases.Where(p => p.Id != selected?.Id).Select(ExternalReviewPhaseColors.Resolve));
     private string PreviewColor => model.CustomColor && ExternalReviewPhaseColors.IsHex(model.Color) ? model.Color : AutomaticColor;
 
-    protected override void OnInitialized() { selected = InitialLookups.Phases.FirstOrDefault(); Reset(); }
+    protected override void OnInitialized() { order.Load(InitialLookups.Phases); selected = order.Items.FirstOrDefault(); Reset(); }
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender)
+        {
+            try
+            {
+                await using var module = await JS.InvokeAsync<IJSObjectReference>("import", "./js/external-review-phase-order.js");
+                if (disposed) return;
+                dragReference = DotNetObjectReference.Create(this);
+                dragObserver = await module.InvokeAsync<IJSObjectReference>("observe", orderZone, dragReference);
+                if (disposed) await ReleaseDragAsync();
+            }
+            catch (JSDisconnectedException) { }
+            catch (TaskCanceledException) { }
+            catch (JSException ex) { Logger.LogWarning(ex, "Phase dragging unavailable; arrow controls remain available."); }
+        }
+        if (disposed) return;
+        if (focusPhaseId is { } id && reorderHandles.TryGetValue(id, out var handle)) { focusPhaseId = null; await handle.FocusAsync(preventScroll: true); }
+    }
     private void Reset()
     {
         if (context != null) context.OnFieldChanged -= FieldChanged;
-        model = selected == null ? new() { SortOrder = NextOrder(), Color = AutomaticColor } : ExternalReviewPhaseEditModel.From(selected);
-        baseline = new() { Code = model.Code, Name = model.Name, ReportLabel = model.ReportLabel, SortOrder = model.SortOrder, IsActive = model.IsActive, CustomColor = model.CustomColor, Color = model.Color };
+        model = selected == null ? new() { Color = AutomaticColor } : ExternalReviewPhaseEditModel.From(selected);
+        baseline = new() { Code = model.Code, Name = model.Name, ReportLabel = model.ReportLabel, IsActive = model.IsActive, CustomColor = model.CustomColor, Color = model.Color };
         context = new(model); messages = new(context); context.OnFieldChanged += FieldChanged;
-        error = status = null; pendingOrder = false;
+        error = status = null;
     }
     private int NextOrder() => (int)Math.Min(int.MaxValue, (long)InitialLookups.Phases.Select(p => p.SortOrder).DefaultIfEmpty(0).Max() + 10);
     private void FieldChanged(object? sender, FieldChangedEventArgs e)
@@ -107,23 +143,19 @@
         switch (field) { case nameof(model.Code): model.Code = value; break; case nameof(model.Name): model.Name = value; break; case nameof(model.ReportLabel): model.ReportLabel = value; break; case nameof(model.Color): model.Color = value; break; }
         context.NotifyFieldChanged(context.Field(field));
     }
-    private void EditOrder(ChangeEventArgs args)
-    {
-        pendingOrder = !int.TryParse(args.Value?.ToString(), out var value);
-        if (!pendingOrder) { model.SortOrder = value; context.NotifyFieldChanged(context.Field(nameof(model.SortOrder))); }
-    }
-    private async Task NewPhase() { if (!busy && await CanLeaveAsync()) { selected = null; Reset(); } }
-    private async Task SelectPhase(ExternalReviewPhaseOption phase) { if (busy || selected?.Id == phase.Id) return; if (await CanLeaveAsync()) { selected = phase; Reset(); } }
-    public async Task<bool> CanLeaveAsync()
+    private async Task NewPhase() { if (!busy && await ConfirmDiscardAsync(false)) { selected = null; Reset(); } }
+    private async Task SelectPhase(ExternalReviewPhaseOption phase) { if (busy || selected?.Id == phase.Id) return; if (await ConfirmDiscardAsync(false)) { selected = phase; Reset(); } }
+    public Task<bool> CanLeaveAsync() => ConfirmDiscardAsync(true);
+    private async Task<bool> ConfirmDiscardAsync(bool includeOrder)
     {
         if (busy || confirming) return false;
-        if (!IsDirty) return true;
+        if (!IsPhaseDirty && (!includeOrder || !order.IsDirty)) return true;
         confirming = true;
         try
         {
-            var discard = await Dialogs.Confirm("Discard your unsaved standard review phase changes? Saved phases will be kept.", "Discard unsaved changes?",
+            var discard = await Dialogs.Confirm(includeOrder ? "Discard your unsaved standard review phase details and order changes? Saved phases will be kept." : "Discard your unsaved standard review phase details? Your list order will be kept.", "Discard unsaved changes?",
                 new ConfirmOptions { OkButtonText = "Discard changes", CancelButtonText = "Keep editing", Width = "470px", CssClass = "pl-smoky-glass pl-glass-dialog pl-glass-dialog--frosted pl-glass-dialog--danger", WrapperCssClass = "pl-glass-dialog-wrapper", CloseDialogOnOverlayClick = false });
-            if (discard == true) Reset();
+            if (discard == true) { Reset(); if (includeOrder) ResetOrder(); }
             return discard == true;
         }
         finally { confirming = false; }
@@ -143,10 +175,11 @@
         try
         {
             var code = model.Code.Trim();
-            await Service.SavePhaseAsync(ProjectId, new(selected?.Id, code, model.Name, model.ReportLabel, model.SortOrder, model.IsActive, model.CustomColor ? model.Color : null, selected?.RowVersion ?? []));
+            await Service.SavePhaseAsync(ProjectId, new(selected?.Id, code, model.Name, model.ReportLabel, selected?.SortOrder ?? NextOrder(), model.IsActive, model.CustomColor ? model.Color : null, selected?.RowVersion ?? []));
             committed = true;
             InitialLookups = await Service.GetLookupsAsync(ProjectId);
             selected = InitialLookups.Phases.Single(p => string.Equals(p.Code, code, StringComparison.OrdinalIgnoreCase));
+            if (order.IsDirty) order.PhaseSaved(selected); else order.Load(InitialLookups.Phases);
             Reset(); status = "Standard review phase saved.";
             await OnSaved.InvokeAsync();
         }
@@ -162,5 +195,62 @@
         }
         finally { busy = false; await BusyChanged.InvokeAsync(false); }
     }
-    public void Dispose() { if (context != null) context.OnFieldChanged -= FieldChanged; }
+    [JSInvokable]
+    public Task ReorderPhase(int id, int destination) => InvokeAsync(() =>
+    {
+        if (disposed) return;
+        ApplyOrderMove(id, destination); StateHasChanged();
+    });
+    private void MovePhase(int id, int direction) => ApplyOrderMove(id, order.IndexOf(id) + direction);
+    private void ApplyOrderMove(int id, int destination)
+    {
+        if (busy || !order.Move(id, destination)) return;
+        focusPhaseId = id; error = null; orderStatus = "Order updated. Save order to apply across projects.";
+    }
+    private void ResetOrder() { order.Reset(); orderStatus = null; error = null; }
+    private async Task SaveOrder()
+    {
+        if (busy || !order.IsDirty) return;
+        busy = savingOrder = true; error = null; var committed = false;
+        await BusyChanged.InvokeAsync(true);
+        try
+        {
+            var saved = await Service.SavePhaseOrderAsync(ProjectId, order.GetOrder());
+            order.Load(saved); InitialLookups = InitialLookups with { Phases = saved }; committed = true;
+            if (selected != null) selected = saved.Single(p => p.Id == selected.Id);
+            // Keep model, baseline, EditContext and validation intact; only the selected saved version/order changes.
+            orderStatus = "Phase order saved.";
+            await OnSaved.InvokeAsync();
+        }
+        catch (Exception ex)
+        {
+            if (ex is not (InvalidOperationException or UnauthorizedAccessException)) Logger.LogError(ex, "External review phase order save failed");
+            error = committed ? "The order was saved, but setup could not refresh. Close and reopen setup before editing again." :
+                ex is InvalidOperationException or UnauthorizedAccessException ? ex.Message : "The phase order could not be saved. Your draft was retained.";
+        }
+        finally { busy = savingOrder = false; await BusyChanged.InvokeAsync(false); }
+    }
+    private async ValueTask ReleaseDragAsync()
+    {
+        var active = dragObserver; dragObserver = null;
+        if (active != null)
+        {
+            try { await active.InvokeVoidAsync("dispose"); }
+            catch (JSDisconnectedException) { }
+            catch (TaskCanceledException) { }
+            finally
+            {
+                try { await active.DisposeAsync(); }
+                catch (JSDisconnectedException) { }
+                catch (TaskCanceledException) { }
+            }
+        }
+        dragReference?.Dispose(); dragReference = null;
+    }
+    public async ValueTask DisposeAsync()
+    {
+        disposed = true;
+        if (context != null) context.OnFieldChanged -= FieldChanged;
+        await ReleaseDragAsync();
+    }
 }

@@ -1,6 +1,64 @@
-<div class="task-details-loading" role="status" aria-live="polite" aria-atomic="true">
-    <span class="task-loader" aria-hidden="true"></span>
-    <div class="task-details-loading-text">
-        Preparing Task Details
+﻿<section class="wbs-skeleton" role="status" aria-live="polite" aria-busy="true" aria-atomic="true">
+    <span class="wbs-skeleton-label">Preparing Task Details</span>
+    <div class="wbs-skeleton-content" aria-hidden="true">
+        <div class="wbs-skeleton-banner">
+            <div class="wbs-skeleton-brand">
+                <span class="skeleton-block skeleton-icon"></span>
+                <div class="wbs-skeleton-heading">
+                    <span class="skeleton-block skeleton-title"></span>
+                    <span class="skeleton-block skeleton-subtitle"></span>
+                </div>
+            </div>
+            <div class="wbs-skeleton-actions">
+                <span class="skeleton-block skeleton-control"></span>
+                <span class="skeleton-block skeleton-control"></span>
+                <span class="skeleton-block skeleton-icon"></span>
+            </div>
+        </div>
+        @if (ShowSettings)
+        {
+            <div class="wbs-skeleton-settings">
+                <span class="skeleton-block skeleton-selector"></span>
+                <span class="skeleton-block skeleton-selector"></span>
+            </div>
+        }
+        <div class="wbs-skeleton-grid">
+            <div class="wbs-skeleton-row wbs-skeleton-header">
+                <span class="skeleton-block skeleton-number"></span>
+                @for (var column = 0; column < 7; column++)
+                {
+                    <div class="wbs-skeleton-column-heading">
+                        <span class="skeleton-block skeleton-tag"></span>
+                        <span class="skeleton-block"></span>
+                    </div>
+                }
+            </div>
+            @for (var row = 0; row < 8; row++)
+            {
+                <div class="wbs-skeleton-row">
+                    <span class="skeleton-block skeleton-number"></span>
+                    <span class="skeleton-block skeleton-task"></span>
+                    <span class="skeleton-block skeleton-status"></span>
+                    @for (var column = 0; column < 5; column++)
+                    {
+                        <span class="skeleton-block skeleton-cell"></span>
+                    }
+                </div>
+            }
+            <div class="wbs-skeleton-pager">
+                <span class="skeleton-block skeleton-page-summary"></span>
+                <div class="wbs-skeleton-page-buttons">
+                    @for (var page = 0; page < 5; page++)
+                    {
+                        <span class="skeleton-block skeleton-page-button"></span>
+                    }
+                </div>
+                <span class="skeleton-block skeleton-page-size"></span>
+            </div>
+        </div>
     </div>
-</div>
+</section>
+
+@code {
+    [Parameter] public bool ShowSettings { get; set; }
+}

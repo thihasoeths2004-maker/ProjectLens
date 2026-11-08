@@ -1,4 +1,4 @@
-@using Radzen
+﻿@using Radzen
 @using Radzen.Blazor
 
 @inherits Microsoft.AspNetCore.Components.ComponentBase
@@ -15,11 +15,11 @@
     <div class="soft-fields">
         <div class="soft-field">
             <RadzenLabel Text="From" Component="@(inputId + "-from")" class="soft-range-label" />
-            <RadzenDatePicker Name="@(inputId + "-from")" class="soft-input" TValue="DateTime?" Value="@FromValue" DateFormat="yyyy/MM/dd" AllowClear="true" ValueChanged="FromChanged" />
+            <WBSDatePicker Name="@(inputId + "-from")" class="soft-input" Value="@FromValue" DateFormat="yyyy/MM/dd" AllowClear="true" ValueChanged="FromChanged" />
         </div>
         <div class="soft-field">
             <RadzenLabel Text="To" Component="@(inputId + "-to")" class="soft-range-label" />
-            <RadzenDatePicker Name="@(inputId + "-to")" class="soft-input" TValue="DateTime?" Value="@ToValue" DateFormat="yyyy/MM/dd" AllowClear="true" ValueChanged="ToChanged" />
+            <WBSDatePicker Name="@(inputId + "-to")" class="soft-input" Value="@ToValue" DateFormat="yyyy/MM/dd" AllowClear="true" ValueChanged="ToChanged" />
         </div>
     </div>
 </div>

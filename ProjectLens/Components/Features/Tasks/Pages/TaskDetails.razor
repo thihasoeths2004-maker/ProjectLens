@@ -13,9 +13,10 @@
 <PageTitle>TaskDetails</PageTitle>
 <NavigationLock ConfirmExternalNavigation="@HasPendingGridOperation" OnBeforeInternalNavigation="@OnBeforeInternalNavigation" />
 <div class="task-details-page wbs-frosted">
+<CascadingValue Value="@calendarHighlights" IsFixed="true">
 @if (isPageLoading)
 {
-    <WBSLoadingPage />
+    <WBSLoadingPage ShowSettings="@showSettingsDrawer" />
 }
 @if (!isPageLoading && taskAccessDenied)
 {
@@ -34,7 +35,7 @@
         </div>
     </section>
 }
-@if (taskPermissions.View)
+@if (!isPageLoading && taskPermissions.View)
 {
 <div class="wbs-toolbar-shell">
 <div class="wbs-header">
@@ -150,6 +151,7 @@
                 </span>
                 <RadzenLabel Text="Phases" Component="DropDownWBSPhaseChips" class="phase-selector-label" />
                 <RadzenDropDown TValue="System.Collections.Generic.IEnumerable<int>"
+                @ref="phaseSelector"
                 Name="DropDownWBSPhaseChips"
                 Value="@selectedPhases"
                 ValueChanged="@(async (System.Collections.Generic.IEnumerable<int> args) => await OnSelectedPhasesChanged(args))"
@@ -256,6 +258,11 @@
             </details>
         </div>
     }
+@if (ShowPhaseSelectionPrompt)
+{
+    <WBSPhaseEmptyState SelectPhases="OpenPhaseSelection" NoPhases="@(allWBSPhases.Count == 0)" />
+}
+<div class="wbs-grid-visibility" hidden="@ShowPhaseSelectionPrompt">
 <RadzenRow>
     <RadzenColumn SizeMD=12>
         <div class="wbs-grid-shell" inert="@(isLocatingTask || taskProfileOpen)">
@@ -536,12 +543,14 @@
 
     </RadzenColumn>
 </RadzenRow>
-
+</div>
 }
 
 }
+</CascadingValue>
 </div>
 @code {
+    private readonly WBSCalendarHighlights calendarHighlights = new();
     DataGridEditMode editMode = DataGridEditMode.Single;
     bool showPhotoColumn = false;
 }

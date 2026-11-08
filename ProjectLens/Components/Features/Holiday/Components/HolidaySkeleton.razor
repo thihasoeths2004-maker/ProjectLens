@@ -1,0 +1,21 @@
+<div class="holiday-startup-skeleton" role="status" aria-busy="true" aria-label="Loading holiday calendar">
+    <span class="sr-only">Loading holiday calendar…</span>
+    <div class="skeleton-content" aria-hidden="true">
+        <div class="header">
+            <span class="block icon"></span><div class="heading"><span class="block title"></span><span class="block caption"></span></div>
+            <div class="actions"><span class="block action"></span><span class="block circle"></span></div>
+        </div>
+        <div class="body">
+            <div class="tabs"><span class="block"></span><span class="block"></span></div>
+            <div class="toolbar"><span class="block search"></span><span class="block filter"></span><span class="block filter"></span><span class="block filter"></span><span class="block count"></span></div>
+            <div class="table">
+                <div class="skeleton-row columns">@for (var column = 0; column < 5; column++) { <span class="block"></span> }</div>
+                @for (var row = 0; row < 7; row++)
+                {
+                    <div class="skeleton-row"><div><span class="block"></span><span class="block caption"></span></div><span class="block"></span><span class="block badge"></span><span class="block"></span><span class="block"></span></div>
+                }
+                <div class="pager"><span class="block"></span><span class="block circle"></span><span class="block"></span></div>
+            </div>
+        </div>
+    </div>
+</div>

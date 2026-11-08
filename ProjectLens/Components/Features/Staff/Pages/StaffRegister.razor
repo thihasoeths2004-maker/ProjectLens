@@ -3,31 +3,41 @@
 @attribute [Authorize]
 
 <PageTitle>Add Employee</PageTitle>
-<link rel="stylesheet" href="css/holiday-liquid-glass.css" />
 
 @if (canManageStaff)
 {
 <main class="holiday-shell register-page @(registerMode == "import" ? "bulk-import-mode" : null)" aria-labelledby="register-title">
-    <header class="register-header">
-        <div>
-            <button type="button" class="back-link" @onclick="GoBack" disabled="@isLoadingFile" aria-label="Back to staff directory"><RadzenIcon Icon="arrow_back" aria-hidden="true" /> Staff directory</button>
-            @if (registerMode == "manual")
-            {
-                <span class="register-eyebrow"><RadzenIcon Icon="person_add" aria-hidden="true" /> STAFF MANAGEMENT</span>
-            }
-            <h1 id="register-title">@(registerMode == "import" ? "Add employees" : "Add a new employee")</h1>
-            <p>@(registerMode == "import" ? "Register one employee or import your team in one go." : "Create a complete staff profile or import several employees at once.")</p>
+    <header class="holiday-header">
+        <span class="holiday-header-icon" aria-hidden="true"><RadzenIcon Icon="person_add" /></span>
+        <div class="holiday-heading">
+            <h1 id="register-title">Add employees</h1>
+            <p>Register one employee or import a staff list</p>
         </div>
-        <span class="secure-note"><RadzenIcon Icon="verified_user" aria-hidden="true" /> Secure employee records</span>
+        <div class="holiday-header-actions">
+            <button type="button" class="holiday-button holiday-add-button" @onclick="GoBack" disabled="@isLoadingFile">
+                <RadzenIcon Icon="arrow_back" aria-hidden="true" />Staff directory
+            </button>
+        </div>
     </header>
 
-    <div class="register-layout">
+    <div class="holiday-content register-layout">
+        <div class="holiday-tabs mode-tabs" role="tablist" aria-label="Registration method">
+            <button id="manual-registration-tab" type="button" role="tab" aria-controls="manual-registration-panel"
+                    aria-selected="@(registerMode == "manual" ? "true" : "false")" class="@(registerMode == "manual" ? "active" : null)"
+                    disabled="@(isLoadingFile || isSaving)" @onclick='() => ChangeRegistrationMode("manual")'>
+                <RadzenIcon Icon="person" aria-hidden="true" />Single employee
+            </button>
+            <button id="bulk-registration-tab" type="button" role="tab" aria-controls="bulk-registration-panel"
+                    aria-selected="@(registerMode == "import" ? "true" : "false")" class="@(registerMode == "import" ? "active" : null)"
+                    disabled="@(isLoadingFile || isSaving)" @onclick='() => ChangeRegistrationMode("import")'>
+                <RadzenIcon Icon="upload_file" aria-hidden="true" />Bulk import
+            </button>
+        </div>
+
         @if (registerMode == "manual")
         {
         <aside class="register-aside">
-            <div class="aside-icon"><RadzenIcon Icon="person_add" /></div>
-            <h2>Build a complete profile</h2>
-            <p>Accurate staff information makes team planning and project allocation easier.</p>
+            <h2>Registration progress</h2>
             <ol aria-label="Registration progress">
                 <li class="@StepState(1)" aria-current="@(ActiveStep == 1 ? "step" : null)">
                     <span>
@@ -59,52 +69,43 @@
                     <span>3</span><div><strong>Review &amp; create</strong><small>Check and save the profile</small></div>
                 </li>
             </ol>
-            <div class="aside-tip"><RadzenIcon Icon="lightbulb" /><span><strong>Quick tip</strong> You can update all employee details later from the staff directory.</span></div>
+            @* <div class="aside-tip"><RadzenIcon Icon="info_outline" aria-hidden="true" /><span>You can edit the profile later from the Staff directory.</span></div> *@
         </aside>
         }
 
-        <section class="register-card">
-            <div class="mode-tabs" role="tablist" aria-label="Registration method">
-                <button id="manual-registration-tab" type="button" role="tab" aria-controls="manual-registration-panel" aria-selected="@(registerMode == "manual")" class="@(registerMode == "manual" ? "active" : null)" disabled="@(isLoadingFile || isSaving)" @onclick='() => ChangeRegistrationMode("manual")'>
-                    <RadzenIcon Icon="person" /><span><strong>Single employee</strong><small>Enter details manually</small></span>
-                </button>
-                <button id="bulk-registration-tab" type="button" role="tab" aria-controls="bulk-registration-panel" aria-selected="@(registerMode == "import")" class="@(registerMode == "import" ? "active" : null)" disabled="@(isLoadingFile || isSaving)" @onclick='() => ChangeRegistrationMode("import")'>
-                    <RadzenIcon Icon="upload_file" /><span><strong>Bulk import</strong><small>Upload CSV or Excel</small></span>
-                </button>
-            </div>
-
+        <div class="register-card">
             @if (registerMode == "manual")
             {
                 <RadzenTemplateForm TItem="StaffViewModel" Data="@model" Submit="@OnSubmit" class="employee-form" id="manual-registration-panel" role="tabpanel" aria-labelledby="manual-registration-tab">
                     <div class="form-section-heading">
-                        <span><RadzenIcon Icon="badge" /></span>
+                        <span class="section-icon" aria-hidden="true"><RadzenIcon Icon="badge" /></span>
                         <div><h2>Personal details</h2><p>Enter the employee's legal and identification information.</p></div>
                         <small><span aria-hidden="true">*</span> Required fields</small>
                     </div>
                     <div class="form-grid">
-                        <div class="field full"><label>Full name <span aria-hidden="true">*</span></label><RadzenTextBox @bind-Value="model.Name" @bind-Value:after="RefreshProgress" Immediate="true" Name="Name" Placeholder="e.g. Aye Chan" /><RadzenRequiredValidator Component="Name" Text="Full name is required" /></div>
-                        <div class="field"><label>Employee ID <span aria-hidden="true">*</span></label><RadzenTextBox @bind-Value="model.EmployeeId" @bind-Value:after="RefreshProgress" Immediate="true" Name="EmployeeId" Placeholder="e.g. EMP-007" /><RadzenRequiredValidator Component="EmployeeId" Text="Employee ID is required" /></div>
-                        <div class="field"><label>Company email</label><RadzenTextBox @bind-Value="model.CompanyEmail" @bind-Value:after="RefreshProgress" Immediate="true" Name="CompanyEmail" Placeholder="@("name@diracetechnology.com")" MaxLength="@CompanyEmailRules.MaximumLength" /><RadzenCustomValidator Component="CompanyEmail" Validator="@IsCompanyEmailValid" Text="@CompanyEmailRules.ValidationMessage" /></div>
-                        <div class="field"><label>NRC / National ID <span aria-hidden="true">*</span></label><RadzenTextBox @bind-Value="model.Nrc" @bind-Value:after="RefreshProgress" Immediate="true" Name="Nrc" Placeholder="12/ABC(N)123456" /><RadzenRequiredValidator Component="Nrc" Text="NRC is required" /></div>
-                        <div class="field"><label>Date of birth <span aria-hidden="true">*</span></label><RadzenDatePicker @bind-Value="model.DateOfBirth" @bind-Value:after="RefreshProgress" Immediate="true" Name="Dob" DateFormat="dd MMM yyyy" Max="@DateTime.Today" Placeholder="Select a date" /><RadzenRequiredValidator Component="Dob" Text="Date of birth is required" /></div>
-                        <div class="field"><label>Join date <span aria-hidden="true">*</span></label><RadzenDatePicker @bind-Value="model.JoinDate" @bind-Value:after="RefreshProgress" Immediate="true" Name="JoinDate" DateFormat="dd MMM yyyy" Placeholder="Select a date" /><RadzenRequiredValidator Component="JoinDate" Text="Join date is required" /></div>
+                        <div class="field full"><label for="Name">Full name <span aria-hidden="true">*</span></label><RadzenTextBox @bind-Value="model.Name" @bind-Value:after="RefreshProgress" Immediate="true" Name="Name" Placeholder="e.g. Aye Chan" /><RadzenRequiredValidator Component="Name" Text="Full name is required" /></div>
+                        <div class="field"><label for="EmployeeId">Employee ID <span aria-hidden="true">*</span></label><RadzenTextBox @bind-Value="model.EmployeeId" @bind-Value:after="RefreshProgress" Immediate="true" Name="EmployeeId" Placeholder="e.g. EMP-007" /><RadzenRequiredValidator Component="EmployeeId" Text="Employee ID is required" /></div>
+                        <div class="field"><label for="CompanyEmail">Company email</label><RadzenTextBox @bind-Value="model.CompanyEmail" @bind-Value:after="RefreshProgress" Immediate="true" Name="CompanyEmail" Placeholder="@("name@diracetechnology.com")" MaxLength="@CompanyEmailRules.MaximumLength" /><RadzenCustomValidator Component="CompanyEmail" Validator="@IsCompanyEmailValid" Text="@CompanyEmailRules.ValidationMessage" /></div>
+                        <div class="field"><label for="Nrc">NRC / National ID <span aria-hidden="true">*</span></label><RadzenTextBox @bind-Value="model.Nrc" @bind-Value:after="RefreshProgress" Immediate="true" Name="Nrc" Placeholder="12/ABC(N)123456" /><RadzenRequiredValidator Component="Nrc" Text="NRC is required" /></div>
+                        <div class="field"><label for="Dob">Date of birth <span aria-hidden="true">*</span></label><RadzenDatePicker @bind-Value="model.DateOfBirth" @bind-Value:after="RefreshProgress" Immediate="true" Name="Dob" ToggleAriaLabel="Open date of birth calendar" DateFormat="dd MMM yyyy" Max="@DateTime.Today" Placeholder="Select a date" /><RadzenRequiredValidator Component="Dob" Text="Date of birth is required" /></div>
+                        <div class="field"><label for="JoinDate">Join date <span aria-hidden="true">*</span></label><RadzenDatePicker @bind-Value="model.JoinDate" @bind-Value:after="RefreshProgress" Immediate="true" Name="JoinDate" ToggleAriaLabel="Open join date calendar" DateFormat="dd MMM yyyy" Placeholder="Select a date" /><RadzenRequiredValidator Component="JoinDate" Text="Join date is required" /></div>
                     </div>
 
                     <div class="section-divider"></div>
                     <div class="form-section-heading">
-                        <span class="purple"><RadzenIcon Icon="work" /></span>
+                        <span class="section-icon" aria-hidden="true"><RadzenIcon Icon="work" /></span>
                         <div><h2>Work information</h2><p>Define where this employee sits in your organization.</p></div>
                     </div>
                     <div class="form-grid">
-                        <div class="field full"><label>Job title / Role <span aria-hidden="true">*</span></label><RadzenDropDown TValue="int?" @bind-Value="model.RoleId" @bind-Value:after="RefreshProgress" Data="@roles" TextProperty="Name" ValueProperty="Id" Name="Role" Placeholder="Choose role" AllowClear="true" class="register-select" PopupStyle="--holiday-liquid-menu: 1; max-height: 320px" /><RadzenCustomValidator Component="Role" Validator="@(() => model.RoleId.HasValue)" Text="Role is required" /></div>
-                        <div class="field"><label>Department <span aria-hidden="true">*</span></label><RadzenDropDown TValue="int?" @bind-Value="model.DepartmentId" @bind-Value:after="DepartmentChanged" Data="@departments" TextProperty="Name" ValueProperty="Id" Name="Department" Placeholder="Choose department" AllowClear="true" class="register-select" PopupStyle="--holiday-liquid-menu: 1; max-height: 320px" /><RadzenCustomValidator Component="Department" Validator="@(() => model.DepartmentId.HasValue)" Text="Department is required" /></div>
-                        <div class="field"><label>Team <span aria-hidden="true">*</span></label><RadzenDropDown TValue="int?" @bind-Value="model.TeamId" @bind-Value:after="RefreshProgress" Data="@AvailableTeams" TextProperty="Name" ValueProperty="Id" Name="Team" Placeholder="@(model.DepartmentId.HasValue ? "Choose team" : "Choose department first")" AllowClear="true" Disabled="@(!model.DepartmentId.HasValue)" class="register-select" PopupStyle="--holiday-liquid-menu: 1; max-height: 320px" /><RadzenCustomValidator Component="Team" Validator="@(() => model.TeamId.HasValue)" Text="Team is required" /></div>
+                        <div class="field full"><label for="Role">Job title / Role <span aria-hidden="true">*</span></label><RadzenDropDown TValue="int?" @bind-Value="model.RoleId" @bind-Value:after="RefreshProgress" Data="@roles" TextProperty="Name" ValueProperty="Id" Name="Role" aria-label="Job title / Role" Placeholder="Choose role" AllowClear="true" class="register-select" PopupStyle="--holiday-liquid-menu: 1; max-height: 320px" /><RadzenCustomValidator Component="Role" Validator="@(() => model.RoleId.HasValue)" Text="Role is required" /></div>
+                        <div class="field"><label for="Department">Department <span aria-hidden="true">*</span></label><RadzenDropDown TValue="int?" @bind-Value="model.DepartmentId" @bind-Value:after="DepartmentChanged" Data="@departments" TextProperty="Name" ValueProperty="Id" Name="Department" aria-label="Department" Placeholder="Choose department" AllowClear="true" class="register-select" PopupStyle="--holiday-liquid-menu: 1; max-height: 320px" /><RadzenCustomValidator Component="Department" Validator="@(() => model.DepartmentId.HasValue)" Text="Department is required" /></div>
+                        <div class="field"><label for="Team">Team <span aria-hidden="true">*</span></label><RadzenDropDown TValue="int?" @bind-Value="model.TeamId" @bind-Value:after="RefreshProgress" Data="@AvailableTeams" TextProperty="Name" ValueProperty="Id" Name="Team" aria-label="Team" Placeholder="@(model.DepartmentId.HasValue ? "Choose team" : "Choose department first")" AllowClear="true" Disabled="@(!model.DepartmentId.HasValue)" class="register-select" PopupStyle="--holiday-liquid-menu: 1; max-height: 320px" /><RadzenCustomValidator Component="Team" Validator="@(() => model.TeamId.HasValue)" Text="Team is required" /></div>
                     </div>
 
                     <footer class="form-actions">
-                        <button type="button" class="cancel-button" @onclick="GoBack">Cancel</button>
-                        <RadzenButton Text="Reset form" ButtonStyle="ButtonStyle.Light" Variant="Variant.Outlined" Click="@ResetForm" class="reset-button" />
-                        <RadzenButton Text="@(isSaving ? "Saving..." : "Create employee")" Disabled="@isSaving" ButtonType="ButtonType.Submit" ButtonStyle="ButtonStyle.Primary" Icon="arrow_forward" IconPosition="IconPosition.Right" class="submit-button" />
+                        <button type="button" class="holiday-button cancel-button" @onclick="GoBack">Cancel</button>
+                        <RadzenButton Text="Reset form" ButtonStyle="ButtonStyle.Light" Variant="Variant.Outlined" Click="@ResetForm" class="holiday-button register-action" />
+                        <RadzenButton Text="@(isSaving ? "Saving..." : "Create employee")" Disabled="@isSaving" ButtonType="ButtonType.Submit" ButtonStyle="ButtonStyle.Primary" Icon="arrow_forward" IconPosition="IconPosition.Right" class="holiday-button primary register-action" />
                     </footer>
                 </RadzenTemplateForm>
             }
@@ -113,21 +114,27 @@
                 var hasImportRows = importPreview.Any();
                 var importStep = isSaving ? 3 : hasImportRows || isLoadingFile ? 2 : 1;
                 <div id="bulk-registration-panel" class="import-panel" role="tabpanel" aria-labelledby="bulk-registration-tab" aria-busy="@(isLoadingFile || isSaving ? "true" : "false")">
-                    <ol class="import-steps" aria-label="Import progress">
-                        <li class="@(importStep == 1 ? "active" : "complete")" aria-current="@(importStep == 1 ? "step" : null)"><span>1</span> Upload file</li>
-                        <li class="@(importStep == 2 ? "active" : importStep > 2 ? "complete" : null)" aria-current="@(importStep == 2 ? "step" : null)"><span>2</span> Review rows</li>
-                        <li class="@(importStep == 3 ? "active" : null)" aria-current="@(importStep == 3 ? "step" : null)"><span>3</span> Import</li>
+                    <ol class="holiday-import-track import-steps" aria-label="Import progress">
+                        <li class="@(importStep == 1 ? "current" : "done")" aria-current="@(importStep == 1 ? "step" : null)">
+                            <span class="holiday-step-marker">1</span><span class="holiday-step-label">Upload file</span>
+                        </li>
+                        <li class="@(importStep == 2 ? "current" : importStep > 2 ? "done" : null)" aria-current="@(importStep == 2 ? "step" : null)">
+                            <span class="holiday-step-marker">2</span><span class="holiday-step-label">Review rows</span>
+                        </li>
+                        <li class="@(importStep == 3 ? "current" : null)" aria-current="@(importStep == 3 ? "step" : null)">
+                            <span class="holiday-step-marker">3</span><span class="holiday-step-label">Import</span>
+                        </li>
                     </ol>
                     @* Keep InputFile mounted throughout validation; its browser file map is used by OnFileSelected. *@
                     <div class="upload-zone @(uploadedFileName is not null ? "has-file" : null)">
                         <div class="upload-copy">
-                            <span class="upload-icon"><RadzenIcon Icon="@(uploadedFileName is not null ? "description" : "cloud_upload")" aria-hidden="true" /></span>
+                            <span class="section-icon upload-icon"><RadzenIcon Icon="@(uploadedFileName is not null ? "description" : "cloud_upload")" aria-hidden="true" /></span>
                             <div>
                                 <h2>@(uploadedFileName ?? "Upload your employee file")</h2>
                                 <p id="staff-import-file-help">@(isLoadingFile ? "Reading and checking employee rows..." : hasImportRows ? $"{importPreview.Count} employee rows checked. Review the results below." : uploadedFileName is not null ? "Choose another file to start a new import." : "Choose a CSV or Excel file, up to 10 MB.")</p>
                             </div>
                         </div>
-                        <label class="file-picker @(isLoadingFile || isSaving ? "disabled" : null)">
+                        <label class="holiday-button primary file-picker @(isLoadingFile || isSaving ? "disabled" : null)">
                             <RadzenIcon Icon="@(uploadedFileName is not null ? "swap_horiz" : "add")" aria-hidden="true" />
                             @(isLoadingFile ? "Checking file..." : uploadedFileName is not null ? "Change file" : "Choose file")
                             <InputFile @key="uploadInputVersion" class="staff-file-input" OnChange="@OnFileSelected" accept=".csv,.xlsx" disabled="@(isLoadingFile || isSaving)" aria-label="Choose staff CSV or Excel file" aria-describedby="staff-import-file-help" />
@@ -142,7 +149,7 @@
                         <div class="template-card-copy">
                             <strong>Need a starting point?</strong> Use the official Excel template.
                         </div>
-                        <a class="template-download" href="/downloads/staff-import-template" download>
+                        <a class="holiday-button" href="/downloads/staff-import-template" download>
                             <RadzenIcon Icon="download" aria-hidden="true" /> Download template
                         </a>
                     </div>
@@ -154,7 +161,7 @@
                                 <strong>Your file format needs attention</strong>
                                 <span>Download a fresh template, copy your employee data into it, then upload it again.</span>
                             </div>
-                            <button type="button" @onclick="DownloadTemplate"><RadzenIcon Icon="download" /> Get template</button>
+                            <button type="button" class="holiday-button" @onclick="DownloadTemplate"><RadzenIcon Icon="download" aria-hidden="true" /> Get template</button>
                         </div>
                     }
                     @if (isLoadingFile)
@@ -175,13 +182,13 @@
                                 <span class="import-count skipped"><RadzenIcon Icon="remove" aria-hidden="true" /><strong>@SkippedCount</strong> Skipped</span>
                                 <span class="import-count invalid"><RadzenIcon Icon="error_outline" aria-hidden="true" /><strong>@InvalidCount</strong> Invalid</span>
                             </div>
-                            <div class="import-grid">
-                            <RadzenDataGrid Data="@importPreview" TItem="StaffViewModel" Density="Density.Compact" AllowPaging="true" PageSize="5" ShowPagingSummary="true" aria-label="Employee import review">
+                            <div class="holiday-grid">
+                            <RadzenDataGrid Data="@importPreview" TItem="StaffViewModel" Density="Density.Compact" AllowPaging="true" PageSize="5" ShowPagingSummary="true" GridLines="DataGridGridLines.None" aria-label="Employee import review">
                                 <Columns>
                                     <RadzenDataGridColumn TItem="StaffViewModel" Property="Name" Title="Employee" Width="24%"><Template Context="row"><span class="review-employee-name">@row.Name</span><span class="review-secondary">@row.CompanyEmail</span></Template></RadzenDataGridColumn>
                                     <RadzenDataGridColumn Property="EmployeeId" Title="Employee ID" Width="15%" />
                                     <RadzenDataGridColumn TItem="StaffViewModel" Property="Position" Title="Role / Team" Width="21%"><Template Context="row"><span>@row.Position</span><span class="review-secondary">@row.TeamName</span></Template></RadzenDataGridColumn>
-                                    <RadzenDataGridColumn TItem="StaffViewModel" Title="Status" Width="13%"><Template Context="row"><span class="status-badge @row.ImportStatus.ToLowerInvariant()" title="@row.ImportMessage">@(row.ImportStatus == "Ready" ? "New" : row.ImportStatus)</span></Template></RadzenDataGridColumn>
+                                    <RadzenDataGridColumn TItem="StaffViewModel" Title="Status" Width="13%"><Template Context="row"><span class="holiday-badge import-status @row.ImportStatus.ToLowerInvariant()" title="@row.ImportMessage">@(row.ImportStatus == "Ready" ? "New" : row.ImportStatus)</span></Template></RadzenDataGridColumn>
                                     <RadzenDataGridColumn TItem="StaffViewModel" Title="Validation result" Width="27%"><Template Context="row"><span class="validation-message @row.ImportStatus.ToLowerInvariant()">@row.ImportMessage</span></Template></RadzenDataGridColumn>
                                 </Columns>
                             </RadzenDataGrid>
@@ -189,16 +196,16 @@
                         </section>
                     }
                     <div class="import-guidance">
-                        <details>
+                        <details class="holiday-import-guide">
                             <summary>File requirements <span>· @RequiredImportHeaders.Length required columns, 1 optional</span></summary>
-                            <div class="import-help-copy">
+                            <div class="holiday-guide-body">
                                 <div class="import-column-list">@foreach (var column in RequiredImportHeaders) { <code>@column</code> }</div>
                                 <p><strong>Optional:</strong> CompanyEmail. Column order may vary. CSV or XLSX, maximum 10 MB.</p>
                             </div>
                         </details>
-                        <details>
+                        <details class="holiday-import-guide">
                             <summary>Department, team &amp; role reference</summary>
-                            <div class="import-help-copy">
+                            <div class="holiday-guide-body">
                                 <p><strong>Available departments:</strong> @string.Join(", ", departments.Select(x => x.Name))</p>
                                 <p><strong>Available teams:</strong> @string.Join(", ", teams.Select(x => x.Name))</p>
                                 <p><strong>Available roles:</strong> @string.Join(", ", roles.Select(x => x.Name))</p>
@@ -210,14 +217,14 @@
                         <footer class="import-actions">
                             <p>@ReadyCount new + @UpdateCount update will be imported.<br />Skipped and invalid rows will be excluded.</p>
                             <div>
-                                <RadzenButton Text="Clear" ButtonStyle="ButtonStyle.Light" Disabled="@(isLoadingFile || isSaving)" Click="@ClearImport" class="import-clear" />
-                                <RadzenButton Text="@(isSaving ? "Importing..." : $"Import {ReadyCount + UpdateCount} employees")" Disabled="@(isLoadingFile || isSaving || ReadyCount + UpdateCount == 0)" Icon="arrow_forward" IconPosition="IconPosition.Right" ButtonStyle="ButtonStyle.Primary" Click="@ImportAll" class="import-submit" />
+                                <RadzenButton Text="Clear" ButtonStyle="ButtonStyle.Light" Disabled="@(isLoadingFile || isSaving)" Click="@ClearImport" class="holiday-button register-action" />
+                                <RadzenButton Text="@(isSaving ? "Importing..." : $"Import {ReadyCount + UpdateCount} employees")" Disabled="@(isLoadingFile || isSaving || ReadyCount + UpdateCount == 0)" Icon="arrow_forward" IconPosition="IconPosition.Right" ButtonStyle="ButtonStyle.Primary" Click="@ImportAll" class="holiday-button primary register-action" />
                             </div>
                         </footer>
                     }
                 </div>
             }
-        </section>
+        </div>
     </div>
 </main>
 }
