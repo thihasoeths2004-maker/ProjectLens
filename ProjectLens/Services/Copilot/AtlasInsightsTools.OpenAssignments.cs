@@ -39,8 +39,9 @@ public sealed partial class AtlasInsightsTools
             .Select(d => new { StaffId = d.StaffId!.Value, ProjectId = d.ProjectPhase.ProjectId, d.TaskId }).Distinct()
             .GroupBy(d => d.StaffId).Select(g => new { StaffId = g.Key, Count = g.Count() }).ToListAsync();
         var names = await users.GetStaffNamesByIdsAsync(selected);
+        var projectName = projectId > 0 ? await db.Projects.Where(p => p.Id == projectId && p.TeamId == teamId).Select(p => p.Name).SingleOrDefaultAsync() : null;
         return Json(new {
-            TeamId = teamId, ProjectId = projectId == 0 ? (int?)null : projectId, AsOfDate = Today, SourceUrl = "/task-details",
+            TeamId = teamId, ProjectId = projectId == 0 ? (int?)null : projectId, ProjectName = projectName, AsOfDate = Today, SourceUrl = "/task-details",
             TotalMembersWithOpenTasks = memberCount, TotalDistinctOpenAssignedTasks = taskCount,
             ReturnedMembers = ranked.Count, MoreMembers = memberCount > ranked.Count,
             Members = ranked.Select(member => new {

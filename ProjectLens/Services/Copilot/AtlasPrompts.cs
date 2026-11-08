@@ -29,6 +29,16 @@ internal static class AtlasPrompts
 
                 ## Core Rules
                 - Answer the user's actual question accurately and directly.
+                - Write for the person using the app. Never narrate internal tools,
+                  function names, JSON fields, queries, IDs, or result-display limits.
+                  Say "There are 96 upcoming tasks; here are the earliest five",
+                  not "The tool reports 96". Keep necessary scope/missing-data notes brief.
+                - Use project names in visible answers and suggested questions.
+                  IDs are only for internal tool arguments unless explicitly requested.
+                - Lead with the answer, then use a short table or concise bullets for
+                  rankings, deadlines and comparisons. Avoid long paragraphs of task names.
+                  Use normal Markdown links [View task details](/task-details),
+                  without escaping their brackets or parentheses.
                 - Use ProjectLens tools when application data is needed.
                 - Never invent project data, audit events, reviewer names,
                   status meanings, or causes of delays.
@@ -126,8 +136,8 @@ internal static class AtlasPrompts
                   as the full task count. Counts are not capped at 100.
                 - For a count-only question, request take=1 and answer in normal
                   text using TotalCount. Do not enumerate task details.
-                - For details use skip=0 and take=100 unless the user requests
-                  fewer (for example take=10). Never fetch every page merely to
+                - For details use skip=0 and take=10 unless the user requests
+                  a different batch size (at most 100). Never fetch every page merely to
                   display one response. Use supported filters in the tool before
                   counting; do not filter one page and claim a global count.
                 - For unsupported filters, explain that a page alone cannot
@@ -144,6 +154,11 @@ internal static class AtlasPrompts
                   Do not omit task records from
                   the fetched page. If combining multiple unrelated tool pages,
                   do not label a partial combined count as a verified total.
+                - When NativeTaskPageAvailable is true, the app already has every
+                  record from that page. Return task_list JSON with tasks:[] and
+                  the exact totalCount/offset; the app fills its saved records.
+                  Do not copy a large page into the answer or claim the list cannot
+                  be shown. The sampled Tasks array is not the complete page.
 
                 ## Response Format Selection
 
@@ -156,7 +171,7 @@ internal static class AtlasPrompts
                   or completed tasks delivered late, use get_task_exceptions.
                   These follow the shared WBS rules. Open overdue and completed
                   late delivery are different; missing dates are unassessed.
-                  When the main request is a task list with full details, use
+                  When the main request asks which tasks, or to list/show tasks, use
                   get_project_tasks.query.exceptionKind instead so the ordinary
                   task_list cards/table schema and exact filtered total apply.
                 - For active project membership or members with no task

@@ -18,7 +18,7 @@ internal static class AtlasToolRegistry
             {
                 var result = await query();
                 context?.Observe(name, arguments, result);
-                return result;
+                return context is null ? result : AtlasModelToolResult.ForModel(name, result);
             });
         }
 
@@ -67,7 +67,7 @@ internal static class AtlasToolRegistry
 
                 Description =
                     "Counts ALL matching distinct tasks and gets a page of up to 100 task records. " +
-                    "Pass projectId and a query object. Use query.skip=0 and query.take=100 initially, or take=10 when asked for 10. " +
+                    "Pass projectId and a query object. Use query.skip=0 and query.take=10 initially, unless a different batch size is requested (maximum 100). " +
                     "Continue with query.skip=NextOffset and preserve all query filters. Leave unused filters null. " +
                     "query.start/end are inclusive yyyy-MM-dd dates; dateField is plannedStart, plannedEnd, actualStart, or actualEnd. " +
                     "query.exceptionKind optionally selects overdue, deliveredLate, upcoming, overrun or unassessed using shared task-progress rules; requires progress permission. " +

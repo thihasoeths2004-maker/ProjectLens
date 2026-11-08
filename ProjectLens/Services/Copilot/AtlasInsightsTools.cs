@@ -73,7 +73,9 @@ public sealed partial class AtlasInsightsTools(
             .OrderBy(AtlasMetrics.SavedPlannedDelivery).ThenBy(t => t.TaskId).ToList();
         skip = Math.Max(0, skip); take = Math.Clamp(take, 1, 100);
         var page = matches.Skip(skip).Take(take).ToList();
-        return Json(new { ProjectId = projectId, AsOfDate = Today, Kind = kind,
+        await using var db = await factory.CreateDbContextAsync();
+        var projectName = await db.Projects.Where(p => p.Id == projectId).Select(p => p.Name).SingleAsync();
+        return Json(new { ProjectId = projectId, ProjectName = projectName, AsOfDate = Today, Kind = kind,
             TotalCount = matches.Count, Offset = skip, ReturnedCount = page.Count,
             NextOffset = skip + page.Count < matches.Count ? (int?)(skip + page.Count) : null,
             HasMore = skip + page.Count < matches.Count, SourceUrl = await TaskSource(projectId),

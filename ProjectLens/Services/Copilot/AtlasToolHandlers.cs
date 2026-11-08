@@ -234,6 +234,7 @@ public sealed class AtlasToolHandlers(
         var result = new
         {
             ProjectId = projectId,
+            ProjectName = project?.Name,
             SourceUrl = await _authorization.CanAsync(projectId, "projects.view") ? $"/projects/{projectId}" : "/task-details",
             TotalCount = page.TotalCount,
             AsOfDate = ExternalReviewRules.Today(_clock.GetUtcNow()),
