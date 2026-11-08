@@ -20,6 +20,22 @@ public static class WbsStandardColumns
         ["actualHours"] = ["manhouractual", "actualhours", "actualmanhours", "actualmanhour"], ["remark"] = ["remark", "remarks"]
     };
     private static string Normalize(string value) => string.Concat(value.Where(char.IsLetterOrDigit)).ToLowerInvariant();
+    public static string? FieldForHeader(string text) => Headers.FirstOrDefault(x => x.Value.Contains(Normalize(text))).Key;
+
+    public static List<ImportStandardLayout> Layouts(IEnumerable<WbsImportRow> rows) => rows
+        .GroupBy(r => (r.SourceSheet, r.Phase, Signature: string.Join("|", Fields.Keys.Select(f => Column(r.StandardCells.GetValueOrDefault(f) ?? "")))))
+        .Select(g => new ImportStandardLayout(g.First(), g.ToList())).ToList();
+
+    public static void ApplyLayouts(IEnumerable<ImportStandardLayout> layouts)
+    {
+        foreach (var layout in layouts)
+        foreach (var row in layout.Rows)
+        foreach (var field in Fields.Keys)
+        {
+            var source = layout.Sample.StandardCells.GetValueOrDefault(field) ?? "";
+            row.StandardCells[field] = string.IsNullOrWhiteSpace(source) ? "" : Column(source) + Number(row.SourceAddress);
+        }
+    }
     private static string Column(string address) => new(address.TakeWhile(char.IsLetter).ToArray());
     private static int Number(string address) => int.TryParse(new string(address.SkipWhile(char.IsLetter).ToArray()), out var n) ? n : 0;
     private static int ColumnNumber(string address) => Column(address).Aggregate(0, (n, c) => n * 26 + c - 'A' + 1);
@@ -59,9 +75,19 @@ public static class WbsStandardColumns
     public static string InferCustomType(IEnumerable<string> values)
     {
         var populated = values.Where(x => !string.IsNullOrWhiteSpace(x)).Select(x => x.Trim()).ToList();
+        if (populated.Count > 0 && populated.All(x => bool.TryParse(x, out _))) return "Boolean";
+        if (populated.Count > 0 && populated.All(x => DateTime.TryParseExact(x, "yyyy-MM-dd", CultureInfo.InvariantCulture,
+            DateTimeStyles.None, out _))) return "Date";
         // Preserve identifiers such as 00123 and mixed columns as text. Users can override the suggestion.
         return populated.Count > 0 && populated.All(x => !Regex.IsMatch(x, "^[+-]?0[0-9]+")
             && decimal.TryParse(x, NumberStyles.Number, CultureInfo.InvariantCulture, out _)) ? "Number" : "Text";
+    }
+
+    public static bool IsValidCustomValue(string type, string? value)
+    {
+        if (string.IsNullOrWhiteSpace(value)) return ProjectLens.Shared.Constants.CustomFieldTypes.IsSupported(type);
+        if (type == "Date") return DateTime.TryParseExact(value, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out _);
+        return ProjectLens.Shared.Constants.CustomFieldTypes.TryParse(type, value, out _);
     }
 
     public static void Prepare(WbsImportRow row, WorkbookSheet sheet, string address)
@@ -107,7 +133,10 @@ public static class WbsStandardColumns
     public static List<string> Apply(IEnumerable<WbsImportRow> rows)
     {
         var errors = new List<string>();
-        foreach (var row in rows)
+        var allRows = rows.ToList();
+        var sheets = allRows.Where(r => r.SourceSheet is not null).Select(r => r.SourceSheet!).Distinct()
+            .ToDictionary(s => s, s => s.Cells.ToDictionary(c => c.Address));
+        foreach (var row in allRows)
         foreach (var field in Fields.Keys)
         {
             var address = row.StandardCells.GetValueOrDefault(field)?.Trim().ToUpperInvariant() ?? "";
@@ -115,7 +144,7 @@ public static class WbsStandardColumns
             if (!Regex.IsMatch(address, "^[A-Z]{1,3}[1-9][0-9]{0,6}$") || Number(address) > 1048576 || ColumnNumber(address) > 16384 || row.SourceSheet is null)
             { errors.Add($"{row.Source}: {Fields[field]} needs a valid cell address from this sheet."); continue; }
             row.StandardCells[field] = address;
-            var cell = row.SourceSheet.Cells.FirstOrDefault(c => c.Address == address);
+            sheets[row.SourceSheet].TryGetValue(address, out var cell);
             var text = cell?.Text.Trim() ?? "";
             if (field is "plannedStart" or "plannedEnd" or "actualStart" or "actualEnd")
             {

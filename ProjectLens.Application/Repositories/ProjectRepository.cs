@@ -3,6 +3,7 @@ using Microsoft.EntityFrameworkCore.Internal;
 using ProjectLens.Application.Interfaces.Repositories;
 using ProjectLens.Domain.Entities;
 using ProjectLens.Infrastructure;
+using ProjectLens.Infrastructure.Validation;
 
 namespace ProjectLens.Application.Repositories
 {
@@ -43,23 +44,38 @@ namespace ProjectLens.Application.Repositories
 
         public async Task AddAsync(Project project)
         {
-            await using var context = await _factory.CreateDbContextAsync();
-
-            await context.Projects.AddAsync(project);
-            await context.SaveChangesAsync();
+            await SaveWithUniqueNameAsync(project, create: true);
         }
 
 
         public async Task UpdateAsync(Project project)
         {
-            await using var context = await _factory.CreateDbContextAsync();
+            await SaveWithUniqueNameAsync(project, create: false);
+        }
 
-            var originalTeamId = await context.Projects.AsNoTracking().Where(x => x.Id == project.Id).Select(x => x.TeamId).SingleAsync();
-            if (originalTeamId != project.TeamId)
-                context.RoleTeamPermissions.RemoveRange(await context.RoleTeamPermissions.Where(x => x.ProjectId == project.Id).ToListAsync());
-
-            context.Entry(project).State = EntityState.Modified;
-            await context.SaveChangesAsync();
+        private async Task SaveWithUniqueNameAsync(Project project, bool create)
+        {
+            await using var strategyContext = await _factory.CreateDbContextAsync();
+            await strategyContext.Database.CreateExecutionStrategy().ExecuteAsync(async () =>
+            {
+                await using var context = await _factory.CreateDbContextAsync();
+                await using var transaction = await context.Database.BeginTransactionAsync();
+                project.Name = await ProjectNameGuard.EnsureAvailableAsync(context,
+                    project.TeamId, project.Name, create ? null : project.Id);
+                if (create)
+                    await context.Projects.AddAsync(project);
+                else
+                {
+                    var originalTeamId = await context.Projects.AsNoTracking()
+                        .Where(x => x.Id == project.Id).Select(x => x.TeamId).SingleAsync();
+                    if (originalTeamId != project.TeamId)
+                        context.RoleTeamPermissions.RemoveRange(await context.RoleTeamPermissions
+                            .Where(x => x.ProjectId == project.Id).ToListAsync());
+                    context.Entry(project).State = EntityState.Modified;
+                }
+                await context.SaveChangesAsync();
+                await transaction.CommitAsync();
+            });
         }
 
 

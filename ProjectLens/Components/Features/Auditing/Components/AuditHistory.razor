@@ -147,6 +147,7 @@
         new(AuditHistoryCategory.All, "All changes", "history"),
         new(AuditHistoryCategory.Timeline, "Timeline", "date_range"),
         new(AuditHistoryCategory.Status, "Status", "flag"),
+        new(AuditHistoryCategory.Lifecycle, "Archive / restore", "archive"),
         new(AuditHistoryCategory.Name, "Project name", "title"),
         new(AuditHistoryCategory.Members, "Members", "group"),
         new(AuditHistoryCategory.Phases, "Phases & fields", "account_tree")
@@ -228,6 +229,9 @@
 
     private static string GetSummary(AuditLogResponseDto log)
     {
+        if (GetArchiveAction(log) is string archiveAction)
+            return $"{archiveAction} project";
+
         if (IsMembershipRemoval(log))
         {
             var memberName = log.RelatedEntityName ?? "member";
@@ -250,6 +254,23 @@
         };
 
         return $"{action} {GetEntityLabel(log.EntityName)}";
+    }
+
+    private static string? GetArchiveAction(AuditLogResponseDto log)
+    {
+        if (log.EntityName != "Project" || log.Action != "Update" || string.IsNullOrWhiteSpace(log.ChangesJson))
+            return null;
+        try
+        {
+            using var json = JsonDocument.Parse(log.ChangesJson);
+            if (json.RootElement.ValueKind == JsonValueKind.Object &&
+                json.RootElement.TryGetProperty("ArchivedAtUtc", out var change) &&
+                change.ValueKind == JsonValueKind.Object &&
+                change.TryGetProperty("new", out var current))
+                return current.ValueKind == JsonValueKind.Null ? "Restored" : "Archived";
+        }
+        catch (JsonException) { }
+        return null;
     }
 
     private static string GetEntityLabel(string entityName)
@@ -286,7 +307,7 @@
             ? value
             : DateTime.SpecifyKind(value, DateTimeKind.Utc);
 
-        return utc.ToLocalTime().ToString("dd MMM yyyy, HH:mm");
+        return utc.ToLocalTime().ToString("dd MMM yyyy, HH:mm:ss");
     }
 
     private static string GetActionClass(string action)
@@ -306,6 +327,7 @@
         {
             "PlanStartDate" => "Planned start", "PlanEndDate" => "Planned delivery",
             "ActualStartDate" => "Actual start", "ActualEndDate" => "Actual finish",
+            "ArchivedAtUtc" => "Archive state",
             "IsActive" => "Active state", "ShowInGrid" => "Visible in grid",
             "IsRequired" => "Required", "TeamId" => "Team",
             _ => Regex.Replace(field, "(\\B[A-Z])", " $1")
@@ -368,7 +390,7 @@
         {
             case JsonValueKind.Null:
             case JsonValueKind.Undefined:
-                return "—";
+                return fieldName == "ArchivedAtUtc" ? "Not archived" : "—";
 
             case JsonValueKind.True:
                 return "Yes";
@@ -379,6 +401,11 @@
             case JsonValueKind.String:
                 {
                     var text = value.GetString();
+
+                    if (fieldName == "ArchivedAtUtc" && DateTime.TryParse(text,
+                        System.Globalization.CultureInfo.InvariantCulture,
+                        System.Globalization.DateTimeStyles.RoundtripKind, out _))
+                        return "Archived";
 
                     if (string.IsNullOrEmpty(text))
                         return "—";
