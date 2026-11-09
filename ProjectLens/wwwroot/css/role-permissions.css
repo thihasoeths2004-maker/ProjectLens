@@ -30,6 +30,42 @@
 }
 .permission-page .permission-select .rz-chip .rz-chip-text { overflow-wrap: anywhere; white-space: normal; }
 .permission-page .permission-select .rz-chip .rzi { color: var(--hg-muted); }
+.permission-page .permission-team-field .permission-compact-select {
+    --permission-chip-max-width: clamp(6rem, 46%, 10rem);
+}
+.permission-page .permission-team-field .permission-compact-select:has(.rz-dropdown-chips-wrapper) {
+    padding-block: 0;
+}
+.permission-page .permission-team-field .permission-compact-select .rz-dropdown-label {
+    white-space: nowrap; text-overflow: ellipsis;
+}
+.permission-page .permission-compact-select .rz-dropdown-chips-wrapper {
+    flex-wrap: nowrap; align-items: center; min-width: 0; overflow: hidden;
+}
+.permission-page .permission-compact-select .rz-chip {
+    flex: 0 0 auto; min-width: 0; max-inline-size: min(100%, var(--permission-chip-max-width, clamp(8rem, 43%, 11rem)));
+}
+.permission-page .permission-compact-select .rz-chip:only-child,
+.permission-page .permission-compact-select .rz-dropdown-chips-wrapper[data-selection-overflow] .rz-chip:first-child {
+    flex-shrink: 1; max-inline-size: 100%;
+}
+.permission-page .permission-compact-select .rz-chip[data-selection-hidden] { display: none; }
+.permission-page .permission-compact-select .rz-chip .rz-chip-text {
+    min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.permission-page .permission-compact-select .rz-chip button { flex-shrink: 0; }
+.permission-page .permission-compact-select .rz-dropdown-chips-wrapper[data-selection-overflow]::after {
+    content: "+" attr(data-selection-overflow);
+    content: "+" attr(data-selection-overflow) / attr(data-selection-overflow) " more selected";
+    box-sizing: border-box; flex: none; align-self: center; padding: 2px 6px; white-space: nowrap; font-size: 12px;
+    font-variant-numeric: tabular-nums;
+    border: 1px solid color-mix(in srgb, var(--hg-blue) 30%, var(--hg-edge)); border-radius: 9px;
+    background: color-mix(in srgb, var(--hg-blue) 10%, var(--hg-surface)); color: var(--hg-ink);
+}
+:is(#popup-permission-members, #popup-permission-teams) .rz-multiselect-item-content {
+    min-width: 0; white-space: normal; overflow-wrap: anywhere;
+}
+:is(#popup-permission-members, #popup-permission-teams) .rz-multiselect-item > .rz-chkbox { flex-shrink: 0; }
 .permission-page .permission-search { width: 100%; min-width: 0; flex: auto; }
 .permission-page .permission-search .holiday-input { padding-right: 42px; }
 .permission-page .permission-search-clear { position: absolute; right: 5px; width: 32px; min-height: 32px; border: 0; background: transparent; box-shadow: none; }

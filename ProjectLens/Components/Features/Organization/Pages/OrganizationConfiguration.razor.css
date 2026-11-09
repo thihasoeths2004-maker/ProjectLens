@@ -26,10 +26,23 @@
 .organization-row-copy strong, .organization-row-copy small { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .organization-row-copy strong { color: var(--hg-ink); font-size: 14px; font-weight: 650; }
 .organization-row-copy small { margin-top: 3px; color: var(--hg-muted); font-size: 11px; }
-.organization-row-actions { display: flex; gap: 4px; }
-.organization-row-actions button { display: grid; place-items: center; width: 32px; height: 32px; border: 1px solid transparent; border-radius: 9px; color: var(--hg-muted); background: transparent; cursor: pointer; }
-.organization-row-actions button:hover:not(:disabled) { border-color: var(--hg-edge); color: var(--hg-blue); background: var(--hg-wash); }
-.organization-row-actions button:last-child:hover:not(:disabled) { color: #c65b62; }
+.organization-row-actions { display: flex; align-items: center; gap: 4px; }
+.organization-row-actions button {
+    --organization-action-color: var(--hg-blue);
+    display: grid; place-items: center; box-sizing: border-box;
+    width: 32px; height: 32px; padding: 0; border: 1px solid transparent; border-radius: 9px;
+    color: var(--organization-action-color); background: transparent; cursor: pointer;
+}
+.organization-row-actions .organization-delete-action { --organization-action-color: #b82738; }
+html:has(#radzen-theme-link[href*="-dark"]) .organization-row-actions .organization-delete-action {
+    --organization-action-color: #ff99a5;
+}
+.organization-row-actions button ::deep > .rzi { display: block; color: inherit; font-size: 20px; line-height: 1; }
+.organization-row-actions button:is(:hover, :focus-visible):not(:disabled) {
+    border-color: color-mix(in srgb, var(--organization-action-color) 32%, var(--hg-edge));
+    background: color-mix(in srgb, var(--organization-action-color) 8%, var(--hg-surface));
+}
+.organization-row-actions button:focus-visible { outline: 2px solid var(--organization-action-color); outline-offset: 1px; }
 .organization-row-actions button:disabled { cursor: not-allowed; opacity: .38; }
 .organization-editor-heading { justify-content: flex-start; align-items: flex-start; gap: 12px; }
 .organization-editor-icon { width: 44px; height: 44px; border-radius: 13px; }

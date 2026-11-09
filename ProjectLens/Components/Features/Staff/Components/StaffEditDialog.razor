@@ -1,29 +1,13 @@
 @using ProjectLens.Components.Features.Staff.Models
 @using ProjectLens.Application.Models
 @using ProjectLens.Domain.Entities
-@using Microsoft.AspNetCore.Components.Forms
 
 <div class="staff-edit-dialog">
     <div class="edit-intro">
-        <img src="@displayPhotoUrl" alt="" />
+        <img src="@DisplayPhotoUrl" alt="" />
         <div class="edit-intro-copy">
             <strong>@Staff.Name</strong>
             <span>Update personal and organization details</span>
-        </div>
-        <div class="photo-tools" role="group" aria-label="Profile photo actions">
-            <label class="holiday-icon-button photo-upload @(isUpdatingPhoto ? "busy" : null)"
-                   title="@(hasCustomPhoto ? "Update profile photo" : "Upload profile photo")">
-                <RadzenIcon Icon="@(isUpdatingPhoto ? "hourglass_top" : hasCustomPhoto ? "photo_camera" : "add_a_photo")" aria-hidden="true" />
-                <InputFile OnChange="@OnPhotoSelected" accept="image/jpeg,image/png,image/webp" disabled="@isUpdatingPhoto"
-                           aria-label="@(hasCustomPhoto ? "Update profile photo" : "Upload profile photo")" />
-            </label>
-            @if (hasCustomPhoto)
-            {
-                <button type="button" class="holiday-icon-button photo-remove" @onclick="RemovePhoto"
-                        disabled="@isUpdatingPhoto" title="Remove profile photo" aria-label="Remove profile photo">
-                    <RadzenIcon Icon="delete_outline" aria-hidden="true" />
-                </button>
-            }
         </div>
     </div>
 
@@ -137,17 +121,11 @@
     [Parameter] public IReadOnlyList<StaffViewModel> ExistingStaff { get; set; } = [];
     bool PreserveMembership => Staff.Status == StaffMembershipStatus.Inactive;
     [Inject] DialogService DialogService { get; set; } = default!;
-    [Inject] NotificationService NotificationService { get; set; } = default!;
-    const long MaxPhotoSize = 5 * 1024 * 1024;
     StaffViewModel model = new();
-    string displayPhotoUrl = "/images/default-avatar.svg";
+    string DisplayPhotoUrl => string.IsNullOrWhiteSpace(Staff.AvatarUrl) ? "/images/default-avatar.svg" : Staff.AvatarUrl;
     IEnumerable<Team> AvailableTeams => model.DepartmentId is int departmentId
         ? Teams.Where(x => x.DepartmentId == departmentId)
         : [];
-    bool hasCustomPhoto;
-    bool isUpdatingPhoto;
-    IBrowserFile? pendingPhoto;
-    bool removePhotoOnSave;
     bool employeeIdDuplicate;
     bool nrcDuplicate;
     bool companyEmailDuplicate;
@@ -160,10 +138,8 @@
             Id = Staff.Id, Name = Staff.Name, EmployeeId = Staff.EmployeeId, Position = Staff.Position,
             CompanyEmail = Staff.CompanyEmail,
             RoleId = Staff.RoleId, DepartmentId = Staff.DepartmentId, Department = Staff.Department, TeamName = Staff.TeamName, TeamId = Staff.TeamId,
-            JoinDate = Staff.JoinDate, Nrc = Staff.Nrc, DateOfBirth = Staff.DateOfBirth, AvatarUrl = Staff.AvatarUrl
+            JoinDate = Staff.JoinDate, Nrc = Staff.Nrc, DateOfBirth = Staff.DateOfBirth
         };
-        hasCustomPhoto = !string.IsNullOrWhiteSpace(Staff.AvatarUrl);
-        displayPhotoUrl = hasCustomPhoto ? Staff.AvatarUrl : "/images/default-avatar.svg";
         EmployeeIdChanged();
         NrcChanged();
     }
@@ -194,42 +170,6 @@
         StateHasChanged();
     }
 
-    async Task OnPhotoSelected(InputFileChangeEventArgs args)
-    {
-        if (isUpdatingPhoto) return;
-        isUpdatingPhoto = true;
-        try
-        {
-            var file = args.File;
-            if (file.Size == 0 || file.Size > MaxPhotoSize)
-                throw new InvalidDataException("The photo must be between 1 byte and 5 MB.");
-            if (file.ContentType is not ("image/jpeg" or "image/png" or "image/webp"))
-                throw new InvalidDataException("Choose a JPEG, PNG, or WebP image.");
-
-            await using var stream = file.OpenReadStream(MaxPhotoSize);
-            using var buffer = new MemoryStream();
-            await stream.CopyToAsync(buffer);
-            displayPhotoUrl = $"data:{file.ContentType};base64,{Convert.ToBase64String(buffer.ToArray())}";
-            pendingPhoto = file;
-            removePhotoOnSave = false;
-            hasCustomPhoto = true;
-        }
-        catch (Exception ex)
-        {
-            NotificationService.Notify(NotificationSeverity.Warning, "Photo not selected", ex.Message);
-        }
-        finally { isUpdatingPhoto = false; }
-    }
-
-    void RemovePhoto()
-    {
-        if (isUpdatingPhoto) return;
-        pendingPhoto = null;
-        removePhotoOnSave = true;
-        displayPhotoUrl = "/images/default-avatar.svg";
-        hasCustomPhoto = false;
-    }
-
     bool ValidateUniqueFields()
     {
         EmployeeIdChanged();
@@ -249,9 +189,7 @@
     void OnSubmit(StaffViewModel _)
     {
         if (!ValidateUniqueFields()) return;
-        DialogService.Close(new StaffEditResult(model, pendingPhoto, removePhotoOnSave));
+        DialogService.Close(model);
     }
     void Cancel() => DialogService.Close(null);
-
-    public sealed record StaffEditResult(StaffViewModel Staff, IBrowserFile? Photo, bool RemovePhoto);
 }

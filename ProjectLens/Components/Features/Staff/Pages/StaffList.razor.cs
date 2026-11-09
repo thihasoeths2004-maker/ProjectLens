@@ -167,33 +167,18 @@ public partial class StaffList
                 WrapperCssClass = "pl-glass-dialog-wrapper"
             });
 
-        if (result is not StaffEditDialog.StaffEditResult editResult) return;
-        var updated = editResult.Staff;
-        string? newPhotoUrl = null;
-        var previousPhotoUrl = staff.AvatarUrl;
+        if (result is not StaffViewModel updated) return;
         try
         {
             var preserveMembership = staff.Status == StaffMembershipStatus.Inactive;
             await StaffAuthorization.EnsureCanManageAsync(staff.Id, preserveMembership ? null : updated.TeamId,
                 preserveMembership ? null : updated.RoleId, updated.EmployeeId);
             if (updated.Id != staff.Id) throw new UnauthorizedAccessException("The employee selection cannot be changed.");
-            var photoUrl = previousPhotoUrl;
-            if (editResult.Photo is not null)
-            {
-                newPhotoUrl = await PhotoStorage.SaveAsync(editResult.Photo, updated.EmployeeId);
-                photoUrl = newPhotoUrl;
-            }
-            else if (editResult.RemovePhoto)
-            {
-                photoUrl = null;
-            }
-
             var updateResult = await StaffService.UpdateAsync(updated.Id, new StaffUpdateRequest(
                 updated.Name, updated.EmployeeId, updated.Nrc, updated.CompanyEmail, updated.DateOfBirth, updated.JoinDate,
-                updated.TeamId ?? 0, updated.RoleId ?? 0, photoUrl, preserveMembership));
+                updated.TeamId ?? 0, updated.RoleId ?? 0, preserveMembership));
             if (!updateResult.Saved)
             {
-                PhotoStorage.Delete(newPhotoUrl);
                 Notify(NotificationSeverity.Warning, "Duplicate employee information",
                     updateResult.Error ?? "Employee ID and NRC must be unique.");
                 return;
@@ -202,24 +187,19 @@ public partial class StaffList
             if (saved is null) throw new InvalidOperationException("The employee no longer exists.");
             var savedViewModel = ToViewModel(saved);
             ReplaceStaff(savedViewModel);
-            if (newPhotoUrl is not null || editResult.RemovePhoto)
-                PhotoStorage.Delete(previousPhotoUrl);
             Notify(NotificationSeverity.Success, "Profile updated", $"{saved.Name}'s information was saved.");
         }
         catch (DuplicateStaffDirectoryEntryException)
         {
-            PhotoStorage.Delete(newPhotoUrl);
             Notify(NotificationSeverity.Warning, "Duplicate employee information", "Employee ID and NRC must be unique.");
         }
         catch (UnauthorizedAccessException ex)
         {
-            PhotoStorage.Delete(newPhotoUrl);
             canManageStaff = await StaffAuthorization.CanManageAsync();
             Notify(NotificationSeverity.Warning, "Access denied", ex.Message);
         }
         catch (Exception ex)
         {
-            PhotoStorage.Delete(newPhotoUrl);
             Notify(NotificationSeverity.Error, "Update failed", ex.Message);
         }
     }
