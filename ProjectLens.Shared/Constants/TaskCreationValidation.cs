@@ -14,7 +14,9 @@ public static class TaskCreationValidation
         return included;
     }
 
-    public static List<string> ValidatePhase(TaskPhaseCreateDto phase)
+    public static List<string> ValidatePhase(TaskPhaseCreateDto phase) => ValidatePhase(phase, requireAssignee: true);
+
+    public static List<string> ValidatePhase(TaskPhaseCreateDto phase, bool requireAssignee)
     {
         var values = new WBSPhaseValuesDTO
         {
@@ -24,7 +26,9 @@ public static class TaskCreationValidation
             PlanManHour = phase.ManHours, ActualManHour = phase.ActualManHours,
             TaskStatus = phase.TaskStatus, Remark = phase.Remark
         };
-        var errors = WBSRowEditing.Validate(values, []);
+        var errors = WBSRowEditing.ValidateFields(values, [])
+            .Where(issue => requireAssignee || phase.StaffId.HasValue || issue.Property != nameof(WBSTaskDetailDTO.AssigneeName))
+            .Select(issue => issue.Message).ToList();
         if (phase.TaskStatus == WBSDefaults.TASK_STATUS_IN_PROGRESS && !phase.ActualStartDate.HasValue)
             errors.Add("Actual start date is required when the phase is In progress.");
         if (phase.TaskStatus == WBSDefaults.TASK_STATUS_NOT_STARTED &&

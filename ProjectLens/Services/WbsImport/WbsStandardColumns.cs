@@ -13,13 +13,14 @@ public static class WbsStandardColumns
     };
     private static readonly Dictionary<string, string[]> Headers = new()
     {
-        ["name"] = ["taskname"], ["status"] = ["status", "taskstatus"], ["assignee"] = ["assignee"],
-        ["reviewer"] = ["reviewer", "internalreviewer"], ["plannedStart"] = ["startplan", "plannedstart", "planstart"],
-        ["plannedEnd"] = ["endplan", "plannedend", "planend"], ["actualStart"] = ["startactual", "actualstart"],
-        ["actualEnd"] = ["endactual", "actualend"], ["hours"] = ["manhourplan", "plannedhours", "plannedmanhours", "planmanhour"],
-        ["actualHours"] = ["manhouractual", "actualhours", "actualmanhours", "actualmanhour"], ["remark"] = ["remark", "remarks"]
+        ["name"] = ["taskname", "pgm", "programname"], ["status"] = ["status", "taskstatus"], ["assignee"] = ["assignee", "codeassignee"],
+        ["reviewer"] = ["reviewer", "internalreviewer"], ["plannedStart"] = ["startplan", "plannedstart", "planstart", "codestartplan"],
+        ["plannedEnd"] = ["endplan", "plannedend", "planend", "codeendplan"], ["actualStart"] = ["startactual", "actualstart", "codestartactual"],
+        ["actualEnd"] = ["endactual", "actualend", "codeendactual"], ["hours"] = ["manhourplan", "plannedhours", "plannedmanhours", "planmanhour", "planmandays", "plannedmandays"],
+        ["actualHours"] = ["manhouractual", "actualhours", "actualmanhours", "actualmanhour", "totalmanhour"], ["remark"] = ["remark", "remarks"]
     };
     private static string Normalize(string value) => string.Concat(value.Where(char.IsLetterOrDigit)).ToLowerInvariant();
+    public static string NormalizePhaseName(string value) => Regex.Replace(value.Normalize(System.Text.NormalizationForm.FormKC).Trim(), @"\s+", " ");
     public static string? FieldForHeader(string text) => Headers.FirstOrDefault(x => x.Value.Contains(Normalize(text))).Key;
 
     public static List<ImportStandardLayout> Layouts(IEnumerable<WbsImportRow> rows) => rows
@@ -76,7 +77,7 @@ public static class WbsStandardColumns
     {
         var populated = values.Where(x => !string.IsNullOrWhiteSpace(x)).Select(x => x.Trim()).ToList();
         if (populated.Count > 0 && populated.All(x => bool.TryParse(x, out _))) return "Boolean";
-        if (populated.Count > 0 && populated.All(x => DateTime.TryParseExact(x, "yyyy-MM-dd", CultureInfo.InvariantCulture,
+        if (populated.Count > 0 && populated.All(x => DateTime.TryParseExact(x, new[] { "yyyy-MM-dd", "yyyy-MM-dd HH:mm:ss" }, CultureInfo.InvariantCulture,
             DateTimeStyles.None, out _))) return "Date";
         // Preserve identifiers such as 00123 and mixed columns as text. Users can override the suggestion.
         return populated.Count > 0 && populated.All(x => !Regex.IsMatch(x, "^[+-]?0[0-9]+")
@@ -108,6 +109,7 @@ public static class WbsStandardColumns
             if (source is not null)
             {
                 var cell = sheet.Cells.FirstOrDefault(c => c.Address == source);
+                row.CustomCells[key] = source;
                 row.Custom[key] = cell?.Date ?? cell?.Text ?? "";
             }
         }
@@ -136,6 +138,21 @@ public static class WbsStandardColumns
         var allRows = rows.ToList();
         var sheets = allRows.Where(r => r.SourceSheet is not null).Select(r => r.SourceSheet!).Distinct()
             .ToDictionary(s => s, s => s.Cells.ToDictionary(c => c.Address));
+        var dateOrders = sheets.Keys.ToDictionary(sheet => sheet, sheet =>
+        {
+            var columns = allRows.Where(r => r.SourceSheet == sheet).SelectMany(r => r.StandardCells
+                .Where(kv => kv.Key is "plannedStart" or "plannedEnd" or "actualStart" or "actualEnd").Select(kv => Column(kv.Value))).Where(c => c.Length > 0).ToHashSet();
+            var candidates = sheet.Cells.Where(c => columns.Contains(Column(c.Address))).ToList();
+            var general = WbsTextDates.Infer(candidates);
+            return candidates.GroupBy(c => Column(c.Address)).ToDictionary(g => g.Key, g =>
+            {
+                var own = WbsTextDates.Infer(g);
+                return own == WbsDateOrder.Unknown ? general : own;
+            });
+        });
+        var dayHeaders = sheets.Keys.ToDictionary(sheet => sheet, sheet => sheet.Cells
+            .Where(c => c.Number is null && c.Date is null && (FieldForHeader(c.Text) is "hours" or "actualHours" || Regex.IsMatch(Normalize(c.Text), "^(plan|planned|actual)?(man)?days?$")))
+            .GroupBy(c => Column(c.Address)).ToDictionary(g => g.Key, g => g.OrderBy(c => Number(c.Address)).ToList()));
         foreach (var row in allRows)
         foreach (var field in Fields.Keys)
         {
@@ -145,26 +162,13 @@ public static class WbsStandardColumns
             { errors.Add($"{row.Source}: {Fields[field]} needs a valid cell address from this sheet."); continue; }
             row.StandardCells[field] = address;
             sheets[row.SourceSheet].TryGetValue(address, out var cell);
+            if (cell?.Issue is not null) { errors.Add($"{row.Source}: {Fields[field]} at {address}: {cell.Issue}"); continue; }
             var text = cell?.Text.Trim() ?? "";
             if (field is "plannedStart" or "plannedEnd" or "actualStart" or "actualEnd")
             {
-                DateTime? date = null;
-                // Typed Excel dates carry ISO metadata. Text dates must contain a four-digit year.
-                var raw = cell?.Date ?? text;
-                if (raw.Length > 0)
-                {
-                    var formats = new[] { "yyyy-MM-dd", "yyyy-MM-dd HH:mm", "yyyy-MM-dd HH:mm:ss", "yyyy/M/d", "yyyy/M/d H:mm:ss", "d MMM yyyy", "d MMMM yyyy", "M/d/yyyy", "M/d/yyyy H:mm:ss", "dd/MM/yyyy", "dd.MM.yyyy" };
-                    if (!DateTime.TryParseExact(raw, formats, CultureInfo.InvariantCulture, DateTimeStyles.AllowWhiteSpaces, out var parsed))
-                    { errors.Add($"{row.Source}: {Fields[field]} at {address} is not an unambiguous date. Use a typed Excel date or edit the date in the preview."); continue; }
-                    // Numeric text dates such as 03/04/2026 are intentionally rejected when both interpretations fit.
-                    if (cell?.Date is null && Regex.IsMatch(text, "^[0-9]{1,2}/[0-9]{1,2}/[0-9]{4}$"))
-                    {
-                        var parts = text.Split('/');
-                        if (int.Parse(parts[0]) <= 12 && int.Parse(parts[1]) <= 12 && parts[0] != parts[1])
-                        { errors.Add($"{row.Source}: {address} has an ambiguous text date. Convert it to an Excel date or leave its mapping empty and correct it in the preview."); continue; }
-                    }
-                    date = parsed;
-                }
+                var order = dateOrders[row.SourceSheet].GetValueOrDefault(Column(address));
+                if (!WbsTextDates.TryRead(cell, order, out var date, out var ambiguous))
+                { errors.Add($"{row.Source}: {Fields[field]} at {address} {(ambiguous ? "has an ambiguous text date with no consistent month/day convention" : "is not a valid date")}. Use a typed Excel date or yyyy-MM-dd, or leave its mapping empty and edit it in the preview."); continue; }
                 switch (field) { case "plannedStart": row.PlannedStart = date; break; case "plannedEnd": row.PlannedEnd = date; break; case "actualStart": row.ActualStart = date; break; case "actualEnd": row.ActualEnd = date; break; }
             }
             else if (field is "hours" or "actualHours")
@@ -172,9 +176,19 @@ public static class WbsStandardColumns
                 decimal? hours = null;
                 if (text.Length > 0)
                 {
-                    if (!decimal.TryParse(text, NumberStyles.Number, CultureInfo.InvariantCulture, out var parsed))
+                    if (!decimal.TryParse(cell?.Number ?? text, NumberStyles.Number | NumberStyles.AllowExponent, CultureInfo.InvariantCulture, out var parsed))
                     { errors.Add($"{row.Source}: {Fields[field]} at {address} must be a number of hours."); continue; }
                     hours = parsed;
+                }
+                var header = dayHeaders[row.SourceSheet].GetValueOrDefault(Column(address))?.LastOrDefault(c => Number(c.Address) < Number(row.SourceAddress));
+                if (hours.HasValue && header is not null && Regex.IsMatch(Normalize(header.Text), "(mandays?|days)$"))
+                {
+                    try
+                    {
+                        hours *= ProjectLens.Shared.Constants.ProjectWorkingHours.Default;
+                        row.HourUnitsNote = $"{Fields[field]}: converted from man-days using {ProjectLens.Shared.Constants.ProjectWorkingHours.Default} hours/day → {decimal.Round(hours.Value, 2, MidpointRounding.AwayFromZero).ToString("0.00", CultureInfo.InvariantCulture)} hours (new project default).";
+                    }
+                    catch (OverflowException) { errors.Add($"{row.Source}: {Fields[field]} at {address} is too large to convert from days to hours."); continue; }
                 }
                 if (field == "hours") row.Hours = hours; else row.ActualHours = hours;
             }
@@ -185,7 +199,7 @@ public static class WbsStandardColumns
                 case "reviewer": row.Reviewer = text; break;
                 case "remark": row.Remark = text; break;
                 case "status":
-                    var status = Normalize(text) switch { "notstarted" or "0" => 0, "inprogress" or "1" => 1, "completed" or "complete" or "2" => 2, "onhold" or "3" => 3, "cancelled" or "canceled" or "4" => 4, _ => -1 };
+                    var status = Normalize(cell?.Number ?? text) switch { "notstarted" or "0" => 0, "inprogress" or "1" => 1, "completed" or "complete" or "2" => 2, "onhold" or "3" => 3, "cancelled" or "canceled" or "4" => 4, _ => -1 };
                     if (status < 0) errors.Add($"{row.Source}: status at {address} is unknown. Leave its mapping empty and select the status in the preview.");
                     else row.Status = (byte)status;
                     break;

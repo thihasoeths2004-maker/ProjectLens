@@ -44,10 +44,14 @@ public sealed class WbsImportRow
     public DateTime? ActualEnd { get; set; }
     public decimal? Hours { get; set; }
     public decimal? ActualHours { get; set; }
+    public string? HourRoundingNote { get; set; }
+    public string? HourUnitsNote { get; set; }
     public byte Status { get; set; }
+    public bool StatusSuggestedFromDates { get; set; }
     public string Remark { get; set; } = "";
     public bool Include { get; set; } = true;
     public Dictionary<string, string> Custom { get; set; } = [];
+    public Dictionary<string, string> CustomCells { get; set; } = [];
     public Dictionary<string, string> StandardCells { get; set; } = [];
     [System.Text.Json.Serialization.JsonIgnore]
     public WorkbookSheet? SourceSheet { get; set; }
@@ -57,6 +61,7 @@ public sealed class WbsImportRow
 
 public sealed record ImportChoice(int Id, string Name);
 public sealed record ImportStandardLayout(WbsImportRow Sample, List<WbsImportRow> Rows);
-public sealed record WorkbookCell(string Address, string Text, string? Date, string Formula, string Color, int Indent);
+public sealed record WorkbookCell(string Address, string Text, string? Date, string Formula, string Color, int Indent,
+    string? Number = null, bool Date1904 = false, string? Issue = null);
 public sealed record WorkbookSheet(string File, string Sheet, List<string> MergedRanges, List<WorkbookCell> Cells,
     List<int>? DataRows = null);
