@@ -1,0 +1,27 @@
+<section class="er-skeleton" role="status" aria-busy="true" aria-label="Loading external reviews">
+    <span class="visually-hidden">Loading external reviews…</span>
+    <div class="er-skeleton-content" aria-hidden="true">
+        <div class="er-skeleton-toolbar">
+            <div class="er-skeleton-tabs"><span class="er-skeleton-block"></span><span class="er-skeleton-block"></span></div>
+            <span class="er-skeleton-block er-skeleton-context"></span>
+        </div>
+        <div class="er-skeleton-section"><span class="er-skeleton-block"></span><span class="er-skeleton-block"></span></div>
+        <div class="er-skeleton-register">
+            <div class="er-skeleton-columns">
+                <div class="er-skeleton-row er-skeleton-head">
+                    @for (var column = 0; column < 8; column++) { <span class="er-skeleton-block"></span> }
+                </div>
+                @for (var row = 0; row < 4; row++)
+                {
+                    <div class="er-skeleton-row">
+                        @for (var column = 0; column < 8; column++)
+                        {
+                            <div><span class="er-skeleton-block"></span>@if (column == 3 || column == 6) { <span class="er-skeleton-block er-skeleton-secondary"></span> }</div>
+                        }
+                    </div>
+                }
+            </div>
+            <div class="er-skeleton-pager"><span class="er-skeleton-block"></span><span class="er-skeleton-block"></span><span class="er-skeleton-block"></span></div>
+        </div>
+    </div>
+</section>

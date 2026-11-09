@@ -1,0 +1,15 @@
+<div class="pl-smoky-glass pl-glass-message dashboard-empty dashboard-empty-state" role="status">
+    <span class="material-icons" aria-hidden="true">@Icon</span>
+    <span class="dashboard-empty-copy">
+        <span>@Text</span>
+        @if (!string.IsNullOrWhiteSpace(Description)) { <span class="dashboard-empty-description">@($" {Description}")</span> }
+    </span>
+    @if (ChildContent is not null) { <span class="dashboard-empty-actions">@ChildContent</span> }
+</div>
+
+@code {
+    [Parameter] public string Icon { get; set; } = "search_off";
+    [Parameter, EditorRequired] public string Text { get; set; } = string.Empty;
+    [Parameter] public string? Description { get; set; }
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+}

@@ -1,10 +1,12 @@
 @using ProjectLens.Application.Interfaces.Services
 @using ProjectLens.Components.Features.ExternalReview.Models
 @using ProjectLens.Shared.Exceptions
-@implements IDisposable
+@implements IAsyncDisposable
 @inject IExternalReviewService Service
 @inject ILogger<ExternalReviewSetup> Logger
 @inject TooltipService ActionTooltips
+@inject DialogService Dialogs
+@inject IJSRuntime JS
 
 @* Phase mappings use the selected project's setup grant; shared masters remain administrator-only. *@
 <p class="er-help">@ProjectName · Each project phase maps to one standard review phase. Referenced mappings cannot be reassigned.</p>
@@ -26,22 +28,21 @@
         <RadzenTabsItem Text="Review categories" Icon="category">
             <div class="er-category-setup" aria-label="Review category configuration">
             <p class="er-help er-category-intro">Categories are shared across projects using the same standard review phase. Deactivate a category to retain its history.</p>
-            <div class="er-category-scope"><div class="er-field"><RadzenLabel Text="Standard review phase" Component="ExternalReviewCategoryMother" /><RadzenDropDown TValue="int" Name="ExternalReviewCategoryMother" aria-label="Category standard review phase" Data="@lookups.Phases" TextProperty="Name" ValueProperty="Id" @bind-Value="categoryMotherId" Change="@(_ => NewCategory())" Disabled="busy" PopupStyle="--wbs-liquid-menu: 1" /></div></div>
+            <div class="er-category-scope"><div class="er-field"><RadzenLabel Text="Standard review phase" Component="ExternalReviewCategoryMother" /><RadzenDropDown @key="categoryScopeRevision" TValue="int" Name="ExternalReviewCategoryMother" aria-label="Category standard review phase" Data="@lookups.Phases" TextProperty="Name" ValueProperty="Id" Value="categoryMotherId" Change="ChangeCategoryPhase" Disabled="busy" PopupStyle="--wbs-liquid-menu: 1" /></div></div>
             <section class="er-category-editor" aria-label="Category editor">
             <div class="er-sectionbar er-category-editor-heading"><h3>@(editing == null ? "Add category" : "Edit category")</h3><button type="button" class="pl-glass-button er-category-new" @onclick="NewCategory" disabled="@busy"><RadzenIcon Icon="add" aria-hidden="true" /><span>New category</span></button></div>
             <EditForm EditContext="categoryContext" OnValidSubmit="SaveCategory" novalidate @key="categoryContext">
                 <DataAnnotationsValidator />
                 <fieldset class="er-form er-category-form" disabled="@busy">
-                    <div class="er-field"><label for="er-category-code">Code *</label><InputText id="er-category-code" aria-label="Category code" aria-describedby="er-category-Code-errors" @bind-Value="category.Code" class="er-input" maxlength="50" aria-required="true" />@CategoryErrors(nameof(category.Code))</div>
-                    <div class="er-field"><label for="er-category-order">Sort order</label><InputNumber id="er-category-order" aria-label="Category sort order" aria-describedby="er-category-SortOrder-errors" @bind-Value="category.SortOrder" class="er-input" min="0" step="1" ParsingErrorMessage="Enter a whole number for sort order." />@CategoryErrors(nameof(category.SortOrder))</div>
-                    <div class="er-field er-span"><label for="er-category-ja">Japanese name *</label><InputText id="er-category-ja" aria-label="Japanese category name" aria-describedby="er-category-NameJa-errors" @bind-Value="category.NameJa" class="er-input" maxlength="200" aria-required="true" />@CategoryErrors(nameof(category.NameJa))</div>
-                    <div class="er-field er-span"><label for="er-category-en">English name(Optional)</label><InputText id="er-category-en" aria-label="English category name" aria-describedby="er-category-NameEn-errors" @bind-Value="category.NameEn" class="er-input" maxlength="300" />@CategoryErrors(nameof(category.NameEn))</div>
+                    <div class="er-field er-span"><label for="er-category-code">Code *</label><InputText id="er-category-code" aria-label="Category code" aria-describedby="er-category-Code-errors" @bind-Value="category.Code" @oninput="e => EditCategoryText(nameof(category.Code), e)" class="er-input" maxlength="50" aria-required="true" />@CategoryErrors(nameof(category.Code))</div>
+                    <div class="er-field er-span"><label for="er-category-ja">Japanese name *</label><InputText id="er-category-ja" aria-label="Japanese category name" aria-describedby="er-category-NameJa-errors" @bind-Value="category.NameJa" @oninput="e => EditCategoryText(nameof(category.NameJa), e)" class="er-input" maxlength="200" aria-required="true" />@CategoryErrors(nameof(category.NameJa))</div>
+                    <div class="er-field er-span"><label for="er-category-en">English name(Optional)</label><InputText id="er-category-en" aria-label="English category name" aria-describedby="er-category-NameEn-errors" @bind-Value="category.NameEn" @oninput="e => EditCategoryText(nameof(category.NameEn), e)" class="er-input" maxlength="300" />@CategoryErrors(nameof(category.NameEn))</div>
                 </fieldset>
                 <div class="er-category-form-footer"><label class="er-check"><InputCheckbox @bind-Value="category.IsActive" disabled="@busy" /> Active</label><button type="submit" class="pl-glass-button pl-glass-button--primary" disabled="@(busy || categoryMotherId == 0)">Save category</button></div>
             </EditForm>
             </section>
             @* Count saved categories for the same standard review phase shown in the grid. *@
-            @{ var selectedCategories = lookups.Categories.Where(c => c.ReviewPhaseId == categoryMotherId).ToList(); }
+            @{ var selectedCategories = CategoryOrder.Items; }
             <section class="er-category-list" aria-label="Saved categories">
             <div class="er-sectionbar er-category-list-heading">
                 <h3>Categories</h3>
@@ -51,10 +52,12 @@
                 </div>
             </div>
             @* Keep resizable category text columns readable within the bounded grid. *@
-            <RadzenDataGrid TItem="ExternalReviewCategoryOption" Data="@selectedCategories"
+            <div @ref="categoryOrderZone" class="er-category-order-zone" aria-disabled="@(busy ? "true" : "false")">
+            <RadzenDataGrid TItem="ExternalReviewCategoryOption" Data="@selectedCategories" RowRender="RenderCategoryRow"
                             AllowColumnResize="true" AllowSorting="false" AllowPaging="false" class="er-category-grid er-category-scroll" aria-label="Review categories">
                 <Columns>
-                    <RadzenDataGridColumn TItem="ExternalReviewCategoryOption" Property="Code" Title="Code" Width="220px" MinWidth="140px" Resizable="true" />
+                    <RadzenDataGridColumn TItem="ExternalReviewCategoryOption" Title="Order" Width="88px" Resizable="false"><Template Context="item"><div class="er-category-order-controls"><button type="button" class="er-category-reorder-handle" aria-label="@($"Reorder category {item.Code}")" disabled="@busy"><RadzenIcon Icon="drag_indicator" /></button><span class="er-category-order-arrows"><button type="button" aria-label="@($"Move category {item.Code} up")" disabled="@(busy || CategoryOrder.IndexOf(item.Id) == 0)" @onclick="() => MoveCategory(item.Id, -1)"><RadzenIcon Icon="keyboard_arrow_up" /></button><button type="button" aria-label="@($"Move category {item.Code} down")" disabled="@(busy || CategoryOrder.IndexOf(item.Id) == CategoryOrder.Items.Count - 1)" @onclick="() => MoveCategory(item.Id, 1)"><RadzenIcon Icon="keyboard_arrow_down" /></button></span></div></Template></RadzenDataGridColumn>
+                    <RadzenDataGridColumn TItem="ExternalReviewCategoryOption" Property="Code" Title="Code" Width="180px" MinWidth="120px" Resizable="true" />
                     <RadzenDataGridColumn TItem="ExternalReviewCategoryOption" Title="Category" Width="320px" MinWidth="220px" Resizable="true">
                         <Template Context="item"><strong class="er-category-name">@item.NameJa</strong><small class="er-subtext">@item.NameEn</small></Template>
                     </RadzenDataGridColumn>
@@ -68,6 +71,9 @@
                     </RadzenDataGridColumn>
                 </Columns>
             </RadzenDataGrid>
+            </div>
+            <div class="er-phase-order-footer"><small role="status">@(CategoryOrder.IsDirty ? "Unsaved category order" : null)</small><div><button type="button" class="pl-glass-button" disabled="@(busy || !CategoryOrder.IsDirty)" @onclick="ResetCategoryOrder">Reset order</button><button type="button" class="pl-glass-button pl-glass-button--primary" disabled="@(busy || !CategoryOrder.IsDirty)" @onclick="SaveCategoryOrder">Save order</button></div></div>
+            @if (categoryOrderStatus != null) { <p class="er-help" role="status">@categoryOrderStatus</p> }
             </section>
             </div>
         </RadzenTabsItem>
@@ -87,6 +93,7 @@
     private ExternalReviewLookups lookups = new([], [], [], [], []);
     private IReadOnlyList<ExternalReviewPhaseOption> activePhases = [];
     private int categoryMotherId;
+    private int categoryScopeRevision;
     private ExternalReviewPhaseMappings? mappingEditor;
     private ExternalReviewMotherPhases? phaseEditor;
     private bool busy;
@@ -95,18 +102,31 @@
     private ExternalReviewCategoryEditModel category = new();
     private EditContext categoryContext = default!;
     private ValidationMessageStore categoryMessages = default!;
+    private readonly Dictionary<int, ExternalReviewCategoryOrderDraft> categoryOrders = [];
+    private ExternalReviewCategoryOrderDraft CategoryOrder
+    {
+        get { if (!categoryOrders.TryGetValue(categoryMotherId, out var draft)) { draft = new(); draft.Load(lookups.Categories.Where(c => c.ReviewPhaseId == categoryMotherId)); categoryOrders[categoryMotherId] = draft; } return draft; }
+    }
+    private ExternalReviewCategoryEditModel categoryBaseline = new();
+    private bool CategoryDirty => category.Code != categoryBaseline.Code || category.NameJa != categoryBaseline.NameJa || category.NameEn != categoryBaseline.NameEn || category.IsActive != categoryBaseline.IsActive;
+    private string? categoryOrderStatus;
+    private ElementReference categoryOrderZone;
+    private IJSObjectReference? categoryDrag;
+    private DotNetObjectReference<ExternalReviewSetup>? categoryReference;
+    private bool disposed, confirmingCategory;
 
     protected override async Task OnInitializedAsync()
     {
         lookups = InitialLookups; activePhases = lookups.Phases.Where(p => p.IsActive).ToList();
         categoryMotherId = activePhases.FirstOrDefault()?.Id ?? 0;
-        NewCategory();
+        NewCategoryCore();
         await CloseGuardReady.InvokeAsync((Func<Task<bool>>)CanCloseAsync);
     }
     private async Task<bool> CanCloseAsync()
     {
         if (busy) return false;
         if (phaseEditor != null && !await phaseEditor.CanLeaveAsync()) return false;
+        if (!await ConfirmCategoryDiscard(true)) return false;
         return mappingEditor == null || await mappingEditor.CanCloseAsync();
     }
     private async Task PhasesSaved()
@@ -124,12 +144,32 @@
         if (!busy && categoryEditButtons.TryGetValue(item.Id, out var element))
             ExternalReviewActionTooltip.Open(ActionTooltips, element, $"Edit category {item.NameJa}");
     }
-    private void NewCategory() { ActionTooltips.Close(); editing = null; category = new(); ResetCategoryValidation(); }
-    private void EditCategory(ExternalReviewCategoryOption item) { ActionTooltips.Close(); editing = item; category = new() { Code = item.Code, NameJa = item.NameJa, NameEn = item.NameEn, SortOrder = item.SortOrder, IsActive = item.IsActive }; ResetCategoryValidation(); }
+    private void NewCategoryCore() { ActionTooltips.Close(); editing = null; category = new(); ResetCategoryValidation(); }
+    private async Task NewCategory() { if (!busy && await ConfirmCategoryDiscard(false)) NewCategoryCore(); }
+    private async Task EditCategory(ExternalReviewCategoryOption item) { if (busy || !await ConfirmCategoryDiscard(false)) return; ActionTooltips.Close(); editing = item; category = new() { Code = item.Code, NameJa = item.NameJa, NameEn = item.NameEn, IsActive = item.IsActive }; ResetCategoryValidation(); }
+    private async Task ChangeCategoryPhase(object value)
+    {
+        if (busy || value is not int id || id == categoryMotherId) return;
+        if (!await ConfirmCategoryDiscard(false)) { categoryScopeRevision++; return; }
+        categoryMotherId = id; NewCategoryCore(); categoryOrderStatus = null;
+    }
+    private async Task<bool> ConfirmCategoryDiscard(bool includeOrders)
+    {
+        if (confirmingCategory) return false;
+        if (!CategoryDirty && (!includeOrders || !categoryOrders.Values.Any(d => d.IsDirty))) return true;
+        confirmingCategory = true;
+        try {
+            var discard = await Dialogs.Confirm(includeOrders ? "Discard unsaved category details and category orders? Saved categories will be kept." : "Discard unsaved category details? Pending category orders will be kept.", "Discard unsaved category changes?", new ConfirmOptions { OkButtonText="Discard changes", CancelButtonText="Keep editing", Width="470px", CssClass="pl-smoky-glass pl-glass-dialog pl-glass-dialog--frosted pl-glass-dialog--danger", WrapperCssClass="pl-glass-dialog-wrapper", CloseDialogOnOverlayClick=false });
+            if (discard != true) return false;
+            if (includeOrders) foreach (var draft in categoryOrders.Values) draft.Reset();
+            return true;
+        } finally { confirmingCategory = false; }
+    }
     private void ResetCategoryValidation()
     {
         DetachCategoryValidation();
         categoryContext = new(category); categoryMessages = new(categoryContext); error = null;
+        categoryBaseline = new() { Code=category.Code, NameJa=category.NameJa, NameEn=category.NameEn, IsActive=category.IsActive };
         categoryContext.OnFieldChanged += CategoryFieldChanged;
         categoryContext.OnValidationStateChanged += CategoryValidationChanged;
     }
@@ -138,6 +178,12 @@
         // Clear server feedback for the edited field without erasing other fields' errors.
         categoryMessages.Clear(args.FieldIdentifier); error = null;
         categoryContext.NotifyValidationStateChanged();
+    }
+    private void EditCategoryText(string field, ChangeEventArgs args)
+    {
+        var value=args.Value?.ToString() ?? "";
+        switch(field) { case nameof(category.Code): category.Code=value; break; case nameof(category.NameJa): category.NameJa=value; break; case nameof(category.NameEn): category.NameEn=value; break; }
+        categoryContext.NotifyFieldChanged(categoryContext.Field(field));
     }
     private void CategoryValidationChanged(object? sender, ValidationStateChangedEventArgs args) => _ = InvokeAsync(StateHasChanged);
     private RenderFragment CategoryErrors(string fieldName) => @<div id="@($"er-category-{fieldName}-errors")" class="er-category-field-errors" aria-live="polite" hidden="@(!categoryContext.GetValidationMessages(categoryContext.Field(fieldName)).Any())">
@@ -152,15 +198,55 @@
         categoryContext.OnFieldChanged -= CategoryFieldChanged;
         categoryContext.OnValidationStateChanged -= CategoryValidationChanged;
     }
-    public void Dispose() { ActionTooltips.Close(); DetachCategoryValidation(); }
-    private Task SaveCategory(EditContext _) => Persist(() => Service.SaveCategoryAsync(ProjectId, new(editing?.Id, categoryMotherId, category.Code, category.NameJa, category.NameEn, category.SortOrder, category.IsActive, editing?.RowVersion ?? [])));
+    private Task SaveCategory(EditContext _) => Persist(() => Service.SaveCategoryAsync(ProjectId, new(editing?.Id, categoryMotherId, category.Code, category.NameJa, category.NameEn, editing?.SortOrder ?? (int)Math.Min(int.MaxValue, (long)lookups.Categories.Where(c=>c.ReviewPhaseId==categoryMotherId).Select(c=>c.SortOrder).DefaultIfEmpty(0).Max()+10), category.IsActive, editing?.RowVersion ?? [])));
+
+    private void RenderCategoryRow(RowRenderEventArgs<ExternalReviewCategoryOption> args) => args.Attributes["data-category-id"] = args.Data.Id;
+    private void MoveCategory(int id, int direction) { if (!busy && CategoryOrder.Move(id, CategoryOrder.IndexOf(id)+direction)) { error=null; categoryOrderStatus="Order updated. Save order to apply within this standard review phase."; } }
+    [JSInvokable] public Task ReorderCategory(int id, int destination) => InvokeAsync(() => { if (!disposed && !busy && CategoryOrder.Move(id,destination)) { error=null; categoryOrderStatus="Order updated. Save order to apply within this standard review phase."; StateHasChanged(); } });
+    private void ResetCategoryOrder() { CategoryOrder.Reset(); categoryOrderStatus=null; error=null; }
+    private async Task SaveCategoryOrder()
+    {
+        if (busy || !CategoryOrder.IsDirty) return;
+        busy=true; error=null; var committed=false; await BusyChanged.InvokeAsync(true);
+        try {
+            var saved=await Service.SaveCategoryOrderAsync(ProjectId,categoryMotherId,CategoryOrder.GetOrder());
+            CategoryOrder.Load(saved); lookups=lookups with {Categories=lookups.Categories.Where(c=>c.ReviewPhaseId!=categoryMotherId).Concat(saved).ToArray()};
+            if (editing != null) editing=saved.Single(c=>c.Id==editing.Id);
+            committed=true; categoryOrderStatus="Category order saved."; await OnSaved.InvokeAsync();
+        }
+        catch(Exception ex) { if(ex is not (InvalidOperationException or UnauthorizedAccessException)) Logger.LogError(ex,"Category order save failed"); error=committed?"The category order was saved, but the page could not refresh. Close and reopen setup.":ex is InvalidOperationException or UnauthorizedAccessException?ex.Message:"The category order could not be saved. Your drafts were retained."; }
+        finally { busy=false; await BusyChanged.InvokeAsync(false); }
+    }
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender || !CanManageCategories || disposed) return;
+        try {
+            await using var module=await JS.InvokeAsync<IJSObjectReference>("import","./js/external-review-phase-order.js");
+            if(disposed)return;
+            categoryReference=DotNetObjectReference.Create(this);
+            categoryDrag=await module.InvokeAsync<IJSObjectReference>("observe",categoryOrderZone,categoryReference,new {attribute="data-category-id",handle=".er-category-reorder-handle",method="ReorderCategory",viewport=".er-category-scroll"});
+            if(disposed)await ReleaseCategoryDrag();
+        }
+        catch(JSDisconnectedException) { } catch(TaskCanceledException) { }
+        catch(JSException ex) { Logger.LogWarning(ex,"Category dragging unavailable; arrow controls remain available."); }
+    }
+    private async ValueTask ReleaseCategoryDrag()
+    {
+        var active=categoryDrag; categoryDrag=null;
+        if(active!=null) {
+            try { await active.InvokeVoidAsync("dispose"); } catch(JSDisconnectedException) { } catch(TaskCanceledException) { }
+            finally { try { await active.DisposeAsync(); } catch(JSDisconnectedException) { } catch(TaskCanceledException) { } }
+        }
+        categoryReference?.Dispose(); categoryReference=null;
+    }
+    public async ValueTask DisposeAsync() { disposed=true; ActionTooltips.Close(); DetachCategoryValidation(); await ReleaseCategoryDrag(); }
 
     // Refresh row versions after each setup save before accepting another edit.
     private async Task Persist(Func<Task> save)
     {
         if (busy) return;
         busy = true; error = null; await BusyChanged.InvokeAsync(true);
-        try { await save(); lookups = await Service.GetLookupsAsync(ProjectId); activePhases = lookups.Phases.Where(p => p.IsActive).ToList(); NewCategory(); await OnSaved.InvokeAsync(); }
+        try { var code=category.Code.Trim(); var draft=CategoryOrder; await save(); lookups = await Service.GetLookupsAsync(ProjectId); activePhases = lookups.Phases.Where(p => p.IsActive).ToList(); if (draft.IsDirty) draft.CategorySaved(lookups.Categories.Single(c=>c.ReviewPhaseId==categoryMotherId && string.Equals(c.Code,code,StringComparison.OrdinalIgnoreCase))); else draft.Load(lookups.Categories.Where(c=>c.ReviewPhaseId==categoryMotherId)); NewCategoryCore(); await OnSaved.InvokeAsync(); }
         catch (ExternalReviewCategoryValidationException ex) { categoryMessages.Add(categoryContext.Field(ex.Field.ToString()), ex.Message); categoryContext.NotifyValidationStateChanged(); }
         catch (Exception ex) when (ex is InvalidOperationException or UnauthorizedAccessException) { error = ex.Message; }
         catch (Exception ex) { Logger.LogError(ex, "External review setup save failed"); error = "The setup could not be saved. Refresh and try again."; }

@@ -23,6 +23,7 @@ public sealed class StaffAuthenticationService(IDbContextFactory<ApplicationDbCo
                 x.Name,
                 x.Password,
                 x.AuthenticationVersion,
+                HasMemberships = x.TeamMemberships.Any(),
                 Membership = x.TeamMemberships.Where(m => m.IsCurrent)
                     .OrderByDescending(m => m.Role.Name == AuthorizationRoles.Administrator)
                     .ThenBy(m => m.Id)
@@ -34,6 +35,7 @@ public sealed class StaffAuthenticationService(IDbContextFactory<ApplicationDbCo
         if (staff is null || !StaffPasswordHasher.Verify(password, staff.Password)) return null;
 
         var isAdmin = staff.StaffId.Equals("Admin001", StringComparison.OrdinalIgnoreCase);
+        if (!isAdmin && staff.HasMemberships && staff.Membership is null) return null;
         return new AuthenticatedStaff(
             staff.Id,
             staff.StaffId,

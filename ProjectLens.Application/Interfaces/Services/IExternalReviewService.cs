@@ -18,5 +18,7 @@ public interface IExternalReviewService
     Task SaveMappingAsync(int projectId, int projectPhaseId, int? reviewPhaseId, byte[] rowVersion, CancellationToken cancellationToken = default);
     Task<IReadOnlyList<ExternalReviewChildOption>> SaveMappingsAsync(int projectId, IReadOnlyList<ExternalReviewMappingSave> changes, CancellationToken cancellationToken = default);
     Task SaveCategoryAsync(int projectId, ExternalReviewCategorySave request, CancellationToken cancellationToken = default);
+    Task<IReadOnlyList<ExternalReviewCategoryOption>> SaveCategoryOrderAsync(int projectId, int reviewPhaseId, IReadOnlyList<ExternalReviewCategoryOrderSave> order, CancellationToken cancellationToken = default);
     Task SavePhaseAsync(int projectId, ExternalReviewPhaseSave request, CancellationToken cancellationToken = default);
+    Task<IReadOnlyList<ExternalReviewPhaseOption>> SavePhaseOrderAsync(int projectId, IReadOnlyList<ExternalReviewPhaseOrderSave> order, CancellationToken cancellationToken = default);
 }

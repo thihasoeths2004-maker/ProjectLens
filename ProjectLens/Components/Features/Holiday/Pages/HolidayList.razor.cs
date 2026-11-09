@@ -16,6 +16,7 @@ public partial class HolidayList
     private List<HolidayEntry> entries = [];
     private RadzenDataGrid<HolidayEntry>? grid;
     private bool loading, importView, importInitialized, editorOpen, deletingBusy;
+    private bool startupReady;
     private HolidayEntry? editing, deleting;
     private string search = "", filter = "all";
     private int year = DateTime.Today.Year, localYear = DateTime.Today.Year;
@@ -54,9 +55,11 @@ public partial class HolidayList
             var date = await JS.InvokeAsync<string>("projectLensUi.getLocalDate");
             if (DateTime.TryParseExact(date, "yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture,
                 System.Globalization.DateTimeStyles.None, out var today) && today.Year != localYear)
-            { year = localYear = today.Year; RefreshYearOptions(); RefreshFiltered(); StateHasChanged(); }
+            { year = localYear = today.Year; RefreshYearOptions(); RefreshFiltered(); }
         }
         catch (JSDisconnectedException) { }
+        catch (JSException ex) { Logger.LogWarning(ex, "Could not resolve the local calendar year; using the server year"); }
+        finally { startupReady = true; StateHasChanged(); }
     }
     private async Task ResetPaging()
     {

@@ -1,4 +1,4 @@
-@using System.Globalization
+﻿@using System.Globalization
 @inject TooltipService TooltipService
 
 <div class="wbs-cell-editor" id="@FocusTargetId(Phase.ProjectPhaseId!.Value, Column.Property)">
@@ -18,7 +18,7 @@
                             Placeholder="Select a value" Disabled="@Disabled" Style="width:100%" />
             break;
         case CustomFieldTypes.Date:
-            <RadzenDatePicker TValue="DateTime?" Name="@EditorName" id="@EditorName" aria-label="@Label" Value="@CustomDate"
+            <WBSDatePicker Name="@EditorName" id="@EditorName" aria-label="@Label" Value="@CustomDate"
                               ValueChanged="@(v => SetCustom(v?.ToString(CustomFieldTypes.HasLegacyTime(field.DataType) ? "O" : "yyyy-MM-dd", CultureInfo.InvariantCulture)))"
                               AllowClear="true" ShowTime="@CustomFieldTypes.HasLegacyTime(field.DataType)"
                               DateFormat="@(CustomFieldTypes.HasLegacyTime(field.DataType) ? "yyyy-MM-dd HH:mm" : "yyyy-MM-dd")"
@@ -48,19 +48,19 @@ else
             <RadzenDropDown TValue="int?" Name="@EditorName" id="@EditorName" aria-label="@Label" Data="@EligibleStaffOptions" TextProperty="Name" ValueProperty="Id" @bind-Value="ReviewerId" AllowClear="true" Placeholder="Unassigned" AllowFiltering="true" FilterCaseSensitivity="FilterCaseSensitivity.CaseInsensitive" Disabled="@Disabled" Style="width:100%" />
             break;
         case nameof(WBSTaskDetailDTO.TaskStatus):
-            <RadzenDropDown TValue="byte?" Name="@EditorName" id="@EditorName" aria-label="@Label" Data="@Statuses" TextProperty="Name" ValueProperty="Id" @bind-Value="Phase.TaskStatus" @bind-Value:after="NotifyDatesOrStatusChanged" Disabled="@Disabled" Style="width:100%" />
+            <RadzenDropDown TValue="byte?" Name="@EditorName" id="@EditorName" aria-label="@Label" Data="@Statuses" TextProperty="Name" ValueProperty="Id" @bind-Value="Phase.TaskStatus" @bind-Value:after="OnStatusChanged" Disabled="@Disabled" Style="width:100%" />
             break;
         case nameof(WBSTaskDetailDTO.PlanStartDate):
-            <RadzenDatePicker TValue="DateTime?" Name="@EditorName" id="@EditorName" aria-label="@Label" @bind-Value="Phase.PlanStartDate" DateFormat="yyyy-MM-dd" Disabled="@Disabled" Style="width:100%" />
+            <WBSDatePicker Name="@EditorName" id="@EditorName" aria-label="@Label" @bind-Value="Phase.PlanStartDate" DateFormat="yyyy-MM-dd" Disabled="@Disabled" Style="width:100%" />
             break;
         case nameof(WBSTaskDetailDTO.PlanEndDate):
-            <RadzenDatePicker TValue="DateTime?" Name="@EditorName" id="@EditorName" aria-label="@Label" @bind-Value="Phase.PlanEndDate" DateFormat="yyyy-MM-dd" Disabled="@Disabled" Style="width:100%" />
+            <WBSDatePicker Name="@EditorName" id="@EditorName" aria-label="@Label" @bind-Value="Phase.PlanEndDate" DateFormat="yyyy-MM-dd" Disabled="@Disabled" Style="width:100%" />
             break;
         case nameof(WBSTaskDetailDTO.ActualStartDate):
-            <RadzenDatePicker TValue="DateTime?" Name="@EditorName" id="@EditorName" aria-label="@Label" @bind-Value="Phase.ActualStartDate" @bind-Value:after="NotifyDatesOrStatusChanged" AllowClear="true" DateFormat="yyyy-MM-dd" Disabled="@Disabled" Style="width:100%" />
+            <WBSDatePicker Name="@EditorName" id="@EditorName" aria-label="@Label" @bind-Value="Phase.ActualStartDate" @bind-Value:after="OnActualDateChanged" AllowClear="true" DateFormat="yyyy-MM-dd" Disabled="@Disabled" Style="width:100%" />
             break;
         case nameof(WBSTaskDetailDTO.ActualEndDate):
-            <RadzenDatePicker TValue="DateTime?" Name="@EditorName" id="@EditorName" aria-label="@Label" @bind-Value="Phase.ActualEndDate" @bind-Value:after="NotifyDatesOrStatusChanged" AllowClear="true" DateFormat="yyyy-MM-dd" Disabled="@Disabled" Style="width:100%" />
+            <WBSDatePicker Name="@EditorName" id="@EditorName" aria-label="@Label" @bind-Value="Phase.ActualEndDate" @bind-Value:after="OnActualDateChanged" AllowClear="true" DateFormat="yyyy-MM-dd" Disabled="@Disabled" Style="width:100%" />
             break;
         case nameof(WBSTaskDetailDTO.PlanManHour):
         case nameof(WBSTaskDetailDTO.ActualManHour):
@@ -100,6 +100,34 @@ else
     [Parameter] public bool Disabled { get; set; }
     [Parameter] public EventCallback<WBSTaskDetailDTO> DatesOrStatusChanged { get; set; }
     private Task NotifyDatesOrStatusChanged() => DatesOrStatusChanged.InvokeAsync(Phase);
+    // Both date cells share the same edit-draft phase. Weak keys keep this
+    // temporary history out of saved data and release it with the draft.
+    private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<WBSTaskDetailDTO, AutomaticCompletion> AutomaticCompletions = new();
+    private sealed record AutomaticCompletion(byte? PreviousStatus);
+    private Task OnStatusChanged()
+    {
+        AutomaticCompletions.Remove(Phase);
+        return NotifyDatesOrStatusChanged();
+    }
+    private Task OnActualDateChanged()
+    {
+        if (Phase.ActualStartDate.HasValue && Phase.ActualEndDate.HasValue)
+        {
+            if (Phase.TaskStatus != WBSDefaults.TASK_STATUS_COMPLETED)
+            {
+                AutomaticCompletions.Remove(Phase);
+                AutomaticCompletions.Add(Phase, new(Phase.TaskStatus));
+            }
+            Phase.TaskStatus = WBSDefaults.TASK_STATUS_COMPLETED;
+        }
+        else if (AutomaticCompletions.TryGetValue(Phase, out var completion))
+        {
+            if (Phase.TaskStatus == WBSDefaults.TASK_STATUS_COMPLETED)
+                Phase.TaskStatus = completion.PreviousStatus;
+            AutomaticCompletions.Remove(Phase);
+        }
+        return NotifyDatesOrStatusChanged();
+    }
     private ElementReference requiredBadge;
     private void ShowRequiredTooltip() => TooltipService.Open(requiredBadge, "This field cannot be empty", new TooltipOptions
     {
