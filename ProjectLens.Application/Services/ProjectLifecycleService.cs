@@ -32,7 +32,7 @@ public sealed class ProjectLifecycleService(IDbContextFactory<ApplicationDbConte
             await taskIds.CountAsync(),
             await details.Where(x => x.TaskStatus != WBSDefaults.TASK_STATUS_COMPLETED && x.TaskStatus != WBSDefaults.TASK_STATUS_CANCELLED).Select(x => x.TaskId).Distinct().CountAsync(),
             await db.ProjectPhases.CountAsync(x => x.ProjectId == project.Id),
-            await db.MemberAssignedProjects.CountAsync(x => x.ProjectId == project.Id && x.EndDate == null),
+            await db.MemberAssignedProjects.Where(x => x.ProjectId == project.Id && x.IsCurrent && x.EndDate == null).Select(x => x.StaffId).Distinct().CountAsync(),
             await db.ExternalReviews.CountAsync(x => x.ProjectId == project.Id), manage, delete);
     }
 

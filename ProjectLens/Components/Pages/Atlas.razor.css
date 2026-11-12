@@ -1,4 +1,4 @@
-﻿/* Collocated Blazor CSS. Place alongside CopilotTest.razor.
+/* Collocated Blazor CSS. Place alongside CopilotTest.razor.
    The original sidebar palette is represented by semantic OKLCH tokens.
    If your app layout already includes a sidebar, hide .atlas-sidebar and set
    .atlas { grid-template-columns: minmax(0, 1fr); } to avoid duplicating it. */
@@ -2172,4 +2172,40 @@
     .atlas-welcome h1 { font-size: 28px; }
     .atlas-suggestions { margin-top: 16px; }
     .atlas-welcome { padding: 8px 0; }
+}
+
+/* Desktop focus view: reuse the chat surfaces, without adding blur or opening animations. */
+.atlas-expand-toggle {
+    display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+    flex-shrink: 0; min-height: 38px; padding: 7px 10px;
+    border: 1px solid var(--atlas-border); border-radius: 10px;
+    background: var(--atlas-bg); color: var(--atlas-muted); cursor: pointer;
+    font-size: 12px; white-space: nowrap;
+}
+.atlas-expand-toggle .material-icons { font-size: 20px; }
+.atlas-expand-toggle:hover { color: var(--atlas-fg); background: var(--atlas-subtle); }
+.atlas-expand-toggle:focus-visible { outline: 2px solid var(--atlas-focus); outline-offset: 3px; }
+.atlas-expand-toggle:disabled { opacity: .5; cursor: default; }
+.atlas.is-expanded {
+    position: fixed; inset: 0; z-index: 1050;
+    width: 100%; height: var(--atlas-viewport-height, 100dvh); min-height: 0; max-height: none;
+    margin: 0; border: 0; border-radius: 0; box-shadow: none;
+}
+@media (min-width: 761px) {
+    .atlas.is-expanded {
+        grid-template-columns: clamp(230px, 19vw, 280px) minmax(0, 1fr);
+    }
+    .atlas.is-expanded .atlas-transcript { padding: 24px clamp(24px, 5vw, 90px) 12px; }
+    .atlas.is-expanded .atlas-thread { max-width: 1040px; }
+    .atlas.is-expanded .atlas-compose-area { max-width: 1120px; padding: 12px 40px 18px; }
+    .atlas.is-expanded .atlas-header { padding: 14px 24px; }
+    .atlas.is-expanded .atlas-message { padding-block: 22px; }
+}
+@media (max-width: 1100px) and (min-width: 761px) {
+    .atlas-expand-toggle > span:last-child { display: none; }
+}
+@media (max-width: 760px) {
+    .atlas-expand-toggle { display: none; }
+    .atlas.is-expanded .atlas-expand-toggle { display: inline-flex; }
+    .atlas.is-expanded .atlas-expand-toggle > span:last-child { display: none; }
 }

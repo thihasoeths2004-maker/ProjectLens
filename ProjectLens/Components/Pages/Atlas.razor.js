@@ -1,6 +1,37 @@
 ﻿// Blazor collocated ES module. All listeners are scoped to one component root.
 const instances = new WeakMap();
 const navigationGuards = new WeakMap();
+export { loadSession, saveSession } from '/js/atlas-session.js?v=2';
+
+export function setExpanded(root, expanded) {
+    const state = navigationGuards.get(root);
+    if (!state) return;
+    if (expanded && !state.scrollLock) {
+        state.scrollLock = { html: document.documentElement.style.overflow, body: document.body.style.overflow };
+        document.documentElement.style.overflow = 'hidden';
+        document.body.style.overflow = 'hidden';
+        state.background = [];
+        let current = root;
+        while (current.parentElement && current.parentElement !== document.documentElement) {
+            const parent = current.parentElement;
+            for (const sibling of parent.children) {
+                if (sibling !== current && 'inert' in sibling) {
+                    state.background.push({ element: sibling, inert: sibling.inert });
+                    sibling.inert = true;
+                }
+            }
+            if (parent === document.body) break;
+            current = parent;
+        }
+    } else if (!expanded && state.scrollLock) {
+        document.documentElement.style.overflow = state.scrollLock.html;
+        document.body.style.overflow = state.scrollLock.body;
+        for (const item of state.background ?? []) item.element.inert = item.inert;
+        state.background = [];
+        state.scrollLock = null;
+    }
+    requestAnimationFrame(() => root.querySelector('[data-expand-toggle]')?.focus({ preventScroll: true }));
+}
 
 function nearBottom(transcript) {
     return transcript.scrollHeight - transcript.clientHeight - transcript.scrollTop < 96;
@@ -134,6 +165,7 @@ export async function copyText(text) {
 export function dispose(root) {
     const guard = navigationGuards.get(root);
     if (guard) {
+        setExpanded(root, false);
         window.removeEventListener('pageshow', guard.onPageShow);
         guard.viewport?.removeEventListener('resize', guard.onViewportChange);
         navigationGuards.delete(root);

@@ -43,7 +43,7 @@ namespace ProjectLens.Application.Services
                 Status = NormalizeStatus(p),
                 Remark = p.Remark,
                 ArchivedAtUtc = p.ArchivedAtUtc,
-                MemberCount = p.Members.Count,
+                MemberCount = p.Members.Where(m => m.IsCurrent && m.EndDate == null).Select(m => m.StaffId).Distinct().Count(),
                 PhaseCount = p.Phases.Count
             });;
         }
@@ -68,7 +68,7 @@ namespace ProjectLens.Application.Services
                 Status = NormalizeStatus(p),
                 Remark = p.Remark,
                 ArchivedAtUtc = p.ArchivedAtUtc,
-                   MemberCount = p.Members.Count,
+                   MemberCount = p.Members.Where(m => m.IsCurrent && m.EndDate == null).Select(m => m.StaffId).Distinct().Count(),
                 PhaseCount = p.Phases.Count
             };
         }
@@ -162,7 +162,18 @@ namespace ProjectLens.Application.Services
             if (dto.TeamId != project.TeamId) throw new UnauthorizedAccessException("A project cannot be moved between teams through this form.");
             ValidateProjectDates(dto);
 
-            // Update project fields first.
+            var existingPhases = await _projectPhaseRepository.GetByProjectIdAsync(id);
+            var newPhaseIds = (dto.SelectedPhaseIds ?? new List<int>()).ToHashSet();
+            var phasesToRemove = existingPhases.Where(x => !newPhaseIds.Contains(x.PhaseMasterId)).ToList();
+            // Reject before saving project fields or changing member assignments.
+            foreach (var phase in phasesToRemove)
+            {
+                var reason = await _projectPhaseRepository.GetDeletionBlockReasonAsync(phase.Id);
+                if (reason is not null)
+                    throw new ArgumentException($"Phase '{phase.PhaseMaster.Name}'. {reason}");
+            }
+
+            // Update project fields after validating phase removals.
             project.Name = dto.Name;
             project.PlanStartDate = dto.PlanStartDate;
             project.PlanEndDate = dto.PlanEndDate;
@@ -181,7 +192,7 @@ namespace ProjectLens.Application.Services
 
             // Only assignments that are currently active.
             var activeMembers = project.Members
-                .Where(x => x.EndDate == null)
+                .Where(x => x.IsCurrent && x.EndDate == null)
                 .ToList();
 
             var existingActiveMemberIds = activeMembers
@@ -189,11 +200,10 @@ namespace ProjectLens.Application.Services
                 .ToHashSet();
 
             // End assignments for members removed from the project.
-            // Keep the current owner assigned.
+            // The selected IDs determine the current project members.
             var removeMembers = activeMembers
                 .Where(x =>
-                    !newMembers.Contains(x.StaffId) &&
-                    x.StaffId != currentUserId)
+                    !newMembers.Contains(x.StaffId))
                 .ToList();
 
             foreach (var member in removeMembers)
@@ -222,19 +232,9 @@ namespace ProjectLens.Application.Services
             }
 
             // Synchronize project phases.
-            var existingPhases =
-                await _projectPhaseRepository.GetByProjectIdAsync(id);
-
             var existingPhaseIds = existingPhases
                 .Select(x => x.PhaseMasterId)
                 .ToHashSet();
-
-            var newPhaseIds = (dto.SelectedPhaseIds ?? new List<int>())
-                .ToHashSet();
-
-            var phasesToRemove = existingPhases
-                .Where(x => !newPhaseIds.Contains(x.PhaseMasterId))
-                .ToList();
 
             foreach (var phase in phasesToRemove)
             {
@@ -266,7 +266,7 @@ namespace ProjectLens.Application.Services
             }
 
             return project.Members
-                .Where(m => m.EndDate == null)
+                .Where(m => m.IsCurrent && m.EndDate == null)
                 .Select(m => m.StaffId)
                 .Distinct()
                 .ToList();
@@ -293,7 +293,7 @@ namespace ProjectLens.Application.Services
                     Remark = p.Remark,
                     ArchivedAtUtc = p.ArchivedAtUtc,
                     TeamId = p.TeamId,
-                    MemberCount = p.Members.Count(m => m.EndDate == null),
+                    MemberCount = p.Members.Where(m => m.IsCurrent && m.EndDate == null).Select(m => m.StaffId).Distinct().Count(),
                     PhaseCount = p.Phases.Count
                 });
         }
@@ -313,8 +313,7 @@ namespace ProjectLens.Application.Services
             var allowedIds = (await _authorization.GetAccessibleIdsAsync("projects.view")).ToHashSet();
             var today = DateOnly.FromDateTime(DateTime.Today);
             var projects = (await _repository.GetAllAsync()).Where(x => allowedIds.Contains(x.Id) &&
-                x.Members.Any(m => m.StaffId == staffId && m.StartDate <= today &&
-                    (!m.EndDate.HasValue || m.EndDate.Value >= today)));
+                x.Members.Any(m => m.StaffId == staffId && m.IsCurrent && m.EndDate == null && m.StartDate <= today));
 
             return projects.Select(p => new ProjectResponseDto
             {
@@ -330,7 +329,7 @@ namespace ProjectLens.Application.Services
                 Status = NormalizeStatus(p),
                 Remark = p.Remark,
                 ArchivedAtUtc = p.ArchivedAtUtc,
-                MemberCount = p.Members.Count,
+                MemberCount = p.Members.Where(m => m.IsCurrent && m.EndDate == null).Select(m => m.StaffId).Distinct().Count(),
                 PhaseCount = p.Phases.Count
             });
         }

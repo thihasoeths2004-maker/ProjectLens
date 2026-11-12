@@ -1,5 +1,7 @@
 ﻿let cleanup = null;
 
+import '/js/atlas-session.js?v=2';
+
 export function init(headerElement, dotNetReference) {
     dispose();
     if (!headerElement) return;

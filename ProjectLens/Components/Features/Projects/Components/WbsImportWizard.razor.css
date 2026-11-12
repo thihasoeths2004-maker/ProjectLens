@@ -33,3 +33,6 @@
     .wi-mapping-line > strong, .wi-mapping-line > .wi-sample { grid-column: 1; }
     .wi-mapping-line > button { grid-column: 2; grid-row: 1 / span 3; }
 }
+
+.wi-mapping-actions { display: flex; flex-wrap: wrap; gap: 6px; }
+@media (max-width: 640px) { .wi-mapping-actions { grid-column: 2; grid-row: 1 / span 3; flex-direction: column; } }

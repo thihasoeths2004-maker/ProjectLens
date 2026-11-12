@@ -174,7 +174,7 @@ public sealed partial class PermissionService(IDbContextFactory<ApplicationDbCon
             (!requiresReviewView || features.Any(g => g.TeamId == member.TeamId && g.RoleId == member.RoleId && g.Permission.Key == ExternalReviewRules.View)) &&
             (!requiresReviewView || key == ExternalReviewRules.View || member.Role.Name == PermissionScope.ProjectManagerRole ||
                 db.MemberAssignedProjects.Any(assignment => assignment.ProjectId == project.Id && assignment.StaffId == staffId &&
-                    assignment.StartDate <= today && (assignment.EndDate == null || assignment.EndDate >= today))) &&
+                    assignment.IsCurrent && assignment.StartDate <= today && assignment.EndDate == null)) &&
             (!requiresProjectView || features.Any(g => g.TeamId == member.TeamId && g.RoleId == member.RoleId && g.Permission.Key == "projects.view")) &&
             (member.Role.Name == PermissionScope.ProjectManagerRole ||
              db.RoleTeamPermissions.Any(access => access.StaffId == null && access.ProjectId == project.Id && access.TeamId == project.TeamId &&
@@ -182,7 +182,7 @@ public sealed partial class PermissionService(IDbContextFactory<ApplicationDbCon
                 (!access.IsDelegated || db.RoleTeamPermissions.Any(parent => parent.StaffId == null && parent.ProjectId == null && !parent.IsDelegated &&
                     parent.TeamId == project.TeamId && parent.Role.Name == PermissionScope.ProjectManagerRole && parent.Permission.Key == "projects.view"))) ||
              db.MemberAssignedProjects.Any(assignment => assignment.ProjectId == project.Id && assignment.StaffId == staffId &&
-                assignment.StartDate <= today && (assignment.EndDate == null || assignment.EndDate >= today)))));
+                assignment.IsCurrent && assignment.StartDate <= today && assignment.EndDate == null))));
         return legacy.Union(MemberProjects(db, staffId, key, today));
     }
 

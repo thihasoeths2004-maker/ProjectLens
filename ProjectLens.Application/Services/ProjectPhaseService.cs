@@ -1,4 +1,4 @@
-﻿using ProjectLens.Application.Interfaces.Repositories;
+using ProjectLens.Application.Interfaces.Repositories;
 using ProjectLens.Application.Interfaces.Services;
 using ProjectLens.Shared.DTOs;
 using System;
@@ -38,6 +38,22 @@ namespace ProjectLens.Application.Services
                     x.ProjectPhaseCustomFields?.Count ?? 0
 
             }).ToList();
+        }
+
+        public async Task<string?> GetDeletionBlockReasonAsync(int id)
+        {
+            var phase = await _repository.GetByIdAsync(id)
+                ?? throw new InvalidOperationException("This phase no longer exists. Refresh the phases.");
+            await _authorization.EnsureAsync(phase.ProjectId, "projects.manage");
+            return await _repository.GetDeletionBlockReasonAsync(id);
+        }
+
+        public async Task DeleteAsync(int id)
+        {
+            var phase = await _repository.GetByIdAsync(id)
+                ?? throw new InvalidOperationException("This phase no longer exists. Refresh the phases.");
+            await _authorization.EnsureAsync(phase.ProjectId, "projects.manage");
+            await _repository.DeleteAsync(id);
         }
 
         public async Task<ProjectPhaseDto?> GetByIdAsync(int id)
