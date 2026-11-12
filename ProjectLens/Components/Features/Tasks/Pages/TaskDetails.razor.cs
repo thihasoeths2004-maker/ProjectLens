@@ -175,9 +175,35 @@ namespace ProjectLens.Components.Features.Tasks.Pages
         protected async Task LoadProjectData()
         {
             allProjects = new List<ProjectResponseDto>();
+            mismatchedProject = null;
+            invalidLifecycleView = false;
+            try { lifecycleView = ProjectLens.Shared.Services.TaskProjectLifecycleRules.Parse(ProjectView); }
+            catch (ArgumentException)
+            {
+                invalidLifecycleView = true;
+                projectId = selectedProject = 0;
+                taskPermissions = new(true, false, false, false, false);
+                allWBSTasks = [];
+                return;
+            }
+            if (DashboardProject is > 0 && !dashboardProjectApplied)
+            {
+                var target = await IWBSService.GetAccessibleProjectAsync(DashboardProject.Value)
+                    ?? throw new UnauthorizedAccessException();
+                if (ProjectView == null) lifecycleView = ViewFor(target);
+                else if (ViewFor(target) != lifecycleView)
+                {
+                    mismatchedProject = target;
+                    allProjects = await IWBSService.GetAccessibleProjectsAsync(lifecycleView);
+                    projectId = selectedProject = 0;
+                    taskPermissions = new(true, false, false, false, false);
+                    allWBSTasks = [];
+                    return;
+                }
+            }
             // The service resolves authenticated staff and verifies administrator
             // scope in the database, including administrators without a team claim.
-            allProjects = await IWBSService.GetAccessibleActiveProjectsAsync() ?? new List<ProjectResponseDto>();
+            allProjects = await IWBSService.GetAccessibleProjectsAsync(lifecycleView) ?? new List<ProjectResponseDto>();
             if (DashboardProject is > 0 && !dashboardProjectApplied)
             {
                 if (!allProjects.Any(p => p.Id == DashboardProject.Value)) throw new UnauthorizedAccessException();
@@ -222,6 +248,8 @@ namespace ProjectLens.Components.Features.Tasks.Pages
                 // Use the metadata and phase order that produced these rows.
                 var gridProjectId = projectId;
                 if (!await CheckTaskPermissionAsync(gridProjectId, "tasks.view")) return;
+                if ((taskPermissions.PlanningOnly || taskPermissions.ReadOnlyReason != null || lifecycleView != ProjectLens.Shared.Services.TaskProjectLifecycleView.Active) &&
+                    !await ValidateLifecycleSelectionAsync(gridProjectId)) return;
                 var gridData = await IWBSService.GetWBSGridDataAsync(gridProjectId);
                 if (gridProjectId != projectId) return;
                 var progressDate = await ResolveProgressDateAsync();
@@ -331,6 +359,9 @@ namespace ProjectLens.Components.Features.Tasks.Pages
             if (!taskPermissions.View) return;
 
             await InvokeAsync(StateHasChanged);
+            dashboardProjectApplied = true;
+            dashboardLocateAttempted = true;
+            NavigationManager?.NavigateTo($"/task-details?view={lifecycleView}&project={projectId}");
         }
 
         /// <summary>
@@ -416,6 +447,7 @@ namespace ProjectLens.Components.Features.Tasks.Pages
         protected override async Task OnAfterRenderAsync(bool firstRender)
         {
             await base.OnAfterRenderAsync(firstRender);
+            await FocusTaskNameAsync();
             await FocusPhaseSelectorAsync();
             await RestoreTaskProfileFocusAsync();
             await LocateDashboardTaskAsync();
@@ -447,6 +479,7 @@ namespace ProjectLens.Components.Features.Tasks.Pages
             CancelPendingFilterReload();
             try
             {
+                await JSRuntime.InvokeVoidAsync("projectLensUi.clearWbsLocateHighlight");
                 await JSRuntime.InvokeVoidAsync("taskDetailsKeyHandler.unregister");
             }
             catch

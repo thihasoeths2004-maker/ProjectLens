@@ -1,5 +1,5 @@
 ﻿/* Scoped WBS surfaces. Radzen portals retain their explicit menu/help markers. */
-:where(.wbs-settings-drawer, .pl-workspace-filters, .wbs-phase-empty-state, .wbs-progress-dialog, .wbs-liquid-popup, :is(.rz-dropdown-panel, .rz-multiselect-panel):has([style*="--wbs-liquid-menu"]),
+:where(.wbs-settings-drawer, .pl-workspace-filters, .wbs-phase-empty-state, .er-projects-empty, .wbs-progress-dialog, .wbs-liquid-popup, :is(.rz-dropdown-panel, .rz-multiselect-panel):has([style*="--wbs-liquid-menu"]),
     [style*="--wbs-liquid-tooltip"], .rz-tooltip:is([style*="--wbs-liquid-tooltip"], :has([style*="--wbs-liquid-tooltip"]))) {
     --wbs-glass-surface: rgba(28, 44, 66, .76);
     --wbs-glass-wash: rgba(34, 52, 78, .58);
@@ -15,7 +15,7 @@
 }
 
 html:has(#radzen-theme-link[href*="material"]:not([href*="-dark"]))
-:where(.wbs-settings-drawer, .pl-workspace-filters, .wbs-phase-empty-state, .wbs-progress-dialog, .wbs-liquid-popup, :is(.rz-dropdown-panel, .rz-multiselect-panel):has([style*="--wbs-liquid-menu"]),
+:where(.wbs-settings-drawer, .pl-workspace-filters, .wbs-phase-empty-state, .er-projects-empty, .wbs-progress-dialog, .wbs-liquid-popup, :is(.rz-dropdown-panel, .rz-multiselect-panel):has([style*="--wbs-liquid-menu"]),
     [style*="--wbs-liquid-tooltip"], .rz-tooltip:is([style*="--wbs-liquid-tooltip"], :has([style*="--wbs-liquid-tooltip"]))) {
     --wbs-glass-surface: rgba(255, 255, 255, .62);
     --wbs-glass-wash: rgba(240, 247, 255, .42);

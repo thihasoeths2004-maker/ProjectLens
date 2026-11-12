@@ -1,4 +1,5 @@
-﻿@page "/"
+@using ProjectLens.Shared.Services
+@page "/"
 
 @attribute [Authorize]
 @attribute [StreamRendering]
@@ -13,6 +14,14 @@
             <h1 id="dashboard-title">Dashboard</h1>
         </div>
         <div class="dashboard-toolbar">
+        <div class="dashboard-input dashboard-view-selector">
+            <span class="material-icons" aria-hidden="true">filter_list</span>
+            <RadzenDropDown TValue="ProjectLifecycleView" Name="DashboardProjectView" id="dashboard-project-view"
+                            class="dashboard-dropdown" Value="@view" ValueChanged="ViewChanged"
+                            Data="@ViewOptions" TextProperty="Label" ValueProperty="Value"
+                            AllowFiltering="false" PopupStyle="--dashboard-liquid-menu: 1; max-height: 320px"
+                            Disabled="@ControlsUnavailable" aria-label="Project lifecycle view" />
+        </div>
         <div class="dashboard-filter-group">
             <div class="dashboard-field">
                 <RadzenLabel Text="Project" Component="DashboardProjectFilter" class="visually-hidden" />
@@ -42,30 +51,55 @@
     {
         <DashboardSkeleton Layout="Page" Label="Checking access and loading dashboard summaries…" />
     }
-    else if (access?.Projects.Count == 0)
+    else if (access?.Projects.Count == 0 && PausedCount == 0)
     {
-        <DashboardEmptyState Icon="folder_open" Text="No accessible active projects." Description="Project assignments and module permissions determine access." />
+        <section class="pl-smoky-glass pl-glass-message dashboard-project-empty" role="status">
+            <img class="dashboard-project-empty-illustration" src="@Assets["images/dashboard-empty-projects.png"]" alt="" />
+            <h2>No projects in this view</h2>
+            <p>Try another project view or clear your filters. If you expect to see a project, contact your project manager.</p>
+        </section>
     }
     else
     {
+        @if (IsLive && PausedCount > 0) { <p class="dashboard-context"><a class="dashboard-link" href="@($"/dashboard?view=OnHold&month={month:yyyy-MM-dd}")">@PausedCount on hold projects · Inspect paused work ↗</a></p> }
+        @if (!Scope.Any()) { <DashboardEmptyState Icon="folder_open" Text="No accessible projects in this view." Description="Choose another project lifecycle view." /> }
         @if (deliveryLoading && delivery == null) { <DashboardSkeleton Layout="Delivery" Label="Loading delivery summaries…" /> }
         else if (deliveryError != null) { <div class="pl-smoky-glass pl-glass-message dashboard-message" role="alert">@deliveryError <button type="button" class="pl-glass-button" @onclick="Reload">Retry</button></div> }
-        else if (!HasProgress) { <DashboardEmptyState Icon="lock_outline" Text="Task summaries unavailable." Description="Task view and project-progress permissions required." /> }
+        else if (!HasProgress)
+        {
+            <DashboardEmptyState Icon="lock_outline" Text="Task summaries unavailable." Description="Task view and project-progress permissions required." />
+            @if (Scope.Any())
+            {
+                <section class="dashboard-panel dashboard-scope-projects" aria-label="Projects in selected view">
+                    <header class="panel-heading"><h2>@ViewLabel · @Scope.Count()</h2></header>
+                    <div class="dashboard-panel-scroll">
+                        @foreach (var project in Scope.Skip(projectPage * 6).Take(6))
+                        {
+                            <p class="panel-heading">@if (project.Projects) { <a class="dashboard-link" href="@($"/projects/{project.Id}")">@project.Name</a> } else { <span>@project.Name</span> }</p>
+                        }
+                    </div>
+                    @if (Scope.Count() > 6)
+                    {
+                        <footer class="panel-footer"><button type="button" disabled="@(projectPage == 0)" @onclick="() => projectPage--">Previous</button><button type="button" disabled="@((projectPage + 1) * 6 >= Scope.Count())" @onclick="() => projectPage++">Next</button></footer>
+                    }
+                </section>
+            }
+        }
         else if (delivery is { } data)
         {
-            @if (data.UnassessedTasks > 0 || data.TaskProjects < data.ActiveProjects)
+            @if (IsLive && data.UnassessedTasks > 0 || data.TaskProjects < data.ActiveProjects)
             {
                 <p class="dashboard-context" role="status"><span class="material-icons" aria-hidden="true">info_outline</span>@if (data.UnassessedTasks > 0) { <span>@data.UnassessedTasks tasks with unassessed deadlines</span> } @if (data.TaskProjects < data.ActiveProjects) { <span>Task metrics: @data.TaskProjects/@data.ActiveProjects projects</span> }</p>
             }
             @if (refreshing) { <p class="visually-hidden" role="status">Updating dashboard summaries…</p> }
             <section class="dashboard-kpis" aria-label="Current delivery metrics" aria-busy="@((refreshing || deliveryLoading && deliveryUpdate == DeliveryUpdate.All) ? "true" : "false")">
                 <DashboardAurora />
-                <a href="#dashboard-projects" class="dashboard-kpi blue" @ref="activeProjectsTooltip" @onmouseenter="@(() => ShowDashboardTooltip(activeProjectsTooltip, "Accessible active projects"))" @onmouseleave="CloseDashboardTooltip" @onfocus="@(() => ShowDashboardTooltip(activeProjectsTooltip, "Accessible active projects"))" @onblur="CloseDashboardTooltip"><span class="kpi-top"><span>Active projects</span><span class="material-icons" aria-hidden="true">folder_open</span></span><strong>@data.ActiveProjects</strong></a>
+                <a href="#dashboard-projects" class="dashboard-kpi blue" @ref="activeProjectsTooltip" @onmouseenter="@(() => ShowDashboardTooltip(activeProjectsTooltip, ViewLabel))" @onmouseleave="CloseDashboardTooltip" @onfocus="@(() => ShowDashboardTooltip(activeProjectsTooltip, "Accessible active projects"))" @onblur="CloseDashboardTooltip"><span class="kpi-top"><span>@ViewLabel</span><span class="material-icons" aria-hidden="true">folder_open</span></span><strong>@data.ActiveProjects</strong></a>
                 <a href="@TaskHref(DashboardTaskFilter.Completed)" class="dashboard-kpi mint" @ref="completedTasksTooltip" @onmouseenter="@(() => ShowDashboardTooltip(completedTasksTooltip, "Completed tasks / all saved tasks. All saved phases must be completed."))" @onmouseleave="CloseDashboardTooltip" @onfocus="@(() => ShowDashboardTooltip(completedTasksTooltip, "Completed tasks / all saved tasks. All saved phases must be completed."))" @onblur="CloseDashboardTooltip"><span class="kpi-top"><span>Tasks completed</span><span class="material-icons" aria-hidden="true">check_circle_outline</span></span><strong>@data.CompletedTasks <em>/ @data.TotalTasks</em></strong></a>
-                <a href="@TaskHref(DashboardTaskFilter.Overdue)" class="dashboard-kpi amber" @ref="overdueTasksTooltip" @onmouseenter="@(() => ShowDashboardTooltip(overdueTasksTooltip, "Unfinished tasks whose assessed final deadline is overdue."))" @onmouseleave="CloseDashboardTooltip" @onfocus="@(() => ShowDashboardTooltip(overdueTasksTooltip, "Unfinished tasks whose assessed final deadline is overdue."))" @onblur="CloseDashboardTooltip"><span class="kpi-top"><span>Overdue tasks</span><span class="material-icons" aria-hidden="true">error_outline</span></span><strong>@data.OverdueTasks</strong></a>
+                <a href="@(IsLive ? TaskHref(DashboardTaskFilter.Overdue) : null)" aria-disabled="@(!IsLive ? "true" : null)" class="dashboard-kpi amber" @ref="overdueTasksTooltip" @onmouseenter="@(() => ShowDashboardTooltip(overdueTasksTooltip, IsLive ? "Unfinished tasks whose assessed final deadline is overdue." : "Current overdue does not apply to this project view."))" @onmouseleave="CloseDashboardTooltip" @onfocus="@(() => ShowDashboardTooltip(overdueTasksTooltip, IsLive ? "Unfinished tasks whose assessed final deadline is overdue." : "Current overdue does not apply to this project view."))" @onblur="CloseDashboardTooltip"><span class="kpi-top"><span>Overdue tasks</span><span class="material-icons" aria-hidden="true">error_outline</span></span><strong>@(IsLive ? data.OverdueTasks.ToString() : "Not applicable")</strong></a>
                 <a href="@TaskHref(DashboardTaskFilter.EffortOverrun)" class="dashboard-kpi rose" @ref="effortOverrunsTooltip" @onmouseenter="@(() => ShowDashboardTooltip(effortOverrunsTooltip, "Tasks with positive phase-level effort overruns. Extra hours are summed across these tasks."))" @onmouseleave="CloseDashboardTooltip" @onfocus="@(() => ShowDashboardTooltip(effortOverrunsTooltip, "Tasks with positive phase-level effort overruns. Extra hours are summed across these tasks."))" @onblur="CloseDashboardTooltip"><span class="kpi-top"><span>Effort overruns</span><span class="material-icons" aria-hidden="true">schedule</span></span><strong>@data.OverrunTasks <span class="kpi-extra">+@Number(data.OverrunHours)h</span></strong></a>
             </section>
-            <div class="dashboard-primary-grid">
+            <div class="dashboard-primary-grid @(IsLive ? "" : "dashboard-history-grid")">
                 <section class="dashboard-panel dashboard-project-panel" id="dashboard-projects" aria-labelledby="dashboard-project-title" aria-busy="@((refreshing || ProjectsLoading || deliveryLoading && deliveryUpdate == DeliveryUpdate.All) ? "true" : "false")">
                     <header class="panel-heading"><h2 id="dashboard-project-title"><span class="heading-icon material-icons" aria-hidden="true">insert_chart_outlined</span>Project overview</h2>@if (Scope.All(p => p.Projects)) { <a class="dashboard-link" href="/projects">View all projects ↗</a> }</header>
                     <div class="dashboard-table-scroll dashboard-panel-scroll" role="region" aria-label="Project overview table" tabindex="0">
@@ -73,14 +107,15 @@
                     else if (data.Projects.Count == 0) { <DashboardEmptyState Text="No projects on this page."><button type="button" @onclick="() => ProjectPageChanged(0)">First page</button></DashboardEmptyState> }
                     else
                     {
-                        <table><thead><tr><th scope="col">Project</th><th scope="col" @ref="completionTooltip" @onmouseenter="@(() => ShowDashboardTooltip(completionTooltip, "Completed tasks / all saved tasks"))" @onmouseleave="CloseDashboardTooltip" @onfocus="@(() => ShowDashboardTooltip(completionTooltip, "Completed tasks / all saved tasks"))" @onblur="CloseDashboardTooltip" tabindex="0">Completion</th><th scope="col">Schedule</th><th scope="col">Next due</th></tr></thead><tbody>
+                        <table><thead><tr><th scope="col">Project</th><th scope="col" @ref="completionTooltip" @onmouseenter="@(() => ShowDashboardTooltip(completionTooltip, "Completed tasks / all saved tasks"))" @onmouseleave="CloseDashboardTooltip" @onfocus="@(() => ShowDashboardTooltip(completionTooltip, "Completed tasks / all saved tasks"))" @onblur="CloseDashboardTooltip" tabindex="0">Completion</th><th scope="col">Schedule</th><th scope="col">@(IsLive ? "Next due" : "Recorded plan")</th></tr></thead><tbody>
                         @foreach (var project in data.Projects)
                         {
                             <tr @key="project.Id">
-                                <td><a class="project-name" href="@(project.CanOpenProject ? $"/projects/{project.Id}" : WbsHref(project.Id))"><span class="material-icons" aria-hidden="true">folder_open</span>@project.Name</a></td>
+                                <td><a class="project-name" href="@(project.CanOpenProject ? $"/projects/{project.Id}" : project.CanOpenWbs ? WbsHref(project.Id) : null)"><span class="material-icons" aria-hidden="true">folder_open</span>@project.Name</a></td>
                                 <td><div class="dashboard-progress"><span class="progress-track" role="progressbar" aria-label="@(project.Name + " task completion")" aria-valuenow="@Number(project.CompletionPercent)" aria-valuemin="0" aria-valuemax="100"><span style="--progress:@Ratio(project.CompletionPercent / 100m)"></span></span><span>@Number(project.CompletionPercent)%</span></div><small aria-label="@($"{project.Completed} of {project.Total} tasks completed")">@project.Completed/@project.Total tasks</small></td>
                                 <td>
-                                    @if (project.Overdue > 0) { <a class="dashboard-badge amber" href="@TaskHref(DashboardTaskFilter.Overdue, project.Id)">@project.Overdue overdue</a> }
+                                    @if (!IsLive) { <span class="dashboard-badge blue">Not applicable</span> }
+                                    else if (project.Overdue > 0) { <a class="dashboard-badge amber" href="@TaskHref(DashboardTaskFilter.Overdue, project.Id)">@project.Overdue overdue</a> }
                                     else if (project.Total == 0) { <span class="dashboard-badge blue">No tasks</span> }
                                     else if (project.Unassessed > 0) { <span class="dashboard-badge blue">Assessment incomplete</span> }
                                     else if (project.NextDeadline?.Date == Today.ToDateTime(TimeOnly.MinValue)) { <a class="dashboard-badge blue" href="@WbsHref(project.Id)">Due today</a> }
@@ -95,6 +130,8 @@
                     </div>
                     @if (data.ProjectCount > 6) { <footer class="panel-footer"><div class="dashboard-pagination"><button type="button" disabled="@(ControlsUnavailable || deliveryLoading || projectPage == 0)" @onclick="() => ProjectPageChanged(projectPage - 1)" aria-label="Previous project page">‹</button><span>@(projectPage + 1) / @((data.ProjectCount + 5) / 6)</span><button type="button" disabled="@(ControlsUnavailable || deliveryLoading || (projectPage + 1) * 6 >= data.ProjectCount)" @onclick="() => ProjectPageChanged(projectPage + 1)" aria-label="Next project page">›</button></div></footer> }
                 </section>
+                @if (IsLive)
+                {
                 <section class="dashboard-panel dashboard-attention-panel" aria-labelledby="dashboard-attention-title" aria-describedby="dashboard-attention-description" aria-busy="@((refreshing || AttentionLoading || deliveryLoading && deliveryUpdate == DeliveryUpdate.All) ? "true" : "false")">
                     <header class="panel-heading"><h2 id="dashboard-attention-title"><span class="heading-icon warm material-icons" aria-hidden="true">error_outline</span>Needs attention</h2>@if (!AttentionLoading) { <a class="dashboard-link" href="@TaskHref(upcoming ? DashboardTaskFilter.Upcoming : DashboardTaskFilter.Overdue)" aria-label="@($"View all {data.AttentionCount} {(upcoming ? "upcoming" : "overdue")} tasks")">View all ↗</a> }</header>
                     <p id="dashboard-attention-description" class="visually-hidden">Unfinished work, earliest final deadline first. Showing @data.Attention.Count of @data.AttentionCount tasks.</p>
@@ -108,14 +145,15 @@
                         {
                             <a class="dashboard-attention" href="@WbsHref(task.ProjectId, task.TaskId)" @key="(task.ProjectId, task.TaskId)">
                                 <span class="heading-icon material-icons" aria-hidden="true">calendar_today</span>
-                                <span class="attention-content"><span class="attention-top"><strong>@task.Name</strong><span class="attention-timing @(upcoming ? "is-upcoming" : "is-overdue")">Due @(task.Due?.Date == Today.ToDateTime(TimeOnly.MinValue) ? "Today" : Date(task.Due))</span></span><span class="attention-project"><span>@task.ProjectName</span>@if (task.OverrunHours > 0) { <span class="dashboard-badge amber">+@Number(task.OverrunHours)h over plan</span> }</span><small>@(string.IsNullOrWhiteSpace(task.Assignees) ? "Unassigned" : task.Assignees)</small></span>
+                                <span class="attention-content"><span class="attention-top"><strong>@task.Name</strong><span class="attention-timing @(upcoming ? "is-upcoming" : "is-overdue")">Due @(task.Due?.Date == Today.ToDateTime(TimeOnly.MinValue) ? "Today" : Date(task.Due))</span></span><span class="attention-project"><span>@task.ProjectName</span>@if (task.OverrunHours > 0) { <span class="dashboard-badge amber">+@Number(task.OverrunHours)h over plan</span> }</span><small class="attention-assignees"><span class="material-icons" aria-hidden="true">people_outline</span>@(task.AssigneeCount == 0 ? "Unassigned" : task.AssigneeCount == 1 ? "1 member" : $"{task.AssigneeCount} members")</small></span>
                             </a>
                         }
                     }
                     </div>
                 </section>
+            }
             </div>
-            <details class="dashboard-definitions"><summary>How metrics work</summary><p>Completion matches WBS progress: completed tasks divided by all saved tasks, including cancelled and unknown statuses in the denominator. Final delivery uses the latest planned end across non-cancelled phases. Only an assessed, unfinished overdue task enters the overdue list. Missing dates or insufficient status evidence remain unassessed. Effort overruns sum positive phase-level actual-minus-planned hours, independently of lifecycle status; underruns do not offset overruns. The project filter applies to all dashboard sections.</p></details>
+            <details class="dashboard-definitions"><summary>How metrics work</summary><p>Completion matches WBS progress: completed tasks divided by all saved tasks, including cancelled and unknown statuses in the denominator. Final delivery uses the latest planned end across non-cancelled phases. Only an assessed, unfinished overdue task enters the overdue list. Missing dates or insufficient status evidence remain unassessed. Effort overruns sum positive phase-level actual-minus-planned hours, independently of lifecycle status; underruns do not offset overruns. The project filter applies to all dashboard sections. History uses current stored project lifecycle and saved task data; it is not a past status snapshot. The review month changes review dates only.</p></details>
         }
         <section class="dashboard-reviews" aria-labelledby="dashboard-review-title" aria-busy="@(reviewLoading ? "true" : "false")">
             <header class="dashboard-review-heading">

@@ -17,6 +17,17 @@ public partial class TaskDetails
     private List<WBSStaffOptionDTO> staffOptions = [];
     private bool isStartingEdit;
     private bool isSavingRow;
+    private bool taskNameInvalid;
+    private bool focusTaskName;
+    private ElementReference taskNameInput;
+
+    private async Task FocusTaskNameAsync()
+    {
+        if (!focusTaskName || isSavingRow || editDraft == null || !taskPermissions.Edit || editingRow?.Access.CanRenameTask != true) return;
+        focusTaskName = false;
+        try { await taskNameInput.FocusAsync(); }
+        catch (JSDisconnectedException) { }
+    }
     private sealed record RowEditError(string Message, int? PhaseId = null, string? PhaseName = null, string? Property = null);
     private List<RowEditError> editErrors = [];
     private readonly HashSet<int> newPhaseIds = [];
@@ -70,7 +81,7 @@ public partial class TaskDetails
             try
             {
                 var request = WBSRowEditing.CreateRequest(projectId, originalSnapshot, editDraft, newPhaseIds, removedPhaseIds);
-                return editingRow != null && request.Phases.All(p => p.IsRemoved
+                return editingRow != null && (request.TaskName == null || taskPermissions.Edit && editingRow.Access.CanRenameTask) && request.Phases.All(p => p.IsRemoved
                     ? taskPermissions.Delete && editingRow.Access.RemovablePhaseIds.Contains(p.ProjectPhaseId)
                     : taskPermissions.Edit && (p.IsNew ? editingRow.Access.CanAddPhase : editingRow.Access.EditablePhaseIds.Contains(p.ProjectPhaseId)));
             }
@@ -99,7 +110,7 @@ public partial class TaskDetails
         var cancelled = phase.TaskStatus == WBSDefaults.TASK_STATUS_CANCELLED;
         editErrors.RemoveAll(error => error.PhaseId == phaseId && (cancelled || IsCompletionField(error.Property)));
         if (cancelled) { CloseActionTooltip(); return; }
-        editErrors.AddRange(WBSRowEditing.ValidateFields(WBSRowEditing.ReadValues(phase), [])
+        editErrors.AddRange((taskPermissions.PlanningOnly ? WBSRowEditing.ValidatePlanningFields(WBSRowEditing.ReadValues(phase), []) : WBSRowEditing.ValidateFields(WBSRowEditing.ReadValues(phase), []))
             .Where(issue => IsCompletionField(issue.Property))
             .Select(issue => new RowEditError(issue.Message, phaseId, metadata.Name, issue.Property)));
     }
@@ -127,6 +138,7 @@ public partial class TaskDetails
             nameof(WBSTaskDetailDTO.ActualManHour) or nameof(WBSTaskDetailDTO.Remark);
 
     private bool CanEditCell(WBSGridRowDTO row, int index, GridColumn column) =>
+        (!taskPermissions.PlanningOnly || column.Property is not (nameof(WBSTaskDetailDTO.TaskStatus) or nameof(WBSTaskDetailDTO.ActualStartDate) or nameof(WBSTaskDetailDTO.ActualEndDate) or nameof(WBSTaskDetailDTO.ActualManHour))) &&
         taskPermissions.Edit && ReferenceEquals(row, editingRow) && editDraft != null && index >= 0 && index < editDraft.Phases.Count &&
         (CanEditPhase(row, index) || (IsPendingPhase(row, index) && CanAddPhase(row))) &&
         !IsPendingPhaseRemoval(row, index) &&
@@ -236,16 +248,17 @@ public partial class TaskDetails
         WBSRowUpdateRequestDTO request;
         try { request = WBSRowEditing.CreateRequest(projectId, originalSnapshot, editDraft, newPhaseIds, removedPhaseIds); }
         catch (InvalidOperationException ex) { editErrors = [new(ex.Message)]; return; }
+        if (request.TaskName != null && !await CheckTaskPermissionAsync(projectId, "tasks.edit")) return;
         if (request.Phases.Any(p => !p.IsRemoved) && !await CheckTaskPermissionAsync(projectId, "tasks.edit")) return;
         if (request.Phases.Any(p => p.IsRemoved) && !await CheckTaskPermissionAsync(projectId, "tasks.delete")) return;
         foreach (var phase in request.Phases.Where(phase => !phase.IsRemoved))
         {
             var metadata = allWBSPhases.Single(p => p.ProjectPhaseId == phase.ProjectPhaseId);
-            editErrors.AddRange(WBSRowEditing.ValidateFields(phase.Values, metadata.CustomColumns, phase.IsNew)
+            editErrors.AddRange((taskPermissions.PlanningOnly ? WBSRowEditing.ValidatePlanningFields(phase.Values, metadata.CustomColumns, phase.IsNew) : WBSRowEditing.ValidateFields(phase.Values, metadata.CustomColumns, phase.IsNew))
                 .Select(issue => new RowEditError(issue.Message, phase.ProjectPhaseId, metadata.Name, issue.Property)));
         }
         if (editErrors.Count > 0) return;
-        if (request.Phases.Count == 0) { CancelEdit(row); return; }
+        if (request.Phases.Count == 0 && request.TaskName == null) { CancelEdit(row); return; }
         await wbsGrid.UpdateRow(row);
     }
 
@@ -282,6 +295,11 @@ public partial class TaskDetails
                     editDraft.Phases[index] = EmptyPhase(phase);
             }
             row.Phases = editDraft.Phases.Select(p => p.Clone()).ToList();
+            if (request.TaskName != null)
+            {
+                row.TaskName = request.TaskName;
+                foreach (var phase in row.Phases) phase.TaskName = request.TaskName;
+            }
             UpdateSavedProgress(row);
             ClearEditState();
             NotifyTaskMessage(NotificationSeverity.Success, "Row saved", "The task phase changes were saved.", 3000);
@@ -294,6 +312,18 @@ public partial class TaskDetails
                 editErrors = [new(ex.Message)];
                 await wbsGrid.EditRow(row);
             }
+        }
+        catch (ProjectLens.Shared.Constants.WBSRowEditing.DuplicateTaskNameException ex)
+        {
+            taskNameInvalid = true;
+            focusTaskName = true;
+            editErrors = [new(ex.Message)];
+            await wbsGrid.EditRow(row);
+        }
+        catch (WBSRowEditing.LinkedExternalReviewsException ex)
+        {
+            editErrors = [new(ex.Message + " Undo the removal to save your other changes.")];
+            await wbsGrid.EditRow(row);
         }
         catch (Exception ex)
         {
@@ -334,6 +364,8 @@ public partial class TaskDetails
 
     private void ClearEditState()
     {
+        taskNameInvalid = false;
+        focusTaskName = false;
         editingRow = null;
         originalSnapshot = null;
         editDraft = null;

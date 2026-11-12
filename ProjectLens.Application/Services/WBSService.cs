@@ -1,4 +1,4 @@
-﻿using ProjectLens.Application.Interfaces.Repositories;
+using ProjectLens.Application.Interfaces.Repositories;
 using ProjectLens.Application.Interfaces.Services;
 using ProjectLens.Shared.DTOs;
 using System;
@@ -20,11 +20,19 @@ namespace ProjectLens.Application.Services
             _projects = projects;
         }
         public async Task<List<ProjectResponseDto>> GetAccessibleActiveProjectsAsync()
+            => await GetAccessibleProjectsAsync(ProjectLens.Shared.Services.TaskProjectLifecycleView.Active);
+
+        public async Task<ProjectResponseDto?> GetAccessibleProjectAsync(int id)
         {
+            await _authorization.EnsurePermissionAsync(id, "tasks.view");
+            return await _wBSRepository.GetProjectAsync(id);
+        }
+
+        public async Task<List<ProjectResponseDto>> GetAccessibleProjectsAsync(ProjectLens.Shared.Services.TaskProjectLifecycleView view)
+        {
+            if (!Enum.IsDefined(view)) throw new ArgumentOutOfRangeException(nameof(view));
             var teamId = await _authorization.GetProjectSelectionTeamAsync();
-            var projects = teamId.HasValue
-                ? await _wBSRepository.GetActiveProjectsByTeamAsync(teamId.Value)
-                : await _wBSRepository.GetActiveProjectsAsync();
+            var projects = await _wBSRepository.GetProjectsAsync(view, teamId);
             var allowedIds = (await _projects.GetAccessibleIdsAsync("tasks.view", teamId)).ToHashSet();
             return projects.Where(x => allowedIds.Contains(x.Id)).ToList();
         }

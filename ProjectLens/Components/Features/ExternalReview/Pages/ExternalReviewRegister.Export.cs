@@ -27,6 +27,12 @@ public partial class ExternalReviewRegister
             foreach (var id in data.Rows.Select(r => r.ProjectId).Distinct())
                 if (!(await Service.GetPermissionsAsync(id, cancellationToken)).View)
                     throw new UnauthorizedAccessException("Review access changed. Refresh the page before exporting again.");
+            if (filter.Lifecycle.HasValue || filter.Scope.HasValue)
+            {
+                var allowed = await Service.GetAccessAsync(cancellationToken, filter.Lifecycle, filter.Scope);
+                if (data.Rows.Any(r => !allowed.Projects.Any(p => p.Id == r.ProjectId)))
+                    throw new UnauthorizedAccessException("Project lifecycle changed. Refresh before exporting again.");
+            }
             cancellationToken.ThrowIfCancellationRequested();
             using var reference = new DotNetStreamReference(stream);
             await ExportJs.InvokeVoidAsync("projectLensUi.downloadExcel", cancellationToken, ExternalReviewExcelExporter.FileName(data), reference);

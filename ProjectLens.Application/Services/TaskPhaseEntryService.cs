@@ -1,10 +1,12 @@
-﻿using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore;
 using ProjectLens.Application.Interfaces.Repositories;
 using ProjectLens.Application.Interfaces.Services;
 using ProjectLens.Domain.Entities;
 using ProjectLens.Shared.DTOs;
 using ProjectLens.Shared.Constants;
 using ProjectLens.Infrastructure;
+using ProjectLens.Application.Repositories;
+using ProjectLens.Shared.Services;
 
 namespace ProjectLens.Application.Services
 {
@@ -49,6 +51,15 @@ namespace ProjectLens.Application.Services
 
                 try
                 {
+                    var lifecycle = await TaskLifecycleGuard.LockEditableAsync(context, dto.ProjectId);
+                    await _authorization.EnsurePermissionAsync(dto.ProjectId, "tasks.create");
+                    if (TaskProjectLifecycleRules.IsPreparation(lifecycle.Status, lifecycle.IsActive))
+                        foreach (var phase in includedPhases)
+                            TaskLifecycleGuard.CheckExecution(new WBSPhaseValuesDTO
+                            {
+                                TaskStatus = phase.TaskStatus, ActualStartDate = phase.ActualStartDate,
+                                ActualEndDate = phase.ActualEndDate, ActualManHour = phase.ActualManHours
+                            }, null);
                     var phaseIds = includedPhases.Select(phase => phase.ProjectPhaseId).ToList();
                     if (phaseIds.Count == 0 || phaseIds.Distinct().Count() != phaseIds.Count ||
                         await context.ProjectPhases.CountAsync(phase => phase.ProjectId == dto.ProjectId && phaseIds.Contains(phase.Id)) != phaseIds.Count)
@@ -69,6 +80,7 @@ namespace ProjectLens.Application.Services
                     if (validStaff != selectedStaff.Count)
                         throw new ArgumentException("Assignees and reviewers must be current project members.", nameof(dto));
                     // 1. CREATE TASK
+                    await TaskMutationGuard.EnsureUniqueTaskNameAsync(context, dto.ProjectId, dto.Name);
 
                     var task = new Tasks
                     {

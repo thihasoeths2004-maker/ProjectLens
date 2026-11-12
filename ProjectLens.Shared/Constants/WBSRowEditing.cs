@@ -4,6 +4,15 @@ namespace ProjectLens.Shared.Constants;
 
 public static class WBSRowEditing
 {
+    public sealed class LinkedExternalReviewsException(bool wholeTask, Exception? innerException = null)
+        : InvalidOperationException(wholeTask
+            ? "This task can’t be deleted because it has linked external reviews."
+            : "A task phase can’t be removed because it has linked external reviews.",
+            innerException);
+
+    public sealed class DuplicateTaskNameException() : InvalidOperationException(
+        "A task with this name already exists in this project. Enter a different task name.");
+
     public static WBSPhaseValuesDTO ReadValues(WBSTaskDetailDTO phase, bool includeHidden = false) => new()
     {
         AssigneeId = phase.AssigneeId,
@@ -36,6 +45,14 @@ public static class WBSRowEditing
         if (newPhaseIds?.Any(id => removedPhaseIds?.Contains(id) == true) == true)
             throw new InvalidOperationException("A phase cannot be added and removed in the same save.");
         var request = new WBSRowUpdateRequestDTO { ProjectId = projectId, TaskId = original.TaskId };
+        var originalName = original.TaskName ?? original.Phases.FirstOrDefault()?.TaskName;
+        var desiredName = draft.TaskName ?? draft.Phases.FirstOrDefault()?.TaskName;
+        if (originalName != desiredName)
+        {
+            if (string.IsNullOrWhiteSpace(desiredName)) throw new InvalidOperationException("Task name is required.");
+            request.OriginalTaskName = originalName;
+            request.TaskName = desiredName.Trim();
+        }
         for (var i = 0; i < original.Phases.Count; i++)
         {
             var before = original.Phases[i];
@@ -68,6 +85,17 @@ public static class WBSRowEditing
 
     public static List<string> Validate(WBSPhaseValuesDTO values, IEnumerable<WBSPhaseCustomColumnDto> fields, bool includeHidden = false) =>
         ValidateFields(values, fields, includeHidden).Select(issue => issue.Message).ToList();
+
+    // Validate planning without requiring repairs to imported execution history.
+    // Only this validation copy is changed; saved and requested actuals stay intact.
+    public static List<ValidationIssue> ValidatePlanningFields(WBSPhaseValuesDTO values, IEnumerable<WBSPhaseCustomColumnDto> fields, bool includeHidden = false) =>
+        ValidateFields(new()
+        {
+            AssigneeId = values.AssigneeId, InternalReviewerId = values.InternalReviewerId,
+            PlanStartDate = values.PlanStartDate, PlanEndDate = values.PlanEndDate, PlanManHour = values.PlanManHour,
+            TaskStatus = values.TaskStatus == WBSDefaults.TASK_STATUS_CANCELLED ? WBSDefaults.TASK_STATUS_CANCELLED : WBSDefaults.TASK_STATUS_NOT_STARTED,
+            Remark = values.Remark, CustomValues = values.CustomValues
+        }, fields, includeHidden);
 
     // Field properties are editor keys, not display labels (which may repeat).
     public sealed record ValidationIssue(string Message, string? Property = null);

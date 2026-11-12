@@ -15,13 +15,14 @@ public sealed partial class ExternalReviewService(IDbContextFactory<ApplicationD
 {
     private DateOnly Today => ExternalReviewRules.Today(clock.GetUtcNow());
 
-    public async Task<ExternalReviewAccess> GetAccessAsync(CancellationToken cancellationToken = default)
+    public async Task<ExternalReviewAccess> GetAccessAsync(CancellationToken cancellationToken = default, ProjectLifecycleView? lifecycle = null, ExternalReviewScope? reviewScope = null)
     {
         var actor = await ActorAsync();
         var admin = await permissions.IsAdministratorAsync(actor, cancellationToken);
         await using var db = await factory.CreateDbContextAsync(cancellationToken);
         var query = await ViewableProjectsAsync(db, actor, admin, cancellationToken);
-        var projects = await query.OrderBy(p => p.Name).Select(p => new ExternalReviewProject(p.Id, p.Name, p.TeamId)).ToListAsync(cancellationToken);
+        query = ApplyScope(query, lifecycle, reviewScope);
+        var projects = await query.OrderBy(p => p.Name).ThenBy(p => p.Id).Select(p => new ExternalReviewProject(p.Id, p.Name, p.TeamId)).ToListAsync(cancellationToken);
         return new(admin, projects);
     }
 
@@ -43,14 +44,16 @@ public sealed partial class ExternalReviewService(IDbContextFactory<ApplicationD
         catch (UnauthorizedAccessException) { return ExternalReviewPermissions.None; }
     }
 
-    public async Task<ExternalReviewLookups> GetLookupsAsync(int projectId, CancellationToken cancellationToken = default)
+    public async Task<ExternalReviewLookups> GetLookupsAsync(int projectId, CancellationToken cancellationToken = default, ProjectLifecycleView? lifecycle = null, ExternalReviewScope? reviewScope = null)
     {
         await using var db = await factory.CreateDbContextAsync(cancellationToken);
         var actor = await AuthorizeAsync(db, projectId, ExternalReviewRules.View, cancellationToken);
+        if (projectId != 0 && !await ApplyScope(db.Projects, lifecycle, reviewScope).AnyAsync(p => p.Id == projectId, cancellationToken)) throw Denied();
         var phases = await PhaseOptions(db).ToListAsync(cancellationToken);
         var categories = await CategoryOptions(db).ToListAsync(cancellationToken);
         var scope = projectId == 0 ? await ViewableProjectsAsync(db, actor,
             await permissions.IsAdministratorAsync(actor, cancellationToken), cancellationToken) : null;
+        if (scope != null) scope = ApplyScope(scope, lifecycle, reviewScope);
         var children = await ReadChildrenAsync(db, projectId, cancellationToken, scope);
         if (projectId == 0) return new(phases, categories, children, [], []);
         var tasks = await db.TaskDetails.AsNoTracking().Where(t => t.ProjectPhase.ProjectId == projectId)
@@ -94,7 +97,10 @@ public sealed partial class ExternalReviewService(IDbContextFactory<ApplicationD
     private async Task<IReadOnlyDictionary<int, ExternalReviewPermissions>> ProjectPermissionsAsync(ApplicationDbContext db, int actor, bool admin,
         IReadOnlyList<ExternalReviewProject> projects, CancellationToken ct)
     {
-        if (admin) return projects.ToDictionary(p => p.Id, _ => new ExternalReviewPermissions(true, true, true, true, true, true));
+        var ids = projects.Select(p => p.Id).ToArray();
+        var writable = await ApplyScope(db.Projects.Where(p => ids.Contains(p.Id)), null, ExternalReviewScope.Working).Select(p => p.Id).ToListAsync(ct);
+        const string locked = "Project status makes reviews and project phase mappings read-only.";
+        if (admin) return projects.ToDictionary(p => p.Id, p => new ExternalReviewPermissions(true, writable.Contains(p.Id), writable.Contains(p.Id), writable.Contains(p.Id), true, true, writable.Contains(p.Id), writable.Contains(p.Id) ? null : locked));
         // Resolve each action once for the complete scope rather than querying each grid row.
         async Task<HashSet<int>> Allowed(string key) =>
             (await permissions.GetAccessibleProjectIdsAsync(actor, key, cancellationToken: ct)).ToHashSet();
@@ -104,7 +110,7 @@ public sealed partial class ExternalReviewService(IDbContextFactory<ApplicationD
         var delete = await Allowed(ExternalReviewRules.Delete);
         var setup = await Allowed(ExternalReviewRules.Setup);
         return projects.ToDictionary(p => p.Id, p => view.Contains(p.Id)
-            ? new ExternalReviewPermissions(true, add.Contains(p.Id), edit.Contains(p.Id), delete.Contains(p.Id), setup.Contains(p.Id))
+            ? new ExternalReviewPermissions(true, writable.Contains(p.Id) && add.Contains(p.Id), writable.Contains(p.Id) && edit.Contains(p.Id), writable.Contains(p.Id) && delete.Contains(p.Id), writable.Contains(p.Id) && setup.Contains(p.Id), false, writable.Contains(p.Id) && setup.Contains(p.Id), writable.Contains(p.Id) ? null : locked)
             : ExternalReviewPermissions.None);
     }
 
@@ -114,15 +120,16 @@ public sealed partial class ExternalReviewService(IDbContextFactory<ApplicationD
         var admin = await permissions.IsAdministratorAsync(actor, ct);
         if (projectId == 0)
         {
+            if (admin && (permission == ExternalReviewRules.View || permission == ExternalReviewRules.Setup)) return actor;
             if (permission != ExternalReviewRules.View || !await (await ViewableProjectsAsync(db, actor, admin, ct)).AnyAsync(ct)) throw Denied();
             return actor;
         }
         var team = await db.Projects.AsNoTracking().Where(p => p.Id == projectId).Select(p => (int?)p.TeamId).SingleOrDefaultAsync(ct);
         if (team is null) throw Denied();
-        if (admin) return actor;
-        if (!await permissions.HasProjectPermissionAsync(actor, ExternalReviewRules.View, projectId, ct) ||
+        if (!admin && (!await permissions.HasProjectPermissionAsync(actor, ExternalReviewRules.View, projectId, ct) ||
             (permission != ExternalReviewRules.View &&
-                !await permissions.HasProjectPermissionAsync(actor, permission, projectId, ct))) throw Denied();
+                !await permissions.HasProjectPermissionAsync(actor, permission, projectId, ct)))) throw Denied();
+        if (permission is ExternalReviewRules.Add or ExternalReviewRules.Edit or ExternalReviewRules.Delete) await RequireWritableProjectAsync(db, projectId, ct);
         return actor;
     }
 

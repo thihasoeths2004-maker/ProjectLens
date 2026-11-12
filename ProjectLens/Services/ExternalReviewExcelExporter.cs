@@ -10,10 +10,11 @@ public static class ExternalReviewExcelExporter
 {
     public const string ResourceName = "ProjectLens.Resources.Excel.ExternalReviewDefault.xlsx";
     public const string DataTableName = "ReviewData";
+    private const string PrimaryCategoryColumn = "Review category — Primary";
     public static readonly IReadOnlyList<string> Columns = Array.AsReadOnly(new[]
     {
         "Team", "Project", "Review No", "Review date", "Standard review phase", "Project phase",
-        "Task / program", "Responsible member", "Review category — Japanese", "Review category — English",
+        "Task / program", "Responsible member", PrimaryCategoryColumn, "Review category — Secondary",
         "Review", "Remark", "Review ID", "Review count", "Review month", "Review week start", "Task detail ID"
     });
     public static readonly IReadOnlyList<string> Sheets = Array.AsReadOnly(new[]
@@ -110,7 +111,7 @@ public static class ExternalReviewExcelExporter
         {
             var pivots = book.Worksheet(sheetName).PivotTables.ToArray();
             string[] rowFields = sheetName == "Standard review phase pivot" ? ["Standard review phase"]
-                : ["Standard review phase", "Review category — Japanese"];
+                : ["Standard review phase", PrimaryCategoryColumn];
             string[] reportFilters = sheetName == "Category pivot" ? ["Project", "Responsible member"] : ["Team", "Project"];
             if (pivots.Length != 1 || pivots[0].Values.Count() != 1 ||
                 !ReferenceEquals(pivots[0].PivotCache, book.PivotCaches.Single()) ||

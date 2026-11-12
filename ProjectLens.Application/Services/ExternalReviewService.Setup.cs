@@ -153,8 +153,9 @@ public sealed partial class ExternalReviewService
         return await strategyDb.Database.CreateExecutionStrategy().ExecuteAsync(async () =>
         {
             await using var db = await factory.CreateDbContextAsync(cancellationToken);
+            await using var transaction = await db.Database.BeginTransactionAsync(System.Data.IsolationLevel.RepeatableRead, cancellationToken);
             var actor = await AuthorizeAsync(db, projectId, ExternalReviewRules.Setup, cancellationToken);
-            await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
+            await RequireWritableProjectAsync(db, projectId, cancellationToken);
             if (!await db.Projects.AnyAsync(p => p.Id == projectId, cancellationToken) ||
                 await db.ProjectPhases.CountAsync(p => p.ProjectId == projectId && childIds.Contains(p.Id), cancellationToken) != requests.Length)
                 throw new InvalidOperationException("Choose project phases belonging to this project.");
@@ -213,9 +214,9 @@ public sealed partial class ExternalReviewService
             throw new InvalidOperationException("Choose an active standard review phase.");
         var entity = category ?? new ExternalReviewPhaseCategory { ReviewPhaseId = request.ReviewPhaseId, CreatedById = actor };
         entity.Code = CategoryInput(ExternalReviewCategoryField.Code, () => Required(request.Code, 50, "Category code"));
-        entity.NameJa = CategoryInput(ExternalReviewCategoryField.NameJa, () => Required(request.NameJa, 200, "Japanese category name"));
-        if (entity.Code.Any(c => c > 127)) throw new ExternalReviewCategoryValidationException(ExternalReviewCategoryField.Code, "Use an ASCII category code; Japanese belongs in the display name.");
-        entity.NameEn = CategoryInput(ExternalReviewCategoryField.NameEn, () => Optional(request.NameEn, 300, "English category name"));
+        entity.NameJa = CategoryInput(ExternalReviewCategoryField.PrimaryName, () => Required(request.PrimaryName, 200, "Primary category name"));
+        if (entity.Code.Any(c => c > 127)) throw new ExternalReviewCategoryValidationException(ExternalReviewCategoryField.Code, "Use only ASCII characters in the category code.");
+        entity.NameEn = CategoryInput(ExternalReviewCategoryField.SecondaryName, () => Optional(request.SecondaryName, 300, "Secondary category name"));
         entity.SortOrder = request.SortOrder; entity.IsActive = request.IsActive;
         await ValidateCategoryUniquenessAsync(db, entity, cancellationToken);
         if (category is null) db.Add(entity);
@@ -225,7 +226,7 @@ public sealed partial class ExternalReviewService
         {
             // A concurrent insert may win after preflight. Identify the conflicting field using saved data.
             await ValidateCategoryUniquenessAsync(db, entity, cancellationToken);
-            throw new InvalidOperationException("This category code or Japanese name already exists under the standard review phase.", ex);
+            throw new InvalidOperationException("This category code or primary name already exists under the standard review phase.", ex);
         }
     }
 
@@ -242,6 +243,6 @@ public sealed partial class ExternalReviewService
         if (await others.AnyAsync(c => c.Code == category.Code, cancellationToken))
             throw new ExternalReviewCategoryValidationException(ExternalReviewCategoryField.Code, "This category code already exists under the standard review phase.");
         if (await others.AnyAsync(c => c.NameJa == category.NameJa, cancellationToken))
-            throw new ExternalReviewCategoryValidationException(ExternalReviewCategoryField.NameJa, "This Japanese name already exists under the standard review phase.");
+            throw new ExternalReviewCategoryValidationException(ExternalReviewCategoryField.PrimaryName, "This primary name already exists under the standard review phase.");
     }
 }

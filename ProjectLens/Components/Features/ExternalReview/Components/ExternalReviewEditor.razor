@@ -117,7 +117,7 @@
         // Label the existing inactive category without offering it for new findings.
         Categories = Lookups.Categories
             .Where(c => c.ReviewPhaseId == model.ReviewPhaseId && (c.IsActive || c.Id == Original?.ReviewPhaseCategoryId))
-            .Select(c => new CategoryChoice(c.Id, c.IsActive ? c.NameJa : $"{c.NameJa} (Inactive)"))
+            .Select(c => new CategoryChoice(c.Id, c.IsActive ? c.PrimaryName : $"{c.PrimaryName} (Inactive)"))
             .ToList();
     }
     private void MotherChanged()
@@ -165,6 +165,7 @@
         {
             var saved = await Service.SaveAsync(model.Request(ProjectId, Original));
             await OnSaved.InvokeAsync(saved);
+            if (another && !(await Service.GetPermissionsAsync(ProjectId)).Add) { Dialogs.Close(true); return; }
             if (another) { model.ReviewNo = ""; model.ReviewPoint = model.Remark = null; editContext.MarkAsUnmodified(); focusReviewNumber = true; }
             else Dialogs.Close(true);
         }

@@ -17,7 +17,7 @@ public sealed class ExternalReviewBreakdownData
                 new(phase.Id, null, phase.Name, null, null, phase.IsActive,
                     summary.Periods.Select(period => period.MotherCounts.GetValueOrDefault(phase.Id)).ToArray()),
                 categories[phase.Id].OrderBy(category => category.SortOrder).ThenBy(category => category.Code).ThenBy(category => category.Id)
-                    .Select(category => new ExternalReviewBreakdownRow(phase.Id, category.Id, category.NameJa, category.NameEn,
+                    .Select(category => new ExternalReviewBreakdownRow(phase.Id, category.Id, category.PrimaryName, category.SecondaryName,
                         category.Code, category.IsActive,
                         summary.Periods.Select(period => period.CategoryCounts.GetValueOrDefault(category.Id)).ToArray())).ToArray()))
             .ToArray();

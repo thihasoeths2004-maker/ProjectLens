@@ -2,6 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using ProjectLens.Application.Interfaces.Services;
 using ProjectLens.Domain.Entities;
 using ProjectLens.Infrastructure;
+using ProjectLens.Shared.Constants;
 
 namespace ProjectLens.Application.Repositories;
 
@@ -33,7 +34,9 @@ internal static class TaskDetailMutationWriter
             var phaseId = adding ? requested!.ProjectPhaseId : identity!.ProjectPhaseId;
             var projectId = await db.ProjectPhases.Where(p => p.Id == phaseId).Select(p => (int?)p.ProjectId).SingleOrDefaultAsync()
                 ?? throw new InvalidOperationException("The task phase no longer exists.");
-            var scope = await authorization.GetMutationScopeAsync(projectId);
+            var lifecycle = await TaskLifecycleGuard.LockEditableAsync(db, projectId);
+            var scope = await authorization.GetMutationScopeAsync(db, projectId);
+            var planningOnly = ProjectLens.Shared.Services.TaskProjectLifecycleRules.IsPreparation(lifecycle.Status, lifecycle.IsActive);
             TaskDetail entity;
             if (adding)
             {
@@ -54,6 +57,9 @@ internal static class TaskDetailMutationWriter
                 if (await db.TaskDetails.AnyAsync(d => d.TaskId == taskId && d.ProjectPhaseId == phaseId))
                     throw new InvalidOperationException("This task phase already exists. Refresh and try again.");
                 entity = new TaskDetail();
+                var taskName = await db.Tasks.Where(t => t.Id == taskId).Select(t => t.Name).SingleAsync();
+                await TaskMutationGuard.EnsureUniqueTaskNameAsync(db, projectId, taskName, taskId);
+                if (planningOnly) TaskLifecycleGuard.CheckExecution(requested!, null);
                 // Scalar values only: caller-supplied navigation graphs cannot update other rows.
                 db.Entry(entity).CurrentValues.SetValues(requested!);
                 db.TaskDetails.Add(entity);
@@ -65,6 +71,7 @@ internal static class TaskDetailMutationWriter
                 if ((deleteId.HasValue ? !scope.Delete : !scope.Edit) || !scope.Owns(entity.StaffId)) throw TaskMutationGuard.Denied();
                 if (deleteId.HasValue)
                 {
+                    await TaskMutationGuard.EnsureNoLinkedReviewsAsync(db, [entity.Id]);
                     if (await db.TaskDetails.CountAsync(d => d.TaskId == taskId && d.ProjectPhase.ProjectId == projectId) <= 1)
                         throw new InvalidOperationException("Keep at least one phase for this task, or use Remove task.");
                     var values = await db.TaskCustomValues.Where(v => v.TaskId == taskId && v.CustomField.ProjectPhaseId == phaseId).ToListAsync();
@@ -74,10 +81,15 @@ internal static class TaskDetailMutationWriter
                 else
                 {
                     if (requested!.TaskId != taskId || requested.ProjectPhaseId != phaseId) throw TaskMutationGuard.Denied();
+                    if (planningOnly) TaskLifecycleGuard.CheckExecution(requested, entity);
                     db.Entry(entity).CurrentValues.SetValues(requested);
                 }
             }
-            await db.SaveChangesAsync();
+            try { await db.SaveChangesAsync(); }
+            catch (DbUpdateException ex) when (deleteId.HasValue && TaskMutationGuard.IsLinkedReviewConstraintViolation(ex))
+            {
+                throw new WBSRowEditing.LinkedExternalReviewsException(wholeTask: false, innerException: ex);
+            }
             if (adding) attemptedCreationId = entity.Id;
             await transaction.CommitAsync();
             savedId = entity.Id;

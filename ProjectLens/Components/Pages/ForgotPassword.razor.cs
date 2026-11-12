@@ -47,6 +47,7 @@ public partial class ForgotPassword : IAsyncDisposable
             try
             {
                 module = await JS.InvokeAsync<IJSObjectReference>("import", "./Components/Pages/ForgotPassword.razor.js");
+                await module.InvokeVoidAsync("initializeOtp", card);
                 if (Available)
                 {
                     var state = await module.InvokeAsync<BrowserResult>("getState");

@@ -1,10 +1,12 @@
+using ProjectLens.Shared.Services;
 namespace ProjectLens.Shared.DTOs;
 
 // Keep report filters and write requests independent of tracked database entities.
 public enum ExternalReviewInterval { Monthly, Weekly }
+public enum ExternalReviewScope { Working, History, Preparation }
 public sealed record ExternalReviewProject(int Id, string Name, int TeamId);
 public sealed record ExternalReviewAccess(bool IsAdministrator, IReadOnlyList<ExternalReviewProject> Projects);
-public sealed record ExternalReviewPermissions(bool View, bool Add, bool Edit, bool Delete, bool Setup = false, bool ManageCategories = false)
+public sealed record ExternalReviewPermissions(bool View, bool Add, bool Edit, bool Delete, bool Setup = false, bool ManageCategories = false, bool ManageMappings = false, string? ReadOnlyReason = null)
 {
     public static ExternalReviewPermissions None { get; } = new(false, false, false, false);
 }
@@ -14,8 +16,8 @@ public sealed record ExternalReviewPhaseSave(int? Id, string Code, string Name, 
     int SortOrder, bool IsActive, string? Color, byte[] RowVersion);
 public sealed record ExternalReviewPhaseOrderSave(int Id, byte[] RowVersion);
 public sealed record ExternalReviewCategoryOrderSave(int Id, byte[] RowVersion);
-public sealed record ExternalReviewCategoryOption(int Id, int ReviewPhaseId, string Code, string NameJa,
-    string? NameEn, int SortOrder, bool IsActive, byte[] RowVersion);
+public sealed record ExternalReviewCategoryOption(int Id, int ReviewPhaseId, string Code, string PrimaryName,
+    string? SecondaryName, int SortOrder, bool IsActive, byte[] RowVersion);
 public sealed record ExternalReviewChildOption(int Id, string Name, int? ReviewPhaseId, byte[] RowVersion, int FindingCount = 0);
 public sealed record ExternalReviewMappingSave(int ProjectPhaseId, int? ReviewPhaseId, byte[] RowVersion);
 public sealed record ExternalReviewTaskOption(int Id, string Name, int ProjectPhaseId, int? StaffId);
@@ -32,7 +34,7 @@ public sealed record ExternalReviewFindingActions(bool Edit, bool Delete)
 }
 public sealed record ExternalReviewDrill(DateOnly Start, DateOnly End, int? ReviewPhaseId = null, int? CategoryId = null);
 public sealed record ExternalReviewFilter(int ProjectId, DateOnly Start, DateOnly End,
-    int? ReviewPhaseId = null, int? ProjectPhaseId = null, string Search = "", ExternalReviewDrill? Drill = null);
+    int? ReviewPhaseId = null, int? ProjectPhaseId = null, string Search = "", ExternalReviewDrill? Drill = null, ProjectLifecycleView? Lifecycle = null, ExternalReviewScope? Scope = null);
 // Keep the server sort contract independent of Radzen and limited to supported group columns.
 public enum ExternalReviewGroupSort { ReviewDate, ProjectName, TaskName, ChildPhaseName, Total }
 public enum ExternalReviewFindingSort { ReviewNo, ReviewDate, TaskName, ChildPhaseName, CategoryJa, ReviewPoint, Remark }
@@ -74,5 +76,5 @@ public sealed record ExternalReviewPeriod(DateOnly Start, DateOnly End, string L
 public sealed record ExternalReviewSummary(int Total, int TaskCount, int MemberCount, ExternalReviewInterval Interval,
     IReadOnlyList<ExternalReviewPeriod> Periods, IReadOnlyList<ExternalReviewPhaseOption> Phases,
     IReadOnlyList<ExternalReviewCategoryOption> Categories);
-public sealed record ExternalReviewCategorySave(int? Id, int ReviewPhaseId, string Code, string NameJa,
-    string? NameEn, int SortOrder, bool IsActive, byte[] RowVersion);
+public sealed record ExternalReviewCategorySave(int? Id, int ReviewPhaseId, string Code, string PrimaryName,
+    string? SecondaryName, int SortOrder, bool IsActive, byte[] RowVersion);
