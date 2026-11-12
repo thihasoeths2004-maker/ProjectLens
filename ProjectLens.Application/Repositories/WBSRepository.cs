@@ -483,7 +483,7 @@ namespace ProjectLens.Application.Repositories
                 })
                 .ToListAsync();
         }
-        private Task<List<ProjectResponseDto>> GetActiveProjectsAsync(int? teamId) =>
-            GetProjectsAsync(ProjectLens.Shared.Services.TaskProjectLifecycleView.Active, teamId);
+       // private Task<List<ProjectResponseDto>> GetActiveProjectsAsync(int? teamId) =>
+           // GetProjectsAsync(ProjectLens.Shared.Services.TaskProjectLifecycleView.Active, teamId);
     }
 }
