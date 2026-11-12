@@ -34,7 +34,7 @@ else
     else if (step == 1)
     {
         <p>Confirm the standard columns once per phase layout. Your selections apply to every task using that layout.</p>
-        <p class="holiday-help">If a match is wrong, choose Change to select another Excel column. This selects a source column, not a member or a new value. You can edit individual values later in the preview.</p>
+        <p class="holiday-help">If a match is wrong, choose Change to select another Excel column. This selects a source column, not a member or a new value. Ignore moves a source column to dynamic fields under its Excel name. You can ignore it again there to exclude it completely. You can edit individual values later in the preview.</p>
         @foreach (var layout in draft.StandardLayouts)
         {
             var row = layout.Sample;
@@ -65,7 +65,10 @@ else
                             </div>
                             <strong role="cell">@field.Value</strong>
                             <span class="wi-sample" role="cell">@(string.IsNullOrWhiteSpace(mapped) ? WbsStandardColumns.CurrentValue(row, field.Key) : WbsStandardColumns.SourceValue(row, field.Key))</span>
-                            <button type="button" class="holiday-button" @onclick="() => ChangeMapping(row, field.Key)">@(editing ? "Done" : "Change")</button>
+                                                        <div class="wi-mapping-actions">
+                                <button type="button" class="holiday-button" @onclick="() => ChangeMapping(row, field.Key)">@(editing ? "Done" : "Change")</button>
+                                <button type="button" class="holiday-button" disabled="@string.IsNullOrWhiteSpace(mapped)" title="Move this Excel column to dynamic fields" @onclick="() => WbsStandardColumns.MoveToCustom(draft, layout, field.Key)">Ignore</button>
+                            </div>
                         </div>
                     }
                 </div>
@@ -107,6 +110,7 @@ else
                     <div class="wi-grid">
                         <div>
                             <label class="wi-check"><input type="checkbox" @bind="pair.Value.Include" />Excel: @pair.Key</label>
+                            <button type="button" class="holiday-button" @onclick="() => pair.Value.Include = !pair.Value.Include">@(pair.Value.Include ? "Ignore" : "Include again")</button>
                             <small class="holiday-help d-block">Phases: @string.Join(", ", draft.Rows.Where(r => r.Custom.ContainsKey(pair.Key)).Select(r => PhaseLabel(r.Phase)).Distinct())</small>
                         </div>
                         <label>ProjectLens field name<input class="holiday-input" @bind="pair.Value.Name" /></label>

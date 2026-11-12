@@ -1,65 +1,73 @@
-﻿using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore;
 using ProjectLens.Application.Interfaces.Repositories;
 using ProjectLens.Domain.Entities;
 using ProjectLens.Infrastructure;
-using System;
-using System.Collections.Generic;
-using System.Text;
 
-namespace ProjectLens.Application.Repositories
-{
-    public class MemberAssignedProjectRepository
+namespace ProjectLens.Application.Repositories;
+
+public class MemberAssignedProjectRepository(IDbContextFactory<ApplicationDbContext> factory)
     : IMemberAssignedProjectRepository
+{
+    public Task AddAsync(MemberAssignedProject member) => ChangeAsync(member.ProjectId, member.StaffId, async db =>
     {
-        private readonly IDbContextFactory<ApplicationDbContext> _factory;
-
-
-        public MemberAssignedProjectRepository(
-            IDbContextFactory<ApplicationDbContext> factory)
+        var assignments = await db.MemberAssignedProjects
+            .Where(x => x.ProjectId == member.ProjectId && x.StaffId == member.StaffId)
+            .OrderByDescending(x => x.IsCurrent && x.EndDate == null)
+            .ThenByDescending(x => x.StartDate).ThenByDescending(x => x.Id).ToListAsync();
+        var assignment = assignments.FirstOrDefault();
+        if (assignment is null)
         {
-            _factory = factory;
+            db.MemberAssignedProjects.Add(new MemberAssignedProject
+            {
+                ProjectId = member.ProjectId, StaffId = member.StaffId, AssignedById = member.AssignedById,
+                StartDate = member.StartDate, CreatedDate = member.CreatedDate, IsCurrent = true
+            });
         }
-
-
-        public async Task AddAsync(MemberAssignedProject member)
+        else if (!assignment.IsCurrent || assignment.EndDate.HasValue)
         {
-            await using var context =
-                await _factory.CreateDbContextAsync();
-
-            await context.MemberAssignedProjects.AddAsync(member);
-
-            await context.SaveChangesAsync();
+            assignment.IsCurrent = true;
+            assignment.EndDate = null;
+            assignment.StartDate = member.StartDate;
+            assignment.AssignedById = member.AssignedById;
         }
-
-
-        public async Task SaveChangesAsync()
+        // Preserve legacy rows/task references, but allow only one current assignment.
+        foreach (var duplicate in assignments.Skip(1))
         {
-            await using var context =
-                await _factory.CreateDbContextAsync();
-
-            await context.SaveChangesAsync();
+            duplicate.IsCurrent = false;
+            duplicate.EndDate ??= member.StartDate;
         }
+    });
 
-        public async Task EndAssignmentAsync(
-    int projectId,
-    int staffId,
-    DateOnly endDate)
+    public Task EndAssignmentAsync(int projectId, int staffId, DateOnly endDate) => ChangeAsync(projectId, staffId, async db =>
+    {
+        var assignments = await db.MemberAssignedProjects
+            .Where(x => x.ProjectId == projectId && x.StaffId == staffId && (x.IsCurrent || x.EndDate == null))
+            .ToListAsync();
+        foreach (var assignment in assignments)
         {
-            await using var context =
-                await _factory.CreateDbContextAsync();
-
-            var assignment = await context.MemberAssignedProjects
-                .FirstOrDefaultAsync(x =>
-                    x.ProjectId == projectId &&
-                    x.StaffId == staffId &&
-                    x.EndDate == null);
-
-            if (assignment is null)
-                return;
-
             assignment.EndDate = endDate;
-
-            await context.SaveChangesAsync();
+            assignment.IsCurrent = false;
         }
+    });
+
+    private async Task ChangeAsync(int projectId, int staffId, Func<ApplicationDbContext, Task> change)
+    {
+        await using var coordinator = await factory.CreateDbContextAsync();
+        await coordinator.Database.CreateExecutionStrategy().ExecuteAsync(async () =>
+        {
+            await using var db = await factory.CreateDbContextAsync();
+            await using var transaction = await db.Database.BeginTransactionAsync();
+            var resource = $"ProjectLens.ProjectMember:{projectId}:{staffId}";
+            await db.Database.ExecuteSqlInterpolatedAsync($"DECLARE @result int; EXEC @result = sp_getapplock @Resource={resource}, @LockMode='Exclusive', @LockOwner='Transaction', @LockTimeout=15000; IF @result < 0 THROW 51000, 'Project membership is busy. Please retry.', 1;");
+            await change(db);
+            await db.SaveChangesAsync();
+            await transaction.CommitAsync();
+        });
+    }
+
+    public async Task SaveChangesAsync()
+    {
+        await using var db = await factory.CreateDbContextAsync();
+        await db.SaveChangesAsync();
     }
 }

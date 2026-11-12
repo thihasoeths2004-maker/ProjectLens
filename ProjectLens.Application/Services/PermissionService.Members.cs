@@ -53,7 +53,7 @@ public sealed partial class PermissionService
         var today = DateOnly.FromDateTime(DateTime.Today);
         return db.Projects.AsNoTracking().Where(p => p.TeamId == teamId && memberIds.Count > 0 &&
             db.MemberAssignedProjects.Where(a => a.ProjectId == p.Id && memberIds.Contains(a.StaffId) &&
-                a.StartDate <= today && (a.EndDate == null || a.EndDate >= today)).Select(a => a.StaffId).Distinct().Count() == memberIds.Count);
+                a.IsCurrent && a.StartDate <= today && a.EndDate == null).Select(a => a.StaffId).Distinct().Count() == memberIds.Count);
     }
 
     private static async Task ValidateProjectsAsync(ApplicationDbContext db, int actorId, int teamId, HashSet<int> members, HashSet<int> projects)
@@ -163,7 +163,7 @@ public sealed partial class PermissionService
         return db.Projects.AsNoTracking().Where(p =>
             db.RoleTeamPermissions.Any(parent => parent.StaffId == null && parent.ProjectId == null && !parent.IsDelegated && parent.TeamId == p.TeamId &&
                 parent.Role.Name == PermissionScope.ProjectManagerRole && parent.Permission.Key == "projects.view") &&
-            db.MemberAssignedProjects.Any(a => a.StaffId == staffId && a.ProjectId == p.Id && a.StartDate <= today && (a.EndDate == null || a.EndDate >= today)) &&
+            db.MemberAssignedProjects.Any(a => a.StaffId == staffId && a.ProjectId == p.Id && a.IsCurrent && a.StartDate <= today && a.EndDate == null) &&
             db.TeamMembers.Any(m => m.StaffId == staffId && m.IsCurrent && m.TeamId == p.TeamId &&
                 features.Any(g => g.StaffId == staffId && g.RoleId == m.RoleId && g.TeamId == p.TeamId && g.ProjectId == p.Id && g.Permission.Key == key) &&
                 (!task || features.Any(g => g.StaffId == staffId && g.RoleId == m.RoleId && g.TeamId == p.TeamId && g.ProjectId == p.Id && g.Permission.Key == "tasks.view")) &&

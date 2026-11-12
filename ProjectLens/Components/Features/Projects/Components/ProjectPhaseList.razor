@@ -115,6 +115,9 @@
                             <span><span class="material-icons" aria-hidden="true">layers</span>Phase-specific fields</span>
                             @if (CanConfigure)
                             {
+                            <button type="button" class="phase-button" @onclick="() => DeletePhase(phase)" aria-label="@($"Delete phase {phase.Name}")">
+                                <span class="material-icons" aria-hidden="true">delete_outline</span>Delete
+                            </button>
                             <button type="button" class="phase-button phase-button--primary" @onclick="() => ConfigurePhase(phase.Id)" aria-label="@($"Configure custom fields for {phase.Name}")">
                                 <span class="material-icons" aria-hidden="true">settings</span>Configure
                             </button>
@@ -131,6 +134,7 @@
     [Parameter] public int ProjectId { get; set; }
     [Parameter] public EventCallback<int> OnConfigure { get; set; }
     [Parameter] public bool CanConfigure { get; set; }
+    [Parameter] public EventCallback OnDeleted { get; set; }
     private List<ProjectPhaseDto> Phases = [];
     private Dictionary<int, List<ProjectPhaseCustomFieldDto>> CustomFields = [];
     private bool loading = true;
@@ -206,6 +210,26 @@
         var projectId = ProjectId;
         await OnConfigure.InvokeAsync(phaseId);
         if (projectId == ProjectId) await LoadPhases();
+    }
+
+    private async Task DeletePhase(ProjectPhaseDto phase)
+    {
+        if (!CanConfigure) return;
+        var projectId = ProjectId;
+        var result = await DialogService.OpenAsync<PhaseDeleteDialog>("Delete phase",
+            new Dictionary<string, object?> { ["PhaseId"] = phase.Id, ["PhaseName"] = phase.Name },
+            new DialogOptions
+            {
+                Width = "560px", ShowTitle = false, ShowClose = false, AriaLabel = "Delete phase",
+                CloseDialogOnEsc = true, Resizable = false, Draggable = false,
+                ContentCssClass = "p-0 overflow-x-hidden", WrapperCssClass = "pl-glass-dialog-wrapper",
+                CssClass = "holiday-modal holiday-editor-dialog pl-smoky-glass pl-glass-dialog pl-glass-dialog--frosted"
+            });
+        if (result is true && projectId == ProjectId)
+        {
+            await LoadPhases();
+            await OnDeleted.InvokeAsync();
+        }
     }
 
     private async Task ShowFieldHelp() => await DialogService.OpenAsync<ProjectPhaseFieldHelp>("How phase fields work", null,

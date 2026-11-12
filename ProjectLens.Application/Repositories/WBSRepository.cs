@@ -459,7 +459,7 @@ namespace ProjectLens.Application.Repositories
                     ActualStartDate = p.ActualStartDate,
                     ActualEndDate = p.ActualEndDate,
                     IsActive = p.IsActive,
-                    MemberCount = p.Members.Count,
+                    MemberCount = p.Members.Where(m => m.IsCurrent && m.EndDate == null).Select(m => m.StaffId).Distinct().Count(),
                     PhaseCount = p.Phases.Count
                 })
                 .ToListAsync();

@@ -174,7 +174,7 @@ else
 
                 case "phases":
 
-                    <ProjectPhaseList ProjectId="Id" OnConfigure="OpenPhaseConfig" CanConfigure="canManageProject" />
+                    <ProjectPhaseList ProjectId="Id" OnConfigure="OpenPhaseConfig" CanConfigure="canManageProject" OnDeleted="RefreshProjectSummary" />
                     break;
 
                 case "tasks":
@@ -311,6 +311,8 @@ else
     private void Back() => Navigation.NavigateTo("/projects");
 
     private void ChangeTab(string tab) => activeTab = tab;
+
+    private async Task RefreshProjectSummary() => project = await ProjectService.GetProjectByIdAsync(Id);
 
     private async Task OpenPhaseConfig(int phaseId)
     {

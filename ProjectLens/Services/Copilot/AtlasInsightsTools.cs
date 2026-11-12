@@ -91,7 +91,7 @@ public sealed partial class AtlasInsightsTools(
         var canReadTasks = await authorization.CanAsync(projectId, "tasks.view");
         await using var db = await factory.CreateDbContextAsync();
         var query = db.MemberAssignedProjects.AsNoTracking().Where(m => m.ProjectId == projectId &&
-            m.StartDate <= Today && (m.EndDate == null || m.EndDate >= Today));
+            m.IsCurrent && m.StartDate <= Today && m.EndDate == null);
         var ids = await query.Select(m => m.StaffId).Distinct().Order().ToListAsync();
         skip = Math.Max(0, skip); take = Math.Clamp(take, 1, 100);
         var selected = ids.Skip(skip).Take(take).ToArray();

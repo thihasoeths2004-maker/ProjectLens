@@ -10,6 +10,8 @@ namespace ProjectLens.Application.Interfaces.Repositories
 
         Task DeleteAsync(int id);
 
+        Task<bool> HasTasksAsync(int id);
+
         Task<ProjectPhase?> GetByIdAsync(int id);
     }
 }

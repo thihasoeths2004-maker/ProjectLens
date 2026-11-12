@@ -1,4 +1,5 @@
-﻿@page "/atlas"
+@using ProjectLens.Infrastructure.Services.Copilot
+@page "/atlas"
 @using Microsoft.AspNetCore.Authorization
 @using Microsoft.AspNetCore.Components
 @using Microsoft.JSInterop
@@ -15,10 +16,11 @@
 @inject IWebHostEnvironment HostEnvironment
 @inject Radzen.DialogService DialogService
 @inject NavigationManager Navigation
+@inject Microsoft.AspNetCore.Components.Authorization.AuthenticationStateProvider SessionAuthentication
 
 <PageTitle>Atlas · ProjectLens</PageTitle>
 
-<section class="atlas @(mobileHistoryOpen ? "is-history-open" : "")" @ref="rootRef"
+<section class="atlas @(mobileHistoryOpen ? "is-history-open" : "") @(isExpanded ? "is-expanded" : "")" @ref="rootRef"
          @onkeydown="HandleAtlasKeyDown" aria-label="Atlas project assistant">
     <aside id="atlas-conversations" class="atlas-sidebar" aria-label="Conversations">
         <a class="atlas-brand" href="/atlas" aria-label="Atlas home">
@@ -63,7 +65,7 @@
             <span class="atlas-workspace-icon">@WorkspaceIcon</span>
             <div>
                 <strong>ProjectLens</strong>
-                <small>Sessions saved while this page is open</small>
+                <small role="status">@(!sessionLoaded ? "Restoring browser history…" : sessionNotice ?? "History kept for this browser tab until logout")</small>
             </div>
         </div>
     </aside>
@@ -88,6 +90,13 @@
             </div>
             <button type="button" class="atlas-mobile-control" aria-label="New conversation"
                     title="New conversation" disabled="@isBusy" @onclick="NewChat">@PlusIcon</button>
+            <button type="button" class="atlas-expand-toggle" data-expand-toggle
+                    @onclick="ToggleExpandedAsync" disabled="@(module is null)" aria-pressed="@isExpanded.ToString().ToLowerInvariant()"
+                    aria-label="@(isExpanded ? "Exit full screen" : "Expand Atlas to full screen")"
+                    title="@(isExpanded ? "Exit full screen (Esc)" : "Full screen")">
+                <span class="material-icons" aria-hidden="true">@(isExpanded ? "fullscreen_exit" : "fullscreen")</span>
+                <span>@(isExpanded ? "Exit full screen" : "Full screen")</span>
+            </button>
             <button type="button" class="atlas-connection-toggle atlas-import-button" disabled="@(isBusy || openingImport || isLoadingGitHubConnection)" @onclick="OpenWbsImport" title="Create a new project from Excel workbooks">
                 <svg class="atlas-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3H5v18h14V8zM14 3v5h5M8 12h8M8 16h8M11 10v8" /></svg>
                 <span>@(openingImport ? "Opening import…" : "Import Excel WBS")</span>
@@ -699,7 +708,7 @@
                     <textarea rows="1" aria-label="Your question"
                               placeholder="Ask Atlas about your project…"
                               @bind="prompt" @bind:event="oninput"
-                              disabled="@(isBusy || !IsGitHubConnected)"
+                              disabled="@(isBusy || !IsGitHubConnected || !sessionLoaded)"
                               maxlength="12000"></textarea>
                     <div class="atlas-composer-footer">
                         <span class="atlas-composer-label">
@@ -707,7 +716,7 @@
                         </span>
                         <button type="submit" class="atlas-send"
                                 aria-label="Send message" title="Send message"
-                                disabled="@(isBusy || !IsGitHubConnected || string.IsNullOrWhiteSpace(prompt))"
+                                disabled="@(isBusy || !IsGitHubConnected || !sessionLoaded || string.IsNullOrWhiteSpace(prompt))"
                                 data-chat-send>
                             @UpIcon
                         </button>
@@ -729,8 +738,10 @@
     {
         if (openingImport || isBusy) return;
         openingImport = true;
+        var restoreExpanded = isExpanded;
         try
         {
+            if (isExpanded) await ToggleExpandedAsync();
             await ProjectLens.Components.Features.Projects.Components.WbsImportDialog.OpenAsync(DialogService, CopilotService, Navigation);
         }
         catch (Exception ex)
@@ -738,10 +749,14 @@
             Logger.LogWarning(ex, "Could not open Atlas Excel import");
             connectionNotice = "Could not open Excel import. Check your Copilot connection and try again.";
         }
-        finally { openingImport = false; }
+        finally
+        {
+            openingImport = false;
+            if (restoreExpanded && !disposed && !isExpanded) await ToggleExpandedAsync();
+        }
     }
     [Parameter]
-    public string ScriptPath { get; set; } = "./Components/Pages/Atlas.razor.js";
+    public string ScriptPath { get; set; } = "./Components/Pages/Atlas.razor.js?v=session-2";
 
     [SupplyParameterFromQuery(Name = "github")]
     public string? GitHubStatus { get; set; }
@@ -774,16 +789,21 @@
 
     private sealed class Conversation
     {
+        public Conversation() { }
+        public Guid Id { get; set; } = Guid.NewGuid();
+        [System.Text.Json.Serialization.JsonIgnore]
         public AtlasConversationContext Context { get; } = new();
-        public DateTimeOffset CreatedAt { get; } = DateTimeOffset.Now;
+        public AtlasConversationCheckpoint Checkpoint { get => Context.CaptureCheckpoint(); set { if (value is not null) Context.RestoreCheckpoint(value); } }
+        public DateTimeOffset CreatedAt { get; set; } = DateTimeOffset.Now;
         public string Title { get; set; } = "New conversation";
-        public List<ChatMessage> Messages { get; } = new();
+        public List<ChatMessage> Messages { get; set; } = new();
     }
 
     private sealed class ChatMessage
     {
-        public Guid Id { get; } = Guid.NewGuid();
-        public DateTimeOffset CreatedAt { get; } = DateTimeOffset.Now;
+        public ChatMessage() { }
+        public Guid Id { get; set; } = Guid.NewGuid();
+        public DateTimeOffset CreatedAt { get; set; } = DateTimeOffset.Now;
         public bool IsUser { get; init; }
         public bool IsPending { get; set; }
         public bool IsError { get; set; }
@@ -813,7 +833,6 @@
     }
 
     private sealed record TaskColumnDefinition(string Key, string Label);
-    private sealed record AtlasFollowUp(string Label, string Prompt);
 
     private sealed class TaskTableRow
     {
@@ -1336,6 +1355,8 @@
 
     protected override async Task OnInitializedAsync()
     {
+        sessionStorageKey = ProjectLens.Services.AtlasBrowserSession.StorageKey(
+            (await SessionAuthentication.GetAuthenticationStateAsync()).User);
         conversations.Add(activeConversation);
         try
         {
@@ -1397,7 +1418,7 @@
 
     private async Task NewChat()
     {
-        if (isBusy || disposed)
+        if (isBusy || disposed || !sessionLoaded)
             return;
 
         if (mobileHistoryOpen) CloseMobileHistory();
@@ -1409,11 +1430,12 @@
         }
 
         ResetComposer();
+        await SaveSessionAsync();
     }
 
     private async Task SelectConversation(Conversation conversation)
     {
-        if (isBusy || disposed)
+        if (isBusy || disposed || !sessionLoaded)
             return;
 
         if (mobileHistoryOpen) CloseMobileHistory();
@@ -1423,6 +1445,7 @@
 
         activeConversation = conversation;
         ResetComposer();
+        await SaveSessionAsync();
     }
 
     private void ToggleMobileHistory()
@@ -1437,9 +1460,10 @@
         focusHistoryControl = true;
     }
 
-    private void HandleAtlasKeyDown(KeyboardEventArgs args)
+    private async Task HandleAtlasKeyDown(KeyboardEventArgs args)
     {
         if (args.Key == "Escape" && mobileHistoryOpen) CloseMobileHistory();
+        else if (args.Key == "Escape" && isExpanded) await ToggleExpandedAsync();
     }
 
     private void ResetComposer()
@@ -1452,7 +1476,7 @@
 
     private async Task AskAtlasAsync()
     {
-        if (isBusy || !IsGitHubConnected || string.IsNullOrWhiteSpace(prompt) || disposed)
+        if (isBusy || !IsGitHubConnected || !sessionLoaded || string.IsNullOrWhiteSpace(prompt) || disposed)
             return;
 
         var question = prompt.Trim();
@@ -1479,17 +1503,19 @@
         messages.Add(response);
         prompt = string.Empty;
 
+        await SaveSessionAsync();
         await RequestAnswerAsync(response);
     }
 
     private async Task RetryAsync(ChatMessage message)
     {
-        if (isBusy || disposed || !message.IsError || !IsGitHubConnected)
+        if (isBusy || disposed || !sessionLoaded || !message.IsError || !IsGitHubConnected)
             return;
 
         message.IsPending = true;
         message.IsError = false;
 
+        await SaveSessionAsync();
         await RequestAnswerAsync(message);
     }
 
@@ -1523,7 +1549,6 @@
                 status => ReportLoadingStatus(response, status));
             response.Sources = context.Sources.ToList();
             response.AsOfDate = context.AsOfDate;
-            response.FollowUps = BuildFollowUps(context);
             response.ContextText = answer;
             var parsed = ParseAtlasResponse(answer);
             if (parsed.Type == "text" && context.TaskResults.Count == 1 && IsTaskListQuestion(response.Question))
@@ -1553,6 +1578,8 @@
                 response.TaskCards = null;
             }
 
+            response.FollowUps = AtlasFollowUpSuggestions.Build(context, response.Question,
+                parsed.Type == "task_list", parsed.Tasks.Count, response.Presentation.ToString());
             response.TaskPage = 1;
             response.ExpandedTaskId = null;
             response.IsError = false;
@@ -1566,13 +1593,15 @@
                     ? ex.Message
                     : "Sorry, something went wrong while processing your request. Please try again.";
             response.TaskCards = null;
+            response.FollowUps.Clear();
             response.IsError = true;
         }
         finally
         {
             response.IsPending = false;
             isBusy = false;
-            await InvokeAsync(StateHasChanged);
+            await SaveSessionAsync();
+            if (!disposed) await InvokeAsync(StateHasChanged);
         }
     }
 
@@ -1627,30 +1656,6 @@
     private static bool IsTaskListQuestion(string question) =>
         System.Text.RegularExpressions.Regex.IsMatch(question, @"\b(which tasks|list.*\btasks\b|show.*\btasks?\b|next\s+\d+\s+tasks|show.*\b(cards|table)\b)", System.Text.RegularExpressions.RegexOptions.IgnoreCase)
         && !System.Text.RegularExpressions.Regex.IsMatch(question, @"\b(why|how many|count|compare|most)\b", System.Text.RegularExpressions.RegexOptions.IgnoreCase);
-
-    private static List<AtlasFollowUp> BuildFollowUps(AtlasConversationContext context)
-    {
-        var prompts = new List<AtlasFollowUp>();
-        if (!context.HasToolResultsThisTurn) return prompts;
-        if (context.NextOffset.HasValue && context.LastTool == context.LastQueryTool)
-        {
-            var subject = context.LastQueryTool switch { "get_project_history" => "history events", "get_external_reviews" => "review findings", "get_project_members" or "get_team_workload" => "members", _ => "tasks" };
-            prompts.Add(new($"Next 10 {subject}", $"Show the next 10 {subject}."));
-        }
-        var scope = string.IsNullOrWhiteSpace(context.ProjectName) ? "the current project" : $"the \"{context.ProjectName}\" project";
-        if (context.TaskResults.Count == 1)
-        {
-            prompts.Add(new("Show as cards", "Show these task results as cards."));
-            prompts.Add(new("Show as table", "Show these task results as a table."));
-        }
-        else if (context.ProjectId.HasValue && context.LastTool is "get_project_progress" or "get_task_exceptions" or "get_team_open_assignments")
-        {
-            prompts.Add(new("Phase breakdown", $"Show the progress breakdown by phase for {scope}."));
-            prompts.Add(new("Due this week", $"Which tasks are due within the next seven days in {scope}?"));
-            prompts.Add(new("Overdue tasks", $"Show overdue tasks in {scope}."));
-        }
-        return prompts.Take(3).ToList();
-    }
 
     private static void ApplyToolTaskResult(AtlasResponse response, AtlasConversationContext context)
     {
@@ -1722,6 +1727,8 @@
             {
                 module = await JS.InvokeAsync<IJSObjectReference>("import", ScriptPath);
                 await module.InvokeVoidAsync("init", rootRef);
+                await RestoreSessionAsync();
+                if (!disposed) await InvokeAsync(StateHasChanged);
             }
 
             if (module is not null)
@@ -1743,6 +1750,12 @@
         catch (JSException)
         {
             // The chat remains usable without optional browser enhancements.
+            if (!sessionLoaded)
+            {
+                sessionLoaded = true;
+                sessionNotice = "Browser history is unavailable. Conversations remain while this page is open.";
+                await InvokeAsync(StateHasChanged);
+            }
         }
     }
 

@@ -288,6 +288,7 @@ app.MapPost("/auth/login", async (
        new(ClaimTypes.Name, staff.Name),
        new(ClaimTypes.Role, staff.Role),
        new("staff_id", staff.StaffId),
+       new(AtlasBrowserSession.ClaimName, Guid.NewGuid().ToString("N")),
        new(
            StaffAuthenticationVersion.ClaimName,
            staff.AuthenticationVersion.ToString(

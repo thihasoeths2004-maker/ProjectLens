@@ -192,7 +192,6 @@ public sealed class WbsImportService(IDbContextFactory<ApplicationDbContext> fac
         warnings.Add("Hidden sheets/rows/columns and images are excluded. Review the workbook alongside this preview for omissions. Additional columns suggest Number, Date, Boolean or Text from their populated values; review and confirm all field types in the preview.");
         draft.Warnings = warnings;
         WbsImportHours.Normalize(draft);
-        if (draft.Rows.Any(r => r.HourUnitsNote is not null)) warnings.Add($"Man-day columns are converted to hours using {ProjectWorkingHours.Default} hours/day, the new project's initial setting. Review the conversions beside the hours in the preview.");
         var choices = await ChoicesAsync(draft.TeamId);
         draft.Phases = allRows.Select(x => x.Phase).Concat(detectedPhases).Distinct().ToDictionary(x => x,
             x => choices.Phases.FirstOrDefault(p => string.Equals(WbsStandardColumns.NormalizePhaseName(p.Name), x, StringComparison.OrdinalIgnoreCase))?.Id ?? 0);

@@ -10,5 +10,9 @@ namespace ProjectLens.Application.Interfaces.Services
         Task<List<ProjectPhaseDto>> GetByProjectIdAsync(int projectId);
 
         Task<ProjectPhaseDto?> GetByIdAsync(int id);
+
+        Task<bool> HasTasksAsync(int id);
+
+        Task DeleteAsync(int id);
     }
 }

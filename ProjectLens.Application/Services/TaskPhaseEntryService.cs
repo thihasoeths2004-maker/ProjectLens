@@ -1,4 +1,4 @@
-﻿using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore;
 using ProjectLens.Application.Interfaces.Repositories;
 using ProjectLens.Application.Interfaces.Services;
 using ProjectLens.Domain.Entities;
@@ -64,7 +64,7 @@ namespace ProjectLens.Application.Services
                     var selectedStaff = includedPhases.SelectMany(phase => new[] { phase.StaffId, phase.InternalReviewerId })
                         .Where(id => id.HasValue).Select(id => id!.Value).Distinct().ToList();
                     var validStaff = await context.MemberAssignedProjects
-                        .Where(member => member.ProjectId == dto.ProjectId && member.EndDate == null && selectedStaff.Contains(member.StaffId))
+                        .Where(member => member.ProjectId == dto.ProjectId && member.IsCurrent && member.EndDate == null && selectedStaff.Contains(member.StaffId))
                         .Select(member => member.StaffId).Distinct().CountAsync();
                     if (validStaff != selectedStaff.Count)
                         throw new ArgumentException("Assignees and reviewers must be current project members.", nameof(dto));
