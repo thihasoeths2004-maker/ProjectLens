@@ -5,6 +5,7 @@
 @using System.Text.Json
 @using System.Linq
 @using System.Collections.Generic
+@using ProjectLens.Shared.DTOs
 @attribute [Authorize]
 @implements IAsyncDisposable
 @inject ProjectLens.Application.Interfaces.Services.IGitHubCopilotService CopilotService
@@ -332,12 +333,12 @@
                                                 </table>
                                             </div>
                                         }
-                                        else if (tasks.Count <= 5 && tasks.Sum(task => task.Phases.Count) <= 5)
+                                        else if (message.Presentation == TaskPresentation.Cards)
                                         {
                                             <div class="atlas-task-list">
                                                 @foreach (var task in tasks)
                                                 {
-                                                    <article @key="task.TaskId" class="atlas-task-card">
+                                                    <article @key="GetTaskIdentity(task)" class="atlas-task-card">
                                                         <div class="atlas-task-card-header">
                                                             <div>
                                                                 <span class="atlas-task-label">TASK</span>
@@ -624,12 +625,12 @@
                                             {
                                                 <div class="atlas-task-table-wrap atlas-response-table-wrap">
                                                     <table class="atlas-task-table atlas-response-table">
-                                                        <caption>@table.Caption</caption>
+                                                        <caption>@((MarkupString)AtlasTextFormatting.Render(table.Caption))</caption>
                                                         <thead>
                                                             <tr>
                                                                 @foreach (var header in table.Headers)
                                                                 {
-                                                                    <th>@header</th>
+                                                                    <th>@((MarkupString)AtlasTextFormatting.Render(header))</th>
                                                                 }
                                                             </tr>
                                                         </thead>
@@ -639,7 +640,7 @@
                                                                 <tr>
                                                                     @foreach (var cell in row)
                                                                     {
-                                                                        <td>@cell</td>
+                                                                        <td>@((MarkupString)AtlasTextFormatting.Render(cell))</td>
                                                                     }
                                                                 </tr>
                                                             }
@@ -649,13 +650,29 @@
                                             }
                                             else if (block is AtlasParagraphBlock paragraph)
                                             {
-                                                <p class="atlas-message-text">@paragraph.Text</p>
+                                                <p class="atlas-message-text">@((MarkupString)AtlasTextFormatting.Render(paragraph.Text))</p>
                                             }
                                         }
                                     }
 
                                     @if (!message.IsUser)
                                     {
+                                        @if (message.AsOfDate is not null)
+                                        {
+                                            <div class="text-muted">
+                                                <small>As of @message.AsOfDate</small>
+                                            </div>
+                                        }
+                                        @if (message.FollowUps.Count > 0)
+                                        {
+                                            <div class="atlas-follow-ups" aria-label="Suggested follow-up questions">
+                                                @foreach (var followUp in message.FollowUps)
+                                                {
+                                                    <button type="button" class="atlas-follow-up" disabled="@isBusy" title="@followUp.Prompt"
+                                                        @onclick="() => SetPromptAsync(followUp.Prompt)">@followUp.Label</button>
+                                                }
+                                            </div>
+                                        }
                                         <button type="button"
                                                 class="atlas-message-action"
                                                 title="Copy response"
@@ -757,6 +774,7 @@
 
     private sealed class Conversation
     {
+        public AtlasConversationContext Context { get; } = new();
         public DateTimeOffset CreatedAt { get; } = DateTimeOffset.Now;
         public string Title { get; set; } = "New conversation";
         public List<ChatMessage> Messages { get; } = new();
@@ -776,6 +794,9 @@
         // structured task-list results, not only the short card summary shown
         // in the conversation.
         public string? ContextText { get; set; }
+        public List<AtlasSource> Sources { get; set; } = [];
+        public List<AtlasFollowUp> FollowUps { get; set; } = [];
+        public string? AsOfDate { get; set; }
 
         public List<TaskCardData>? TaskCards { get; set; }
         public TaskPresentation Presentation { get; set; } = TaskPresentation.Cards;
@@ -792,6 +813,7 @@
     }
 
     private sealed record TaskColumnDefinition(string Key, string Label);
+    private sealed record AtlasFollowUp(string Label, string Prompt);
 
     private sealed class TaskTableRow
     {
@@ -816,11 +838,15 @@
         public string Title { get; set; } = string.Empty;
         public string? View { get; set; }
         public List<string> Columns { get; set; } = new();
+        public bool ColumnsExplicit { get; set; }
+        public int? TotalCount { get; set; }
+        public int Offset { get; set; }
         public List<TaskCardData> Tasks { get; set; } = new();
     }
 
     private sealed class TaskCardData
     {
+        public int ProjectId { get; set; }
         public int TaskId { get; set; }
         public string TaskName { get; set; } = string.Empty;
         public string? ProjectName { get; set; }
@@ -868,7 +894,7 @@
                     PropertyNameCaseInsensitive = true
                 });
 
-            if (result?.Type == "task_list" && result.Tasks is { Count: > 0 })
+            if (result?.Type == "task_list" && result.Tasks is not null)
                 return result;
         }
         catch (JsonException)
@@ -1003,8 +1029,9 @@
     {
         var normalized = question.Trim().ToLowerInvariant();
 
-        if (string.Equals(response.View, "table", StringComparison.OrdinalIgnoreCase))
-            return TaskPresentation.Table;
+        // The user's requested format wins over the model's suggested view.
+        if (ContainsAny(normalized, "cards", "card view", "as a card", "in a card"))
+            return TaskPresentation.Cards;
 
         if (ContainsAny(normalized,
                 "table",
@@ -1016,22 +1043,28 @@
             return TaskPresentation.Table;
         }
 
-        var hasExplicitColumns = HasExplicitTaskColumns(normalized)
-            || (response.Columns?.Count ?? 0) > 0;
-        var asksForSpecificColumns = hasExplicitColumns && ContainsAny(normalized,
-            "only",
-            "just",
-            "with their",
-            "with the",
-            "include",
-            "display",
-            "show");
-
-        return asksForSpecificColumns
+        return response.ColumnsExplicit
             ? TaskPresentation.Table
-            : taskCount > 5
+            : taskCount > 5 || response.Tasks.Sum(task => task.Phases.Count) > 5
                 ? TaskPresentation.Table
                 : TaskPresentation.Cards;
+    }
+
+    private static string BuildTaskResultSummary(AtlasResponse response)
+    {
+        var loaded = response.Tasks.Count;
+        var offset = Math.Max(0, response.Offset);
+        if (response.TotalCount is not int total || total < 0 || (loaded > 0 && total < offset + loaded))
+            return $"Showing {loaded:N0} loaded {(loaded == 1 ? "task" : "tasks")}. The full matching count was not provided.";
+        if (total == 0)
+            return "No matching tasks were found.";
+        if (loaded == 0)
+            return $"There are {total:N0} matching tasks, but none on this page. Ask for the first 10 tasks to start again.";
+
+        var summary = $"{total:N0} matching {(total == 1 ? "task" : "tasks")}. Showing {offset + 1:N0}–{offset + loaded:N0} ({loaded:N0} loaded).";
+        if (offset + loaded < total)
+            summary += " Details are loaded in batches of up to 100 to keep responses readable. Ask ‘show the next 10 tasks’, request another batch size, or narrow by status, phase, assignee, reviewer, or task name.";
+        return summary;
     }
 
     private static string BuildTaskCaption(string question)
@@ -1039,7 +1072,7 @@
         var normalized = question.Trim().ToLowerInvariant();
 
         if (ContainsAny(normalized, "grade", "grading", "score"))
-            return "Task grading results";
+            return "Recorded task metrics";
 
         if (ContainsAny(normalized, "delivery", "deliver", "plan end", "planned end", "deadline"))
             return "Tasks by delivery date";
@@ -1055,15 +1088,37 @@
 
     private static List<TaskColumnDefinition> ResolveTaskColumns(
         string question,
-        IEnumerable<string>? responseColumns = null)
+        IEnumerable<string>? responseColumns = null,
+        bool columnsExplicit = false,
+        IEnumerable<TaskCardData>? tasks = null)
     {
         var normalized = question.Trim().ToLowerInvariant();
         var columns = new List<TaskColumnDefinition>();
+        var customFields = (tasks ?? []).SelectMany(t => t.Phases)
+            .SelectMany(p => p.CustomFields).DistinctBy(f => f.CustomFieldId).ToList();
+        var showAll = !columnsExplicit || ContainsAny(normalized,
+            "all columns", "every column", "all fields", "every field");
+
+        if (showAll)
+        {
+            columns = DefaultTaskColumns();
+            columns.AddRange(customFields.Select(f => new TaskColumnDefinition(
+                $"custom:{f.CustomFieldId}", string.IsNullOrWhiteSpace(f.Unit)
+                    ? f.FieldName : $"{f.FieldName} ({f.Unit})")));
+            return columns;
+        }
 
         foreach (var key in responseColumns ?? [])
         {
             AddTaskColumn(columns, key);
+            var custom = customFields.FirstOrDefault(f => key == $"custom:{f.CustomFieldId}");
+            if (custom is not null && !columns.Any(c => c.Key == key))
+                columns.Add(new TaskColumnDefinition(key, custom.FieldName));
         }
+
+        // The model selects fields; do not turn filter words into extra columns.
+        if (columns.Count > 0)
+            return columns;
 
         var hasOnly = ContainsAny(normalized, "only", "just");
         AddColumnWhenMentioned(columns, normalized, "project",
@@ -1173,13 +1228,18 @@
 
     private static List<TaskColumnDefinition> DefaultTaskColumns() =>
     [
+        new("project", "Project"),
         new("task", "Task"),
         new("phase", "Phase"),
         new("status", "Status"),
         new("plannedDates", "Planned dates"),
         new("actualDates", "Actual dates"),
         new("plannedHours", "Planned effort"),
-        new("actualHours", "Actual effort")
+        new("actualHours", "Actual effort"),
+        new("variance", "Schedule"),
+        new("assignee", "Assignee"),
+        new("reviewer", "Reviewer"),
+        new("remark", "Remark")
     ];
 
     private static bool ContainsAny(string value, params string[] terms) =>
@@ -1190,7 +1250,8 @@
         IEnumerable<TaskColumnDefinition> columns)
     {
         var phaseColumns = columns.Any(column =>
-            column.Key is "phase" or "plannedDates" or "actualDates" or
+            column.Key.StartsWith("custom:", StringComparison.Ordinal) ||
+            column.Key is "phase" or "status" or "plannedDates" or "actualDates" or
             "plannedEndDate" or
             "plannedHours" or "actualHours" or "variance" or "assignee" or
             "reviewer" or "remark");
@@ -1201,7 +1262,7 @@
             {
                 yield return new TaskTableRow
                 {
-                    Key = $"{task.TaskId}-task",
+                    Key = $"{GetTaskIdentity(task)}-task",
                     Task = task
                 };
                 continue;
@@ -1211,7 +1272,7 @@
             {
                 yield return new TaskTableRow
                 {
-                    Key = $"{task.TaskId}-{phase.TaskDetailId}",
+                    Key = $"{GetTaskIdentity(task)}-{phase.TaskDetailId}",
                     Task = task,
                     Phase = phase
                 };
@@ -1222,6 +1283,13 @@
     private static string GetTaskColumnValue(TaskTableRow row, string column)
     {
         var phase = row.Phase;
+
+        if (column.StartsWith("custom:", StringComparison.Ordinal) &&
+            int.TryParse(column.AsSpan(7), out var customFieldId))
+        {
+            var field = phase?.CustomFields.FirstOrDefault(f => f.CustomFieldId == customFieldId);
+            return string.IsNullOrWhiteSpace(field?.Value) ? "Not available" : field.Value;
+        }
 
         return column switch
         {
@@ -1264,6 +1332,8 @@
         };
     }
 
+    private static string GetTaskIdentity(TaskCardData task) => $"{task.ProjectId}-{task.TaskId}";
+
     protected override async Task OnInitializedAsync()
     {
         conversations.Add(activeConversation);
@@ -1294,11 +1364,6 @@
         {
             githubNotice =
                 "GitHub disconnected. You're still signed in to ProjectLens.";
-        }
-        else if (GitHubStatus is "token-network-error" or "profile-network-error")
-        {
-            var endpoint = GitHubStatus == "token-network-error" ? "github.com during authorization" : "api.github.com while checking your account";
-            connectionNotice = $"ProjectLens could not complete its secure connection to {endpoint}. Your connection was not saved. Use Connect GitHub again after connectivity is restored; refreshing the callback page cannot restart sign-in.";
         }
     }
 
@@ -1431,6 +1496,7 @@
     private async Task RequestAnswerAsync(ChatMessage response)
     {
         isBusy = true;
+        var context = activeConversation.Context;
 
         try
         {
@@ -1451,26 +1517,34 @@
                     {response.Question}
                     """;
 
-            var answer = await CopilotService.AskAsync(
+            var answer = await CopilotService.AskWithContextAsync(
                 request,
+                context,
                 status => ReportLoadingStatus(response, status));
+            response.Sources = context.Sources.ToList();
+            response.AsOfDate = context.AsOfDate;
+            response.FollowUps = BuildFollowUps(context);
             response.ContextText = answer;
             var parsed = ParseAtlasResponse(answer);
+            if (parsed.Type == "text" && context.TaskResults.Count == 1 && IsTaskListQuestion(response.Question))
+                parsed.Type = "task_list";
+            ApplyToolTaskResult(parsed, context);
+            if (parsed.Type == "task_list")
+                response.ContextText = JsonSerializer.Serialize(parsed);
             response.Presentation = ResolveTaskPresentation(
                 response.Question,
                 parsed,
                 parsed.Tasks.Count);
             response.TaskColumns = ResolveTaskColumns(
                 response.Question,
-                parsed.Columns);
+                parsed.Columns,
+                parsed.ColumnsExplicit,
+                parsed.Tasks);
             response.TableCaption = BuildTaskCaption(response.Question);
 
-            if (parsed.Type == "task_list" && parsed.Tasks is { Count: > 0 })
+            if (parsed.Type == "task_list")
             {
-                var taskCount = parsed.Tasks.Count;
-                response.Text = taskCount == 1
-                    ? "I found 1 task matching your request."
-                    : $"I found {taskCount} tasks matching your request.";
+                response.Text = BuildTaskResultSummary(parsed);
                 response.TaskCards = parsed.Tasks;
             }
             else
@@ -1548,6 +1622,50 @@
         return context.Length <= maxCharacters
             ? context
             : context[^maxCharacters..];
+    }
+
+    private static bool IsTaskListQuestion(string question) =>
+        System.Text.RegularExpressions.Regex.IsMatch(question, @"\b(which tasks|list.*\btasks\b|show.*\btasks?\b|next\s+\d+\s+tasks|show.*\b(cards|table)\b)", System.Text.RegularExpressions.RegexOptions.IgnoreCase)
+        && !System.Text.RegularExpressions.Regex.IsMatch(question, @"\b(why|how many|count|compare|most)\b", System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+
+    private static List<AtlasFollowUp> BuildFollowUps(AtlasConversationContext context)
+    {
+        var prompts = new List<AtlasFollowUp>();
+        if (!context.HasToolResultsThisTurn) return prompts;
+        if (context.NextOffset.HasValue && context.LastTool == context.LastQueryTool)
+        {
+            var subject = context.LastQueryTool switch { "get_project_history" => "history events", "get_external_reviews" => "review findings", "get_project_members" or "get_team_workload" => "members", _ => "tasks" };
+            prompts.Add(new($"Next 10 {subject}", $"Show the next 10 {subject}."));
+        }
+        var scope = string.IsNullOrWhiteSpace(context.ProjectName) ? "the current project" : $"the \"{context.ProjectName}\" project";
+        if (context.TaskResults.Count == 1)
+        {
+            prompts.Add(new("Show as cards", "Show these task results as cards."));
+            prompts.Add(new("Show as table", "Show these task results as a table."));
+        }
+        else if (context.ProjectId.HasValue && context.LastTool is "get_project_progress" or "get_task_exceptions" or "get_team_open_assignments")
+        {
+            prompts.Add(new("Phase breakdown", $"Show the progress breakdown by phase for {scope}."));
+            prompts.Add(new("Due this week", $"Which tasks are due within the next seven days in {scope}?"));
+            prompts.Add(new("Overdue tasks", $"Show overdue tasks in {scope}."));
+        }
+        return prompts.Take(3).ToList();
+    }
+
+    private static void ApplyToolTaskResult(AtlasResponse response, AtlasConversationContext context)
+    {
+        if (response.Type != "task_list" || context.TaskResults.Count != 1) return;
+        using var json = JsonDocument.Parse(context.TaskResults[0]);
+        var root = json.RootElement;
+        var options = new JsonSerializerOptions { PropertyNameCaseInsensitive = true };
+        if (root.TryGetProperty("Tasks", out var tasks))
+            response.Tasks = JsonSerializer.Deserialize<List<TaskCardData>>(tasks.GetRawText(), options) ?? [];
+        else if (root.TryGetProperty("Projects", out var projects))
+            response.Tasks = projects.EnumerateArray().SelectMany(project =>
+                JsonSerializer.Deserialize<List<TaskCardData>>(project.GetProperty("Tasks").GetRawText(), options) ?? []).ToList();
+        else return;
+        if (root.TryGetProperty("TotalCount", out var total) && total.TryGetInt32(out var count)) response.TotalCount = count;
+        if (root.TryGetProperty("Offset", out var offset) && offset.TryGetInt32(out var start)) response.Offset = start;
     }
 
     private async Task SetPromptAsync(string value)

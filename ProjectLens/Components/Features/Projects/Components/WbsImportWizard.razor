@@ -20,7 +20,7 @@ else
         <label>Team<select class="holiday-input" @bind="draft.TeamId" disabled="@(!canSelectTeam)">@if (canSelectTeam) { <option value="0">Select team</option> }@foreach (var team in teams) { <option value="@team.Id">@team.Name</option> }</select></label>
         @if (!canSelectTeam) { <small class="holiday-help">Your current team is selected automatically.</small> }
         <label>Excel workbooks<InputFile OnChange="FilesChanged" multiple accept=".xlsx" /></label>
-        <p class="holiday-help">Up to 5 .xlsx files, 5 MB each. Visible data only; no image extraction. Each workbook supports up to 4,000 populated cells and the combined preview up to 250 task-phase rows.</p>
+        <p class="holiday-help">Up to 5 .xlsx files, 5 MB each. Visible data only; no image extraction. Up to 200,000 populated cells per workbook and 10,000 task-phase rows per import. Empty phase headings are retained; blank phase blocks do not create tasks.</p>
         @foreach (var file in files)
         {
             <div class="wi-file" @key="file">
@@ -28,18 +28,19 @@ else
                 <label>Description for this file (optional)<textarea class="holiday-input" maxlength="2000" rows="2" @bind="file.Description" placeholder="Explain this file's sheets, phases, abbreviations or anything Atlas should know." /></label>
             </div>
         }
-        <p class="holiday-help">Analyze sends visible workbook contents to your connected GitHub Copilot for interpretation. You will review the result before creating any records.</p>
+        <p class="holiday-help">Recognized WBS layouts are read directly from Excel. Other layouts send visible contents and the file description to your connected GitHub Copilot for interpretation. Review all results before creating records.</p>
         <p class="holiday-help">This draft is temporary. Closing the dialog or leaving the page discards it; no project is saved until your final confirmation.</p>
     }
     else if (step == 1)
     {
-        <p>Review the suggested column matches. The left column is from Excel; the middle column is where that value will be saved in ProjectLens.</p>
+        <p>Confirm the standard columns once per phase layout. Your selections apply to every task using that layout.</p>
         <p class="holiday-help">If a match is wrong, choose Change to select another Excel column. This selects a source column, not a member or a new value. You can edit individual values later in the preview.</p>
-        @foreach (var row in draft.Rows)
+        @foreach (var layout in draft.StandardLayouts)
         {
+            var row = layout.Sample;
             var columnChoices = WbsStandardColumns.ColumnChoices(row).ToList();
-            <details class="wi-row" open="@(draft.Rows.Count == 1)" @key="row">
-                <summary>@row.Name · @row.Phase <small>@row.Source</small></summary>
+            <details class="wi-row" open="@(draft.StandardLayouts.Count == 1)" @key="layout">
+                <summary>@row.Phase <small>@row.SourceSheet?.File / @row.SourceSheet?.Sheet · @(layout.Rows.Count) task-phase rows · Sample: @row.Name</small></summary>
                 <div class="wi-mapping-table" role="table" aria-label="Standard column matches">
                     <div class="wi-mapping-line wi-mapping-heading" role="row"><span role="columnheader">Excel column</span><span role="columnheader">ProjectLens field</span><span role="columnheader">Sample value</span><span></span></div>
                     @foreach (var field in WbsStandardColumns.Fields)
@@ -68,20 +69,6 @@ else
                         </div>
                     }
                 </div>
-                <details><summary>Advanced: source cell addresses</summary>
-                    <div class="wi-grid">
-                        @foreach (var field in WbsStandardColumns.Fields)
-                        {
-                            <label>@field.Value<input class="holiday-input" maxlength="12" placeholder="No source cell" @bind="row.StandardCells[field.Key]" /></label>
-                        }
-                    </div>
-                    <div class="wi-source-cells">
-                        @foreach (var cell in row.SourceSheet!.Cells.Where(c => new string(c.Address.SkipWhile(char.IsLetter).ToArray()) == new string(row.SourceAddress.SkipWhile(char.IsLetter).ToArray())))
-                        {
-                            <span><strong>@cell.Address</strong> @(cell.Date ?? cell.Text)</span>
-                        }
-                    </div>
-                </details>
             </details>
         }
     }
@@ -90,7 +77,7 @@ else
         <p>Match each detected phase to an existing workflow definition. Nothing is saved yet. Create missing shared definitions in Organization configuration, then refresh choices.</p>
         @foreach (var source in draft.Phases.Keys.ToList())
         {
-            <label>@source<select class="holiday-input" @bind="draft.Phases[source]"><option value="0">Choose phase</option>@foreach (var phase in phases) { <option value="@phase.Id">@phase.Name</option> }</select></label>
+            <label>@source <small class="holiday-help">@draft.Rows.Count(r => r.Phase == source) populated task-phase rows</small><select class="holiday-input" @bind="draft.Phases[source]"><option value="0">Choose phase</option>@foreach (var phase in phases) { <option value="@phase.Id">@phase.Name</option> }</select></label>
         }
         <button type="button" class="holiday-button" @onclick="ReloadChoices">Refresh choices</button>
     }
@@ -110,7 +97,7 @@ else
     }
     else
     {
-        <p><strong>@draft.ProjectName</strong> · @draft.Rows.Count(x => x.Include) task-phase rows. The new project starts Inactive; its planned dates come from the included task schedules.</p>
+        <p><strong>@draft.ProjectName</strong> · @draft.Rows.Where(x => x.Include).Select(x => x.Key).Distinct().Count() tasks · @draft.Rows.Count(x => x.Include) task-phase rows · @draft.Phases.Count detected phases. The new project starts Inactive; its planned dates come from the included task schedules.</p>
         <details><summary>Analysis notes and limitations (@draft.Warnings.Count)</summary><ul>@foreach (var note in draft.Warnings) { <li>@note</li> }</ul></details>
         @if (draft.Columns.Count > 0)
         {
@@ -118,15 +105,28 @@ else
                 @foreach (var pair in draft.Columns)
                 {
                     <div class="wi-grid">
-                        <label class="wi-check"><input type="checkbox" @bind="pair.Value.Include" />Excel: @pair.Key</label>
+                        <div>
+                            <label class="wi-check"><input type="checkbox" @bind="pair.Value.Include" />Excel: @pair.Key</label>
+                            <small class="holiday-help d-block">Phases: @string.Join(", ", draft.Rows.Where(r => r.Custom.ContainsKey(pair.Key)).Select(r => PhaseLabel(r.Phase)).Distinct())</small>
+                        </div>
                         <label>ProjectLens field name<input class="holiday-input" @bind="pair.Value.Name" /></label>
-                        <label>Field type (review suggestion)<select class="holiday-input" @bind="pair.Value.Type">@foreach (var type in CustomFieldTypes.Supported) { <option value="@type">@type</option> }</select></label>
+                        <label>Field type (review suggestion)<select class="holiday-input" @bind="pair.Value.Type" @bind:after="() => NormalizeCustomColumn(pair.Key)">@foreach (var type in CustomFieldTypes.Supported) { <option value="@type">@type</option> }</select></label>
                     </div>
+                    @if (pair.Value.Include)
+                    {
+                        var invalidCount = draft.Rows.Count(r => r.Include && r.Custom.TryGetValue(pair.Key, out var value) && !WbsStandardColumns.IsValidCustomValue(pair.Value.Type, value));
+                        @if (invalidCount > 0) { <small class="text-danger" role="status">@invalidCount values do not match @pair.Value.Type. Correct them in the task preview, change the type, or exclude this column.</small> }
+                    }
                 }
             </details>
         }
         <p class="holiday-help">Check against your source workbooks. Edit names, task keys, dates, status, hours and extra values below. Rows with the same key become one task across phases. Different files start with separate keys to prevent accidental merging.</p>
-        @foreach (var row in draft.Rows)
+        <div class="holiday-dialog-actions" aria-label="Preview pages">
+            <span>Rows @(previewPage * PreviewPageSize + 1)–@Math.Min((previewPage + 1) * PreviewPageSize, draft.Rows.Count) of @draft.Rows.Count</span>
+            <button type="button" class="holiday-button" disabled="@(previewPage == 0)" @onclick="() => previewPage--">Previous</button>
+            <button type="button" class="holiday-button" disabled="@((previewPage + 1) * PreviewPageSize >= draft.Rows.Count)" @onclick="() => previewPage++">Next</button>
+        </div>
+        @foreach (var row in draft.Rows.Skip(previewPage * PreviewPageSize).Take(PreviewPageSize))
         {
             <details class="wi-row" @key="row">
                 <summary>@row.Name · @row.Phase <small>@row.Source</small></summary>
@@ -144,7 +144,24 @@ else
                 </div>
                 <p class="holiday-help">Assignee: @MemberName(draft.Members.GetValueOrDefault(row.Assignee)) · Reviewer: @MemberName(draft.Members.GetValueOrDefault(row.Reviewer))</p>
                 <label>Remark<textarea class="holiday-input" @bind="row.Remark" /></label>
-                @foreach (var key in row.Custom.Keys.Where(x => draft.Columns[x].Include).ToList()) { <label>@draft.Columns[key].Name (@draft.Columns[key].Type)<input class="holiday-input" @bind="row.Custom[key]" /></label> }
+                @foreach (var key in row.Custom.Keys.Where(x => draft.Columns[x].Include).ToList())
+                {
+                    var column = draft.Columns[key];
+                    <label>@column.Name (@column.Type)
+                        @if (column.Type == CustomFieldTypes.Boolean)
+                        {
+                            <select class="holiday-input" @bind="row.Custom[key]">
+                                <option value="">Not recorded</option><option value="true">True</option><option value="false">False</option>
+                                @if (!WbsStandardColumns.IsValidCustomValue(column.Type, row.Custom[key])) { <option value="@row.Custom[key]">Invalid value: @row.Custom[key]</option> }
+                            </select>
+                        }
+                        else { <input class="holiday-input" placeholder="@(column.Type == CustomFieldTypes.Date ? "yyyy-MM-dd" : column.Type == CustomFieldTypes.Number ? "Enter a number" : "Enter text")" @bind="row.Custom[key]" /> }
+                        @if (!WbsStandardColumns.IsValidCustomValue(column.Type, row.Custom[key]))
+                        {
+                            <small class="text-danger">Enter a valid @column.Type value@(column.Type == CustomFieldTypes.Date ? " (yyyy-MM-dd)" : "").</small>
+                        }
+                    </label>
+                }
             </details>
         }
         <label class="wi-check"><input type="checkbox" @bind="finalConfirmed" />I reviewed the source workbooks, mappings and edited preview. Create this new project.</label>
@@ -174,6 +191,8 @@ else
     private string? editingField;
     private bool busy, loading = true, finalConfirmed, canSelectTeam;
     private int step;
+    private const int PreviewPageSize = 25;
+    private int previewPage;
     private string? error;
     private string status = "";
     protected override async Task OnInitializedAsync()
@@ -217,6 +236,18 @@ else
         else { editingRow = row; editingField = field; }
     }
     private string MemberName(int? id) => members.FirstOrDefault(x => x.Id == id)?.Name ?? "Unassigned";
+    private string PhaseLabel(string source)
+    {
+        var target = phases.FirstOrDefault(p => p.Id == draft.Phases.GetValueOrDefault(source))?.Name;
+        return target is null || target == source ? source : $"{source} → {target}";
+    }
+    private void NormalizeCustomColumn(string key)
+    {
+        var type = draft.Columns[key].Type;
+        foreach (var row in draft.Rows.Where(r => r.Custom.ContainsKey(key)))
+            if (WbsStandardColumns.IsValidCustomValue(type, row.Custom[key]) && CustomFieldTypes.TryNormalize(type, row.Custom[key], out var value))
+                row.Custom[key] = value;
+    }
     private void Back()
     {
         step--; finalConfirmed = false;
@@ -236,7 +267,7 @@ else
                 if (draft.TeamId <= 0) throw new ArgumentException("Choose a team before analyzing.");
                 if (files.Count == 0) throw new ArgumentException("Choose at least one .xlsx workbook before analyzing.");
                 status = "Atlas is inspecting your workbook layouts. This can take a few minutes…";
-                await Importer.AnalyzeAsync(draft, files); await RefreshChoices(); step = 1;
+                await Importer.AnalyzeAsync(draft, files); await RefreshChoices(); previewPage = 0; step = 1;
             }
             else if (step == 1)
             {

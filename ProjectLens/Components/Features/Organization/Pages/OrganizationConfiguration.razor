@@ -103,7 +103,10 @@
                                     <div class="organization-row @(editor.Id == item.Id ? "is-selected" : "")" @key="RowKey(OrganizationTab.Department, item.Id)">
                                         <div class="organization-row-icon"><RadzenIcon Icon="account_tree" /></div>
                                         <div class="organization-row-copy"><strong>@HighlightSearch(item.Name)</strong><small>@item.Teams.Count team@(item.Teams.Count == 1 ? "" : "s")</small></div>
-                                        <div class="organization-row-actions"><button type="button" aria-label="@($"Edit {item.Name}")" @onclick="() => EditDepartment(item)"><RadzenIcon Icon="edit" /></button><button type="button" aria-label="@($"Delete {item.Name}")" @onclick="() => DeleteDepartment(item)" disabled="@saving"><RadzenIcon Icon="delete_outline" /></button></div>
+                                        <div class="organization-row-actions">
+                                            <button type="button" aria-label="@($"Edit {item.Name}")" @onclick="() => EditDepartment(item)"><RadzenIcon Icon="edit" /></button>
+                                            <button type="button" class="organization-delete-action" aria-label="@($"Delete {item.Name}")" @onclick="() => DeleteDepartment(item)" disabled="@saving"><RadzenIcon Icon="delete_outline" /></button>
+                                        </div>
                                     </div>
                                 }
                             }
@@ -114,7 +117,10 @@
                                     <div class="organization-row @(editor.Id == item.Id ? "is-selected" : "")" @key="RowKey(OrganizationTab.Team, item.Id)">
                                         <div class="organization-row-icon"><RadzenIcon Icon="groups" /></div>
                                         <div class="organization-row-copy"><strong>@HighlightSearch(item.Name)</strong><small>@HighlightSearch(item.Department?.Name ?? "Unassigned")</small></div>
-                                        <div class="organization-row-actions"><button type="button" aria-label="@($"Edit {item.Name}")" @onclick="() => EditTeam(item)"><RadzenIcon Icon="edit" /></button><button type="button" aria-label="@($"Delete {item.Name}")" @onclick="() => DeleteTeam(item)" disabled="@saving"><RadzenIcon Icon="delete_outline" /></button></div>
+                                        <div class="organization-row-actions">
+                                            <button type="button" aria-label="@($"Edit {item.Name}")" @onclick="() => EditTeam(item)"><RadzenIcon Icon="edit" /></button>
+                                            <button type="button" class="organization-delete-action" aria-label="@($"Delete {item.Name}")" @onclick="() => DeleteTeam(item)" disabled="@saving"><RadzenIcon Icon="delete_outline" /></button>
+                                        </div>
                                     </div>
                                 }
                             }
@@ -125,7 +131,10 @@
                                     <div class="organization-row @(editor.Id == item.Id ? "is-selected" : "")" @key="RowKey(OrganizationTab.Phase, item.Id)">
                                         <div class="organization-row-icon"><RadzenIcon Icon="flag" /></div>
                                         <div class="organization-row-copy"><strong>@HighlightSearch(item.Name)</strong><small>Available to projects</small></div>
-                                        <div class="organization-row-actions"><button type="button" aria-label="@($"Edit {item.Name}")" @onclick="() => EditPhase(item)" disabled="@saving"><RadzenIcon Icon="edit" /></button><button type="button" aria-label="@($"Delete {item.Name}")" @onclick="() => DeletePhase(item)" disabled="@saving"><RadzenIcon Icon="delete_outline" /></button></div>
+                                        <div class="organization-row-actions">
+                                            <button type="button" aria-label="@($"Edit {item.Name}")" @onclick="() => EditPhase(item)" disabled="@saving"><RadzenIcon Icon="edit" /></button>
+                                            <button type="button" class="organization-delete-action" aria-label="@($"Delete {item.Name}")" @onclick="() => DeletePhase(item)" disabled="@saving"><RadzenIcon Icon="delete_outline" /></button>
+                                        </div>
                                     </div>
                                 }
                             }
@@ -138,7 +147,10 @@
                                     <div class="organization-row @(editor.Id == item.Id ? "is-selected" : "")" @key="RowKey(OrganizationTab.Role, item.Id)">
                                         <div class="organization-row-icon"><RadzenIcon Icon="badge" /></div>
                                         <div class="organization-row-copy"><strong>@HighlightSearch(item.Name)</strong><small>@(protectedRole ? "Protected system role" : "Available to team members")</small></div>
-                                        <div class="organization-row-actions"><button type="button" aria-label="@($"Edit {item.Name}")" @onclick="() => EditRole(item)" disabled="@protectedRole"><RadzenIcon Icon="edit" /></button><button type="button" aria-label="@($"Delete {item.Name}")" @onclick="() => DeleteRole(item)" disabled="@(saving || protectedRole)"><RadzenIcon Icon="delete_outline" /></button></div>
+                                        <div class="organization-row-actions">
+                                            <button type="button" aria-label="@($"Edit {item.Name}")" @onclick="() => EditRole(item)" disabled="@protectedRole"><RadzenIcon Icon="edit" /></button>
+                                            <button type="button" class="organization-delete-action" aria-label="@($"Delete {item.Name}")" @onclick="() => DeleteRole(item)" disabled="@(saving || protectedRole)"><RadzenIcon Icon="delete_outline" /></button>
+                                        </div>
                                     </div>
                                 }
                             }

@@ -4,19 +4,22 @@ using ProjectLens.Application.Models;
 using ProjectLens.Application.Validators;
 using ProjectLens.Domain.Entities;
 using ProjectLens.Application.Interfaces.Services;
+using ProjectLens.Shared.Services;
 
 namespace ProjectLens.Application.Services;
 
 public sealed class StaffDirectoryService(
     IStaffDirectoryRepository repository,
     StaffRegistrationValidator validator,
-    IStaffManagementAuthorization authorization) : IStaffDirectoryService
+    IStaffManagementAuthorization authorization,
+    ICurrentUserService currentUser,
+    IPermissionService permissions) : IStaffDirectoryService
 {
     public Task<List<StaffDirectoryItem>> GetAllAsync(CancellationToken cancellationToken = default) =>
         repository.GetAllAsync(cancellationToken);
 
-    public Task<List<StaffDirectoryItem>> GetByTeamAsync(int teamId, CancellationToken cancellationToken = default) =>
-        repository.GetByTeamAsync(teamId, cancellationToken);
+    public Task<List<StaffDirectoryItem>> GetByTeamAsync(int teamId, bool includeInactive = false, CancellationToken cancellationToken = default) =>
+        repository.GetByTeamAsync(teamId, includeInactive, cancellationToken);
 
     public Task<List<Team>> GetTeamsAsync(CancellationToken cancellationToken = default) =>
         repository.GetTeamsAsync(cancellationToken);
@@ -30,7 +33,8 @@ public sealed class StaffDirectoryService(
     public async Task<StaffUpdateResult> UpdateAsync(
         int staffId, StaffUpdateRequest request, CancellationToken cancellationToken = default)
     {
-        await authorization.EnsureCanManageAsync(staffId, request.TeamId, request.RoleId,
+        await authorization.EnsureCanManageAsync(staffId, request.PreserveMembership ? null : request.TeamId,
+            request.PreserveMembership ? null : request.RoleId,
             request.EmployeeId, cancellationToken);
         var validation = validator.Validate(
             new StaffRegistrationRequest(request.Name, request.EmployeeId, request.Nrc, request.CompanyEmail, request.DateOfBirth,
@@ -45,9 +49,38 @@ public sealed class StaffDirectoryService(
         return new(true, false, await repository.GetByIdAsync(staffId, cancellationToken));
     }
 
-    public async Task<string?> DeleteAsync(int staffId, CancellationToken cancellationToken = default)
+    public async Task DeactivateAsync(int staffId, CancellationToken cancellationToken = default)
     {
         await authorization.EnsureCanManageAsync(staffId, cancellationToken: cancellationToken);
-        return await repository.DeleteAsync(staffId, cancellationToken);
+        if (await currentUser.GetUserIdAsync() == staffId)
+            throw new InvalidOperationException("You cannot deactivate your own account.");
+        await repository.DeactivateAsync(staffId, cancellationToken);
+    }
+
+    public async Task ReactivateAsync(int staffId, StaffReactivationRequest request, CancellationToken cancellationToken = default)
+    {
+        await authorization.EnsureCanManageAsync(staffId, request.TeamId, request.RoleId, cancellationToken: cancellationToken);
+        await repository.ReactivateAsync(staffId, request, cancellationToken);
+    }
+
+    public async Task<string?> GetPermanentDeleteBlockReasonAsync(int staffId, CancellationToken cancellationToken = default)
+    {
+        await EnsureAdministratorAsync(cancellationToken);
+        return await repository.GetPermanentDeleteBlockReasonAsync(staffId, cancellationToken);
+    }
+
+    public async Task<string?> DeleteAsync(int staffId, string confirmation, CancellationToken cancellationToken = default)
+    {
+        await EnsureAdministratorAsync(cancellationToken);
+        if (await currentUser.GetUserIdAsync() == staffId)
+            throw new InvalidOperationException("You cannot delete your own account.");
+        return await repository.DeleteAsync(staffId, confirmation, cancellationToken);
+    }
+
+    private async Task EnsureAdministratorAsync(CancellationToken cancellationToken)
+    {
+        if (!await currentUser.IsAuthenticatedAsync() || await currentUser.GetUserIdAsync() is not int actorId ||
+            !await permissions.IsAdministratorAsync(actorId, cancellationToken))
+            throw new UnauthorizedAccessException("Only an Administrator can permanently delete an employee.");
     }
 }

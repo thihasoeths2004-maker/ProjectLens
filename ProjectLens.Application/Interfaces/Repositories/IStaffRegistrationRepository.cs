@@ -10,7 +10,7 @@ public interface IStaffRegistrationRepository
     Task<List<Department>> GetDepartmentsAsync(CancellationToken cancellationToken = default);
     Task<IReadOnlyDictionary<string, ExistingStaffRegistration>> GetExistingStaffAsync(IEnumerable<string> employeeIds, CancellationToken cancellationToken = default);
     Task<bool> AddAsync(StaffRegistrationRequest request, CancellationToken cancellationToken = default);
-    Task UpdateAsync(int staffId, StaffRegistrationRequest request, CancellationToken cancellationToken = default);
+    Task<bool> UpdateAsync(int staffId, StaffRegistrationRequest request, CancellationToken cancellationToken = default);
 }
 
 public sealed class DuplicateStaffException : Exception;

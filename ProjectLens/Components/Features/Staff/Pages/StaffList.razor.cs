@@ -30,7 +30,8 @@ public partial class StaffList
     string? selectedTeam;
     bool isLoading = true;
     bool canManageStaff;
-    readonly HashSet<int> deletingStaffIds = [];
+    bool canPermanentlyDelete;
+    readonly HashSet<int> changingStaffIds = [];
     List<StaffViewModel> allStaff = [];
     List<Team> teamOptions = [];
     List<Role> roleOptions = [];
@@ -69,10 +70,11 @@ public partial class StaffList
                 return;
             }
             canManageStaff = await StaffAuthorization.CanManageAsync();
+            canPermanentlyDelete = isAdmin;
             var staffTask = isAdmin
                 ? StaffService.GetAllAsync()
                 : int.TryParse(teamClaim, out var teamId)
-                    ? StaffService.GetByTeamAsync(teamId)
+                    ? StaffService.GetByTeamAsync(teamId, includeInactive: canManageStaff)
                     : Task.FromResult(new List<StaffDirectoryItem>());
             var teamsTask = StaffService.GetTeamsAsync();
             var rolesTask = StaffService.GetRolesAsync();
@@ -154,33 +156,29 @@ public partial class StaffList
                 [nameof(StaffEditDialog.Departments)] = departmentOptions,
                 [nameof(StaffEditDialog.ExistingStaff)] = allStaff
             },
-            new DialogOptions { Width = "680px", Resizable = false, Draggable = true, CloseDialogOnOverlayClick = false });
+            new DialogOptions
+            {
+                Width = "720px",
+                Resizable = false,
+                Draggable = true,
+                CloseDialogOnOverlayClick = false,
+                Style = "--rz-dialog-close-color: var(--pl-glass-muted); --rz-dialog-close-hover-color: var(--pl-glass-ink);",
+                CssClass = "pl-smoky-glass pl-glass-dialog pl-glass-dialog--frosted",
+                WrapperCssClass = "pl-glass-dialog-wrapper"
+            });
 
-        if (result is not StaffEditDialog.StaffEditResult editResult) return;
-        var updated = editResult.Staff;
-        string? newPhotoUrl = null;
-        var previousPhotoUrl = staff.AvatarUrl;
+        if (result is not StaffViewModel updated) return;
         try
         {
-            await StaffAuthorization.EnsureCanManageAsync(staff.Id, updated.TeamId, updated.RoleId, updated.EmployeeId);
+            var preserveMembership = staff.Status == StaffMembershipStatus.Inactive;
+            await StaffAuthorization.EnsureCanManageAsync(staff.Id, preserveMembership ? null : updated.TeamId,
+                preserveMembership ? null : updated.RoleId, updated.EmployeeId);
             if (updated.Id != staff.Id) throw new UnauthorizedAccessException("The employee selection cannot be changed.");
-            var photoUrl = previousPhotoUrl;
-            if (editResult.Photo is not null)
-            {
-                newPhotoUrl = await PhotoStorage.SaveAsync(editResult.Photo, updated.EmployeeId);
-                photoUrl = newPhotoUrl;
-            }
-            else if (editResult.RemovePhoto)
-            {
-                photoUrl = null;
-            }
-
             var updateResult = await StaffService.UpdateAsync(updated.Id, new StaffUpdateRequest(
                 updated.Name, updated.EmployeeId, updated.Nrc, updated.CompanyEmail, updated.DateOfBirth, updated.JoinDate,
-                updated.TeamId ?? 0, updated.RoleId ?? 0, photoUrl));
+                updated.TeamId ?? 0, updated.RoleId ?? 0, preserveMembership));
             if (!updateResult.Saved)
             {
-                PhotoStorage.Delete(newPhotoUrl);
                 Notify(NotificationSeverity.Warning, "Duplicate employee information",
                     updateResult.Error ?? "Employee ID and NRC must be unique.");
                 return;
@@ -189,39 +187,107 @@ public partial class StaffList
             if (saved is null) throw new InvalidOperationException("The employee no longer exists.");
             var savedViewModel = ToViewModel(saved);
             ReplaceStaff(savedViewModel);
-            if (newPhotoUrl is not null || editResult.RemovePhoto)
-                PhotoStorage.Delete(previousPhotoUrl);
             Notify(NotificationSeverity.Success, "Profile updated", $"{saved.Name}'s information was saved.");
         }
         catch (DuplicateStaffDirectoryEntryException)
         {
-            PhotoStorage.Delete(newPhotoUrl);
             Notify(NotificationSeverity.Warning, "Duplicate employee information", "Employee ID and NRC must be unique.");
         }
         catch (UnauthorizedAccessException ex)
         {
-            PhotoStorage.Delete(newPhotoUrl);
             canManageStaff = await StaffAuthorization.CanManageAsync();
             Notify(NotificationSeverity.Warning, "Access denied", ex.Message);
         }
         catch (Exception ex)
         {
-            PhotoStorage.Delete(newPhotoUrl);
             Notify(NotificationSeverity.Error, "Update failed", ex.Message);
         }
     }
 
-    async Task ConfirmDelete(StaffViewModel staff)
+    static bool HasMembershipAction(StaffViewModel staff) =>
+        staff.Status != StaffMembershipStatus.Unassigned &&
+        !string.Equals(staff.EmployeeId, "Admin001", StringComparison.OrdinalIgnoreCase);
+
+    static string MembershipActionLabel(StaffViewModel staff) =>
+        staff.Status == StaffMembershipStatus.Active ? "Deactivate" : "Reactivate";
+
+    static string StatusColor(StaffMembershipStatus status) => status switch
     {
-        if (!await CheckManagePermissionAsync(staff.Id)) return;
-        var confirmed = await DialogService.Confirm(
-            $"Delete {staff.Name} ({staff.EmployeeId})? This permanently removes the employee record and cannot be undone.",
-            "Delete employee",
-            new ConfirmOptions { OkButtonText = "Delete employee", CancelButtonText = "Keep employee" });
-        if (confirmed != true || !deletingStaffIds.Add(staff.Id)) return;
+        StaffMembershipStatus.Active => "green",
+        StaffMembershipStatus.Inactive => "employee-inactive",
+        _ => "neutral"
+    };
+
+    async Task ChangeMembership(StaffViewModel staff)
+    {
+        if (!HasMembershipAction(staff) || !changingStaffIds.Add(staff.Id)) return;
+        var action = MembershipActionLabel(staff);
         try
         {
-            var photoUrl = await StaffService.DeleteAsync(staff.Id);
+            if (!await CheckManagePermissionAsync(staff.Id)) return;
+            if (staff.Status == StaffMembershipStatus.Active)
+            {
+                var confirmed = await DialogService.Confirm(
+                    $"Deactivate {staff.Name} ({staff.EmployeeId})? This ends all current team memberships and blocks sign-in. Their profile and project history are kept.",
+                    "Deactivate employee",
+                    new ConfirmOptions
+                    {
+                        OkButtonText = "Deactivate", CancelButtonText = "Cancel", Width = "470px",
+                        CssClass = "pl-smoky-glass pl-glass-dialog pl-glass-dialog--danger",
+                        WrapperCssClass = "pl-glass-dialog-wrapper"
+                    });
+                if (confirmed != true) return;
+                await StaffService.DeactivateAsync(staff.Id);
+            }
+            else
+            {
+                var allowedTeams = new List<Team>();
+                foreach (var team in teamOptions)
+                    if (canPermanentlyDelete || await StaffAuthorization.CanManageAsync(teamId: team.Id))
+                        allowedTeams.Add(team);
+                var allowedRoles = canPermanentlyDelete ? roleOptions : roleOptions
+                    .Where(role => role.Name is not (AuthorizationRoles.Administrator or AuthorizationRoles.ProjectManager)).ToList();
+                var result = await DialogService.OpenAsync<StaffLifecycleDialog>(
+                    "Reactivate employee",
+                    new Dictionary<string, object?>
+                    {
+                        [nameof(StaffLifecycleDialog.Staff)] = staff,
+                        [nameof(StaffLifecycleDialog.Teams)] = allowedTeams,
+                        [nameof(StaffLifecycleDialog.Roles)] = allowedRoles
+                    },
+                    LifecycleDialogOptions(danger: false));
+                if (result is not StaffReactivationRequest request) return;
+                await StaffService.ReactivateAsync(staff.Id, request);
+            }
+
+            await LoadDirectoryAsync();
+            Notify(NotificationSeverity.Success, $"Employee {action.ToLowerInvariant()}d", staff.Name);
+        }
+        catch (Exception ex)
+        {
+            Notify(NotificationSeverity.Error, $"Could not {action.ToLowerInvariant()} employee", ex.Message);
+        }
+        finally { changingStaffIds.Remove(staff.Id); }
+    }
+
+    async Task ConfirmDelete(StaffViewModel staff)
+    {
+        if (!canPermanentlyDelete || !changingStaffIds.Add(staff.Id)) return;
+        try
+        {
+            var block = await StaffService.GetPermanentDeleteBlockReasonAsync(staff.Id);
+            var result = await DialogService.OpenAsync<StaffLifecycleDialog>(
+                "Delete employee permanently",
+                new Dictionary<string, object?>
+                {
+                    [nameof(StaffLifecycleDialog.Staff)] = staff,
+                    [nameof(StaffLifecycleDialog.IsPermanentDelete)] = true,
+                    [nameof(StaffLifecycleDialog.DeleteBlockReason)] = block
+                },
+                LifecycleDialogOptions(danger: true));
+            if (result is not string confirmation) return;
+
+            var photoUrl = await StaffService.DeleteAsync(staff.Id, confirmation);
             allStaff.RemoveAll(x => x.Id == staff.Id);
             PhotoStorage.Delete(photoUrl);
             Notify(NotificationSeverity.Success, "Employee deleted", $"{staff.Name} was removed from the directory.");
@@ -236,8 +302,18 @@ public partial class StaffList
             Notify(NotificationSeverity.Error, "Employee could not be deleted",
                 $"This employee may be linked to projects or tasks. {ex.Message}");
         }
-        finally { deletingStaffIds.Remove(staff.Id); }
+        finally { changingStaffIds.Remove(staff.Id); }
     }
+
+    static DialogOptions LifecycleDialogOptions(bool danger) => new()
+    {
+        Width = "470px",
+        CloseDialogOnOverlayClick = false,
+        Style = "--rz-dialog-close-color: var(--pl-glass-muted); --rz-dialog-close-hover-color: var(--pl-glass-ink);",
+        CssClass = "holiday-modal holiday-editor-dialog pl-smoky-glass pl-glass-dialog pl-glass-dialog--frosted" +
+            (danger ? " pl-glass-dialog--danger" : ""),
+        WrapperCssClass = "pl-glass-dialog-wrapper"
+    };
 
     void ReplaceStaff(StaffViewModel updated)
     {
@@ -267,6 +343,7 @@ public partial class StaffList
         TeamName = staff.TeamName,
         RoleId = staff.RoleId,
         Position = staff.Position,
-        AvatarUrl = staff.PhotoUrl ?? string.Empty
+        AvatarUrl = staff.PhotoUrl ?? string.Empty,
+        Status = staff.Status
     };
 }

@@ -2,6 +2,8 @@
 @attribute [Authorize(Policy = ConfigurationAuthorization.PermissionsAccess)]
 @using ProjectLens.Application.Interfaces.Services
 @using ProjectLens.Domain.Entities
+@implements IAsyncDisposable
+@inject IJSRuntime JS
 @inject RolePermissionConfigurationService ConfigurationService
 @inject NotificationService NotificationService
 
@@ -23,7 +25,7 @@
     </header>
 
     <div class="holiday-content permission-content">
-        <section class="holiday-toolbar permission-toolbar" aria-label="Permission filters">
+        <section class="holiday-toolbar permission-toolbar" aria-label="Permission filters" @ref="permissionFilters">
             <div class="holiday-filter permission-field permission-team-field">
                 <label for="permission-teams">Teams</label>
                 <RadzenDropDown id="permission-teams" TValue="IEnumerable<int>" Data="@teams" TextProperty="Name" ValueProperty="Id"
@@ -34,7 +36,8 @@
                                 SearchAriaLabel="Search teams" aria-label="Teams" Disabled="@(isLoading || isSaving || !isAdministrator)"
                                 FilterCaseSensitivity="FilterCaseSensitivity.CaseInsensitive" ClearSearchAfterSelection="true"
                                 PopupStyle="--holiday-liquid-menu: 1; --permission-liquid-menu: 1; max-height: 320px"
-                                Placeholder="Choose one or more teams" class="holiday-selector-dropdown permission-select" />
+                                Placeholder="Choose one or more teams"
+                                class="@(isAdministrator ? "holiday-selector-dropdown permission-select permission-compact-select" : "holiday-selector-dropdown permission-select")" />
             </div>
             @if (isAdministrator)
             {
@@ -55,11 +58,11 @@
                     <label for="permission-members">Team members</label>
                     <RadzenDropDown id="permission-members" TValue="IEnumerable<int>" Data="@members" TextProperty="Name" ValueProperty="Id"
                         Value="@selectedMemberIds" ValueChanged="@((IEnumerable<int> value) => MembersChanged(value))"
-                        Multiple="true" Chips="true" AllowClear="true" MaxSelectedLabels="3" AllowFiltering="true"
+                        Multiple="true" Chips="true" AllowClear="true" MaxSelectedLabels="@int.MaxValue" AllowFiltering="true"
                         FilterPlaceholder="Search team members" Placeholder="Select team members" SelectAllText="Select all eligible members"
                         Disabled="@(isLoading || isSaving)" FilterCaseSensitivity="FilterCaseSensitivity.CaseInsensitive"
                         PopupStyle="--holiday-liquid-menu: 1; --permission-liquid-menu: 1; max-height: 320px"
-                        aria-label="Team members" class="holiday-selector-dropdown permission-select" />
+                        aria-label="Team members" class="holiday-selector-dropdown permission-select permission-compact-select" />
                 </div>
             }
             <div class="holiday-filter permission-field permission-search-field">
@@ -206,6 +209,10 @@
     private string? error;
     private IReadOnlySet<int> editablePermissionIds = new HashSet<int>();
     private bool isAdministrator;
+    private ElementReference permissionFilters;
+    private Task? selectionLayoutInitialization;
+    private IJSObjectReference? selectionLayoutModule;
+    private IJSObjectReference? selectionLayout;
 
     private IEnumerable<PermissionDefinitionDto> FilteredPermissions =>
         permissions.Where(x => string.IsNullOrWhiteSpace(searchText)
@@ -242,6 +249,39 @@
             NotificationService.Notify(NotificationSeverity.Error, "Permissions", ex.Message, 5000);
         }
         finally { isLoading = false; }
+    }
+
+    protected override Task OnAfterRenderAsync(bool firstRender) =>
+        isLoading
+            ? Task.CompletedTask
+            : selectionLayoutInitialization ??= ObserveSelectionAsync();
+
+    private async Task ObserveSelectionAsync()
+    {
+        try
+        {
+            selectionLayoutModule = await JS.InvokeAsync<IJSObjectReference>("import",
+                "./Components/Features/Permissions/Pages/RolePermissions.razor.js");
+            selectionLayout = await selectionLayoutModule.InvokeAsync<IJSObjectReference>("observeSelection", permissionFilters);
+        }
+        catch (JSDisconnectedException) { }
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        if (selectionLayoutInitialization is null) return;
+        try
+        {
+            await selectionLayoutInitialization;
+            if (selectionLayout is not null)
+            {
+                await selectionLayout.InvokeVoidAsync("disconnect");
+                await selectionLayout.DisposeAsync();
+            }
+            if (selectionLayoutModule is not null)
+                await selectionLayoutModule.DisposeAsync();
+        }
+        catch (JSDisconnectedException) { }
     }
 
     private async Task RoleChanged(int value)

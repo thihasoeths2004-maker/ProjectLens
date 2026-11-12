@@ -2,6 +2,7 @@
 @using ProjectLens.Domain.Enums
 
 @inject Radzen.DialogService DialogService
+@inject ProjectLens.Application.Services.ProjectNameValidationService NameValidation
 
 <div class="holiday-dialog-head mx-0">
     <div class="holiday-dialog-heading">
@@ -23,9 +24,13 @@
     <fieldset class="holiday-fields">
         <label for="project-name">Project name <span aria-hidden="true">*</span></label>
         <RadzenTextBox id="project-name" Name="ProjectName" @bind-Value="Model.Name"
-                       Placeholder="e.g. Customer Portal Migration" class="holiday-input" />
+                       Placeholder="e.g. Customer Portal Migration" class="holiday-input" Disabled="@checkingName" />
         <RadzenCustomValidator Component="ProjectName" Validator="@(() => !string.IsNullOrWhiteSpace(Model.Name))"
                                Text="Project name is required." Popup="false" class="validation-message" />
+        @if (duplicateName is not null && string.Equals(duplicateName, (Model.Name ?? string.Empty).Trim(), StringComparison.OrdinalIgnoreCase))
+        {
+            <div class="validation-message" role="alert">A project with this name already exists in this team, including archived projects. Choose a different name.</div>
+        }
 
         <div class="holiday-switch-row">
             <div class="text-break">
@@ -121,7 +126,7 @@
 
     <div class="holiday-dialog-actions">
         <button type="button" class="holiday-button" @onclick="() => DialogService.Close(false)">Cancel</button>
-        <button type="submit" class="holiday-button primary"><RadzenIcon Icon="check" />Save project</button>
+        <button type="submit" class="holiday-button primary" disabled="@checkingName"><RadzenIcon Icon="check" />@(checkingName ? "Checking name…" : "Save project")</button>
     </div>
 </RadzenTemplateForm>
 
@@ -152,6 +157,8 @@
 
 
     private string? validationMessage;
+    private string? duplicateName;
+    private bool checkingName;
 
     private bool RequiresActualStart => Model.Status is ProjectStatus.Active or ProjectStatus.Completed || Model.ActualEndDate.HasValue;
 
@@ -238,14 +245,34 @@
 
 
 
-    private void OnSubmit(ProjectSaveRequestDto projectDto)
+    private async Task OnSubmit(ProjectSaveRequestDto projectDto)
     {
+        if (checkingName) return;
+        duplicateName = null;
         validationMessage = ValidateModel(projectDto);
         if (validationMessage is not null)
             return;
 
-        projectDto.IsActive = projectDto.Status is ProjectStatus.Active or ProjectStatus.OnHold;
-        DialogService.Close(projectDto);
+        checkingName = true;
+        try
+        {
+            if (!await NameValidation.IsAvailableAsync(projectDto))
+            {
+                duplicateName = projectDto.Name.Trim();
+                return;
+            }
+            projectDto.IsActive = projectDto.Status is ProjectStatus.Active or ProjectStatus.OnHold;
+            DialogService.Close(projectDto);
+        }
+        catch (UnauthorizedAccessException)
+        {
+            validationMessage = "Your project access has changed. Close this dialog and refresh the page.";
+        }
+        catch (Exception)
+        {
+            validationMessage = "Could not check the project name. Please try again.";
+        }
+        finally { checkingName = false; }
     }
 
     private static string? ValidateModel(ProjectSaveRequestDto model)

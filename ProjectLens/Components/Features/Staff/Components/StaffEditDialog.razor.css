@@ -1,0 +1,146 @@
+.staff-edit-dialog {
+    --edit-control-line: var(--pl-confirm-control-line);
+    --rz-input-border-radius: 12px;
+    --rz-input-value-color: var(--pl-glass-ink);
+    --rz-input-placeholder-color: var(--pl-glass-muted);
+    --rz-form-field-label-floating-background-color: var(--pl-confirm-control-top);
+    --rz-form-field-label-focus-color: var(--pl-glass-focus);
+    --rz-datepicker-trigger-icon-color: var(--pl-glass-muted);
+    --rz-datepicker-trigger-icon-hover-color: var(--pl-glass-ink);
+    color: var(--pl-glass-ink);
+}
+
+.edit-intro {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 14px;
+    border: 1px solid var(--pl-confirm-control-line);
+    border-radius: 18px;
+    background: var(--pl-glass-button-surface);
+    box-shadow: var(--pl-glass-button-shadow);
+}
+
+.edit-intro img {
+    flex-shrink: 0;
+    width: 52px;
+    height: 52px;
+    border: 1px solid var(--pl-confirm-control-line);
+    border-radius: 50%;
+    background: var(--pl-confirm-control-top);
+    object-fit: cover;
+}
+
+.edit-intro-copy {
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+.edit-intro-copy strong,
+.edit-intro-copy span {
+    display: block;
+}
+
+.edit-intro-copy strong {
+    font-size: 16px;
+    font-weight: 650;
+}
+
+.edit-intro-copy span {
+    margin-top: 3px;
+    color: var(--pl-glass-muted);
+    font-size: 12px;
+}
+
+.edit-section {
+    min-width: 0;
+    margin: 18px 0 0;
+}
+
+.edit-section legend {
+    float: none;
+    margin: 0 0 12px;
+    font-size: 13px;
+    font-weight: 700;
+}
+
+.edit-fields {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+}
+
+.edit-fields ::deep .edit-email {
+    grid-column: 1 / -1;
+}
+
+.edit-fields ::deep .rz-form-field {
+    min-width: 0;
+    --rz-input-border: 1px solid var(--edit-control-line);
+    --rz-input-border-block-end: var(--rz-input-border);
+    --rz-input-hover-border: var(--rz-input-border);
+    --rz-input-hover-border-block-end: var(--rz-input-border);
+    --rz-input-focus-border: var(--rz-input-border);
+    --rz-input-focus-border-block-end: var(--rz-input-border);
+    --rz-input-disabled-border: var(--rz-input-border);
+}
+
+.edit-fields ::deep .rz-form-field-content {
+    min-height: 44px;
+    background: var(--pl-glass-button-surface);
+    box-shadow: var(--pl-glass-button-shadow);
+}
+
+.edit-fields ::deep .rz-form-field:not(.rz-state-disabled):focus-within .rz-form-field-content {
+    border-color: var(--pl-glass-focus);
+    box-shadow: 0 0 0 1px var(--pl-glass-focus);
+}
+
+.edit-fields ::deep .rz-form-field-label {
+    color: var(--pl-glass-muted);
+}
+
+/* Keep messages below their fields so a wrapped message cannot cover a control. */
+.edit-fields ::deep .rz-form-field-helper .rz-message {
+    position: static;
+    display: block;
+    max-width: 100%;
+    margin-top: 5px;
+    padding: 0;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    line-height: 1.4;
+}
+
+.edit-fields ::deep .rz-form-field-helper .rz-messages-error {
+    color: var(--pl-glass-danger);
+}
+
+.edit-fields ::deep .rz-form-field:is(.edit-field-invalid, :has(.invalid), :has(.rz-messages-error:not([style*="display:none"]):not([style*="display: none"]))) {
+    --edit-control-line: var(--pl-glass-danger);
+    --pl-glass-focus: var(--pl-glass-danger);
+}
+
+.edit-fields ::deep .rz-form-field:is(.edit-field-invalid, :has(.invalid), :has(.rz-messages-error:not([style*="display:none"]):not([style*="display: none"]))) .rz-form-field-label {
+    color: var(--pl-glass-danger) !important;
+}
+
+.edit-actions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: 8px;
+    margin-top: 18px;
+    padding-top: 14px;
+    border-top: 1px solid var(--pl-confirm-control-line);
+}
+
+@media (max-width: 560px) {
+    .edit-fields {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .edit-actions button {
+        flex: 1 0 auto;
+    }
+}

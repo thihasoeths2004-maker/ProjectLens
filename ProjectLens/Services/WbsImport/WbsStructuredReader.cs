@@ -1,0 +1,67 @@
+using System.Text.RegularExpressions;
+
+namespace ProjectLens.Services.WbsImport;
+
+// Reads exported WBS column groups locally; the model never has to transcribe task records.
+public static class WbsStructuredReader
+{
+    public const int MaxRows = 10_000;
+    public static int Row(string address) => int.Parse(new string(address.SkipWhile(char.IsLetter).ToArray()));
+    public static string Column(string address) => new(address.TakeWhile(char.IsLetter).ToArray());
+    private static int Col(string address) => Column(address).Aggregate(0, (n, c) => n * 26 + c - 'A' + 1);
+
+    public static bool TryRead(WorkbookSheet sheet, out List<WbsImportRow> rows, out List<string> phases)
+    {
+        rows = []; phases = [];
+        var names = sheet.Cells.Where(c => WbsStandardColumns.FieldForHeader(c.Text) == "name").ToList();
+        if (names.Count != 1) return false;
+        var name = names[0];
+        var groups = new List<(string Phase, int Left, int Right, int HeaderRow, List<WorkbookCell> Headers)>();
+        foreach (var range in sheet.MergedRanges)
+        {
+            var ends = range.Replace("$", "").Split(':');
+            if (ends.Length != 2 || Col(ends[0]) == Col(ends[1])) continue;
+            var heading = sheet.Cells.FirstOrDefault(c => c.Address == ends[0]);
+            if (string.IsNullOrWhiteSpace(heading?.Text)) continue;
+            var headerRow = Row(ends[1]) + 1;
+            var headers = sheet.Cells.Where(c => Row(c.Address) == headerRow && Col(c.Address) >= Col(ends[0]) && Col(c.Address) <= Col(ends[1])).ToList();
+            if (!headers.Any(c => WbsStandardColumns.FieldForHeader(c.Text) == "status")) continue;
+            var fields = headers.Select(c => WbsStandardColumns.FieldForHeader(c.Text)).Where(f => f is not null).ToList();
+            if (fields.Count != fields.Distinct().Count()) return false;
+            groups.Add((heading.Text.Trim(), Col(ends[0]), Col(ends[1]), headerRow, headers));
+        }
+        if (groups.Count == 0) return false;
+        // A partial match must use interpretation instead of silently dropping unmatched column groups.
+        if (sheet.Cells.Any(c => WbsStandardColumns.FieldForHeader(c.Text) == "status" &&
+            !groups.Any(g => Row(c.Address) == g.HeaderRow && Col(c.Address) >= g.Left && Col(c.Address) <= g.Right))) return false;
+        var cells = sheet.Cells.ToDictionary(c => c.Address);
+        var byRow = sheet.Cells.GroupBy(c => Row(c.Address)).ToDictionary(g => g.Key, g => g.ToList());
+        foreach (var group in groups)
+        {
+            phases.Add(group.Phase);
+            foreach (var task in sheet.Cells.Where(c => Column(c.Address) == Column(name.Address) && Row(c.Address) > group.HeaderRow && !string.IsNullOrWhiteSpace(c.Text)))
+            {
+                if (Regex.IsMatch(task.Text.Trim(), "^(grand total|total|subtotal)$", RegexOptions.IgnoreCase)) continue;
+                var number = Row(task.Address);
+                if (!byRow[number].Any(c => Col(c.Address) >= group.Left && Col(c.Address) <= group.Right && !string.IsNullOrWhiteSpace(c.Text))) continue;
+                var row = new WbsImportRow { Name = task.Text.Trim(), Key = sheet.Sheet + "!" + task.Address,
+                    Source = sheet.Sheet + "!" + task.Address, Phase = group.Phase };
+                foreach (var header in group.Headers.Where(c => !string.IsNullOrWhiteSpace(c.Text)))
+                {
+                    var field = WbsStandardColumns.FieldForHeader(header.Text);
+                    var address = Column(header.Address) + number;
+                    if (field is not null) row.StandardCells[field] = address;
+                    else row.Custom[header.Text.Trim()] = cells.TryGetValue(address, out var cell) ? cell.Date ?? cell.Text : "";
+                }
+                row.StandardCells["name"] = task.Address;
+                row.SourceSheet = sheet;
+                row.SourceAddress = task.Address;
+                foreach (var field in WbsStandardColumns.Fields.Keys) row.StandardCells.TryAdd(field, "");
+                rows.Add(row);
+                if (rows.Count > MaxRows) throw new ArgumentException($"An import supports up to {MaxRows:N0} task-phase rows. Split larger workbooks.");
+            }
+        }
+        WbsStandardColumns.Apply(rows); // Confirmation reports any invalid source values before saving.
+        return true;
+    }
+}

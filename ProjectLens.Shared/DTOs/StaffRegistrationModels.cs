@@ -19,18 +19,22 @@ public sealed class StaffImportResult
 }
 
 public sealed record ExistingStaffRegistration(int Id, string Name, string EmployeeId, string Nrc,
-    string? CompanyEmail, DateTime DateOfBirth, DateTime JoinDate, int TeamId, int RoleId);
+    string? CompanyEmail, DateTime DateOfBirth, DateTime JoinDate, int TeamId, int RoleId, bool IsInactive);
+
+public enum StaffMembershipStatus { Unassigned, Active, Inactive }
 
 public sealed record StaffDirectoryItem(int Id, string Name, string EmployeeId, string Nrc,
     string? CompanyEmail, DateTime DateOfBirth, DateTime JoinDate, int DepartmentId, string DepartmentName, int? TeamId, string TeamName,
-    int? RoleId, string Position, string? PhotoUrl);
+    int? RoleId, string Position, string? PhotoUrl, StaffMembershipStatus Status);
+
+public sealed record StaffReactivationRequest(int TeamId, int RoleId);
 
 public sealed record StaffUpdateRequest(string Name, string EmployeeId, string Nrc,
     string? CompanyEmail, DateTime? DateOfBirth, DateTime? JoinDate, int TeamId, int RoleId,
-    string? PhotoUrl);
+    bool PreserveMembership = false);
 
 public sealed record StaffUpdateResult(bool Saved, bool Duplicate, StaffDirectoryItem? Staff = null,
     string? Error = null);
 
 public sealed record StaffManagementScope(string EmployeeId, bool IsAdministrator,
-    IReadOnlyList<int> TeamIds, int? PrimaryTeamId, int? PrimaryRoleId);
+    IReadOnlyList<int> TeamIds, int? PrimaryTeamId, int? PrimaryRoleId, StaffMembershipStatus Status);

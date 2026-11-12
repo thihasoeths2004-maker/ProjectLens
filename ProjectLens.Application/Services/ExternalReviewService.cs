@@ -75,14 +75,17 @@ public sealed partial class ExternalReviewService(IDbContextFactory<ApplicationD
             .OrderBy(p => p.PhaseMaster.Name).Select(p => new
             {
                 p.Id,
-                Name = projectId == 0 ? p.Project.Name + " · " + p.PhaseMaster.Name : p.PhaseMaster.Name,
+                PhaseName = p.PhaseMaster.Name,
+                ProjectName = projectId == 0 ? p.Project.Name : null,
                 ReviewPhaseId = db.ExternalReviewPhaseMappings.Where(m => m.ProjectPhaseId == p.Id).Select(m => (int?)m.ReviewPhaseId).FirstOrDefault(),
                 RowVersion = db.ExternalReviewPhaseMappings.Where(m => m.ProjectPhaseId == p.Id).Select(m => m.RowVersion).FirstOrDefault(),
                 FindingCount = db.ExternalReviews.Count(r => r.ProjectPhaseId == p.Id)
             })
             .ToListAsync(cancellationToken);
         // Coalesce after SQL materialization: a SQL rowversion fallback pads an empty array to eight zero bytes.
-        return childData.Select(p => new ExternalReviewChildOption(p.Id, p.Name, p.ReviewPhaseId, p.RowVersion ?? [], p.FindingCount)).ToList();
+        return childData.Select(p => new ExternalReviewChildOption(p.Id,
+            projectId == 0 ? $"{p.ProjectName} · {p.PhaseName}" : p.PhaseName,
+            p.ReviewPhaseId, p.RowVersion ?? [], p.FindingCount)).ToList();
     }
 
     // Every read surface shares the exact project grant scope, including permitted inactive history.
