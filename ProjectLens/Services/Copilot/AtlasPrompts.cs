@@ -120,7 +120,7 @@ internal static class AtlasPrompts
                   get_my_projects instead.
                 - Answer these questions in readable text or Markdown,
                   not JSON task-list format.
-                                  
+
                 - When asked which tasks a teammate is assigned to, call
                   get_my_team_members to resolve the exact staff ID.
                 - Call get_staff_projects to find the teammate's assigned projects.
@@ -134,7 +134,7 @@ internal static class AtlasPrompts
                   infer assignments from reviewer records.
                 - Answer staff-assignment questions in normal readable text
                   or Markdown. Do not expose raw tool JSON to the user.
-                
+
 
                 ## Project Resolution and Tool Usage
 
@@ -285,7 +285,7 @@ internal static class AtlasPrompts
 
                 Return only valid JSON with this structure:
 
-                
+
                 {
                   "type": "task_list",
                   "title": "Found tasks",

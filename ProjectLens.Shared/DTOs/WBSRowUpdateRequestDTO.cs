@@ -4,6 +4,8 @@ public class WBSRowUpdateRequestDTO
 {
     public int ProjectId { get; set; }
     public int TaskId { get; set; }
+    public string? OriginalTaskName { get; set; }
+    public string? TaskName { get; set; }
     public List<WBSPhaseUpdateDTO> Phases { get; set; } = new();
 }
 

@@ -13,7 +13,6 @@ public partial class TaskDetails
     private void OpenPhaseSelection()
     {
         if (HasPendingGridOperation || isLoading || isPageLoading) return;
-        showSettingsDrawer = true;
         focusPhaseSelector = true;
     }
 

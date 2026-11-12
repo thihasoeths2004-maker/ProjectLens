@@ -7,8 +7,6 @@
 <link href="@Assets["css/wbs-validation.css"]" rel="stylesheet" />
 <link href="@Assets["css/wbs-liquid-glass.css"]" rel="stylesheet" />
 <link href="@Assets["css/wbs-task-profile.css"]" rel="stylesheet" />
-<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded" rel="stylesheet" />
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 
 <PageTitle>TaskDetails</PageTitle>
 <NavigationLock ConfirmExternalNavigation="@HasPendingGridOperation" OnBeforeInternalNavigation="@OnBeforeInternalNavigation" />
@@ -22,7 +20,7 @@
 {
     <section class="wbs-access-denied pl-smoky-glass pl-glass-message pl-glass-dialog--frosted"
              role="alert" aria-labelledby="wbs-access-denied-title">
-        <span class="wbs-access-denied-icon material-symbols-rounded" aria-hidden="true">lock</span>
+        <span class="wbs-access-denied-icon" aria-hidden="true"><RadzenIcon Icon="lock" /></span>
         <div class="wbs-access-denied-copy">
             <h1 id="wbs-access-denied-title">Access denied</h1>
             <p>You don’t have permission to view tasks for this project.</p>
@@ -101,20 +99,35 @@
     </div>
 </div>
 
+    @if (taskPermissions.Progress)
+    {
     <div class="wbs-settings-toggle">
         <RadzenButton Icon="settings" Click="@ToggleSettingsDrawer"
                       ButtonStyle="ButtonStyle.Light" ButtonType="ButtonType.Button"
-                      aria-label="Project and phase settings" aria-controls="wbs-settings-drawer"
+                      aria-label="Toggle project progress dashboard" aria-controls="wbs-progress-dashboard"
                       aria-expanded="@(showSettingsDrawer ? "true" : "false")"
                       class="@(showSettingsDrawer ? "wbs-settings-button is-open" : "wbs-settings-button")"
-                      MouseEnter="@(element => ShowActionTooltip(element, showSettingsDrawer ? "Hide project and phase settings" : "Show project and phase settings"))"
+                      MouseEnter="@(element => ShowActionTooltip(element, showSettingsDrawer ? "Hide project progress dashboard" : "Show project progress dashboard"))"
                       MouseLeave="@(_ => CloseActionTooltip())" />
     </div>
+    }
 </div>
 
-<section id="wbs-settings-drawer" class="wbs-settings-drawer" aria-label="Project and phase settings" hidden="@(!showSettingsDrawer)">
-<RadzenRow AlignItems="AlignItems.Center">
-    <RadzenColumn Size="12" SizeMD="6">
+<section id="wbs-settings-drawer" class="wbs-settings-drawer" aria-label="Project view, project and phase selectors">
+<RadzenRow AlignItems="AlignItems.Center" class="wbs-workspace-selectors">
+    <RadzenColumn Size="12" SizeLG="3">
+        <div class="project-selector lifecycle-selector">
+            <span class="project-selector-icon" aria-hidden="true"><RadzenIcon Icon="filter_list" /></span>
+            <RadzenLabel Text="Project view" Component="wbs-lifecycle-view" class="phase-selector-label" />
+            <RadzenDropDown TValue="string" Name="wbs-lifecycle-view" id="wbs-lifecycle-view" aria-label="Project lifecycle view"
+                            Data="@LifecycleChoices" TextProperty="Text" ValueProperty="Value" Value="@(lifecycleView.ToString())"
+                            ValueChanged="ChangeLifecycle" AllowFiltering="false"
+                            PopupStyle="--wbs-liquid-menu: 1; max-height: 320px"
+                            class="project-selector-dropdown"
+                            Disabled="@(HasPendingGridOperation || isLoading || isPageLoading || isExportInProgress)" />
+        </div>
+    </RadzenColumn>
+    <RadzenColumn Size="12" SizeLG="4">
         <div class="project-selector">
             <span class="project-selector-icon" aria-hidden="true">
                 <RadzenIcon Icon="folder_open" />
@@ -143,7 +156,7 @@
             </span>
         </div>
     </RadzenColumn>
-    <RadzenColumn Size="12" SizeMD="6">
+    <RadzenColumn Size="12" SizeLG="5">
         <div class="phase-selector-alignment">
             <div class="project-selector phase-selector">
                 <span class="project-selector-icon" aria-hidden="true">
@@ -172,25 +185,72 @@
 </RadzenRow>
 @if (taskPermissions.Progress)
 {
+    <section id="wbs-progress-dashboard" aria-label="Project progress dashboard" hidden="@(!showSettingsDrawer)">
     <WBSProgressSummary Summary="@progressSummary" IsLoading="@(isLoading || isPageLoading)" HasProject="@(projectId > 0)" HasLoadError="@progressNeedsRefresh" CanOpen="CanViewProgressAsync" RefreshSummary="RefreshProgressDateAsync"
                         ProjectId="@progressProjectId" LocateTask="LocateProgressTaskAsync" GridLocated="ProgressTaskLocatedAsync" />
+    </section>
 }
 </section>
 </div>
+
+@if (WorkspaceMode is string mode)
+{
+    <div class="wbs-lifecycle-controls">
+        <span class="wbs-lifecycle-notice pl-smoky-glass pl-glass-message" role="status">@mode</span>
+    </div>
+}
+@if (ShowProjectSelectionPrompt)
+{
+    @if (!invalidLifecycleView && mismatchedProject == null)
+    {
+        <div role="status">
+            <WBSEmptyTemplate Title="No accessible projects in this view"
+                              Message="Choose another project view or select an available project above."
+                              ProjectEmpty="true" />
+        </div>
+    }
+    else
+    {
+    <section class="wbs-lifecycle-empty" role="status">
+        <RadzenIcon Icon="folder_open" />
+        <h3>@(invalidLifecycleView ? "Invalid project view" : mismatchedProject != null ? "Project is in a different view" : "No accessible projects in this view")</h3>
+        <p>@(invalidLifecycleView ? "Choose a project view to continue." : mismatchedProject != null ? "Open the project's current view to inspect its tasks." : "Choose another project view or select an available project above.")</p>
+        @if (mismatchedProject != null)
+        { <RadzenButton Text="Open project view" Icon="folder_open" Click="OpenMatchingProject" ButtonStyle="ButtonStyle.Light" /> }
+        else if (invalidLifecycleView)
+        { <RadzenButton Text="Open active projects" Icon="folder_open" Click="@(() => ChangeLifecycle("Active"))" ButtonStyle="ButtonStyle.Light" /> }
+    </section>
+    }
+}
 
 @if (!isPageLoading)
 {
     @if (HasPendingEdit)
     {
-        <div class="wbs-edit-notice pl-smoky-glass pl-glass-message" role="status" aria-atomic="true">
+        <div class="wbs-edit-notice pl-smoky-glass pl-glass-message">
             <span class="wbs-edit-notice-icon" aria-hidden="true">
                 <RadzenIcon Icon="edit_note" />
             </span>
-            <div class="wbs-edit-notice-content">
+            <div class="wbs-edit-notice-content" role="status" aria-atomic="true">
                 <strong class="wbs-edit-notice-title">Editing row</strong>
                 <p class="wbs-edit-notice-instruction">Edit, add or remove phases, then <strong>Save</strong> or <strong>Cancel</strong>.</p>
                 <p class="wbs-edit-notice-detail">Save deletes marked phase details and custom values. Keep at least one phase.</p>
             </div>
+            @if (taskPermissions.Edit && editingRow?.Access.CanRenameTask == true)
+            {
+                <div class="wbs-task-name-editor">
+                    <label for="wbs-preparation-task-name">Task name</label>
+                    <input id="wbs-preparation-task-name" class="rz-textbox wbs-task-name-input @(taskNameInvalid ? "wbs-task-name-invalid" : "")" aria-label="Task name"
+                           @ref="taskNameInput" aria-invalid="@(taskNameInvalid ? "true" : "false")"
+                           aria-describedby="@(taskNameInvalid ? "wbs-edit-validation" : null)"
+                           @bind="DraftTaskName" @bind:event="oninput" disabled="@isSavingRow" />
+                    <RadzenButton Icon="info" class="wbs-task-name-info" ButtonType="ButtonType.Button"
+                                  ButtonStyle="ButtonStyle.Light" Variant="Variant.Flat" Size="ButtonSize.Small"
+                                  aria-label="Rename permissions: project Edit access and ownership of all task phases required."
+                                  MouseEnter="@(element => ShowActionTooltip(element, "Requires project Edit access and ownership of all task phases."))"
+                                  MouseLeave="@(_ => CloseActionTooltip())" />
+                </div>
+            }
         </div>
     }
     @if (editDraft != null)
@@ -218,7 +278,7 @@
     }
     @if (editErrors.Count > 0)
     {
-        <div class="wbs-validation-notice pl-smoky-glass pl-glass-message" role="alert">
+        <div id="wbs-edit-validation" class="wbs-validation-notice pl-smoky-glass pl-glass-message" role="alert">
             <details class="wbs-validation-summary">
                 <summary>
                     <span class="wbs-validation-warning-icon" aria-hidden="true"><RadzenIcon Icon="error_outline" /></span>
@@ -262,11 +322,11 @@
 {
     <WBSPhaseEmptyState SelectPhases="OpenPhaseSelection" NoPhases="@(allWBSPhases.Count == 0)" />
 }
-<div class="wbs-grid-visibility" hidden="@ShowPhaseSelectionPrompt">
+<div class="wbs-grid-visibility" hidden="@(ShowPhaseSelectionPrompt || ShowProjectSelectionPrompt)">
 <RadzenRow>
     <RadzenColumn SizeMD=12>
-        <div class="wbs-grid-shell" inert="@(isLocatingTask || taskProfileOpen)">
-        <RadzenDataGrid @key="projectId" @ref="wbsGrid" id="wbs-task-grid" data-wbs-project-id="@projectId" class="wbs-data-grid" ColumnWidth="200px" AllowFiltering="@(!HasPendingEdit && !IsRemovingRow)" AllowPaging="@(!HasPendingEdit && !IsRemovingRow)" AllowSorting="@(!HasPendingEdit && !IsRemovingRow)" ShowPagingSummary="true" @bind-PageSize="gridPageSize" PageSizeOptions=@([5, 10, 20, 30]) AllowColumnReorder="false"
+        <div class="wbs-grid-shell @(HasPendingEdit || IsRemovingRow ? "wbs-grid-pager-hidden" : "")" inert="@(isLocatingTask || taskProfileOpen)">
+        <RadzenDataGrid @key="projectId" @ref="wbsGrid" id="wbs-task-grid" data-wbs-project-id="@projectId" class="wbs-data-grid" ColumnWidth="200px" AllowFiltering="@(!HasPendingEdit && !IsRemovingRow)" AllowPaging="true" AllowSorting="@(!HasPendingEdit && !IsRemovingRow)" ShowPagingSummary="true" @bind-PageSize="gridPageSize" PageSizeOptions=@([5, 10, 20, 30]) AllowColumnReorder="false"
                         IsLoading="@isLoading" Data="@allWBSTasks" Count="@count" LoadData="@LoadData"
                         TItem="WBSGridRowDTO"
                         EditMode="@editMode"
@@ -400,7 +460,7 @@
                                         @if (column.Property == nameof(WBSTaskDetailDTO.TaskName))
                                         {
                                             <div class="wbs-phase-task-cell wbs-phase-removal-cell">
-                                                <span class="wbs-phase-task-name">@row.Phases[index].TaskName</span>
+                                                <span class="wbs-phase-task-name">@DisplayedTaskName(row, index)</span>
                                                 <span class="wbs-phase-removal-badge" role="status">Remove on Save</span>
                                                 <RadzenButton Icon="undo" aria-label="Undo phase removal" Size="ButtonSize.Small" ButtonStyle="ButtonStyle.Light" Disabled="@isSavingRow" Click="@(() => UndoRemovePhase(row, index))"
                                                               MouseEnter="@(element => ShowActionTooltip(element, "Undo phase removal"))" MouseLeave="@(_ => CloseActionTooltip())" @onclick:stopPropagation="true" />
@@ -437,7 +497,7 @@
                                         <div class="wbs-phase-task-cell">
                                             <span class="wbs-phase-task-name wbs-grid-locate-target" tabindex="-1" data-wbs-locate-task-id="@row.TaskId"
                                                   data-wbs-locate-phase-id="@row.Phases[index].ProjectPhaseId"
-                                                  aria-label="@($"{row.Phases[index].TaskName}, task {row.TaskId}, {allWBSPhases[index].Name}")">@row.Phases[index].TaskName</span>
+                                                  aria-label="@($"{DisplayedTaskName(row, index)}, task {row.TaskId}, {allWBSPhases[index].Name}")">@DisplayedTaskName(row, index)</span>
                                             @if (CanRemovePhase(row, index))
                                             {
                                             <RadzenButton Icon="layers_clear" class="wbs-phase-remove" aria-label="Remove phase" Size="ButtonSize.Small" ButtonStyle="ButtonStyle.Warning" Variant="Variant.Flat"

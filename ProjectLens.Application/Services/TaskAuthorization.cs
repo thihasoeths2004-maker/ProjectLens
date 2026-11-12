@@ -5,7 +5,7 @@ using ProjectLens.Shared.Services;
 
 namespace ProjectLens.Application.Services;
 
-public sealed class TaskAuthorization(ICurrentUserService currentUser, IPermissionService permissions,
+public sealed class TaskAuthorization(ICurrentUserService currentUser, PermissionService permissions,
     IDbContextFactory<ApplicationDbContext> contextFactory) : ITaskAuthorization
 {
     public async Task<int?> GetProjectSelectionTeamAsync()
@@ -39,12 +39,20 @@ public sealed class TaskAuthorization(ICurrentUserService currentUser, IPermissi
         if (context is null) return TaskPermissionSet.None;
         var (staffId, teamId) = context.Value;
         if (!await permissions.HasProjectPermissionAsync(staffId, "tasks.view", projectId)) return TaskPermissionSet.None;
+        await using var lifecycleDb = await contextFactory.CreateDbContextAsync();
+        var project = await lifecycleDb.Projects.AsNoTracking().SingleOrDefaultAsync(p => p.Id == projectId);
+        if (project == null) return TaskPermissionSet.None;
+        var editable = TaskProjectLifecycleRules.CanMutate(project.Status, project.IsActive, project.ArchivedAtUtc.HasValue);
+        var preparation = TaskProjectLifecycleRules.IsPreparation(project.Status, project.IsActive);
+        var reason = editable ? null : project.ArchivedAtUtc.HasValue ? "Archived project — read-only history." :
+            project.Status == ProjectLens.Domain.Enums.ProjectStatus.OnHold ? "On hold — resume the project before editing tasks." :
+            $"{project.Status} project — read-only history.";
         return new(true,
-            await permissions.HasProjectPermissionAsync(staffId, "tasks.create", projectId),
-            await permissions.HasProjectPermissionAsync(staffId, "tasks.edit", projectId),
-            await permissions.HasProjectPermissionAsync(staffId, "tasks.delete", projectId),
+            editable && await permissions.HasProjectPermissionAsync(staffId, "tasks.create", projectId),
+            editable && await permissions.HasProjectPermissionAsync(staffId, "tasks.edit", projectId),
+            editable && await permissions.HasProjectPermissionAsync(staffId, "tasks.delete", projectId),
             await permissions.HasProjectPermissionAsync(staffId, "tasks.export", projectId),
-            await permissions.HasProjectPermissionAsync(staffId, "tasks.progress.view", projectId));
+            await permissions.HasProjectPermissionAsync(staffId, "tasks.progress.view", projectId), preparation, reason);
     }
 
     public async Task<TaskPermissionSet> GetTeamPermissionsAsync(int teamId)
@@ -72,6 +80,13 @@ public sealed class TaskAuthorization(ICurrentUserService currentUser, IPermissi
         var context = await GetContextAsync(projectId);
         if (context is null) throw Denied();
         if (!await permissions.HasProjectPermissionAsync(context.Value.StaffId, permissionKey, projectId)) throw Denied();
+        if (permissionKey is "tasks.create" or "tasks.edit" or "tasks.delete")
+        {
+            await using var db = await contextFactory.CreateDbContextAsync();
+            var project = await db.Projects.AsNoTracking().SingleOrDefaultAsync(p => p.Id == projectId);
+            if (project == null || !TaskProjectLifecycleRules.CanMutate(project.Status, project.IsActive, project.ArchivedAtUtc.HasValue))
+                throw new UnauthorizedAccessException("This project's task history is read-only. Refresh to see its current lifecycle.");
+        }
     }
 
     public async Task<TaskMutationScope> GetMutationScopeAsync(int projectId)
@@ -91,6 +106,24 @@ public sealed class TaskAuthorization(ICurrentUserService currentUser, IPermissi
         return new(actor.StaffId, manageAll, grants.Create, grants.Edit, grants.Delete);
     }
 
+    // Serializable callers hold the grant and role reads until the mutation commits.
+    public async Task<TaskMutationScope> GetMutationScopeAsync(ApplicationDbContext db, int projectId)
+    {
+        var staffId = await currentUser.GetUserIdAsync();
+        if (staffId is null or <= 0 || !await currentUser.IsAuthenticatedAsync()) throw Denied();
+        var project = await db.Projects.AsNoTracking().SingleOrDefaultAsync(p => p.Id == projectId);
+        if (project == null || !TaskProjectLifecycleRules.CanMutate(project.Status, project.IsActive, project.ArchivedAtUtc.HasValue) ||
+            !await permissions.HasProjectPermissionAsync(db, staffId.Value, "tasks.view", projectId))
+            throw Denied();
+        var manageAll = await PermissionService.GetAdministratorStatusAsync(db, staffId.Value, default) == true ||
+            await db.TeamMembers.AsNoTracking().AnyAsync(m => m.StaffId == staffId.Value &&
+                m.IsCurrent && m.TeamId == project.TeamId && m.Role.Name == "Project Manager");
+        return new(staffId.Value, manageAll,
+            await permissions.HasProjectPermissionAsync(db, staffId.Value, "tasks.create", projectId),
+            await permissions.HasProjectPermissionAsync(db, staffId.Value, "tasks.edit", projectId),
+            await permissions.HasProjectPermissionAsync(db, staffId.Value, "tasks.delete", projectId));
+    }
+
     public async Task<ProjectLens.Shared.DTOs.WBSRowAccessDTO> GetRowAccessAsync(int projectId, int taskId)
     {
         var scope = await GetMutationScopeAsync(projectId);
@@ -99,9 +132,10 @@ public sealed class TaskAuthorization(ICurrentUserService currentUser, IPermissi
             .Select(d => new { d.ProjectPhaseId, d.StaffId }).ToListAsync();
         var hasUnassignedValues = !scope.ManageAllTasks && await db.TaskCustomValues.AsNoTracking().AnyAsync(v => v.TaskId == taskId &&
             v.CustomField.ProjectPhase.ProjectId == projectId && !db.TaskDetails.Any(d => d.TaskId == taskId && d.ProjectPhaseId == v.CustomField.ProjectPhaseId));
-        return scope.ForRow(phases.Select(p => (p.ProjectPhaseId, p.StaffId)), hasUnassignedValues);
+        var access = scope.ForRow(phases.Select(p => (p.ProjectPhaseId, p.StaffId)), hasUnassignedValues);
+        return access with { CanRenameTask = scope.Edit && phases.Count > 0 &&
+            phases.All(p => scope.Owns(p.StaffId)) && !hasUnassignedValues };
     }
-
     public async Task EnsureTeamPermissionAsync(int teamId, string permissionKey)
     {
         ValidatePermissionKey(permissionKey);

@@ -11,7 +11,7 @@ public sealed partial class ExternalReviewService
     {
         await using var db = await factory.CreateDbContextAsync(cancellationToken);
         var actor = await AuthorizeAsync(db, filter.ProjectId, ExternalReviewRules.View, cancellationToken);
-        var scope = await ReviewScopeAsync(db, filter.ProjectId, actor, cancellationToken);
+        var scope = await ReviewScopeAsync(db, filter.ProjectId, actor, cancellationToken, filter.Lifecycle, filter.Scope);
         // Reuse the exact register predicates, including drill selection, without Skip/Take paging.
         var rows = await Filter(scope, filter).OrderByDescending(r => r.ReviewDate)
             .ThenBy(r => r.Project.Name).ThenBy(r => r.ReviewNo).ThenBy(r => r.Id)
@@ -29,7 +29,7 @@ public sealed partial class ExternalReviewService
 
         var scopeName = filter.ProjectId == 0 ? "All accessible projects"
             : await db.Projects.Where(p => p.Id == filter.ProjectId).Select(p => p.Name).SingleAsync(cancellationToken);
-        var labels = new List<string>();
+        var labels = new List<string> { "Project view: " + (filter.Scope?.ToString() ?? filter.Lifecycle?.ToString() ?? "All authorized statuses") };
         if (filter.ReviewPhaseId is int phaseId)
         {
             var name = await db.ExternalReviewPhases.Where(p => p.Id == phaseId).Select(p => p.Name).SingleOrDefaultAsync(cancellationToken);

@@ -28,6 +28,30 @@ public partial class Home : IDisposable
             Duration = null
         });
     private void CloseDashboardTooltip() => TooltipService.Close();
+    [SupplyParameterFromQuery(Name = "view")] public string? InitialView { get; set; }
+    private ProjectLifecycleView view;
+    private sealed record ViewOption(ProjectLifecycleView Value, string Label);
+    private static readonly ViewOption[] ViewOptions =
+    [
+        new(ProjectLifecycleView.Active, "Active projects"),
+        new(ProjectLifecycleView.OnHold, "On hold projects"),
+        new(ProjectLifecycleView.Completed, "History · Completed projects"),
+        new(ProjectLifecycleView.Cancelled, "History · Cancelled projects"),
+        new(ProjectLifecycleView.Archived, "History · Archived projects")
+    ];
+    private bool IsLive => view == ProjectLifecycleView.Active;
+    private string ViewLabel => view switch { ProjectLifecycleView.OnHold => "On hold projects", ProjectLifecycleView.Completed => "Completed projects", ProjectLifecycleView.Cancelled => "Cancelled projects", ProjectLifecycleView.Archived => "Archived projects", _ => "Active projects" };
+    private IEnumerable<DashboardProjectOption> ViewProjects => (access?.Projects ?? []).Where(p => ProjectLifecycleRules.Includes(view, p.Status, p.Archived));
+    private int PausedCount => access?.OnHoldCount ?? 0;
+    private async Task ViewChanged(ProjectLifecycleView selectedView)
+    {
+        if (ControlsUnavailable || view == selectedView) return;
+        view = selectedView;
+        projectId = projectPage = 0;
+        upcoming = false;
+        SaveFilters();
+        await LoadScope(preserveData: false);
+    }
     [SupplyParameterFromQuery(Name = "project")] public int? InitialProject { get; set; }
     [SupplyParameterFromQuery(Name = "month")] public string? InitialMonth { get; set; }
     [SupplyParameterFromQuery(Name = "upcoming")] public bool? InitialUpcoming { get; set; }
@@ -47,39 +71,42 @@ public partial class Home : IDisposable
     private bool ControlsUnavailable => !RendererInfo.IsInteractive || checkingAccess;
     private bool ProjectsLoading => deliveryLoading && deliveryUpdate == DeliveryUpdate.Projects;
     private bool AttentionLoading => deliveryLoading && deliveryUpdate == DeliveryUpdate.Attention;
-    private const string InitialStateKey = "ProjectLens.Dashboard.Initial";
+    private const string InitialStateKey = "ProjectLens.Dashboard.Initial.v3";
     private enum DeliveryUpdate { All, Projects, Attention }
     private sealed record InitialState(int ActorId, DateOnly Day, int ProjectId, DateOnly Month, bool Upcoming,
         DateTimeOffset CreatedAt, DashboardAccess Access, DashboardDelivery? Delivery, DashboardReviews? Reviews,
-        string? DeliveryError, string? ReviewError);
+        string? DeliveryError, string? ReviewError, ProjectLifecycleView View = ProjectLifecycleView.Active);
     private DateOnly Today => ExternalReviewRules.Today(Clock.GetUtcNow());
-    private IEnumerable<DashboardProjectOption> Scope => access?.Projects.Where(p => projectId == 0 || p.Id == projectId) ?? [];
+    private IEnumerable<DashboardProjectOption> Scope => ViewProjects.Where(p => projectId == 0 || p.Id == projectId);
     private sealed record ProjectFilterOption(int Id, string Name);
     private IEnumerable<ProjectFilterOption> ProjectOptions =>
-        new[] { new ProjectFilterOption(0, "All projects") }
-            .Concat(projectId != 0 && access?.Projects.Any(p => p.Id == projectId) != true
+        new[] { new ProjectFilterOption(0, "All " + ViewLabel.ToLowerInvariant()) }
+            .Concat(projectId != 0 && !ViewProjects.Any(p => p.Id == projectId)
                 ? [new ProjectFilterOption(projectId, "Selected project unavailable")] : [])
-            .Concat((access?.Projects ?? []).Select(p => new ProjectFilterOption(p.Id, p.Name)));
+            .Concat(ViewProjects.Select(p => new ProjectFilterOption(p.Id, p.Name)));
     private bool HasProgress => Scope.Any(p => p.Progress);
     private bool HasReviews => Scope.Any(p => p.Reviews);
-    private bool HasFilters => projectId != 0 || upcoming || month != new DateOnly(Today.Year, Today.Month, 1);
+    private bool HasFilters => !IsLive || projectId != 0 || upcoming || month != new DateOnly(Today.Year, Today.Month, 1);
     private int Peak => Math.Max(5, (int)Math.Ceiling((reviews?.Periods.Select(p => p.Count).DefaultIfEmpty().Max() ?? 0) / 5d) * 5);
     private static string Number(decimal value) => value.ToString("0.##", CultureInfo.InvariantCulture);
     private static string Ratio(decimal value) => value.ToString("0.####", CultureInfo.InvariantCulture);
     private static string Date(DateTime? value) => value?.ToString("d MMM", CultureInfo.InvariantCulture) ?? "Not assessed";
     private string Updated(DateTimeOffset value) => value.ToOffset(TimeSpan.FromHours(6.5)).ToString("d MMM, HH:mm", CultureInfo.InvariantCulture) + " MMT";
-    private string TaskHref(DashboardTaskFilter filter, int? project = null) => $"/dashboard/tasks?project={project ?? projectId}&filter={filter}&month={month:yyyy-MM-dd}&upcoming={upcoming.ToString().ToLowerInvariant()}";
+    private string TaskHref(DashboardTaskFilter filter, int? project = null) => $"/dashboard/tasks?project={project ?? projectId}&filter={filter}&view={view}&month={month:yyyy-MM-dd}&upcoming={upcoming.ToString().ToLowerInvariant()}";
     private static string WbsHref(int project, int? task = null) => $"/task-details?project={project}" + (task.HasValue ? $"&task={task}" : "");
-    private string ReviewHref(int? category = null, DashboardReviewPeriod? period = null) => "/external-review?project=" + projectId +
+    private string ReviewHref(int? category = null, DashboardReviewPeriod? period = null) => "/external-review?project=" + projectId + "&view=" + view +
         $"&from={(period?.Start ?? reviews?.Start ?? month):yyyy-MM-dd}&through={(period?.End ?? reviews?.End ?? Today):yyyy-MM-dd}" +
         (category.HasValue ? $"&category={category.Value}" : "");
     protected override async Task OnParametersSetAsync()
     {
+        ProjectLifecycleView requestedView;
+        try { requestedView = ProjectLifecycleRules.Parse(InitialView); }
+        catch (ArgumentException ex) { error = ex.Message; loading = false; delivery = null; reviews = null; return; }
         var requestedMonth = new DateOnly(Today.Year, Today.Month, 1);
         if (DateOnly.TryParseExact(InitialMonth, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var selectedMonth)) requestedMonth = selectedMonth;
-        if (initialized && projectId == (InitialProject ?? 0) && upcoming == (InitialUpcoming == true) && month == requestedMonth) return;
+        if (initialized && view == requestedView && projectId == (InitialProject ?? 0) && upcoming == (InitialUpcoming == true) && month == requestedMonth) return;
         var firstLoad = !initialized;
-        initialized = true; month = requestedMonth; projectId = InitialProject ?? 0; upcoming = InitialUpcoming == true; projectPage = 0;
+        initialized = true; view = requestedView; month = requestedMonth; projectId = InitialProject ?? 0; upcoming = InitialUpcoming == true; projectPage = 0;
         InitialState? initial = null;
         if (firstLoad)
         {
@@ -91,7 +118,7 @@ public partial class Home : IDisposable
             persistenceSubscription = ApplicationState.RegisterOnPersisting(PersistInitialState, RenderMode.InteractiveServer);
     }
     private void SaveFilters() => Navigation.NavigateTo(Navigation.GetUriWithQueryParameters(new Dictionary<string, object?>
-        { ["project"] = projectId == 0 ? null : projectId, ["month"] = month.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture), ["upcoming"] = upcoming ? true : null }), replace: true);
+        { ["view"] = view.ToString(), ["project"] = projectId == 0 ? null : projectId, ["month"] = month.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture), ["upcoming"] = upcoming ? true : null }), replace: true);
 
     private Task Reload()
     {
@@ -120,12 +147,12 @@ public partial class Home : IDisposable
         if (!refreshing) { delivery = null; reviews = null; }
         try
         {
-            var fresh = await Service.GetAccessAsync(cts.Token);
+            var fresh = await Service.GetAccessAsync(cts.Token, view, projectId);
             if (disposed || current != scopeGeneration) return;
             // Revalidate grants even during hydration. Only the expensive summaries are reused.
             if (!SameAccess(access, fresh)) { delivery = null; reviews = null; deliveryError = reviewError = null; }
             access = fresh;
-            if (projectId != 0 && !Scope.Any()) throw new UnauthorizedAccessException("Access to the selected project changed. Clear filters to see your available projects.");
+            if (projectId != 0 && !Scope.Any()) throw new UnauthorizedAccessException(fresh.SelectedProjectOutsideView ? "The selected project moved out of this lifecycle view. Choose another view or clear filters." : "Access to the selected project changed. Clear filters to see your available projects.");
             loading = checkingAccess = false;
             if (CanRestore(initial, fresh))
             {
@@ -151,11 +178,11 @@ public partial class Home : IDisposable
     }
 
     private static bool SameAccess(DashboardAccess? previous, DashboardAccess fresh) =>
-        previous != null && previous.Projects.SequenceEqual(fresh.Projects);
+        previous != null && previous.OnHoldCount == fresh.OnHoldCount && previous.Projects.SequenceEqual(fresh.Projects);
 
     private bool MatchesInitialState(InitialState? state) => state != null &&
         actorId > 0 && state.ActorId == actorId && state.Day == Today && state.ProjectId == projectId &&
-        state.Month == month && state.Upcoming == upcoming &&
+        state.Month == month && state.Upcoming == upcoming && state.View == view &&
         Clock.GetUtcNow() - state.CreatedAt >= TimeSpan.Zero && Clock.GetUtcNow() - state.CreatedAt <= TimeSpan.FromMinutes(2);
 
     private bool CanRestore(InitialState? state, DashboardAccess fresh) => MatchesInitialState(state) && SameAccess(state!.Access, fresh);
@@ -170,7 +197,7 @@ public partial class Home : IDisposable
     {
         if (!disposed && !IsBusy && error == null && actorId is > 0 && access != null)
             ApplicationState.PersistAsJson(InitialStateKey, new InitialState(actorId.Value, Today, projectId, month, upcoming,
-                Clock.GetUtcNow(), access, delivery, reviews, deliveryError, reviewError));
+                Clock.GetUtcNow(), access, delivery, reviews, deliveryError, reviewError, view));
         return Task.CompletedTask;
     }
 
@@ -184,7 +211,7 @@ public partial class Home : IDisposable
         reviewLoading = HasReviews; reviewError = null;
         if (clearData || !HasReviews) reviews = null;
         bool Current() => !disposed && current == reviewGeneration && scope == scopeGeneration;
-        try { if (!HasReviews) return; var result = await Service.GetReviewsAsync(projectId, month, cts.Token); if (Current()) reviews = result; }
+        try { if (!HasReviews) return; var result = await Service.GetReviewsAsync(projectId, month, cts.Token, view); if (Current()) reviews = result; }
         catch (OperationCanceledException) { }
         catch (UnauthorizedAccessException) { if (Current()) { reviews = null; reviewError = "External-review access is no longer available. Refresh to recheck permissions."; } }
         catch (Exception ex) { Logger.LogError(ex, "Dashboard review load failed"); if (Current()) { reviews = null; reviewError = "Review summaries could not be loaded. Retry this section."; } }
@@ -202,10 +229,11 @@ public partial class Home : IDisposable
         try
         {
             if (!HasProgress) return;
-            var result = await Service.GetDeliveryAsync(new(projectId, projectPage, upcoming), cts.Token);
+            var result = await Service.GetDeliveryAsync(new(projectId, projectPage, upcoming, view), cts.Token);
             if (Current()) delivery = result;
         }
         catch (OperationCanceledException) { }
+        catch (ArgumentException ex) { if (Current()) { delivery = null; deliveryError = ex.Message; } }
         catch (UnauthorizedAccessException) { if (Current()) { delivery = null; deliveryError = "Task-progress access is no longer available. Refresh to recheck permissions."; } }
         catch (Exception ex) { Logger.LogError(ex, "Dashboard delivery refresh failed"); if (Current()) { delivery = null; deliveryError = "Delivery summaries could not be loaded. Refresh to try again."; } }
         finally { if (Current()) { deliveryLoading = false; await InvokeAsync(StateHasChanged); } if (ReferenceEquals(deliveryCancellation, cts)) deliveryCancellation = null; }
@@ -214,7 +242,7 @@ public partial class Home : IDisposable
     private async Task MonthChanged(string value) { if (!DateOnly.TryParseExact(value, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var date)) return; month = date; SaveFilters(); await LoadReviews(); }
     private async Task AttentionChanged(bool next) { upcoming = next; SaveFilters(); await LoadDelivery(DeliveryUpdate.Attention); }
     private async Task ProjectPageChanged(int page) { projectPage = page; await LoadDelivery(DeliveryUpdate.Projects); }
-    private async Task ClearFilters() { projectId = projectPage = 0; upcoming = false; month = new(Today.Year, Today.Month, 1); SaveFilters(); await LoadScope(preserveData: false); }
+    private async Task ClearFilters() { view = ProjectLifecycleView.Active; projectId = projectPage = 0; upcoming = false; month = new(Today.Year, Today.Month, 1); SaveFilters(); await LoadScope(preserveData: false); }
     public void Dispose()
     {
         CloseDashboardTooltip();

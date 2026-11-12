@@ -1,0 +1,17 @@
+@using ProjectLens.Components.Features.ExternalReview.Models
+@inject TooltipService Tooltips
+@implements IDisposable
+
+<button @ref="button" type="button" class="er-code-help" aria-label="@Hint"
+        @onmouseenter="ShowHint" @onmouseleave="Tooltips.Close"
+        @onfocus="ShowHint" @onblur="Tooltips.Close" @onclick="ShowHint">
+    <RadzenIcon Icon="help_outline" aria-hidden="true" />
+</button>
+
+@code {
+    [Parameter, EditorRequired] public string Hint { get; set; } = "";
+    private ElementReference button;
+
+    private void ShowHint() => ExternalReviewActionTooltip.Open(Tooltips, button, Hint);
+    public void Dispose() => Tooltips.Close();
+}

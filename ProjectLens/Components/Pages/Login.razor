@@ -33,7 +33,7 @@
             <label for="staffId">Staff ID</label>
             <div class="login-input-wrap @(HasLoginError ? "login-input-wrap--error" : null)">
                 <span class="login-input-icon material-icons" aria-hidden="true">person_outline</span>
-                <input id="staffId" name="staffId" placeholder="e.g. 25-00251" autocomplete="username" required autofocus
+                <input id="staffId" name="staffId" placeholder="00-00000" autocomplete="username" required autofocus
                        aria-invalid="@(HasLoginError ? "true" : null)" aria-describedby="@(HasLoginError ? "login-error" : null)" />
             </div>
         </div>
@@ -41,7 +41,7 @@
             <label for="password">Password</label>
             <div class="login-input-wrap @(HasLoginError ? "login-input-wrap--error" : null)">
                 <span class="login-input-icon material-icons" aria-hidden="true">lock_outline</span>
-                <input id="password" name="password" type="@(showPassword ? "text" : "password")" placeholder="Enter your password" autocomplete="current-password" required
+                <input id="password" name="password" type="@(showPassword ? "text" : "password")" placeholder="••••••••" autocomplete="current-password" required
                        aria-invalid="@(HasLoginError ? "true" : null)" aria-describedby="@(HasLoginError ? "login-error" : null)" />
                 <button type="button" class="login-password-toggle" @onclick="TogglePasswordVisibility"
                         aria-label="@(showPassword ? "Hide password" : "Show password")"

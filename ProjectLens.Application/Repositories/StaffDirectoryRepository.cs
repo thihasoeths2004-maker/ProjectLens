@@ -103,7 +103,6 @@ public sealed class StaffDirectoryRepository(IDbContextFactory<ApplicationDbCont
             staff.CompanyEmail = companyEmail;
             staff.BtithDay = request.DateOfBirth!.Value.Date;
             staff.JoinDate = request.JoinDate!.Value.Date;
-            staff.PhotoUrl = request.PhotoUrl;
 
             var membership = staff.TeamMemberships.Where(x => x.IsCurrent)
                 .OrderByDescending(x => x.AssignedDate).ThenByDescending(x => x.Id).FirstOrDefault();

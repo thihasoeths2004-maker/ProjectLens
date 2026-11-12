@@ -13,13 +13,13 @@ public sealed class DashboardService(IDbContextFactory<ApplicationDbContext> fac
 {
     private DateOnly Today => ExternalReviewRules.Today(clock.GetUtcNow());
 
-    public async Task<DashboardAccess> GetAccessAsync(CancellationToken cancellationToken = default)
+    public async Task<DashboardAccess> GetAccessAsync(CancellationToken cancellationToken = default, ProjectLifecycleView view = ProjectLifecycleView.Active, int selectedProjectId = 0)
     {
         var actor = await currentUser.GetUserIdAsync();
         if (!await currentUser.IsAuthenticatedAsync() || actor is null or <= 0) throw Denied();
         await using var db = await factory.CreateDbContextAsync(cancellationToken);
         var admin = await permissions.IsAdministratorAsync(actor.Value, cancellationToken);
-        var query = db.Projects.AsNoTracking().Where(p => p.IsActive);
+        var query = db.Projects.AsNoTracking();
         var projectIds = Array.Empty<int>();
         var taskIds = Array.Empty<int>();
         var progressIds = Array.Empty<int>();
@@ -34,22 +34,30 @@ public sealed class DashboardService(IDbContextFactory<ApplicationDbContext> fac
             query = query.Where(p => projectIds.Contains(p.Id) || taskIds.Contains(p.Id) ||
                 reviewIds.Contains(p.Id));
         }
+        var selectedExists = selectedProjectId > 0 && await query.AnyAsync(p => p.Id == selectedProjectId, cancellationToken);
+        var paused = await query.CountAsync(ProjectLifecycleRules.Predicate(ProjectLifecycleView.OnHold), cancellationToken);
+        query = query.Where(ProjectLifecycleRules.Predicate(view));
+        var outside = selectedExists && !await query.AnyAsync(p => p.Id == selectedProjectId, cancellationToken);
         var rows = await query.OrderBy(p => p.Name).ThenBy(p => p.Id).Select(p => new
         {
-            p.Id, p.Name,
+            p.Id, p.Name, p.Status, p.IsActive, p.ArchivedAtUtc,
             Reviews = reviewIds.Contains(p.Id)
         }).ToListAsync(cancellationToken);
-        return new(rows.Select(p => admin ? new DashboardProjectOption(p.Id, p.Name, true, true, true, true)
+        return new(rows.Select(p => admin ? new DashboardProjectOption(p.Id, p.Name, true, true, true, true, ProjectLifecycleRules.Normalize(p.Status, p.IsActive), p.ArchivedAtUtc != null)
             : new(p.Id, p.Name, projectIds.Contains(p.Id), taskIds.Contains(p.Id),
-                taskIds.Contains(p.Id) && progressIds.Contains(p.Id), p.Reviews)).ToArray());
+                taskIds.Contains(p.Id) && progressIds.Contains(p.Id), p.Reviews, ProjectLifecycleRules.Normalize(p.Status, p.IsActive), p.ArchivedAtUtc != null)).ToArray(), paused, outside);
     }
 
-    private async Task<IReadOnlyList<DashboardProjectOption>> ScopeAsync(int projectId, CancellationToken ct)
+    private async Task<IReadOnlyList<DashboardProjectOption>> ScopeAsync(int projectId, CancellationToken ct, ProjectLifecycleView view = ProjectLifecycleView.Active)
     {
+        if (!Enum.IsDefined(view)) throw new ArgumentOutOfRangeException(nameof(view));
         if (projectId < 0) throw new ArgumentOutOfRangeException(nameof(projectId));
-        var access = await GetAccessAsync(ct);
-        if (projectId == 0) return access.Projects;
-        var project = access.Projects.FirstOrDefault(p => p.Id == projectId) ?? throw Denied();
+        var access = await GetAccessAsync(ct, view, projectId);
+        var selected = access.Projects.Where(p => ProjectLifecycleRules.Includes(view, p.Status, p.Archived)).ToArray();
+        if (projectId == 0) return selected;
+        var project = selected.FirstOrDefault(p => p.Id == projectId);
+        if (project == null && access.SelectedProjectOutsideView) throw new ArgumentException("The selected project moved out of this lifecycle view. Choose another view or clear filters.");
+        if (project == null) throw Denied();
         return [project];
     }
 
@@ -91,35 +99,38 @@ public sealed class DashboardService(IDbContextFactory<ApplicationDbContext> fac
     public async Task<DashboardDelivery> GetDeliveryAsync(DashboardRequest request, CancellationToken cancellationToken = default)
     {
         if (request.ProjectPage < 0) throw new ArgumentOutOfRangeException(nameof(request));
-        var scope = await ScopeAsync(request.ProjectId, cancellationToken);
+        var scope = await ScopeAsync(request.ProjectId, cancellationToken, request.View);
         var allowed = scope.Where(p => p.Progress).ToArray();
         if (allowed.Length == 0) throw Denied();
         await using var db = await factory.CreateDbContextAsync(cancellationToken);
+        var live = request.View == ProjectLifecycleView.Active;
         var today = Today.ToDateTime(TimeOnly.MinValue);
         var facts = await FactsAsync(db, allowed.Select(p => p.Id).ToArray(), today, cancellationToken);
         var projects = allowed.Skip(checked(request.ProjectPage * 6)).Take(6).Select(p =>
         {
             var ts = facts.Where(t => t.Facts.ProjectId == p.Id).ToArray();
             var completed = ts.Count(t => t.Completed);
-            return new DashboardProjectSummary(p.Id, p.Name, ts.Length, completed, ts.Count(t => t.Overdue),
-                ts.Count(t => t.Open && t.Assessment.IsDeadlineOverdue == null),
+            return new DashboardProjectSummary(p.Id, p.Name, ts.Length, completed, live ? ts.Count(t => t.Overdue) : 0,
+                live ? ts.Count(t => t.Open && t.Assessment.IsDeadlineOverdue == null) : 0,
                 ts.Length == 0 ? 0 : decimal.Round(100m * completed / ts.Length, 1),
-                ts.Where(t => t.Open && t.Facts.PlannedCount == t.Facts.DeliveryCount && t.Facts.PlannedEnd >= today)
-                    .Select(t => t.Facts.PlannedEnd).DefaultIfEmpty().Min(), p.Projects);
+                live ? ts.Where(t => t.Open && t.Facts.PlannedCount == t.Facts.DeliveryCount && t.Facts.PlannedEnd >= today)
+                    .Select(t => t.Facts.PlannedEnd).DefaultIfEmpty().Min()
+                    : ts.Select(t => t.Facts.PlannedEnd).DefaultIfEmpty().Max(), p.Projects, !p.Archived && p.Status is ProjectLens.Domain.Enums.ProjectStatus.Active or ProjectLens.Domain.Enums.ProjectStatus.OnHold, p.Status, p.Archived);
         }).ToArray();
-        var attention = facts.Where(t => request.Upcoming ? t.Upcoming(today) : t.Overdue)
+        var attention = facts.Where(t => live && (request.Upcoming ? t.Upcoming(today) : t.Overdue))
             .OrderBy(t => t.Facts.PlannedEnd).ThenBy(t => t.Facts.ProjectId).ThenBy(t => t.Facts.TaskId).ToArray();
         var rows = await ReadTaskRowsAsync(db, attention.Take(3).ToArray(), scope, cancellationToken);
         return new(Today, clock.GetUtcNow(), scope.Count, allowed.Length, facts.Length, facts.Count(t => t.Completed),
-            facts.Count(t => t.Overdue), facts.Count(t => t.Upcoming(today)), facts.Count(t => t.Facts.HasHourOverrun),
-            facts.Sum(t => t.Facts.OverrunHours), facts.Count(t => t.Open && t.Assessment.IsDeadlineOverdue == null),
-            allowed.Length, projects, attention.Length, rows);
+            live ? facts.Count(t => t.Overdue) : 0, live ? facts.Count(t => t.Upcoming(today)) : 0, facts.Count(t => t.Facts.HasHourOverrun),
+            facts.Sum(t => t.Facts.OverrunHours), live ? facts.Count(t => t.Open && t.Assessment.IsDeadlineOverdue == null) : 0,
+            allowed.Length, projects, attention.Length, rows, request.View);
     }
 
-    public async Task<DashboardTaskPage> GetTasksAsync(int projectId, DashboardTaskFilter filter, int page, CancellationToken cancellationToken = default)
+    public async Task<DashboardTaskPage> GetTasksAsync(int projectId, DashboardTaskFilter filter, int page, CancellationToken cancellationToken = default, ProjectLifecycleView view = ProjectLifecycleView.Active)
     {
+        if (view != ProjectLifecycleView.Active && filter is DashboardTaskFilter.Overdue or DashboardTaskFilter.Upcoming) throw new ArgumentException("Current urgency does not apply to this project view.");
         if (page < 0 || !Enum.IsDefined(filter)) throw new ArgumentOutOfRangeException(nameof(page));
-        var scope = await ScopeAsync(projectId, cancellationToken);
+        var scope = await ScopeAsync(projectId, cancellationToken, view);
         var ids = scope.Where(p => p.Progress).Select(p => p.Id).ToArray();
         if (ids.Length == 0) throw Denied();
         await using var db = await factory.CreateDbContextAsync(cancellationToken);
@@ -132,7 +143,7 @@ public sealed class DashboardService(IDbContextFactory<ApplicationDbContext> fac
             DashboardTaskFilter.Upcoming => t.Upcoming(today),
             _ => t.Overdue
         }).OrderBy(t => t.Facts.PlannedEnd).ThenBy(t => t.Facts.ProjectId).ThenBy(t => t.Facts.TaskId).ToArray();
-        return new(selected.Length, await ReadTaskRowsAsync(db, selected.Skip(checked(page * 20)).Take(20).ToArray(), scope, cancellationToken));
+        return new(selected.Length, await ReadTaskRowsAsync(db, selected.Skip(checked(page * 20)).Take(20).ToArray(), scope, cancellationToken), view);
     }
 
     private static async Task<IReadOnlyList<DashboardTaskSummary>> ReadTaskRowsAsync(ApplicationDbContext db, Assessed[] selected,
@@ -142,18 +153,21 @@ public sealed class DashboardService(IDbContextFactory<ApplicationDbContext> fac
         var taskIds = selected.Select(t => t.Facts.TaskId).Distinct().ToArray();
         var projectIds = selected.Select(t => t.Facts.ProjectId).Distinct().ToArray();
         var names = await db.TaskDetails.AsNoTracking().Where(d => projectIds.Contains(d.ProjectPhase.ProjectId) && taskIds.Contains(d.TaskId))
-            .Select(d => new { d.TaskId, d.ProjectPhase.ProjectId, d.Task.Name, Assignee = d.Staff == null ? null : d.Staff.Name }).ToListAsync(ct);
+            .Select(d => new { d.TaskId, d.ProjectPhase.ProjectId, d.Task.Name, d.StaffId, Assignee = d.Staff == null ? null : d.Staff.Name }).ToListAsync(ct);
         return selected.Select(t =>
         {
             var rows = names.Where(n => n.ProjectId == t.Facts.ProjectId && n.TaskId == t.Facts.TaskId).ToArray();
             return new DashboardTaskSummary(t.Facts.ProjectId, t.Facts.TaskId, scope.First(p => p.Id == t.Facts.ProjectId).Name,
                 rows.FirstOrDefault()?.Name ?? "Task unavailable", string.Join(", ", rows.Select(n => n.Assignee).Where(n => !string.IsNullOrWhiteSpace(n)).Distinct()),
                 t.Facts.PlannedCount == t.Facts.DeliveryCount ? t.Facts.PlannedEnd : null, t.Facts.OverrunHours,
-                WBSProgressTaskQuery.Label(WBSProgressTaskQuery.StatusCategory(t.Assessment.Status)));
+                WBSProgressTaskQuery.Label(WBSProgressTaskQuery.StatusCategory(t.Assessment.Status)),
+                scope.Any(p => p.Id == t.Facts.ProjectId && !p.Archived && p.Status is ProjectLens.Domain.Enums.ProjectStatus.Active or ProjectLens.Domain.Enums.ProjectStatus.OnHold),
+                scope.First(p => p.Id == t.Facts.ProjectId).Status, scope.First(p => p.Id == t.Facts.ProjectId).Archived,
+                rows.Where(n => n.StaffId.HasValue).Select(n => n.StaffId).Distinct().Count());
         }).ToArray();
     }
 
-    public async Task<DashboardReviews> GetReviewsAsync(int projectId, DateOnly month, CancellationToken cancellationToken = default)
+    public async Task<DashboardReviews> GetReviewsAsync(int projectId, DateOnly month, CancellationToken cancellationToken = default, ProjectLifecycleView view = ProjectLifecycleView.Active)
     {
         var today = Today;
         var start = new DateOnly(month.Year, month.Month, 1);
@@ -161,7 +175,7 @@ public sealed class DashboardService(IDbContextFactory<ApplicationDbContext> fac
             throw new ArgumentOutOfRangeException(nameof(month), "Choose one of the last 12 months.");
         var end = start.AddMonths(1).AddDays(-1);
         if (end > today) end = today;
-        var scope = await ScopeAsync(projectId, cancellationToken);
+        var scope = await ScopeAsync(projectId, cancellationToken, view);
         var ids = scope.Where(p => p.Reviews).Select(p => p.Id).ToArray();
         if (ids.Length == 0) throw Denied();
         await using var db = await factory.CreateDbContextAsync(cancellationToken);
@@ -180,7 +194,7 @@ public sealed class DashboardService(IDbContextFactory<ApplicationDbContext> fac
             cursor = finish.AddDays(1);
         }
         return new(start, end, clock.GetUtcNow(), ids.Length, daily.Sum(d => d.Count), tasks,
-            categories.Select(c => new DashboardCategory(c.Id, string.IsNullOrWhiteSpace(c.NameEn) ? c.NameJa : c.NameEn, c.NameJa, c.Count)).ToArray(), periods);
+            categories.Select(c => new DashboardCategory(c.Id, string.IsNullOrWhiteSpace(c.NameEn) ? c.NameJa : c.NameEn, c.NameJa, c.Count)).ToArray(), periods, view);
     }
 
     private static UnauthorizedAccessException Denied() => new("You do not have access to this dashboard information. Project and module permissions are required.");

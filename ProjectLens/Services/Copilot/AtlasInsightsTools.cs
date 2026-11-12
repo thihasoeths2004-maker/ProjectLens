@@ -160,13 +160,13 @@ public sealed partial class AtlasInsightsTools(
         if (!Enum.TryParse<ExternalReviewInterval>(interval, true, out var unit) || !Enum.IsDefined(unit))
             throw new ArgumentException("Review interval must be Weekly or Monthly.");
         var result = await reviews.GetSummaryAsync(new(projectId, from, to), unit);
-        var categoryTotals = result.Categories.Select(c => new { c.Id, Name = c.NameEn ?? c.NameJa,
+        var categoryTotals = result.Categories.Select(c => new { c.Id, Name = c.SecondaryName ?? c.PrimaryName,
             Count = result.Periods.Sum(p => p.CategoryCounts.GetValueOrDefault(c.Id)) })
             .OrderByDescending(c => c.Count).ThenBy(c => c.Id).ToArray();
         return Json(new { ProjectId = projectId, Start = from, End = to, AsOfDate = Today,
             result.Total, result.TaskCount, result.MemberCount, Interval = result.Interval.ToString(), result.Periods,
             CategoryTotals = categoryTotals,
-            Categories = result.Categories.Select(c => new { c.Id, c.NameEn, c.NameJa, c.ReviewPhaseId }),
+            Categories = result.Categories.Select(c => new { c.Id, c.SecondaryName, c.PrimaryName, c.ReviewPhaseId }),
             Phases = result.Phases.Select(p => new { p.Id, p.Name }), SourceUrl = "/external-review",
             Note = "Counts describe recorded findings. No resolved/unresolved status or defect severity is stored here." });
     }

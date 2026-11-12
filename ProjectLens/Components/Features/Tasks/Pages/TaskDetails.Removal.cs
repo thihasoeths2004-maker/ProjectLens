@@ -1,4 +1,5 @@
 using ProjectLens.Shared.DTOs;
+using ProjectLens.Shared.Constants;
 using Radzen;
 
 namespace ProjectLens.Components.Features.Tasks.Pages;
@@ -76,6 +77,10 @@ public partial class TaskDetails
                 NotifyTaskMessage(NotificationSeverity.Warning, "Refresh needed",
                     "The task is no longer in this project. Refresh the grid to load the latest data.", 5000);
             }
+        }
+        catch (WBSRowEditing.LinkedExternalReviewsException ex)
+        {
+            NotifyTaskMessage(NotificationSeverity.Warning, "Task deletion blocked", ex.Message, 5000);
         }
         catch (UnauthorizedAccessException ex)
         {

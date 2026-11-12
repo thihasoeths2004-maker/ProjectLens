@@ -31,7 +31,7 @@ public sealed record StaffReactivationRequest(int TeamId, int RoleId);
 
 public sealed record StaffUpdateRequest(string Name, string EmployeeId, string Nrc,
     string? CompanyEmail, DateTime? DateOfBirth, DateTime? JoinDate, int TeamId, int RoleId,
-    string? PhotoUrl, bool PreserveMembership = false);
+    bool PreserveMembership = false);
 
 public sealed record StaffUpdateResult(bool Saved, bool Duplicate, StaffDirectoryItem? Staff = null,
     string? Error = null);

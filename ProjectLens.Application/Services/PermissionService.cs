@@ -129,8 +129,14 @@ public sealed partial class PermissionService(IDbContextFactory<ApplicationDbCon
 
     public async Task<bool> HasProjectPermissionAsync(int staffId, string permissionKey, int projectId, CancellationToken cancellationToken = default)
     {
-        ValidateProjectFeature(permissionKey);
         await using var db = await contextFactory.CreateDbContextAsync(cancellationToken);
+        return await HasProjectPermissionAsync(db, staffId, permissionKey, projectId, cancellationToken);
+    }
+
+    internal async Task<bool> HasProjectPermissionAsync(ApplicationDbContext db, int staffId, string permissionKey,
+        int projectId, CancellationToken cancellationToken = default)
+    {
+        ValidateProjectFeature(permissionKey);
         if (await GetAdministratorStatusAsync(db, staffId, cancellationToken) == true)
             return await db.Projects.AnyAsync(x => x.Id == projectId, cancellationToken);
         return await AccessibleProjects(db, staffId, permissionKey).AnyAsync(x => x.Id == projectId, cancellationToken);
@@ -190,7 +196,7 @@ public sealed partial class PermissionService(IDbContextFactory<ApplicationDbCon
             throw new ArgumentException("Unknown project feature permission.", nameof(key));
     }
 
-    private static Task<bool?> GetAdministratorStatusAsync(ApplicationDbContext db, int staffId, CancellationToken cancellationToken) =>
+    internal static Task<bool?> GetAdministratorStatusAsync(ApplicationDbContext db, int staffId, CancellationToken cancellationToken) =>
         db.Staffs.AsNoTracking().Where(staff => staff.Id == staffId)
             .Select(staff => (bool?)(staff.StaffId == "Admin001" || staff.TeamMemberships.Any(member =>
                 member.IsCurrent && member.Role.Name == PermissionScope.AdministratorRole))).SingleOrDefaultAsync(cancellationToken);

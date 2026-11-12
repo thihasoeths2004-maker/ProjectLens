@@ -1,4 +1,4 @@
-﻿using ProjectLens.Domain.Entities;
+using ProjectLens.Domain.Entities;
 using ProjectLens.Shared.DTOs;
 using System;
 using System.Collections.Generic;
@@ -8,6 +8,9 @@ namespace ProjectLens.Application.Interfaces.Services
 {
     public interface IWBSService
     {
+        Task<List<ProjectResponseDto>> GetAccessibleProjectsAsync(ProjectLens.Shared.Services.TaskProjectLifecycleView view) =>
+            view == ProjectLens.Shared.Services.TaskProjectLifecycleView.Active ? GetAccessibleActiveProjectsAsync() : Task.FromResult(new List<ProjectResponseDto>());
+        async Task<ProjectResponseDto?> GetAccessibleProjectAsync(int id) => (await GetAccessibleActiveProjectsAsync()).SingleOrDefault(p => p.Id == id);
         Task<List<ProjectResponseDto>> GetAccessibleActiveProjectsAsync();
         Task<List<CodePhaseDTO>> GetAllCodePhaseTaskDetailsAsync(int projectId);
 

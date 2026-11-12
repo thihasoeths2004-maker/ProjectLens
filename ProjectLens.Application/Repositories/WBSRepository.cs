@@ -13,7 +13,7 @@ using System.Text;
 
 namespace ProjectLens.Application.Repositories
 {
-    public class WBSRepository : IWBSRepository
+    public partial class WBSRepository : IWBSRepository
     {
         private readonly IDbContextFactory<ApplicationDbContext> _dbContextFactory;
         private readonly ITaskAuthorization _authorization;
@@ -53,12 +53,13 @@ namespace ProjectLens.Application.Repositories
                 {
                     // Cooperate with row edits and phase additions using the same task lock.
                     await WBSRowSaveLock.AcquireAsync(context, taskId);
-                    var scope = await _authorization.GetMutationScopeAsync(projectId);
+                    await TaskLifecycleGuard.LockEditableAsync(context, projectId);
+                    var scope = await _authorization.GetMutationScopeAsync(context, projectId);
                     if (!scope.Delete) throw TaskMutationGuard.Denied();
-                    var assignees = await context.TaskDetails.Where(d => d.TaskId == taskId && d.ProjectPhase.ProjectId == projectId)
-                        .Select(d => d.StaffId).ToListAsync();
-                    if (assignees.Any(assignee => !scope.Owns(assignee))) throw TaskMutationGuard.Denied();
-                    if (assignees.Count == 0)
+                    var details = await context.TaskDetails.Where(d => d.TaskId == taskId && d.ProjectPhase.ProjectId == projectId)
+                        .Select(d => new { d.Id, d.StaffId }).ToListAsync();
+                    if (details.Any(d => !scope.Owns(d.StaffId))) throw TaskMutationGuard.Denied();
+                    if (details.Count == 0)
                     {
                         // Already absent (including an ambiguous commit retry), or outside this project.
                         await transaction.CommitAsync();
@@ -67,6 +68,7 @@ namespace ProjectLens.Application.Repositories
                     if (!scope.ManageAllTasks && await context.TaskCustomValues.AnyAsync(v => v.TaskId == taskId &&
                         v.CustomField.ProjectPhase.ProjectId == projectId && !context.TaskDetails.Any(d => d.TaskId == taskId && d.ProjectPhaseId == v.CustomField.ProjectPhaseId)))
                         throw TaskMutationGuard.Denied();
+                    await TaskMutationGuard.EnsureNoLinkedReviewsAsync(context, details.Select(d => d.Id).ToArray(), wholeTask: true);
                     // Field ownership, rather than visible phase/details, includes hidden fields
                     // and values attached to a phase whose task detail is still empty.
                     await context.TaskCustomValues
@@ -81,9 +83,11 @@ namespace ProjectLens.Application.Repositories
                     await transaction.CommitAsync();
                     return true;
                 }
-                catch
+                catch (Exception ex)
                 {
                     await transaction.RollbackAsync();
+                    if (TaskMutationGuard.IsLinkedReviewConstraintViolation(ex))
+                        throw new WBSRowEditing.LinkedExternalReviewsException(wholeTask: true, innerException: ex);
                     throw;
                 }
             });
@@ -91,7 +95,7 @@ namespace ProjectLens.Application.Repositories
 
         public async Task<WBSRowSaveResultDTO> UpdateWBSRowAsync(WBSRowUpdateRequestDTO request)
         {
-            if (request.Phases.Count == 0) return new();
+            if (request.Phases.Count == 0 && request.TaskName == null) return new();
             // Retained only for retries of this invocation, never supplied by the client.
             var attemptedCreationIds = new Dictionary<int, int>();
             var attemptedRemovalIds = new Dictionary<int, int>();
@@ -105,12 +109,23 @@ namespace ProjectLens.Application.Repositories
                 try
                 {
                     await WBSRowSaveLock.AcquireAsync(context, request.TaskId);
+                    var lifecycle = await TaskLifecycleGuard.LockEditableAsync(context, request.ProjectId);
+                    var planningOnly = ProjectLens.Shared.Services.TaskProjectLifecycleRules.IsPreparation(lifecycle.Status, lifecycle.IsActive);
                     var phaseIds = request.Phases.Select(p => p.ProjectPhaseId).ToList();
                     var details = await context.TaskDetails.Include(d => d.ProjectPhase)
                         .Where(d => d.TaskId == request.TaskId && d.ProjectPhase.ProjectId == request.ProjectId)
                         .ToListAsync();
-                    var scope = await _authorization.GetMutationScopeAsync(request.ProjectId);
+                    var scope = await _authorization.GetMutationScopeAsync(context, request.ProjectId);
                     TaskMutationGuard.CheckChanges(scope, request, details, attemptedRemovalIds, attemptedRemovalAssignees);
+                    if (request.TaskName != null) await RenameTaskAsync(context, request, scope, details);
+                    else if (request.Phases.Any(p => p.IsNew))
+                    {
+                        var taskName = await context.Tasks.Where(t => t.Id == request.TaskId).Select(t => t.Name).SingleAsync();
+                        await TaskMutationGuard.EnsureUniqueTaskNameAsync(context, request.ProjectId, taskName, request.TaskId);
+                    }
+                    if (planningOnly)
+                        foreach (var phase in request.Phases.Where(p => !p.IsRemoved))
+                            TaskLifecycleGuard.CheckExecution(phase.Values, phase.IsNew ? null : details.SingleOrDefault(d => d.Id == phase.TaskDetailId && d.ProjectPhaseId == phase.ProjectPhaseId));
                     var projectPhases = await context.ProjectPhases
                         .Where(p => p.ProjectId == request.ProjectId && phaseIds.Contains(p.Id)).ToListAsync();
                     var fields = await context.ProjectPhaseCustomFields.AsNoTracking()
@@ -127,8 +142,10 @@ namespace ProjectLens.Application.Repositories
                         .Select(s => s.Id).ToHashSet();
                     var removedDetails = new List<TaskDetail>();
                     var removedValues = new List<TaskCustomValue>();
-                    context.TaskCustomValues.AddRange(WBSRowUpdater.Apply(request, details, fields, values, staffIds, eligibleStaffIds,
-                        projectPhases, attemptedCreationIds, attemptedRemovalIds, removedDetails, removedValues));
+                    if (request.Phases.Count > 0)
+                        context.TaskCustomValues.AddRange(WBSRowUpdater.Apply(request, details, fields, values, staffIds, eligibleStaffIds,
+                            projectPhases, attemptedCreationIds, attemptedRemovalIds, removedDetails, removedValues, planningOnly));
+                    await TaskMutationGuard.EnsureNoLinkedReviewsAsync(context, removedDetails.Select(d => d.Id).ToArray());
                     context.TaskCustomValues.RemoveRange(removedValues);
                     context.TaskDetails.RemoveRange(removedDetails);
                     var addedDetails = details.Where(d => d.Id == 0).ToList();
@@ -148,7 +165,7 @@ namespace ProjectLens.Application.Repositories
                     await transaction.CommitAsync();
                     return result;
                 }
-                catch
+                catch (Exception ex)
                 {
                     try { await transaction.RollbackAsync(); }
                     catch
@@ -156,6 +173,8 @@ namespace ProjectLens.Application.Repositories
                         // A commit may already have completed. Preserve its original failure so
                         // the execution strategy can retry and verify the exact saved identities.
                     }
+                    if (TaskMutationGuard.IsLinkedReviewConstraintViolation(ex))
+                        throw new WBSRowEditing.LinkedExternalReviewsException(wholeTask: false, innerException: ex);
                     throw;
                 }
             });
@@ -464,5 +483,7 @@ namespace ProjectLens.Application.Repositories
                 })
                 .ToListAsync();
         }
+        private Task<List<ProjectResponseDto>> GetActiveProjectsAsync(int? teamId) =>
+            GetProjectsAsync(ProjectLens.Shared.Services.TaskProjectLifecycleView.Active, teamId);
     }
 }
