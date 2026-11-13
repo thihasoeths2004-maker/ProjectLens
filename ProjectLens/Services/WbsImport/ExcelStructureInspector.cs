@@ -48,8 +48,32 @@ public static class ExcelStructureInspector
                 cells.Add(new(address, text, date, cell.HasFormula ? cell.FormulaA1 : "",
                     cell.Style.Fill.BackgroundColor.ToString(), cell.Style.Alignment.Indent, number, cache.Date1904, issue));
             }
-            if (cells.Count > 0) sheets.Add(new(fileName, sheet.Name,
-                sheet.MergedRanges.Select(x => x.RangeAddress.ToString()!).ToList(), cells));
+            if (cells.Count > 0)
+            {
+                var extracted = new WorkbookSheet(fileName, sheet.Name,
+                sheet.MergedRanges.Select(x => x.RangeAddress.ToString()!).ToList(), cells,
+                HasHiddenColumns: sheet.ColumnsUsed().Any(column => column.IsHidden));
+                var taskHeading = cells.FirstOrDefault(c => WbsStandardColumns.FieldForHeader(c.Text) == "name");
+                if (taskHeading is not null)
+                {
+                    var headers = sheet.CellsUsed(XLCellsUsedOptions.Contents)
+                        .Where(c => c.Address.RowNumber == WbsStructuredReader.Row(taskHeading.Address))
+                        .Select(c => new { Column = c.Address.ColumnNumber, Hidden = sheet.Column(c.Address.ColumnNumber).IsHidden,
+                            Name = c.CachedValue.ToString().Replace('\n', ' ').Trim() }).Where(c => c.Name.Length > 0).OrderBy(c => c.Column).ToList();
+                    var owners = headers.Where(c => string.Concat(c.Name.Where(char.IsLetterOrDigit)).EndsWith("Assignee", StringComparison.OrdinalIgnoreCase)).ToList();
+                    var hiddenHeaders = headers.Where(c => c.Hidden).Select(c => c.Name).ToList();
+                    foreach (var header in headers.Where(c => c.Hidden))
+                    {
+                        var owner = owners.LastOrDefault(c => c.Column <= header.Column);
+                        extracted.Exclusions.Add(new(fileName, sheet.Name, owner is null ? "Report" : "Column",
+                            owner is null ? null : WbsStructuredReader.ReportPhaseName(owner.Name), header.Name,
+                            "Hidden in Excel; not imported. Unhide this column to include its values."));
+                    }
+                    if (hiddenHeaders.Count > 0)
+                        extracted.SkippedItems.Add($"{sheet.Name}: excluded hidden columns: {string.Join(", ", hiddenHeaders)}.");
+                }
+                sheets.Add(extracted);
+            }
         }
         if (sheets.Count == 0) throw new ArgumentException("No visible worksheet data was found.");
         return sheets;

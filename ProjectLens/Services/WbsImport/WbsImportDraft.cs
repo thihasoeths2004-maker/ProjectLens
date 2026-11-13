@@ -9,6 +9,9 @@ public sealed class WbsImportDraft
     public Dictionary<string, int?> Members { get; set; } = new(StringComparer.Ordinal);
     public Dictionary<string, ImportColumn> Columns { get; set; } = new(StringComparer.Ordinal);
     public List<string> Warnings { get; set; } = [];
+    public List<ImportReadIssue> ReadIssues { get; set; } = [];
+    public List<string> SkippedItems { get; set; } = [];
+    public List<ImportExclusion> Exclusions { get; set; } = [];
     public bool PhasesConfirmed { get; set; }
     public bool MembersConfirmed { get; set; }
     public bool StandardColumnsConfirmed { get; set; }
@@ -61,7 +64,12 @@ public sealed class WbsImportRow
 
 public sealed record ImportChoice(int Id, string Name);
 public sealed record ImportStandardLayout(WbsImportRow Sample, List<WbsImportRow> Rows);
+public sealed record ImportExclusion(string File, string Sheet, string Scope, string? Phase, string Name, string Reason);
 public sealed record WorkbookCell(string Address, string Text, string? Date, string Formula, string Color, int Indent,
     string? Number = null, bool Date1904 = false, string? Issue = null);
 public sealed record WorkbookSheet(string File, string Sheet, List<string> MergedRanges, List<WorkbookCell> Cells,
-    List<int>? DataRows = null);
+    List<int>? DataRows = null, bool HasHiddenColumns = false)
+{
+    public List<string> SkippedItems { get; } = [];
+    public List<ImportExclusion> Exclusions { get; } = [];
+}

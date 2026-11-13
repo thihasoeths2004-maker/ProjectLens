@@ -131,8 +131,8 @@ else
                     </RadzenDataGridColumn>
                     <RadzenDataGridColumn TItem="ProjectResponseDto" Property="PlanStartDate" Title="Planned schedule" Width="190px" MinWidth="190px">
                         <Template Context="project">
-                            <strong>@project.PlanStartDate.ToString("dd MMM yyyy")</strong>
-                            <small class="holiday-cell-sub">to @project.PlanEndDate.ToString("dd MMM yyyy")</small>
+                            <strong>@(project.PlanStartDate?.ToString("dd MMM yyyy") ?? "Not recorded")</strong>
+                            <small class="holiday-cell-sub">to @(project.PlanEndDate?.ToString("dd MMM yyyy") ?? "Not recorded")</small>
                         </Template>
                     </RadzenDataGridColumn>
                     <RadzenDataGridColumn TItem="ProjectResponseDto" Property="ActualStartDate" Title="Actual schedule" Width="190px" MinWidth="190px">
@@ -468,8 +468,8 @@ else
             Id = project.Id,
             Name = project.Name,
             TeamId = project.TeamId,
-            PlanStartDate = project.PlanStartDate,
-            PlanEndDate = project.PlanEndDate,
+            PlanStartDate = project.PlanStartDate ?? default,
+            PlanEndDate = project.PlanEndDate ?? default,
             IsActive = project.IsActive,
             Status = project.Status,
             ActualStartDate = project.ActualStartDate,

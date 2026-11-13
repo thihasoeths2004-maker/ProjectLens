@@ -50,9 +50,9 @@ else
                     </span>
                     <span class="pd-chip pd-chip--ghost">
                         <span class="pd-chip__label">Planned</span>
-                        @project.PlanStartDate.ToString("dd MMM yyyy")
+                        @(project.PlanStartDate?.ToString("dd MMM yyyy") ?? "Not recorded")
                         &nbsp;→&nbsp;
-                        @project.PlanEndDate.ToString("dd MMM yyyy")
+                        @(project.PlanEndDate?.ToString("dd MMM yyyy") ?? "Not recorded")
                     </span>
                     <span class="pd-chip pd-chip--actual">
                         <span class="pd-chip__label">Actual</span>
@@ -126,7 +126,7 @@ else
                     <span class="pd-stat__icon" aria-hidden="true"><RadzenIcon Icon="event" /></span>
                     <h2 class="pd-stat__label">Planned delivery</h2>
                 </div>
-                <p class="pd-stat__value pd-stat__value--sm">@project.PlanEndDate.ToString("dd MMM yyyy")</p>
+                <p class="pd-stat__value pd-stat__value--sm">@(project.PlanEndDate?.ToString("dd MMM yyyy") ?? "Not recorded")</p>
                 <p class="pd-stat__hint">@DaysLabel</p>
             </article>
         </section>
@@ -225,15 +225,15 @@ else
     {
         get
         {
-            if (project is null) return 0;
+            if (project?.PlanStartDate is not { } start || project.PlanEndDate is not { } end) return 0;
 
-            var total = project.PlanEndDate.DayNumber - project.PlanStartDate.DayNumber;
+            var total = end.DayNumber - start.DayNumber;
 
             if (total <= 0) return 0;
 
             var today = DateOnly.FromDateTime(DateTime.Today);
 
-            var done = today.DayNumber - project.PlanStartDate.DayNumber;
+            var done = today.DayNumber - start.DayNumber;
 
             return Math.Clamp(
                 (int)Math.Round((double)done / total * 100),
@@ -246,8 +246,8 @@ else
     {
         get
         {
-            if (project is null) return string.Empty;
-            var left = project.PlanEndDate.DayNumber
+            if (project?.PlanEndDate is not { } end) return "Schedule not recorded";
+            var left = end.DayNumber
             - DateOnly.FromDateTime(DateTime.Today).DayNumber;
             return left switch
             {

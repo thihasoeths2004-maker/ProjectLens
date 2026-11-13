@@ -13,9 +13,9 @@ namespace ProjectLens.Domain.Entities
 
         public int TeamId { get; set; }
 
-        public DateOnly PlanStartDate { get; set; }
+        public DateOnly? PlanStartDate { get; set; }
 
-        public DateOnly PlanEndDate { get; set; }
+        public DateOnly? PlanEndDate { get; set; }
 
         public DateTime? ActualStartDate { get; set; }
 

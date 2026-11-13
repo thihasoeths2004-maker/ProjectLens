@@ -9,7 +9,7 @@ using ProjectLens.Shared.DTOs;
 namespace ProjectLens.Services;
 
 public sealed record StaffProfileWorkAssignment(int DetailId, int ProjectId, string ProjectName,
-    int TaskId, string TaskName, string PhaseName, byte Status, DateTime PlanStartDate, DateTime PlanEndDate,
+    int TaskId, string TaskName, string PhaseName, byte Status, DateTime? PlanStartDate, DateTime? PlanEndDate,
     DateTime? ActualEndDate, decimal? PlannedHours, decimal? ActualHours)
 {
     public bool IsOpen => Status is WBSDefaults.TASK_STATUS_NOT_STARTED or
@@ -20,8 +20,8 @@ public sealed record StaffProfileWorkAssignment(int DetailId, int ProjectId, str
         TaskDetialId = DetailId, PlanManHour = PlannedHours, ActualManHour = ActualHours
     }, today);
 
-    public bool HasValidPlanDates => PlanStartDate != default && PlanEndDate != default && PlanEndDate >= PlanStartDate;
-    public bool IsPastDue(DateTime today) => IsOpen && HasValidPlanDates && PlanEndDate.Date < today.Date;
+    public bool HasValidPlanDates => PlanStartDate.HasValue && PlanEndDate.HasValue && PlanStartDate.Value != default && PlanEndDate.Value != default && PlanEndDate >= PlanStartDate;
+    public bool IsPastDue(DateTime today) => IsOpen && HasValidPlanDates && PlanEndDate!.Value.Date < today.Date;
 }
 
 public sealed record StaffProfileWorkPriority(StaffProfileWorkAssignment Assignment, bool HoursOverdue, bool PastDue);
@@ -100,7 +100,7 @@ public sealed class StaffProfileWorkSummaryService(AuthenticationStateProvider a
         var priority = work.Where(assignment => assignment.IsOpen)
             .Select(assignment => new StaffProfileWorkPriority(assignment, assignment.IsHoursOverdue(today), assignment.IsPastDue(today)))
             .Where(item => item.HoursOverdue || item.PastDue || item.Assignment.HasValidPlanDates &&
-                item.Assignment.PlanEndDate.Date >= today && item.Assignment.PlanEndDate.Date <= today.AddDays(7))
+                item.Assignment.PlanEndDate!.Value.Date >= today && item.Assignment.PlanEndDate.Value.Date <= today.AddDays(7))
             .OrderByDescending(item => item.PastDue)
             .ThenByDescending(item => item.HoursOverdue)
             .ThenBy(item => item.Assignment.HasValidPlanDates ? item.Assignment.PlanEndDate : DateTime.MaxValue)

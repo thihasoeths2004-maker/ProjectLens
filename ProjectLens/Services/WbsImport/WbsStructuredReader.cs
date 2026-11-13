@@ -6,6 +6,20 @@ namespace ProjectLens.Services.WbsImport;
 public static class WbsStructuredReader
 {
     public const int MaxRows = 10_000;
+    public static string ReportPhaseName(string header)
+    {
+        var prefix = string.Concat(header.Where(char.IsLetterOrDigit)).ToLowerInvariant().Replace("assignee", "");
+        return prefix switch { "code" => "Code Development", "utcreation" => "Unit Test Case Creation",
+            "utexecution" => "Unit Test Execution", _ => Regex.Replace(header, "assignee", "", RegexOptions.IgnoreCase).Trim() };
+    }
+    public static bool IsReportTotalColumn(string header) =>
+        string.Concat(header.Where(char.IsLetterOrDigit)).ToLowerInvariant() == "codeutitallmanhour";
+    public static bool IsSupportingSheet(WorkbookSheet sheet) =>
+        (Regex.IsMatch(sheet.Sheet.Trim(), "^MonthlyPGMCnt_(Code|UT)$", RegexOptions.IgnoreCase) &&
+            !sheet.Cells.Any(c => WbsStandardColumns.FieldForHeader(c.Text) is "plannedStart" or "plannedEnd")) ||
+        (!sheet.Cells.Any(c => WbsStandardColumns.FieldForHeader(c.Text) == "name") &&
+            Regex.IsMatch(sheet.Sheet.Trim(), "^(references?|lookups?|legend|definitions)$", RegexOptions.IgnoreCase));
+
     public static int Row(string address) => int.Parse(new string(address.SkipWhile(char.IsLetter).ToArray()));
     public static string Column(string address) => new(address.TakeWhile(char.IsLetter).ToArray());
     private static int Col(string address) => Column(address).Aggregate(0, (n, c) => n * 26 + c - 'A' + 1);
@@ -75,7 +89,7 @@ public static class WbsStructuredReader
         var headerRow = Row(name.Address);
         var headers = sheet.Cells.Where(c => Row(c.Address) == headerRow && !string.IsNullOrWhiteSpace(c.Text)).ToList();
         var mapped = headers.Select(c => new { Cell = c, Field = WbsStandardColumns.FieldForHeader(c.Text) }).Where(c => c.Field is not null).ToList();
-        if (!mapped.Any(h => h.Field == "plannedStart") || !mapped.Any(h => h.Field == "plannedEnd") || mapped.GroupBy(h => h.Field).Any(g => g.Count() > 1)) return false;
+        if (mapped.GroupBy(h => h.Field).Any(g => g.Count() > 1)) return false;
         var phaseHeader = headers.FirstOrDefault(c => string.Concat(c.Text.Where(char.IsLetterOrDigit)).ToLowerInvariant() is "phase" or "workflowphase");
         var cells = sheet.Cells.ToDictionary(c => c.Address);
         foreach (var task in sheet.Cells.Where(c => Column(c.Address) == Column(name.Address) && Row(c.Address) > headerRow && !string.IsNullOrWhiteSpace(c.Text)))

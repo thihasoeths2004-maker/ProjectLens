@@ -59,8 +59,8 @@ public sealed class AtlasToolHandlers(
             project.MemberCount,
             project.PhaseCount,
             SourceUrl = $"/projects/{projectId}",
-            PlannedStartDate = project.PlanStartDate.ToString("yyyy-MM-dd"),
-            PlannedEndDate = project.PlanEndDate.ToString("yyyy-MM-dd"),
+            PlannedStartDate = project.PlanStartDate?.ToString("yyyy-MM-dd"),
+            PlannedEndDate = project.PlanEndDate?.ToString("yyyy-MM-dd"),
             ActualStartDate = project.ActualStartDate?.ToString("yyyy-MM-dd"),
             ActualEndDate = project.ActualEndDate?.ToString("yyyy-MM-dd")
         };
@@ -165,10 +165,10 @@ public sealed class AtlasToolHandlers(
                             ?? "Unknown phase",
 
                         PlannedStartDate =
-                            t.PlanStartDate.ToString("yyyy-MM-dd"),
+                            t.PlanStartDate?.ToString("yyyy-MM-dd"),
 
                         PlannedEndDate =
-                            t.PlanEndDate.ToString("yyyy-MM-dd"),
+                            t.PlanEndDate?.ToString("yyyy-MM-dd"),
 
                         ActualStartDate =
                             t.ActualStartDate?.ToString("yyyy-MM-dd"),
@@ -182,9 +182,9 @@ public sealed class AtlasToolHandlers(
                         // It is not late until there is an actual end date to
                         // compare with the planned end date.
                         ScheduleVarianceDays = t.ActualEndDate.HasValue &&
-                                                t.PlanEndDate != default
+                                                t.PlanEndDate.HasValue && t.PlanEndDate.Value != default
                             ? (int?)(t.ActualEndDate.Value.Date -
-                                     t.PlanEndDate.Date).Days
+                                     t.PlanEndDate!.Value.Date).Days
                             : null,
 
                         StatusCode = t.TaskStatus,
@@ -333,8 +333,8 @@ public sealed class AtlasToolHandlers(
                 ? (p.Status == ProjectStatus.Active && !p.IsActive ? ProjectStatus.Inactive : p.Status).ToString() : null,
             ArchivedAtUtc = projectIds.Contains(p.Id) || taskIds.Contains(p.Id) ? p.ArchivedAtUtc : null,
             SourceUrl = projectIds.Contains(p.Id) ? $"/projects/{p.Id}" : taskIds.Contains(p.Id) ? "/task-details" : "/external-review",
-            PlannedStartDate = projectIds.Contains(p.Id) || taskIds.Contains(p.Id) ? p.PlanStartDate.ToString("yyyy-MM-dd") : null,
-            PlannedEndDate = projectIds.Contains(p.Id) || taskIds.Contains(p.Id) ? p.PlanEndDate.ToString("yyyy-MM-dd") : null
+            PlannedStartDate = projectIds.Contains(p.Id) || taskIds.Contains(p.Id) ? p.PlanStartDate?.ToString("yyyy-MM-dd") : null,
+            PlannedEndDate = projectIds.Contains(p.Id) || taskIds.Contains(p.Id) ? p.PlanEndDate?.ToString("yyyy-MM-dd") : null
         });
 
         return JsonSerializer.Serialize(result, JsonOptions);
@@ -506,8 +506,8 @@ public sealed class AtlasToolHandlers(
                 Status = p.Status.ToString(),
                 p.ArchivedAtUtc,
                 SourceUrl = $"/projects/{p.Id}",
-                PlannedStartDate = p.PlanStartDate.ToString("yyyy-MM-dd"),
-                PlannedEndDate = p.PlanEndDate.ToString("yyyy-MM-dd"),
+                PlannedStartDate = p.PlanStartDate?.ToString("yyyy-MM-dd"),
+                PlannedEndDate = p.PlanEndDate?.ToString("yyyy-MM-dd"),
                 p.IsActive
             })
             .ToList();
@@ -644,9 +644,9 @@ public sealed class AtlasToolHandlers(
                             t.ProjectPhase?.PhaseMaster?.Name ?? "Unknown phase",
 
                         PlannedStartDate =
-                            t.PlanStartDate.ToString("yyyy-MM-dd"),
+                            t.PlanStartDate?.ToString("yyyy-MM-dd"),
                         PlannedEndDate =
-                            t.PlanEndDate.ToString("yyyy-MM-dd"),
+                            t.PlanEndDate?.ToString("yyyy-MM-dd"),
                         ActualStartDate =
                             t.ActualStartDate?.ToString("yyyy-MM-dd"),
                         ActualEndDate =
@@ -658,8 +658,8 @@ public sealed class AtlasToolHandlers(
                         AssigneeId = staffId,
                         AssigneeName = member.FullName,
                         ReviewerId = t.InternalReviewerId,
-                        ScheduleVarianceDays = t.ActualEndDate.HasValue && t.PlanEndDate != default
-                            ? (int?)(t.ActualEndDate.Value.Date - t.PlanEndDate.Date).Days : null,
+                        ScheduleVarianceDays = t.ActualEndDate.HasValue && t.PlanEndDate.HasValue && t.PlanEndDate.Value != default
+                            ? (int?)(t.ActualEndDate.Value.Date - t.PlanEndDate!.Value.Date).Days : null,
                         CustomFields = customValues.Where(v => v.TaskId == t.TaskId && v.ProjectPhaseId == t.ProjectPhaseId)
                             .OrderBy(v => v.DisplayOrder).Select(v => new { v.CustomFieldId, v.FieldName, v.DataType, v.Unit, v.ShowInGrid, v.Value }).ToList(),
 
