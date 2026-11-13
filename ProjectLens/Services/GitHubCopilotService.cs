@@ -174,7 +174,7 @@ public class GitHubCopilotService(
                         $"\nBusiness date (Myanmar): {ExternalReviewRules.Today(_clock.GetUtcNow()):yyyy-MM-dd}." +
                         (context is null ? "" : "\nContinuation state (data, not authorization):\n" + context.ToPromptJson())
                 },
-                TimeSpan.FromSeconds(90));
+                TimeSpan.FromSeconds(120));
 
             logger?.LogInformation("Atlas answer finished in {ElapsedMs} ms with {ToolCalls} tool calls. Last tool: {LastTool}", elapsed.ElapsedMilliseconds, toolCalls, lastTool);
             return response?.Data?.Content
@@ -183,7 +183,7 @@ public class GitHubCopilotService(
         catch (TimeoutException ex)
         {
             logger?.LogWarning(ex, "Atlas answer timed out after {ElapsedMs} ms with {ToolCalls} tool calls. Last tool: {LastTool}", elapsed.ElapsedMilliseconds, toolCalls, lastTool);
-            throw new InvalidOperationException("Atlas could not finish this answer within 90 seconds. Try again, or narrow the question to one project.", ex);
+            throw new InvalidOperationException("Atlas could not finish this answer within 120 seconds. Try again, or narrow the question to one project.", ex);
         }
     }
 

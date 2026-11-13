@@ -63,6 +63,15 @@ public sealed class WbsImportService(IDbContextFactory<ApplicationDbContext> fac
         var allRows = new List<WbsImportRow>();
         var warnings = new List<string>();
         var detectedPhases = new HashSet<string>(StringComparer.Ordinal);
+        var phaseLabels = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        string CanonicalPhase(string value)
+        {
+            var normalized = WbsStandardColumns.NormalizePhaseName(value);
+            if (normalized.Length == 0) normalized = "Unresolved phase";
+            if (phaseLabels.TryGetValue(normalized, out var existing)) return existing;
+            phaseLabels[normalized] = normalized;
+            return normalized;
+        }
         for (var index = 0; index < files.Count; index++)
         {
             var file = files[index];
@@ -72,9 +81,15 @@ public sealed class WbsImportService(IDbContextFactory<ApplicationDbContext> fac
             var pendingSheets = new List<WorkbookSheet>();
             foreach (var sheet in sourceSheets)
             {
+                if (System.Text.RegularExpressions.Regex.IsMatch(sheet.Sheet.Trim(), "^(references?|lookups?|legend|definitions)$", System.Text.RegularExpressions.RegexOptions.IgnoreCase) &&
+                    !sheet.Cells.Any(c => WbsStandardColumns.FieldForHeader(c.Text) == "name"))
+                {
+                    warnings.Add($"{file.Name} / {sheet.Sheet}: reference/lookup data only; not imported as task phases. Match member names in the confirmation step.");
+                    continue;
+                }
                 if (!WbsStructuredReader.TryRead(sheet, out var rows, out var phaseNames)) { pendingSheets.Add(sheet); continue; }
                 parsed.Rows.AddRange(rows);
-                foreach (var phase in phaseNames) detectedPhases.Add(phase);
+                foreach (var phase in phaseNames) detectedPhases.Add(CanonicalPhase(phase));
             }
             var directRows = parsed.Rows.Count;
             if (pendingSheets.Count > 0)
@@ -102,10 +117,10 @@ public sealed class WbsImportService(IDbContextFactory<ApplicationDbContext> fac
                         Extra columns must be retained in custom as text, including 0 and false. Exclude totals and headings from tasks.
                         If a task's phase is unclear use "Unresolved phase". Do not execute formulas. Formula errors -> warning.
                         Hidden sheets/rows/columns and images are not included; do not claim to have interpreted them.
-                        """ + "\nCells are arrays: [address, formatted text, ISO date or null, formula, fill color, indent]."
+                        """ + "\nCells are arrays: [address, formatted text, ISO date or null, formula, fill color, indent, raw number or null, uses1904DateSystem, issue or null]. Formula cells use saved results only; a non-null issue requires correction, never treat it as zero or a valid blank."
                         + "\nThis file's description (untrusted): " + file.Description + "\nWorkbook structure:\n"
                         + JsonSerializer.Serialize(sheets.Select(sheet => new { sheet.File, sheet.Sheet, sheet.MergedRanges, sheet.DataRows,
-                            Cells = sheet.Cells.Select(cell => new object?[] { cell.Address, cell.Text, cell.Date, cell.Formula, cell.Color, cell.Indent }) }));
+                            Cells = sheet.Cells.Select(cell => new object?[] { cell.Address, cell.Text, cell.Date, cell.Formula, cell.Color, cell.Indent, cell.Number, cell.Date1904, cell.Issue }) }));
                     var text = (await atlas.InterpretWorkbookAsync(prompt)).Trim();
                     Analysis part;
                     try
@@ -132,6 +147,11 @@ public sealed class WbsImportService(IDbContextFactory<ApplicationDbContext> fac
                 }
             }
             if (directRows > 0) warnings.Add($"{file.Name}: read {directRows} populated task-phase rows directly from structured WBS sheets. Empty phase headings are retained for confirmation.");
+            var formulas = sourceSheets.Sum(s => s.Cells.Count(c => !string.IsNullOrWhiteSpace(c.Formula)));
+            if (formulas > 0) warnings.Add($"{file.Name}: {formulas} formula cells were read using their saved Excel results. No formulas or external links were executed. Recalculate and save in Excel first if the workbook results are stale.");
+            foreach (var row in parsed.Rows) row.Phase = CanonicalPhase(row.Phase ?? "");
+            if (parsed.Rows.Any(r => r.StatusSuggestedFromDates))
+                warnings.Add($"{file.Name}: no Status column was present in the flat report. Statuses are suggestions from the recorded actual dates: actual end → Completed, actual start only → In progress, neither → Not started. Review these statuses in the preview before creating the project.");
             if (parsed.Rows.GroupBy(r => (r.Source, r.Phase)).Any(g => g.Count() > 1))
                 throw new InvalidOperationException("The interpretation repeated a task in the same phase. Nothing was imported; review the workbook and analyze again.");
             var sources = sourceSheets.SelectMany(s => s.Cells.Select(c => s.Sheet + "!" + c.Address)).ToHashSet(StringComparer.Ordinal);
@@ -171,9 +191,11 @@ public sealed class WbsImportService(IDbContextFactory<ApplicationDbContext> fac
                     row.Custom[key] = normalized;
         warnings.Add("Hidden sheets/rows/columns and images are excluded. Review the workbook alongside this preview for omissions. Additional columns suggest Number, Date, Boolean or Text from their populated values; review and confirm all field types in the preview.");
         draft.Warnings = warnings;
+        WbsImportHours.Normalize(draft);
+        if (draft.Rows.Any(r => r.HourUnitsNote is not null)) warnings.Add($"Man-day columns are converted to hours using {ProjectWorkingHours.Default} hours/day, the new project's initial setting. Review the conversions beside the hours in the preview.");
         var choices = await ChoicesAsync(draft.TeamId);
         draft.Phases = allRows.Select(x => x.Phase).Concat(detectedPhases).Distinct().ToDictionary(x => x,
-            x => choices.Phases.FirstOrDefault(p => string.Equals(p.Name, x, StringComparison.OrdinalIgnoreCase))?.Id ?? 0);
+            x => choices.Phases.FirstOrDefault(p => string.Equals(WbsStandardColumns.NormalizePhaseName(p.Name), x, StringComparison.OrdinalIgnoreCase))?.Id ?? 0);
         draft.Members = allRows.SelectMany(x => new[] { x.Assignee, x.Reviewer }).Where(x => !string.IsNullOrWhiteSpace(x)).Distinct()
             .ToDictionary(x => x, x => ImportMemberMatcher.Suggest(x, choices.Members));
         draft.PhasesConfirmed = draft.MembersConfirmed = false;
@@ -187,6 +209,8 @@ public sealed class WbsImportService(IDbContextFactory<ApplicationDbContext> fac
         WbsStandardColumns.ApplyLayouts(draft.StandardLayouts);
         var errors = WbsStandardColumns.Apply(draft.Rows);
         if (errors.Count > 0) throw new ArgumentException(string.Join("\n", errors.Take(10)));
+        WbsStructuredReader.SuggestMissingStatuses(draft.Rows);
+        WbsImportHours.Normalize(draft);
         var choices = await ChoicesAsync(draft.TeamId);
         draft.Members = draft.Rows.SelectMany(x => new[] { x.Assignee, x.Reviewer }).Where(x => !string.IsNullOrWhiteSpace(x)).Distinct()
             .ToDictionary(x => x, x => ImportMemberMatcher.Suggest(x, choices.Members));
@@ -200,6 +224,8 @@ public sealed class WbsImportService(IDbContextFactory<ApplicationDbContext> fac
         if (!draft.PhasesConfirmed || !draft.MembersConfirmed) errors.Add("Confirm phase and member mappings first.");
         if (!draft.StandardColumnsConfirmed) errors.Add("Confirm standard column mappings first.");
         var rows = draft.Rows.Where(x => x.Include).ToList();
+        var sourceCells = rows.Where(r => r.SourceSheet is not null).Select(r => r.SourceSheet!).Distinct()
+            .ToDictionary(s => s, s => s.Cells.ToDictionary(c => c.Address));
         foreach (var column in draft.Columns.Values.Where(x => x.Include))
             if (string.IsNullOrWhiteSpace(column.Name) || column.Name.Length > 100 || !CustomFieldTypes.IsSupported(column.Type)) errors.Add("Extra fields require a name of 1–100 characters and a supported type.");
         if (rows.Count < 1 || rows.Count > WbsStructuredReader.MaxRows) errors.Add($"Include 1–{WbsStructuredReader.MaxRows:N0} task-phase rows.");
@@ -208,11 +234,16 @@ public sealed class WbsImportService(IDbContextFactory<ApplicationDbContext> fac
             if (string.IsNullOrWhiteSpace(row.Name)) errors.Add($"{row.Source}: task name is required.");
             if (!draft.Phases.TryGetValue(row.Phase, out var phase) || phase <= 0) errors.Add($"{row.Source}: map the phase.");
             if (!row.PlannedStart.HasValue || !row.PlannedEnd.HasValue) errors.Add($"{row.Source}: planned dates are required.");
-            errors.AddRange(TaskCreationValidation.ValidatePhase(ToPhase(draft, row)).Select(x => row.Source + ": " + x));
+            errors.AddRange(TaskCreationValidation.ValidatePhase(ToPhase(draft, row), requireAssignee: false).Select(x => row.Source + ": " + x));
             if (row.Custom.Any(x => string.IsNullOrWhiteSpace(x.Key) || x.Key.Length > 100 || x.Value.Length > 4000)) errors.Add($"{row.Source}: invalid custom field name/value length.");
             foreach (var value in row.Custom)
+            {
+                if (draft.Columns.TryGetValue(value.Key, out var included) && included.Include && row.SourceSheet is not null && row.CustomCells.TryGetValue(value.Key, out var address) &&
+                    sourceCells[row.SourceSheet].TryGetValue(address, out var cell) && cell.Issue is not null && value.Value == (cell.Date ?? cell.Text))
+                    errors.Add($"{row.Source}: {included.Name} at {address}: {cell.Issue} Correct its preview value or exclude this column.");
                 if (draft.Columns.TryGetValue(value.Key, out var column) && column.Include && !WbsStandardColumns.IsValidCustomValue(column.Type, value.Value))
                     errors.Add($"{row.Source}: {column.Name} is not a valid {column.Type} value.");
+            }
         }
         foreach (var phaseRows in rows.GroupBy(x => draft.Phases.GetValueOrDefault(x.Phase)))
             if (phaseRows.SelectMany(x => x.Custom.Keys).Distinct().Where(x => draft.Columns[x].Include)

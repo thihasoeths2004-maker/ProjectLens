@@ -93,7 +93,7 @@ else
                 </select>
             </label>
         }
-        <p class="holiday-help">Required assignees will be checked in the final preview. Unmatched names must be resolved before tasks requiring an assignee can be imported.</p>
+        <p class="holiday-help">Assignees and reviewers are optional for imported tasks. Leave unmatched names unassigned; any people you select must be current members of this team.</p>
     }
     else
     {
@@ -139,9 +139,11 @@ else
                     <label>Planned end<RadzenDatePicker TValue="DateTime?" @bind-Value="row.PlannedEnd" DateFormat="dd MMM yyyy" /></label>
                     <label>Actual start<RadzenDatePicker TValue="DateTime?" @bind-Value="row.ActualStart" DateFormat="dd MMM yyyy" /></label>
                     <label>Actual end<RadzenDatePicker TValue="DateTime?" @bind-Value="row.ActualEnd" DateFormat="dd MMM yyyy" /></label>
-                    <label>Planned hours<RadzenNumeric TValue="decimal?" @bind-Value="row.Hours" Min="0" /></label>
-                    <label>Actual hours<RadzenNumeric TValue="decimal?" @bind-Value="row.ActualHours" Min="0" /></label>
+                    <label>Planned hours<RadzenNumeric TValue="decimal?" @bind-Value="row.Hours" @bind-Value:after="NormalizeHours" Min="0" Step="0.01" Format="0.00" /></label>
+                    <label>Actual hours<RadzenNumeric TValue="decimal?" @bind-Value="row.ActualHours" @bind-Value:after="NormalizeHours" Min="0" Step="0.01" Format="0.00" /></label>
                 </div>
+                @if (!string.IsNullOrWhiteSpace(row.HourRoundingNote)) { <small class="holiday-help">@row.HourRoundingNote</small> }
+                @if (!string.IsNullOrWhiteSpace(row.HourUnitsNote)) { <small class="holiday-help">@row.HourUnitsNote</small> }
                 <p class="holiday-help">Assignee: @MemberName(draft.Members.GetValueOrDefault(row.Assignee)) · Reviewer: @MemberName(draft.Members.GetValueOrDefault(row.Reviewer))</p>
                 <label>Remark<textarea class="holiday-input" @bind="row.Remark" /></label>
                 @foreach (var key in row.Custom.Keys.Where(x => draft.Columns[x].Include).ToList())
@@ -248,6 +250,7 @@ else
             if (WbsStandardColumns.IsValidCustomValue(type, row.Custom[key]) && CustomFieldTypes.TryNormalize(type, row.Custom[key], out var value))
                 row.Custom[key] = value;
     }
+    private void NormalizeHours() => WbsImportHours.Normalize(draft);
     private void Back()
     {
         step--; finalConfirmed = false;
