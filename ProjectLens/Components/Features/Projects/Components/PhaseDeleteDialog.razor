@@ -14,9 +14,9 @@
 {
     <p role="status">Checking phase usage…</p>
 }
-else if (used)
+else if (blockedReason is not null)
 {
-    <div class="pl-smoky-glass pl-glass-message holiday-alert danger" role="alert">This phase cannot be deleted because it is used by tasks.</div>
+    <div class="pl-smoky-glass pl-glass-message holiday-alert danger" role="alert">@blockedReason</div>
 }
 else if (error is null)
 {
@@ -27,10 +27,10 @@ else if (error is null)
     <div class="pl-smoky-glass pl-glass-message holiday-alert danger" role="alert">@error</div>
 }
 <div class="holiday-dialog-actions">
-    <button type="button" class="holiday-button" disabled="@busy" @onclick="() => DialogService.Close(false)">Close</button>
-    @if (!busy && !used && error is null)
+    <button type="button" class="holiday-button pl-glass-button" disabled="@busy" @onclick="() => DialogService.Close(false)">Close</button>
+    @if (!busy && blockedReason is null && error is null)
     {
-        <button type="button" class="holiday-button destructive" @onclick="Delete"><RadzenIcon Icon="delete_outline" />Delete phase</button>
+        <button type="button" class="holiday-button destructive pl-glass-button pl-glass-button--danger" @onclick="Delete"><RadzenIcon Icon="delete_outline" />Delete phase</button>
     }
 </div>
 
@@ -38,19 +38,19 @@ else if (error is null)
     [Parameter] public int PhaseId { get; set; }
     [Parameter] public string PhaseName { get; set; } = "";
     private bool busy = true;
-    private bool used;
+    private string? blockedReason;
     private string? error;
 
     protected override async Task OnInitializedAsync()
     {
-        try { used = await Phases.HasTasksAsync(PhaseId); }
+        try { blockedReason = await Phases.GetDeletionBlockReasonAsync(PhaseId); }
         catch (Exception ex) { Fail(ex); }
         finally { busy = false; }
     }
 
     private async Task Delete()
     {
-        if (busy || used || error is not null) return;
+        if (busy || blockedReason is not null || error is not null) return;
         busy = true;
         try { await Phases.DeleteAsync(PhaseId); DialogService.Close(true); }
         catch (Exception ex) { Fail(ex); }

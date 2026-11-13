@@ -167,8 +167,11 @@ namespace ProjectLens.Application.Services
             var phasesToRemove = existingPhases.Where(x => !newPhaseIds.Contains(x.PhaseMasterId)).ToList();
             // Reject before saving project fields or changing member assignments.
             foreach (var phase in phasesToRemove)
-                if (await _projectPhaseRepository.HasTasksAsync(phase.Id))
-                    throw new ArgumentException($"The phase '{phase.PhaseMaster.Name}' cannot be deleted because it is used by tasks.");
+            {
+                var reason = await _projectPhaseRepository.GetDeletionBlockReasonAsync(phase.Id);
+                if (reason is not null)
+                    throw new ArgumentException($"Phase '{phase.PhaseMaster.Name}'. {reason}");
+            }
 
             // Update project fields after validating phase removals.
             project.Name = dto.Name;
@@ -310,8 +313,7 @@ namespace ProjectLens.Application.Services
             var allowedIds = (await _authorization.GetAccessibleIdsAsync("projects.view")).ToHashSet();
             var today = DateOnly.FromDateTime(DateTime.Today);
             var projects = (await _repository.GetAllAsync()).Where(x => allowedIds.Contains(x.Id) &&
-                x.Members.Any(m => m.StaffId == staffId && m.IsCurrent && m.EndDate == null && m.StartDate <= today &&
-                    (!m.EndDate.HasValue || m.EndDate.Value >= today)));
+                x.Members.Any(m => m.StaffId == staffId && m.IsCurrent && m.EndDate == null && m.StartDate <= today));
 
             return projects.Select(p => new ProjectResponseDto
             {

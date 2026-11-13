@@ -1,4 +1,4 @@
-﻿using ProjectLens.Shared.DTOs;
+using ProjectLens.Shared.DTOs;
 using System;
 using System.Collections.Generic;
 using System.Text;
@@ -11,7 +11,7 @@ namespace ProjectLens.Application.Interfaces.Services
 
         Task<ProjectPhaseDto?> GetByIdAsync(int id);
 
-        Task<bool> HasTasksAsync(int id);
+        Task<string?> GetDeletionBlockReasonAsync(int id);
 
         Task DeleteAsync(int id);
     }

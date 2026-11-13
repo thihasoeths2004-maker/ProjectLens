@@ -15,7 +15,9 @@ public partial class WBSRepository
         PlanStartDate = p.PlanStartDate, PlanEndDate = p.PlanEndDate,
         ActualStartDate = p.ActualStartDate, ActualEndDate = p.ActualEndDate,
         IsActive = p.IsActive, Status = p.Status == ProjectStatus.Active && !p.IsActive ? ProjectStatus.Inactive : p.Status,
-        ArchivedAtUtc = p.ArchivedAtUtc, MemberCount = p.Members.Count, PhaseCount = p.Phases.Count
+        ArchivedAtUtc = p.ArchivedAtUtc,
+        MemberCount = p.Members.Where(m => m.IsCurrent && m.EndDate == null).Select(m => m.StaffId).Distinct().Count(),
+        PhaseCount = p.Phases.Count
     };
 
     public async Task<List<ProjectResponseDto>> GetProjectsAsync(TaskProjectLifecycleView view, int? teamId)

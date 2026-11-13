@@ -4,6 +4,7 @@
 @inject AuthenticationStateProvider AuthenticationStateProvider
 @inject IPermissionService PermissionService
 @inject IAuthorizationService AuthorizationService
+@attribute [StreamRendering]
 @implements IAsyncDisposable
 @inject IJSRuntime JS
 
@@ -51,77 +52,98 @@
                         </DashboardNavLink>
                     </SidebarNavTooltip>
 
-                    @if (canViewProjects)
+                    @if (isNavigationLoading)
                     {
-                        <SidebarNavTooltip Label="Projects" Expanded="Expanded">
-                            <NavLink href="/projects" Match="NavLinkMatch.Prefix"
-                                     class="nav-link pl-sidebar__link" ActiveClass="is-active" data-label="Projects"
-                                     aria-label="Projects">
-                                <span class="pl-sidebar__icon" aria-hidden="true">
-                                    <span class="material-icons">business_center</span>
-                                </span>
-                                @if (Expanded)
+                        <div role="status">
+                            <span class="visually-hidden">Loading navigation</span>
+                            <div class="pl-sidebar__nav" aria-hidden="true">
+                                @for (var row = 0; row < 3; row++)
                                 {
-                                    <span class="pl-sidebar__text">Projects</span>
+                                    <div class="pl-sidebar__placeholder">
+                                        <span class="pl-sidebar__placeholder-icon"></span>
+                                        @if (Expanded)
+                                        {
+                                            <span class="pl-sidebar__placeholder-text"></span>
+                                        }
+                                    </div>
                                 }
-                            </NavLink>
-                        </SidebarNavTooltip>
+                            </div>
+                        </div>
                     }
-
-                    @if (canViewTasks)
+                    else
                     {
-                        <SidebarNavTooltip Label="WBS" Expanded="Expanded">
-                            <NavLink href="/task-details" Match="NavLinkMatch.Prefix"
-                                     class="nav-link pl-sidebar__link" ActiveClass="is-active" data-label="WBS"
-                                     aria-label="WBS">
-                                <span class="pl-sidebar__icon" aria-hidden="true">
-                                    <span class="material-icons">task_alt</span>
-                                </span>
-                                @if (Expanded)
-                                {
-                                    <span class="pl-sidebar__text">WBS</span>
-                                }
-                            </NavLink>
-                        </SidebarNavTooltip>
-                    }
+                        @if (canViewProjects)
+                        {
+                            <SidebarNavTooltip Label="Projects" Expanded="Expanded">
+                                <NavLink href="/projects" Match="NavLinkMatch.Prefix"
+                                         class="nav-link pl-sidebar__link" ActiveClass="is-active" data-label="Projects"
+                                         aria-label="Projects">
+                                    <span class="pl-sidebar__icon" aria-hidden="true">
+                                        <span class="material-icons">business_center</span>
+                                    </span>
+                                    @if (Expanded)
+                                    {
+                                        <span class="pl-sidebar__text">Projects</span>
+                                    }
+                                </NavLink>
+                            </SidebarNavTooltip>
+                        }
 
-                    @if (canViewExternalReviews)
-                    {
-                        <SidebarNavTooltip Label="External Review" Expanded="Expanded">
-                            <NavLink href="/external-review" Match="NavLinkMatch.Prefix"
-                                     class="nav-link pl-sidebar__link" ActiveClass="is-active" data-label="External Review"
-                                     aria-label="External Review">
-                                <span class="pl-sidebar__icon" aria-hidden="true">
-                                    <span class="material-icons">fact_check</span>
-                                </span>
-                                @if (Expanded)
-                                {
-                                    <span class="pl-sidebar__text">External Review</span>
-                                }
-                            </NavLink>
-                        </SidebarNavTooltip>
-                    }
+                        @if (canViewTasks)
+                        {
+                            <SidebarNavTooltip Label="WBS" Expanded="Expanded">
+                                <NavLink href="/task-details" Match="NavLinkMatch.Prefix"
+                                         class="nav-link pl-sidebar__link" ActiveClass="is-active" data-label="WBS"
+                                         aria-label="WBS">
+                                    <span class="pl-sidebar__icon" aria-hidden="true">
+                                        <span class="material-icons">task_alt</span>
+                                    </span>
+                                    @if (Expanded)
+                                    {
+                                        <span class="pl-sidebar__text">WBS</span>
+                                    }
+                                </NavLink>
+                            </SidebarNavTooltip>
+                        }
 
-                    @if (canViewStaff)
-                    {
-                        <SidebarNavTooltip Label="Staff" Expanded="Expanded">
-                            <NavLink href="/staff" Match="NavLinkMatch.Prefix"
-                                     class="nav-link pl-sidebar__link" ActiveClass="is-active" data-label="Staff"
-                                     aria-label="Staff">
-                                <span class="pl-sidebar__icon" aria-hidden="true">
-                                    <span class="material-icons">groups</span>
-                                </span>
-                                @if (Expanded)
-                                {
-                                    <span class="pl-sidebar__text">Staff</span>
-                                }
-                            </NavLink>
-                        </SidebarNavTooltip>
+                        @if (canViewExternalReviews)
+                        {
+                            <SidebarNavTooltip Label="External Review" Expanded="Expanded">
+                                <NavLink href="/external-review" Match="NavLinkMatch.Prefix"
+                                         class="nav-link pl-sidebar__link" ActiveClass="is-active" data-label="External Review"
+                                         aria-label="External Review">
+                                    <span class="pl-sidebar__icon" aria-hidden="true">
+                                        <span class="material-icons">fact_check</span>
+                                    </span>
+                                    @if (Expanded)
+                                    {
+                                        <span class="pl-sidebar__text">External Review</span>
+                                    }
+                                </NavLink>
+                            </SidebarNavTooltip>
+                        }
+
+                        @if (canViewStaff)
+                        {
+                            <SidebarNavTooltip Label="Staff" Expanded="Expanded">
+                                <NavLink href="/staff" Match="NavLinkMatch.Prefix"
+                                         class="nav-link pl-sidebar__link" ActiveClass="is-active" data-label="Staff"
+                                         aria-label="Staff">
+                                    <span class="pl-sidebar__icon" aria-hidden="true">
+                                        <span class="material-icons">groups</span>
+                                    </span>
+                                    @if (Expanded)
+                                    {
+                                        <span class="pl-sidebar__text">Staff</span>
+                                    }
+                                </NavLink>
+                            </SidebarNavTooltip>
+                        }
                     }
                 </nav>
             </div>
 
-            @if (canManageHolidays || canViewPermissions || canConfigureOrganization)
+            @if (!isNavigationLoading && (canManageHolidays || canViewPermissions || canConfigureOrganization))
             {
                 <div class="pl-sidebar__group pl-sidebar__group--configuration">
                     @if (Expanded)
@@ -193,6 +215,7 @@
     [Parameter]
     public EventCallback OnDismiss { get; set; }
 
+    private bool isNavigationLoading = true;
     private bool canViewProjects;
     private bool canViewTasks;
     private bool canViewStaff;
@@ -202,6 +225,18 @@
     private bool canConfigureOrganization;
 
     protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            await LoadNavigationPermissionsAsync();
+        }
+        finally
+        {
+            isNavigationLoading = false;
+        }
+    }
+
+    private async Task LoadNavigationPermissionsAsync()
     {
         var user = (await AuthenticationStateProvider.GetAuthenticationStateAsync()).User;
         canConfigureOrganization = (await AuthorizationService.AuthorizeAsync(user, null, ConfigurationAuthorization.OrganizationAccess)).Succeeded;

@@ -1,0 +1,34 @@
+<section class="staff-skeleton" role="status" aria-live="polite" aria-busy="true">
+    <span class="visually-hidden">Loading staff directory</span>
+    <div class="skeleton-content" aria-hidden="true">
+        <div class="skeleton-banner">
+            <div class="skeleton-brand">
+                <span class="block icon"></span>
+                <div class="heading"><span class="block title"></span><span class="block subtitle"></span></div>
+            </div>
+            <span class="block button"></span>
+        </div>
+        <div class="metrics">
+            @for (var metric = 0; metric < 4; metric++)
+            {
+                <div class="metric"><span class="block icon"></span><div class="heading"><span class="block short"></span><span class="block medium"></span></div></div>
+            }
+        </div>
+        <div class="directory">
+            <div class="directory-heading"><div class="heading"><span class="block title"></span><span class="block medium"></span></div><span class="block button"></span></div>
+            <div class="filters"><span class="block search"></span><span class="block filter"></span><span class="block filter"></span></div>
+            <div class="cards">
+                @for (var card = 0; card < 8; card++)
+                {
+                    <div class="card">
+                        <div class="card-heading"><span class="block avatar"></span><div class="heading"><span class="block medium"></span><span class="block short"></span></div></div>
+                        <div class="details">
+                            @for (var item = 0; item < 4; item++) { <span class="block medium"></span> }
+                        </div>
+                        <div class="card-actions"><span class="block button"></span><span class="block action"></span></div>
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+</section>

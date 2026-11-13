@@ -1,10 +1,10 @@
 const prefix = 'projectlens.atlas.v1:';
 const logoutSignal = 'projectlens.atlas.logout';
 const maxBytes = 5 * 1024 * 1024;
-let epoch = 0;
+let signedOut = false;
 
 export function clearAtlasSessions(broadcast = true) {
-    epoch++;
+    signedOut = true;
     try {
         for (let i = sessionStorage.length - 1; i >= 0; i--) {
             const key = sessionStorage.key(i);
@@ -29,7 +29,7 @@ export function loadSession(key) {
     // A raw JSON-null Blob also handles a first visit without returning a null
     // JS value, which cannot itself be converted to a JS stream reference.
     const empty = () => new Blob(['null'], { type: 'application/json' });
-    if (!key?.startsWith(prefix)) return empty();
+    if (signedOut || !key?.startsWith(prefix)) return empty();
     try {
         pruneOtherSessions(key);
         const value = sessionStorage.getItem(key);
@@ -42,11 +42,10 @@ export function loadSession(key) {
 }
 
 export async function saveSession(key, stream) {
-    if (!key?.startsWith(prefix)) return false;
-    const savingEpoch = epoch;
+    if (signedOut || !key?.startsWith(prefix)) return false;
     try {
         const bytes = await stream.arrayBuffer();
-        if (savingEpoch !== epoch || bytes.byteLength > maxBytes) return false;
+        if (signedOut || bytes.byteLength > maxBytes) return false;
         pruneOtherSessions(key);
         sessionStorage.setItem(key, new TextDecoder().decode(bytes));
         return true;

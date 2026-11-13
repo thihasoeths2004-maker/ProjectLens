@@ -1,4 +1,4 @@
-﻿using ProjectLens.Domain.Entities;
+using ProjectLens.Domain.Entities;
 
 namespace ProjectLens.Application.Interfaces.Repositories
 {
@@ -10,7 +10,7 @@ namespace ProjectLens.Application.Interfaces.Repositories
 
         Task DeleteAsync(int id);
 
-        Task<bool> HasTasksAsync(int id);
+        Task<string?> GetDeletionBlockReasonAsync(int id);
 
         Task<ProjectPhase?> GetByIdAsync(int id);
     }
