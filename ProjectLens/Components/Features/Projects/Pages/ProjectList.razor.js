@@ -19,6 +19,53 @@ export function init(element) {
     setupSearchShortcut(root);
     setupReveal(root);
     setupCounters(root);
+    setupGridHeight(root);
+}
+
+function setupGridHeight(element) {
+    const main = element.closest("main");
+    const grid = element.querySelector(".project-list-grid");
+    if (!main || !grid) return;
+
+    let frame = 0;
+    const schedule = () => {
+        if (frame) return;
+        frame = requestAnimationFrame(() => {
+            frame = 0;
+            const contentPadding = parseFloat(getComputedStyle(element.parentElement).paddingBottom);
+            // Measure in main's scroll coordinates so scrolling cannot change the target height.
+            const page = element.getBoundingClientRect();
+            const gridBounds = grid.getBoundingClientRect();
+            const spaceOutsideGrid = page.bottom - gridBounds.height
+                - main.getBoundingClientRect().top - main.clientTop + main.scrollTop;
+            const height = Math.max(0, Math.floor(main.clientHeight - contentPadding - spaceOutsideGrid));
+            grid.style.setProperty("--project-list-grid-height", `${height}px`);
+
+            const panel = grid.querySelector(".project-search-empty .project-empty-state");
+            const data = panel?.closest(".rz-data-grid-data");
+            if (!data) return;
+
+            const panelTop = panel.getBoundingClientRect().top
+                - data.getBoundingClientRect().top - data.clientTop + data.scrollTop;
+            const cellPadding = parseFloat(getComputedStyle(panel.closest("td")).paddingBottom);
+            const panelHeight = Math.max(0, Math.floor(data.clientHeight - panelTop - cellPadding));
+            panel.style.setProperty("--project-search-empty-height", `${panelHeight}px`);
+        });
+    };
+
+    const resizeObserver = new ResizeObserver(schedule);
+    resizeObserver.observe(main);
+    resizeObserver.observe(element);
+
+    const mutationObserver = new MutationObserver(schedule);
+    mutationObserver.observe(element, { childList: true, subtree: true });
+    schedule();
+
+    cleanups.push(() => {
+        cancelAnimationFrame(frame);
+        resizeObserver.disconnect();
+        mutationObserver.disconnect();
+    });
 }
 
 

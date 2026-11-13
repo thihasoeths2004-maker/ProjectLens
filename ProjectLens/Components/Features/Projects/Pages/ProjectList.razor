@@ -4,6 +4,7 @@
 @using ProjectLens.Shared.DTOs
 @using ProjectLens.Domain.Enums
 @using ProjectLens.Components.Features.Projects.Components
+@using ProjectLens.Components.Features.Tasks.Components
 @implements IAsyncDisposable
 
 @inject Radzen.DialogService DialogService
@@ -24,6 +25,12 @@
 <PageTitle>Projects · ProjectLens</PageTitle>
 <link rel="stylesheet" href="@Assets["css/holiday-liquid-glass.css"]" />
 
+@if (isInitialLoading)
+{
+    <ProjectLoadingPage />
+}
+else
+{
 <section class="holiday-shell" aria-label="Projects" @ref="pageRef">
     <header class="holiday-header">
         <span class="holiday-header-icon" aria-hidden="true"><RadzenIcon Icon="folder_open" /></span>
@@ -68,7 +75,7 @@
                 <span>Total <strong>@(hasLoadedProjects ? ViewProjects.Count().ToString() : "—")</strong></span>
                 @foreach (var status in ProjectStatuses)
                 {
-                    <span class="holiday-badge @GetStatusCssClass(status)">
+                    <span class="holiday-badge project-overview-status @GetStatusCssClass(status)">
                         @GetStatusText(status) @(hasLoadedProjects ? ViewProjects.Count(project => project.Status == status).ToString() : "—")
                     </span>
                 }
@@ -78,21 +85,32 @@
             </span>
         </div>
 
-        <div class="holiday-glass holiday-grid" aria-busy="@isLoading">
+        <div class="holiday-glass holiday-grid project-list-grid" aria-busy="@isLoading">
             <RadzenDataGrid @ref="projectGrid" Data="@filteredProjects" TItem="ProjectResponseDto"
                             AllowPaging="true" AllowSorting="true" AllowColumnResize="true" PageSize="10" PageSizeOptions="@([5, 10, 20, 30])"
                             ShowPagingSummary="true" IsLoading="@isLoading" GridLines="DataGridGridLines.None"
                             EmptyText="No projects match your search.">
                 <EmptyTemplate>
-                    <div class="holiday-empty-stage">
-                        <div class="holiday-empty-card" role="status">
-                            <span class="holiday-empty-icon" aria-hidden="true">
-                                <RadzenIcon Icon="@(isLoading ? "hourglass_empty" : projects.Count == 0 ? "folder_open" : "search_off")" />
-                            </span>
-                            <h3>@(isLoading ? "Loading projects" : projects.Count == 0 ? "No projects yet" : "No matching projects")</h3>
-                            <p>@(isLoading ? "Getting your project list ready." : projects.Count == 0 ? "Create a project to start tracking your work." : "Try a different project name.")</p>
+                    @if (!isLoading && projects.Count > 0)
+                    {
+                        <div class="project-search-empty" role="status">
+                            <WBSEmptyTemplate Title="No matching projects"
+                                              Message="Try a different project name."
+                                              ProjectEmpty="true" />
                         </div>
-                    </div>
+                    }
+                    else
+                    {
+                        <div class="holiday-empty-stage">
+                            <div class="holiday-empty-card" role="status">
+                                <span class="holiday-empty-icon" aria-hidden="true">
+                                    <RadzenIcon Icon="@(isLoading ? "hourglass_empty" : "folder_open")" />
+                                </span>
+                                <h3>@(isLoading ? "Loading projects" : "No projects yet")</h3>
+                                <p>@(isLoading ? "Getting your project list ready." : "Create a project to start tracking your work.")</p>
+                            </div>
+                        </div>
+                    }
                 </EmptyTemplate>
                 <Columns>
                     <RadzenDataGridColumn TItem="ProjectResponseDto" Property="Name" Title="Project" Width="260px" MinWidth="220px">
@@ -160,6 +178,7 @@
         </div>
     </div>
 </section>
+}
 
 @code {
 
@@ -201,6 +220,7 @@
 
     private string searchText = "";
     private bool isLoading = true;
+    private bool isInitialLoading = true;
     private bool hasLoadedProjects;
 
     private static readonly ProjectStatus[] ProjectStatuses = Enum.GetValues<ProjectStatus>();
@@ -209,44 +229,51 @@
 
     protected override async Task OnInitializedAsync()
     {
-        var authState = await AuthenticationStateProvider.GetAuthenticationStateAsync();
-        var user = authState.User;
-
-        if (user.Identity?.IsAuthenticated != true)
+        try
         {
-            Navigation.NavigateTo("/login");
-            return;
-        }
+            var authState = await AuthenticationStateProvider.GetAuthenticationStateAsync();
+            var user = authState.User;
 
-        var userIdClaim = user.FindFirst(ClaimTypes.NameIdentifier)?.Value;
-
-        if (!int.TryParse(userIdClaim, out currentUserId) || currentUserId <= 0)
-        {
-            Navigation.NavigateTo("/login");
-            return;
-        }
-
-        var teamIdClaim = user.FindFirst("team_id")?.Value;
-
-        if (!int.TryParse(teamIdClaim, out currentTeamId))
-        {
-            currentTeamId = 0;
-        }
-
-        await LoadProjects();
-
-        myTeamMembers =
-            (await userService.GetMembersByTeamIdAsync(currentTeamId))
-            .ToList();
-
-        phases =
-            (await PhaseMasterService.GetAllAsync())
-            .Select(x => new PhaseLookupDto
+            if (user.Identity?.IsAuthenticated != true)
             {
-                Id = x.Id,
-                Name = x.Name
-            })
-            .ToList();
+                Navigation.NavigateTo("/login");
+                return;
+            }
+
+            var userIdClaim = user.FindFirst(ClaimTypes.NameIdentifier)?.Value;
+
+            if (!int.TryParse(userIdClaim, out currentUserId) || currentUserId <= 0)
+            {
+                Navigation.NavigateTo("/login");
+                return;
+            }
+
+            var teamIdClaim = user.FindFirst("team_id")?.Value;
+
+            if (!int.TryParse(teamIdClaim, out currentTeamId))
+            {
+                currentTeamId = 0;
+            }
+
+            await LoadProjects();
+
+            myTeamMembers =
+                (await userService.GetMembersByTeamIdAsync(currentTeamId))
+                .ToList();
+
+            phases =
+                (await PhaseMasterService.GetAllAsync())
+                .Select(x => new PhaseLookupDto
+                {
+                    Id = x.Id,
+                    Name = x.Name
+                })
+                .ToList();
+        }
+        finally
+        {
+            isInitialLoading = false;
+        }
     }
 
 
@@ -280,7 +307,7 @@
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
-        if (firstRender)
+        if (!isInitialLoading && module is null)
         {
             await JS.InvokeVoidAsync("projectLensUi.initialize");
             module = await JS.InvokeAsync<IJSObjectReference>("import", "./Components/Features/Projects/Pages/ProjectList.razor.js");

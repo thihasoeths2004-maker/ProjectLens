@@ -1,0 +1,52 @@
+<section class="project-skeleton" role="status" aria-live="polite" aria-busy="true">
+    <span class="visually-hidden">Loading projects</span>
+    <div class="project-skeleton-content" aria-hidden="true">
+        <div class="skeleton-banner">
+            <div class="skeleton-brand">
+                <span class="skeleton-block skeleton-icon"></span>
+                <div class="skeleton-heading">
+                    <span class="skeleton-block skeleton-title"></span>
+                    <span class="skeleton-block skeleton-subtitle"></span>
+                </div>
+            </div>
+            <span class="skeleton-block skeleton-icon"></span>
+        </div>
+        <div class="skeleton-content">
+            <div class="skeleton-tabs">
+                @for (var tab = 0; tab < 3; tab++)
+                {
+                    <span class="skeleton-block skeleton-tab"></span>
+                }
+            </div>
+            <div class="skeleton-toolbar">
+                <span class="skeleton-block skeleton-search"></span>
+                @for (var status = 0; status < 6; status++)
+                {
+                    <span class="skeleton-block skeleton-status"></span>
+                }
+            </div>
+            <div class="skeleton-grid">
+                <div class="skeleton-row skeleton-header">
+                    @for (var column = 0; column < 7; column++)
+                    {
+                        <span class="skeleton-block skeleton-cell"></span>
+                    }
+                </div>
+                @for (var row = 0; row < 5; row++)
+                {
+                    <div class="skeleton-row">
+                        @for (var column = 0; column < 7; column++)
+                        {
+                            <span class="skeleton-block skeleton-cell"></span>
+                        }
+                    </div>
+                }
+                <div class="skeleton-pager">
+                    <span class="skeleton-block skeleton-summary"></span>
+                    <span class="skeleton-block skeleton-page"></span>
+                    <span class="skeleton-block skeleton-summary"></span>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>

@@ -5,6 +5,12 @@
 
 <PageTitle>Staff Directory</PageTitle>
 
+@if (isInitialLoading)
+{
+    <StaffLoadingPage />
+}
+else
+{
 <main class="holiday-shell" aria-labelledby="staff-title">
     <header class="holiday-header">
         <span class="holiday-header-icon" aria-hidden="true"><RadzenIcon Icon="groups" /></span>
@@ -215,3 +221,4 @@
         }
     </section>
 </main>
+}

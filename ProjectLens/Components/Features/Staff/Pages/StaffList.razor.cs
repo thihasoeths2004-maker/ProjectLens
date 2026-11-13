@@ -29,6 +29,7 @@ public partial class StaffList
     string? selectedDepartment;
     string? selectedTeam;
     bool isLoading = true;
+    bool isInitialLoading = true;
     bool canManageStaff;
     bool canPermanentlyDelete;
     readonly HashSet<int> changingStaffIds = [];
@@ -45,7 +46,11 @@ public partial class StaffList
     bool HasActiveFilters => !string.IsNullOrWhiteSpace(searchText) || selectedDepartment is not null || selectedTeam is not null;
     int NewJoinersCount => allStaff.Count(x => x.JoinDate >= DateTime.Today.AddMonths(-12));
 
-    protected override async Task OnInitializedAsync() => await LoadDirectoryAsync();
+    protected override async Task OnInitializedAsync()
+    {
+        try { await LoadDirectoryAsync(); }
+        finally { isInitialLoading = false; }
+    }
 
     async Task LoadDirectoryAsync()
     {

@@ -17,6 +17,7 @@ public partial class HolidayList
     private RadzenDataGrid<HolidayEntry>? grid;
     private bool loading, importView, importInitialized, editorOpen, deletingBusy;
     private bool startupReady;
+    private bool initialLoadReady;
     private HolidayEntry? editing, deleting;
     private string search = "", filter = "all";
     private int year = DateTime.Today.Year, localYear = DateTime.Today.Year;
@@ -46,7 +47,11 @@ public partial class HolidayList
         // Mount on first use, then retain uploaded files and validation across tabs.
         importInitialized = importView = true;
     }
-    protected override Task OnInitializedAsync() => Load();
+    protected override async Task OnInitializedAsync()
+    {
+        try { await Load(); }
+        finally { initialLoadReady = true; }
+    }
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
         if (!firstRender) return;

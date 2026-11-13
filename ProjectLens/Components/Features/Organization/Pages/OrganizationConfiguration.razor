@@ -7,6 +7,41 @@
 <PageTitle>Organization configuration</PageTitle>
 <link rel="stylesheet" href="@Assets["css/holiday-liquid-glass.css"]" />
 
+@if (initialLoading)
+{
+    <section class="organization-skeleton" role="status" aria-live="polite" aria-busy="true">
+        <span class="visually-hidden">Loading organization configuration</span>
+        <div class="skeleton-content" aria-hidden="true">
+            <div class="skeleton-banner">
+                <span class="skeleton-block skeleton-icon"></span>
+                <div class="skeleton-heading"><span class="skeleton-block skeleton-title"></span><span class="skeleton-block skeleton-subtitle"></span></div>
+                <span class="skeleton-block skeleton-icon"></span>
+            </div>
+            <div class="skeleton-body">
+                <div class="skeleton-tabs">
+                    @for (var tab = 0; tab < 4; tab++) { <span class="skeleton-block"></span> }
+                </div>
+                <div class="skeleton-layout">
+                    <div class="skeleton-list">
+                        <div class="skeleton-list-heading"><span class="skeleton-block skeleton-title"></span><span class="skeleton-block skeleton-control"></span></div>
+                        @for (var row = 0; row < 5; row++)
+                        {
+                            <div class="skeleton-row"><span class="skeleton-block skeleton-row-icon"></span><div class="skeleton-heading"><span class="skeleton-block skeleton-name"></span><span class="skeleton-block skeleton-caption"></span></div></div>
+                        }
+                    </div>
+                    <div class="skeleton-editor">
+                        <div class="skeleton-row"><span class="skeleton-block skeleton-icon"></span><div class="skeleton-heading"><span class="skeleton-block skeleton-title"></span><span class="skeleton-block skeleton-subtitle"></span></div></div>
+                        <span class="skeleton-block skeleton-input"></span>
+                        <span class="skeleton-block skeleton-input"></span>
+                        <span class="skeleton-block skeleton-control skeleton-save"></span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+}
+else
+{
 <main class="holiday-shell organization-page" aria-label="Organization configuration">
     <header class="holiday-header">
         <span class="holiday-header-icon" aria-hidden="true"><RadzenIcon Icon="account_tree" /></span>
@@ -189,6 +224,7 @@
         }
     </div>
 </main>
+}
 
 @code {
     private enum OrganizationTab { Department, Team, Role, Phase }
@@ -216,6 +252,7 @@
     private OrganizationTab activeTab = OrganizationTab.Department;
     private OrganizationEditor editor = new();
     private bool loading = true;
+    private bool initialLoading = true;
     private bool saving;
     private string? message;
     private string? error;
@@ -279,7 +316,11 @@
     private int ActiveItemsCount => activeTab switch { OrganizationTab.Department => departments.Count, OrganizationTab.Team => teams.Count, OrganizationTab.Phase => phases.Count, _ => roles.Count };
     private static string RowKey(OrganizationTab tab, int id) => $"{tab}:{id}";
 
-    protected override async Task OnInitializedAsync() => await Load();
+    protected override async Task OnInitializedAsync()
+    {
+        try { await Load(); }
+        finally { initialLoading = false; }
+    }
 
     private async Task Load()
     {
