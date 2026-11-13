@@ -1,3 +1,4 @@
+@using ProjectLens.Shared.Services
 @page "/dashboard/tasks"
 @attribute [Authorize]
 @using ProjectLens.Application.Interfaces.Services
@@ -7,7 +8,7 @@
 
 <PageTitle>@Title · ProjectLens</PageTitle>
 <main class="dashboard-page dashboard-task-list" aria-labelledby="dashboard-task-title">
-    <header class="dashboard-task-heading"><div><h1 id="dashboard-task-title">@Title</h1><p>Read-only summary · open a task in its WBS to inspect or update it.</p></div><a class="dashboard-button" href="@BackHref"><span class="material-icons" aria-hidden="true">arrow_back</span>Dashboard</a></header>
+    <header class="dashboard-task-heading"><div><h1 id="dashboard-task-title">@Title</h1><p>Read-only saved task summary.</p></div><a class="dashboard-button" href="@BackHref"><span class="material-icons" aria-hidden="true">arrow_back</span>Dashboard</a></header>
     @if (loading) { <div class="dashboard-loading" role="status">Loading tasks…</div> }
     else if (error != null) { <div class="pl-smoky-glass pl-glass-message dashboard-message" role="alert">@error <button type="button" class="pl-glass-button" @onclick="Load">Retry</button></div> }
     else if (result is { } data)
@@ -15,19 +16,20 @@
         @if (data.Count == 0) { <div class="dashboard-empty"><h2>No tasks match this view</h2><p>Return to Dashboard to select another project or priority.</p></div> }
         else
         {
-            <section class="dashboard-panel"><div class="dashboard-table-scroll" role="region" aria-label="Dashboard task table" tabindex="0"><table><caption class="visually-hidden">@Title · @data.Count tasks. Dates are final planned delivery dates.</caption><thead><tr><th scope="col">Task / project</th><th scope="col">Assigned members</th><th scope="col">Final deadline</th><th scope="col">Status</th><th scope="col">Effort overrun</th><th scope="col">Action</th></tr></thead><tbody>
-                @foreach (var task in data.Tasks) { <tr><td><strong>@task.Name</strong><small>@task.ProjectName</small></td><td>@(string.IsNullOrWhiteSpace(task.Assignees) ? "Unassigned" : task.Assignees)</td><td>@(task.Due?.ToString("d MMM yyyy") ?? "Unassessed")</td><td>@task.Status</td><td>@task.OverrunHours.ToString("0.##")h</td><td><a class="dashboard-link" href="@($"/task-details?project={task.ProjectId}&task={task.TaskId}")">Open in WBS ↗</a></td></tr> }
+            <section class="dashboard-panel"><div class="dashboard-table-scroll" role="region" aria-label="Dashboard task table" tabindex="0"><table><caption class="visually-hidden">@Title · @data.Count tasks. Dates are final planned delivery dates.</caption><thead><tr><th scope="col">Task / project</th><th scope="col">Assigned members</th><th scope="col">@(View == null || View.Equals("Active", StringComparison.OrdinalIgnoreCase) ? "Final deadline" : "Recorded plan")</th><th scope="col">Status</th><th scope="col">Effort overrun</th><th scope="col">Action</th></tr></thead><tbody>
+                @foreach (var task in data.Tasks) { <tr><td><strong>@task.Name</strong><small>@task.ProjectName</small></td><td>@(string.IsNullOrWhiteSpace(task.Assignees) ? "Unassigned" : task.Assignees)</td><td>@(task.Due?.ToString("d MMM yyyy") ?? "Unassessed")</td><td>@task.Status</td><td>@task.OverrunHours.ToString("0.##")h</td><td>@if (task.CanOpenWbs) { <a class="dashboard-link" href="@($"/task-details?project={task.ProjectId}&task={task.TaskId}")">Open in WBS ↗</a> } else { <span>Read-only history</span> }</td></tr> }
             </tbody></table></div><footer class="panel-footer"><span>@data.Count tasks · page @(Page + 1)</span><div class="dashboard-pagination"><button type="button" disabled="@(Page <= 0)" @onclick="() => ChangePage(Page - 1)">Previous</button><button type="button" disabled="@((Page + 1) * 20 >= data.Count)" @onclick="() => ChangePage(Page + 1)">Next</button></div></footer></section>
         }
     }
 </main>
 
 @code {
+    [SupplyParameterFromQuery(Name = "view")] public string? View { get; set; }
     [SupplyParameterFromQuery(Name = "project")] public int ProjectId { get; set; }
     [SupplyParameterFromQuery(Name = "filter")] public string? Filter { get; set; }
     [SupplyParameterFromQuery(Name = "month")] public string? ReturnMonth { get; set; }
     [SupplyParameterFromQuery(Name = "upcoming")] public bool? ReturnUpcoming { get; set; }
-    private string BackHref => $"/dashboard?project={ProjectId}" +
+    private string BackHref => $"/dashboard?project={ProjectId}&view={Uri.EscapeDataString(View ?? "Active")}" +
         (DateOnly.TryParseExact(ReturnMonth, "yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.None, out var date) ? $"&month={date:yyyy-MM-dd}" : "") +
         (ReturnUpcoming == true ? "&upcoming=true" : "");
     private DashboardTaskFilter category;
@@ -46,7 +48,7 @@
         try
         {
             if (!Enum.TryParse(Filter, true, out category) || !Enum.IsDefined(category)) throw new ArgumentException("Choose a valid dashboard task view.");
-            var response = await Service.GetTasksAsync(ProjectId, category, Page, cts.Token);
+            var response = await Service.GetTasksAsync(ProjectId, category, Page, cts.Token, ProjectLifecycleRules.Parse(View));
             if (!disposed && current == generation) result = response;
         }
         catch (OperationCanceledException) { }

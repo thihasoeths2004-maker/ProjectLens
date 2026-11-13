@@ -91,7 +91,7 @@ public sealed partial class AtlasInsightsTools(
         var canReadTasks = await authorization.CanAsync(projectId, "tasks.view");
         await using var db = await factory.CreateDbContextAsync();
         var query = db.MemberAssignedProjects.AsNoTracking().Where(m => m.ProjectId == projectId &&
-            m.StartDate <= Today && (m.EndDate == null || m.EndDate >= Today));
+            m.IsCurrent && m.StartDate <= Today && m.EndDate == null);
         var ids = await query.Select(m => m.StaffId).Distinct().Order().ToListAsync();
         skip = Math.Max(0, skip); take = Math.Clamp(take, 1, 100);
         var selected = ids.Skip(skip).Take(take).ToArray();
@@ -160,13 +160,13 @@ public sealed partial class AtlasInsightsTools(
         if (!Enum.TryParse<ExternalReviewInterval>(interval, true, out var unit) || !Enum.IsDefined(unit))
             throw new ArgumentException("Review interval must be Weekly or Monthly.");
         var result = await reviews.GetSummaryAsync(new(projectId, from, to), unit);
-        var categoryTotals = result.Categories.Select(c => new { c.Id, Name = c.NameEn ?? c.NameJa,
+        var categoryTotals = result.Categories.Select(c => new { c.Id, Name = c.SecondaryName ?? c.PrimaryName,
             Count = result.Periods.Sum(p => p.CategoryCounts.GetValueOrDefault(c.Id)) })
             .OrderByDescending(c => c.Count).ThenBy(c => c.Id).ToArray();
         return Json(new { ProjectId = projectId, Start = from, End = to, AsOfDate = Today,
             result.Total, result.TaskCount, result.MemberCount, Interval = result.Interval.ToString(), result.Periods,
             CategoryTotals = categoryTotals,
-            Categories = result.Categories.Select(c => new { c.Id, c.NameEn, c.NameJa, c.ReviewPhaseId }),
+            Categories = result.Categories.Select(c => new { c.Id, c.SecondaryName, c.PrimaryName, c.ReviewPhaseId }),
             Phases = result.Phases.Select(p => new { p.Id, p.Name }), SourceUrl = "/external-review",
             Note = "Counts describe recorded findings. No resolved/unresolved status or defect severity is stored here." });
     }

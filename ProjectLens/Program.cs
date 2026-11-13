@@ -147,7 +147,8 @@ builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddGmailEmailDelivery(
    builder.Configuration,
    builder.Environment);
-builder.Services.AddScoped<IPermissionService, PermissionService>();
+builder.Services.AddScoped<PermissionService>();
+builder.Services.AddScoped<IPermissionService>(services => services.GetRequiredService<PermissionService>());
 // Register and summaries share one authorized External Review service.
 builder.Services.AddScoped<IExternalReviewService, ExternalReviewService>();
 builder.Services.AddScoped<IDashboardService, DashboardService>();
@@ -288,6 +289,7 @@ app.MapPost("/auth/login", async (
        new(ClaimTypes.Name, staff.Name),
        new(ClaimTypes.Role, staff.Role),
        new("staff_id", staff.StaffId),
+       new(AtlasBrowserSession.ClaimName, Guid.NewGuid().ToString("N")),
        new(
            StaffAuthenticationVersion.ClaimName,
            staff.AuthenticationVersion.ToString(

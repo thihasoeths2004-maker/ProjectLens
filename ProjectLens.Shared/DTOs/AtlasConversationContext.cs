@@ -4,6 +4,9 @@ using System.Text.RegularExpressions;
 namespace ProjectLens.Shared.DTOs;
 
 public sealed record AtlasSource(string Label, string Url);
+public sealed record AtlasTurnResult(string Tool, int? ProjectId, int? ReturnedCount, int? TotalCount, int Offset, int? NextOffset);
+public sealed record AtlasConversationCheckpoint(int? ProjectId, Dictionary<int, string> ProjectNames,
+    string? LastTool, string? LastQueryTool, string? LastQueryArgumentsJson, int? NextOffset);
 
 // Per-conversation continuation state, separate from the truncated transcript.
 // This is context only; tool handlers must always reauthorize the request.
@@ -20,8 +23,26 @@ public sealed class AtlasConversationContext
     public bool HasToolResultsThisTurn { get; private set; }
     public List<AtlasSource> Sources { get; } = [];
     public List<string> TaskResults { get; } = [];
+    public List<AtlasTurnResult> TurnResults { get; } = [];
+    public bool HadToolErrorThisTurn { get; private set; }
 
-    public void BeginTurn() { Sources.Clear(); TaskResults.Clear(); AsOfDate = null; HasToolResultsThisTurn = false; }
+    public void BeginTurn() { Sources.Clear(); TaskResults.Clear(); TurnResults.Clear(); HadToolErrorThisTurn = false; AsOfDate = null; HasToolResultsThisTurn = false; }
+
+    public AtlasConversationCheckpoint CaptureCheckpoint() => new(ProjectId, new(projectNames),
+        LastTool, LastQueryTool, LastQueryArgumentsJson, NextOffset);
+
+    public void RestoreCheckpoint(AtlasConversationCheckpoint checkpoint)
+    {
+        BeginTurn();
+        ProjectId = checkpoint.ProjectId;
+        projectNames.Clear();
+        foreach (var pair in checkpoint.ProjectNames ?? []) projectNames[pair.Key] = pair.Value;
+        LastTool = checkpoint.LastTool;
+        LastQueryTool = checkpoint.LastQueryTool;
+        LastQueryArgumentsJson = checkpoint.LastQueryArgumentsJson;
+        NextOffset = checkpoint.NextOffset;
+        // Browser state is context, never authorization or fresh tool results.
+    }
 
     public void Observe(string tool, object arguments, string result)
     {
@@ -29,6 +50,7 @@ public sealed class AtlasConversationContext
         var root = json.RootElement;
         if (root.ValueKind == JsonValueKind.Array)
         {
+            TurnResults.Add(new(tool, null, root.GetArrayLength(), root.GetArrayLength(), 0, null));
             LastTool = tool;
             HasToolResultsThisTurn = true;
             foreach (var item in root.EnumerateArray().Take(5))
@@ -36,8 +58,17 @@ public sealed class AtlasConversationContext
             foreach (var item in root.EnumerateArray()) RememberProject(item);
             return;
         }
-        if (root.ValueKind != JsonValueKind.Object || root.TryGetProperty("Error", out _)
-            || root.TryGetProperty("error", out _)) return;
+        if (root.ValueKind != JsonValueKind.Object) return;
+        if (root.TryGetProperty("Error", out _) || root.TryGetProperty("error", out _))
+        { HadToolErrorThisTurn = true; return; }
+        int? Number(string key) => root.TryGetProperty(key, out var v) && v.ValueKind == JsonValueKind.Number && v.TryGetInt32(out var n) ? n : null;
+        int? returned = Number("ReturnedCount");
+        foreach (var key in new[] { "Tasks", "Members", "Rows", "Events", "Reviews", "Findings" })
+            if (!returned.HasValue && root.TryGetProperty(key, out var items) && items.ValueKind == JsonValueKind.Array)
+                returned = items.GetArrayLength();
+        if (!returned.HasValue && root.TryGetProperty("Projects", out var groups) && groups.ValueKind == JsonValueKind.Array)
+            returned = groups.EnumerateArray().Sum(p => p.ValueKind == JsonValueKind.Object && p.TryGetProperty("Tasks", out var tasks) && tasks.ValueKind == JsonValueKind.Array ? tasks.GetArrayLength() : 0);
+        TurnResults.Add(new(tool, Number("ProjectId"), returned, Number("TotalCount"), Number("Offset") ?? 0, Number("NextOffset")));
         LastTool = tool;
         HasToolResultsThisTurn = true;
         RememberProject(root);

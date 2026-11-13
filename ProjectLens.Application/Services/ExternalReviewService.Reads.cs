@@ -1,3 +1,4 @@
+using ProjectLens.Shared.Services;
 using System.Linq.Expressions;
 using Microsoft.EntityFrameworkCore;
 using ProjectLens.Domain.Entities;
@@ -20,7 +21,7 @@ public sealed partial class ExternalReviewService
     {
         await using var db = await factory.CreateDbContextAsync(cancellationToken);
         var actor = await AuthorizeAsync(db, request.Filter.ProjectId, ExternalReviewRules.View, cancellationToken);
-        var scope = await ReviewScopeAsync(db, request.Filter.ProjectId, actor, cancellationToken);
+        var scope = await ReviewScopeAsync(db, request.Filter.ProjectId, actor, cancellationToken, request.Filter.Lifecycle, request.Filter.Scope);
         var query = Filter(scope, request.Filter);
         var skip = Math.Max(0, request.Skip); var take = Math.Clamp(request.Take, 1, 100);
         if (!request.Grouped)
@@ -87,11 +88,16 @@ public sealed partial class ExternalReviewService
     }
 
     // Scope every aggregate, page and existence check before applying user filters or paging.
-    private async Task<IQueryable<ExternalReview>> ReviewScopeAsync(ApplicationDbContext db, int projectId, int actor, CancellationToken ct)
+    private async Task<IQueryable<ExternalReview>> ReviewScopeAsync(ApplicationDbContext db, int projectId, int actor, CancellationToken ct, ProjectLifecycleView? lifecycle = null, ExternalReviewScope? reviewScope = null)
     {
         var query = db.ExternalReviews.AsNoTracking();
-        if (projectId != 0) return query.Where(r => r.ProjectId == projectId);
         var projects = await ViewableProjectsAsync(db, actor, await permissions.IsAdministratorAsync(actor, ct), ct);
+        projects = ApplyScope(projects, lifecycle, reviewScope);
+        if (projectId != 0)
+        {
+            projects = projects.Where(p => p.Id == projectId);
+            if (!await projects.AnyAsync(ct)) throw Denied();
+        }
         return query.Where(r => projects.Select(p => p.Id).Contains(r.ProjectId));
     }
 
@@ -128,7 +134,7 @@ public sealed partial class ExternalReviewService
     {
         await using var db = await factory.CreateDbContextAsync(cancellationToken);
         var actor = await AuthorizeAsync(db, filter.ProjectId, ExternalReviewRules.View, cancellationToken);
-        var query = Filter(await ReviewScopeAsync(db, filter.ProjectId, actor, cancellationToken), filter with { Drill = null });
+        var query = Filter(await ReviewScopeAsync(db, filter.ProjectId, actor, cancellationToken, filter.Lifecycle, filter.Scope), filter with { Drill = null });
         var facts = await query.GroupBy(r => new { r.ReviewDate, r.ReviewPhaseId, r.ReviewPhaseCategoryId })
             .Select(g => new ExternalReviewDailyCount(g.Key.ReviewDate, g.Key.ReviewPhaseId, g.Key.ReviewPhaseCategoryId, g.Count()))
             .ToListAsync(cancellationToken);

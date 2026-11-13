@@ -120,9 +120,50 @@ public static class WbsStandardColumns
         var address = row.StandardCells.GetValueOrDefault(field)?.Trim().ToUpperInvariant();
         if (string.IsNullOrEmpty(address)) return "Keep interpreted value: " + CurrentValue(row, field);
         var cell = row.SourceSheet?.Cells.FirstOrDefault(c => c.Address == address);
-        return cell is null ? "(blank cell)" : (cell.Date ?? cell.Text);
+        return cell is null ? "(blank cell)" : DateSample(cell, field);
     }
 
+    private static string DateSample(WorkbookCell cell, string field)
+    {
+        if (field is "plannedStart" or "plannedEnd" or "actualStart" or "actualEnd"
+            && WbsTextDates.TryRead(cell, WbsDateOrder.Unknown, out var date, out _) && date.HasValue)
+            return date.Value.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+        return cell.Date ?? cell.Text;
+    }
+
+    public static void MoveToCustom(WbsImportDraft draft, ImportStandardLayout layout, string field)
+    {
+        var source = layout.Sample.StandardCells.GetValueOrDefault(field) ?? "";
+        if (string.IsNullOrWhiteSpace(source)) return;
+        var name = ColumnLabel(layout.Sample, source);
+        foreach (var row in layout.Rows)
+        {
+            var address = Column(source) + Number(row.SourceAddress);
+            var cell = row.SourceSheet?.Cells.FirstOrDefault(c => c.Address == address);
+            row.Custom[name] = cell is null ? "" : DateSample(cell, field);
+            row.CustomCells[name] = address;
+            row.StandardCells[field] = "";
+            // Clear the interpreted value too: an ignored mapping must not leak into standard fields.
+            switch (field)
+            {
+                case "name": row.Name = ""; break;
+                case "status": row.Status = 0; row.StatusSuggestedFromDates = false; break;
+                case "assignee": row.Assignee = ""; break;
+                case "reviewer": row.Reviewer = ""; break;
+                case "plannedStart": row.PlannedStart = null; break;
+                case "plannedEnd": row.PlannedEnd = null; break;
+                case "actualStart": row.ActualStart = null; break;
+                case "actualEnd": row.ActualEnd = null; break;
+                case "hours": row.Hours = null; row.HourUnitsNote = null; break;
+                case "actualHours": row.ActualHours = null; row.HourUnitsNote = null; break;
+                case "remark": row.Remark = ""; break;
+            }
+        }
+        if (!draft.Columns.ContainsKey(name))
+            draft.Columns[name] = new ImportColumn { Name = name,
+                Type = InferCustomType(draft.Rows.Where(r => r.Custom.ContainsKey(name)).Select(r => r.Custom[name])) };
+        draft.StandardColumnsConfirmed = draft.PhasesConfirmed = draft.MembersConfirmed = false;
+    }
     public static string CurrentValue(WbsImportRow row, string field) => field switch
     {
         "name" => row.Name, "status" => row.Status switch { 0 => "Not started", 1 => "In progress", 2 => "Completed", 3 => "On hold", 4 => "Cancelled", _ => "Unknown" },
@@ -150,9 +191,6 @@ public static class WbsStandardColumns
                 return own == WbsDateOrder.Unknown ? general : own;
             });
         });
-        var dayHeaders = sheets.Keys.ToDictionary(sheet => sheet, sheet => sheet.Cells
-            .Where(c => c.Number is null && c.Date is null && (FieldForHeader(c.Text) is "hours" or "actualHours" || Regex.IsMatch(Normalize(c.Text), "^(plan|planned|actual)?(man)?days?$")))
-            .GroupBy(c => Column(c.Address)).ToDictionary(g => g.Key, g => g.OrderBy(c => Number(c.Address)).ToList()));
         foreach (var row in allRows)
         foreach (var field in Fields.Keys)
         {
@@ -179,16 +217,6 @@ public static class WbsStandardColumns
                     if (!decimal.TryParse(cell?.Number ?? text, NumberStyles.Number | NumberStyles.AllowExponent, CultureInfo.InvariantCulture, out var parsed))
                     { errors.Add($"{row.Source}: {Fields[field]} at {address} must be a number of hours."); continue; }
                     hours = parsed;
-                }
-                var header = dayHeaders[row.SourceSheet].GetValueOrDefault(Column(address))?.LastOrDefault(c => Number(c.Address) < Number(row.SourceAddress));
-                if (hours.HasValue && header is not null && Regex.IsMatch(Normalize(header.Text), "(mandays?|days)$"))
-                {
-                    try
-                    {
-                        hours *= ProjectLens.Shared.Constants.ProjectWorkingHours.Default;
-                        row.HourUnitsNote = $"{Fields[field]}: converted from man-days using {ProjectLens.Shared.Constants.ProjectWorkingHours.Default} hours/day → {decimal.Round(hours.Value, 2, MidpointRounding.AwayFromZero).ToString("0.00", CultureInfo.InvariantCulture)} hours (new project default).";
-                    }
-                    catch (OverflowException) { errors.Add($"{row.Source}: {Fields[field]} at {address} is too large to convert from days to hours."); continue; }
                 }
                 if (field == "hours") row.Hours = hours; else row.ActualHours = hours;
             }

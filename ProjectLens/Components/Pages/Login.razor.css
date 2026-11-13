@@ -86,6 +86,11 @@ label {
     font-size: 14px;
 }
 
+/* Keep only the page's custom password visibility button in Microsoft Edge. */
+#password::-ms-reveal {
+    display: none;
+}
+
 .login-input-wrap input:focus {
     border-color: #8facff;
     outline: 2px solid rgba(143, 172, 255, .6);

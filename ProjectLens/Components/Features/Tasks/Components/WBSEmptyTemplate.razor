@@ -1,21 +1,22 @@
 ﻿@if(designFlg == 0)
 {
-    <div class="empty-state">
+    <div class="empty-state @(ProjectEmpty ? "project-empty-state" : null)">
 
-        <div class="empty-icon-container">
-            <span class="material-symbols-rounded empty-icon">
-                @* database_off *@
-                folder_open
-                @* folder_off *@
-            </span>
-        </div>
+        @if (ProjectEmpty)
+        {
+            <img class="empty-illustration" src="@Assets["images/dashboard-empty-projects.png"]" alt="" />
+        }
+        else
+        {
+            <img class="empty-illustration" src="@Assets["images/wbs-empty-records.png"]" alt="" />
+        }
 
         <div class="empty-title">
-            No Records Found
+            @Title
         </div>
 
         <div class="empty-message">
-            There is no data available for the current view.
+            @Message
         </div>
 
     </div>
@@ -34,5 +35,14 @@ else
 @code
 {
     [Parameter]
+    public string Title { get; set; } = "No Records Found";
+
+    [Parameter]
+    public string Message { get; set; } = "There is no data available for the current view.";
+
+    [Parameter]
     public int? designFlg { get; set; } = 0;
+
+    [Parameter]
+    public bool ProjectEmpty { get; set; }
 }

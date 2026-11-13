@@ -107,6 +107,35 @@
     gap: 4px;
 }
 
+.pl-sidebar__placeholder {
+    display: flex;
+    align-items: center;
+    gap: 11px;
+    min-height: 42px;
+    padding-inline: 13px;
+}
+
+.pl-sidebar__placeholder-icon,
+.pl-sidebar__placeholder-text {
+    background: color-mix(in srgb, var(--pl-sidebar-muted) 40%, transparent);
+    border-radius: 4px;
+}
+
+.pl-sidebar__placeholder-icon {
+    flex: 0 0 20px;
+    height: 20px;
+}
+
+.pl-sidebar__placeholder-text {
+    width: 80px;
+    height: 12px;
+}
+
+.sidebar-collapsed .pl-sidebar__placeholder {
+    justify-content: center;
+    padding-inline: 0;
+}
+
 ::deep .pl-sidebar__link {
     position: relative;
     display: flex;
@@ -279,6 +308,7 @@
 
 @media (pointer: coarse) {
     ::deep .pl-sidebar__link { min-height: 46px; }
+    .pl-sidebar__placeholder { min-height: 46px; }
     .pl-sidebar__close { min-width: 44px; min-height: 44px; }
 }
 

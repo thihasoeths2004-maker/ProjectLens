@@ -1,4 +1,4 @@
-﻿using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore;
 using ProjectLens.Domain.Entities;
 using ProjectLens.Infrastructure.Configurations;
 
@@ -180,6 +180,10 @@ namespace ProjectLens.Infrastructure
                 .WithMany()
                 .HasForeignKey(m => m.AssignedById)
                 .OnDelete(DeleteBehavior.Restrict);
+
+            modelBuilder.Entity<MemberAssignedProject>().Property(x => x.IsCurrent).HasDefaultValue(true);
+            modelBuilder.Entity<MemberAssignedProject>().HasIndex(x => new { x.ProjectId, x.StaffId })
+                .IsUnique().HasFilter("[IsCurrent] = 1");
 
             modelBuilder.Entity<WorkingCalendar>()
                 .HasIndex(x => x.Date)

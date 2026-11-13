@@ -1,3 +1,4 @@
+using ProjectLens.Shared.Services;
 using Microsoft.AspNetCore.Components;
 using ProjectLens.Application.Interfaces.Services;
 using ProjectLens.Components.Features.ExternalReview.Components;
@@ -57,6 +58,7 @@ public partial class ExternalReviewRegister : IDisposable
     private int? motherId, childId;
     private ExternalReviewDateFilter dates = default!;
     private bool grouped = true, loading, gridLoading, dialogOpen, dialogBusy, disposed;
+    private bool noProjectsInView;
     private bool hasProjectReviews = true;
     private bool showSettingsDrawer = false;
     private string search = "";
@@ -74,22 +76,69 @@ public partial class ExternalReviewRegister : IDisposable
     private string AppliedMotherName => lookups.Phases.FirstOrDefault(p => p.Id == activeFilter?.ReviewPhaseId)?.Name ?? "All standard review phases";
     private string? AppliedChildName => lookups.Children.FirstOrDefault(p => p.Id == activeFilter?.ProjectPhaseId)?.Name;
 
-    protected override async Task OnInitializedAsync()
+    private string? entryKey;
+    private string? entryValidationError;
+    [SupplyParameterFromQuery(Name = "view")] public string? DashboardView { get; set; }
+    [Inject] private NavigationManager Navigation { get; set; } = default!;
+    private ProjectLifecycleView? lifecycle;
+    private ExternalReviewScope? reviewScope;
+    private bool ReadOnlyView => reviewScope is ExternalReviewScope.History or ExternalReviewScope.Preparation || lifecycle is ProjectLifecycleView.Completed or ProjectLifecycleView.Cancelled or ProjectLifecycleView.Archived;
+    private string SelectedView => reviewScope == ExternalReviewScope.Preparation
+        ? "Inactive"
+        : reviewScope?.ToString() ?? lifecycle?.ToString() ?? "Active";
+    private ViewOption? SelectedViewOption => StatusViews.FirstOrDefault(option => option.Value == SelectedView);
+    private string SelectedViewName => SelectedViewOption?.Name ?? SelectedView;
+    private sealed record ViewOption(string Value, string Name);
+    private static readonly ViewOption[] StatusViews =
+    [
+        new("Active", "Active"),
+        new("Inactive", "Inactive"),
+        new("OnHold", "On hold"),
+        new("Completed", "Completed"),
+        new("Cancelled", "Cancelled"),
+        new("Archived", "Archived")
+    ];
+    private void ViewChanged(object? value) => Navigation.NavigateTo(Navigation.GetUriWithQueryParameters(new Dictionary<string, object?> { ["view"] = value?.ToString(), ["project"] = null, ["category"] = null, ["from"] = dates.AppliedFrom.ToString("yyyy-MM-dd"), ["through"] = dates.AppliedThrough.ToString("yyyy-MM-dd") }));
+    protected override async Task OnParametersSetAsync()
     {
-        dates = new(Today);
+        var key = $"{DashboardView}|{DashboardProject}|{DashboardFrom}|{DashboardThrough}|{DashboardCategory}";
+        if (entryKey == key) return;
+        entryKey = key;
+        entryValidationError = null;
+        noProjectsInView = false;
+        ++generation;
+        requestCancellation?.Cancel(); pageCancellation?.Cancel();
+        searchCancellation?.Cancel(); searchCancellation = null;
+        motherId = childId = null; childOptions = []; search = ""; drill = null; selectedTab = pageSkip = 0;
+        summary = null; activeFilter = null; groups = []; rows = []; count = 0;
+        permissions = ExternalReviewPermissions.None; loading = false;
+        projectId = DashboardProject ?? 0;
+        dates = new(Today); dashboardEntryPending = false;
+        try
+        {
+            lifecycle = null; reviewScope = null;
+            // Existing report links keep their original scope after the combined options leave the selector.
+            if (string.Equals(DashboardView, "Inactive", StringComparison.OrdinalIgnoreCase))
+                reviewScope = ExternalReviewScope.Preparation;
+            else if (Enum.GetNames<ExternalReviewScope>().Any(name => string.Equals(name, DashboardView, StringComparison.OrdinalIgnoreCase)))
+                reviewScope = Enum.Parse<ExternalReviewScope>(DashboardView!, true);
+            else
+                lifecycle = ProjectLifecycleRules.Parse(DashboardView);
+        }
+        catch (ArgumentException ex) { permissions = ExternalReviewPermissions.None; error = entryValidationError = ex.Message; return; }
         if (DashboardProject.HasValue)
         {
             projectId = DashboardProject.Value;
-            if (projectId < 0) { error = "Choose a valid project."; return; }
+            if (projectId < 0) { error = entryValidationError = "Choose a valid project."; return; }
             dashboardEntryPending = true;
         }
         if (DashboardFrom != null || DashboardThrough != null)
         {
             if (!DateOnly.TryParseExact(DashboardFrom, "yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.None, out var from) ||
                 !DateOnly.TryParseExact(DashboardThrough, "yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.None, out var through))
-            { error = "Choose a valid review date range."; return; }
+            { error = entryValidationError = "Choose a valid review date range."; return; }
             dates.From = from.ToDateTime(TimeOnly.MinValue); dates.Through = through.ToDateTime(TimeOnly.MinValue);
-            if (dates.Error != null) { error = dates.Error; return; }
+            if (dates.Error != null) { error = entryValidationError = dates.Error; return; }
             dates.Apply(); dashboardEntryPending = true;
         }
         await Reload(true);
@@ -107,12 +156,16 @@ public partial class ExternalReviewRegister : IDisposable
     private async Task Reload(bool refreshContext = false, bool applyDates = false)
     {
         if (disposed) return;
+        // Refresh/filter actions must not turn an invalid URL into an unscoped service read.
+        if (entryValidationError != null) { error = entryValidationError; return; }
+        if (noProjectsInView && !refreshContext) return;
         CloseActionTooltip();
         requestCancellation?.Cancel(); pageCancellation?.Cancel();
         PrepareRegisterSettings();
         using var cancellation = CancellationTokenSource.CreateLinkedTokenSource(lifetime.Token);
         requestCancellation = cancellation;
         var current = ++generation; loading = true; error = null; isWarning = false; drill = null;
+        noProjectsInView = false;
         summary = null; groups = []; rows = []; count = 0; activeFilter = null; hasProjectReviews = true;
         groupGrid = null; findingPager = null;
         groupSettingsRestored = false;
@@ -120,12 +173,26 @@ public partial class ExternalReviewRegister : IDisposable
         {
             if (refreshContext)
             {
-                var access = await Service.GetAccessAsync(cancellation.Token);
+                var access = await Service.GetAccessAsync(cancellation.Token, lifecycle, reviewScope);
                 if (current != generation || disposed) return;
                 projectOptions = access.Projects.Count > 0
                     ? new[] { new ExternalReviewProject(0, "All projects", 0) }.Concat(access.Projects).ToArray() : access.Projects;
-                if (projectOptions.Count == 0) { permissions = ExternalReviewPermissions.None; lookups = new([], [], [], [], []); return; }
-                if (dashboardEntryPending && !projectOptions.Any(p => p.Id == projectId)) throw new UnauthorizedAccessException("You no longer have access to the selected project.");
+                if (projectOptions.Count == 0)
+                {
+                    var emptyGrants = access.IsAdministrator ? await Service.GetPermissionsAsync(0, cancellation.Token) : ExternalReviewPermissions.None;
+                    var emptyLookups = access.IsAdministrator ? await Service.GetLookupsAsync(0, cancellation.Token, lifecycle, reviewScope) : new ExternalReviewLookups([], [], [], [], []);
+                    if (current != generation || disposed) return;
+                    projectId = 0; permissions = emptyGrants; lookups = emptyLookups;
+                    childOptions = []; childId = null;
+                    noProjectsInView = true;
+                    return;
+                }
+                if ((dashboardEntryPending || (lifecycle.HasValue || reviewScope.HasValue) && projectId != 0) && !projectOptions.Any(p => p.Id == projectId))
+                {
+                    if ((lifecycle.HasValue || reviewScope.HasValue) && projectId > 0 && (await Service.GetPermissionsAsync(projectId, cancellation.Token)).View)
+                        { permissions = ExternalReviewPermissions.None; throw new InvalidOperationException("The selected project is outside this lifecycle view. Choose another project view or project."); }
+                    throw new UnauthorizedAccessException("You no longer have access to the selected project.");
+                }
                 if (!projectOptions.Any(p => p.Id == projectId) || (DashboardProject == null && activeFilter == null && projectId == 0 && lookups.Phases.Count == 0))
                     projectId = access.Projects[0].Id;
             }
@@ -133,7 +200,7 @@ public partial class ExternalReviewRegister : IDisposable
             if (current != generation || disposed) return;
             permissions = grants;
             if (!grants.View) { lookups = new([], [], [], [], []); throw new UnauthorizedAccessException("External Review access is no longer available for this project."); }
-            if (refreshContext) lookups = await Service.GetLookupsAsync(projectId, cancellation.Token);
+            if (refreshContext) lookups = await Service.GetLookupsAsync(projectId, cancellation.Token, lifecycle, reviewScope);
             if (current != generation || disposed) return;
             childOptions = lookups.Children.Where(c => c.ReviewPhaseId.HasValue && (!motherId.HasValue || c.ReviewPhaseId == motherId)).ToList();
             if (childId.HasValue && !childOptions.Any(c => c.Id == childId)) childId = null;
@@ -141,7 +208,7 @@ public partial class ExternalReviewRegister : IDisposable
             var filter = new ExternalReviewFilter(projectId,
                 applyDates ? DateOnly.FromDateTime(dates.From!.Value) : dates.AppliedFrom,
                 applyDates ? DateOnly.FromDateTime(dates.Through!.Value) : dates.AppliedThrough,
-                motherId, childId, search.Trim());
+                motherId, childId, search.Trim(), Lifecycle: lifecycle, Scope: reviewScope);
             ExternalReviewRules.ValidateRange(filter.Start, filter.End);
             activeFilter = filter;
             if (dashboardEntryPending)
@@ -349,7 +416,7 @@ public partial class ExternalReviewRegister : IDisposable
     private async Task Saved(ExternalReviewRow row) { Notify(NotificationSeverity.Success, "Review saved", $"Review No {row.ReviewNo} was saved."); await Reload(true); }
     private async Task OpenSetup()
     {
-        if (Busy || !permissions.Setup || projectId == 0) return;
+        if (Busy || !permissions.Setup) return;
         CloseActionTooltip();
         dialogOpen = true;
         try
@@ -363,9 +430,10 @@ public partial class ExternalReviewRegister : IDisposable
             options.CanClose = () => dialogBusy ? Task.FromResult(false) : canCloseSetup();
             await Dialogs.OpenAsync<ExternalReviewSetup>("External Review setup", new Dictionary<string, object?>
             {
-                [nameof(ExternalReviewSetup.ProjectId)] = projectId, [nameof(ExternalReviewSetup.ProjectName)] = projectOptions.First(p => p.Id == projectId).Name,
+                [nameof(ExternalReviewSetup.ProjectId)] = projectId, [nameof(ExternalReviewSetup.ProjectName)] = projectOptions.FirstOrDefault(p => p.Id == projectId)?.Name ?? "Shared configuration",
                 [nameof(ExternalReviewSetup.InitialLookups)] = await Service.GetLookupsAsync(projectId),
                 [nameof(ExternalReviewSetup.CanManageCategories)] = permissions.ManageCategories,
+                [nameof(ExternalReviewSetup.CanManageMappings)] = permissions.ManageMappings,
                 [nameof(ExternalReviewSetup.OnSaved)] = EventCallback.Factory.Create(this, () => Reload(true)),
                 [nameof(ExternalReviewSetup.CloseGuardReady)] = EventCallback.Factory.Create<Func<Task<bool>>>(this, guard => canCloseSetup = guard),
                 [nameof(ExternalReviewSetup.BusyChanged)] = EventCallback.Factory.Create<bool>(this, value => dialogBusy = value)

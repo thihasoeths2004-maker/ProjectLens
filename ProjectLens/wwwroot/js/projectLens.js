@@ -69,7 +69,7 @@ window.projectLensUi = {
         } while (Date.now() < deadline);
         if (!target) return false;
 
-        grid.__wbsLocateCleanup?.();
+        window.projectLensUi.clearWbsLocateHighlight();
         target.scrollIntoView({ behavior: "instant", block: "center", inline: "center" });
         const viewport = target.closest(".rz-data-grid-data");
         const row = target.closest("tr");
@@ -89,11 +89,23 @@ window.projectLensUi = {
                 : rect.bottom > bottom ? Math.min(rect.bottom - bottom, rect.top - top) : 0;
             viewport.scrollBy({ left: horizontal, top: vertical, behavior: "instant" });
         }
-        row?.classList.add("wbs-located-row");
-        const timer = setTimeout(() => row?.classList.remove("wbs-located-row"), 6000);
-        grid.__wbsLocateCleanup = () => { clearTimeout(timer); row?.classList.remove("wbs-located-row"); };
         target.focus({ preventScroll: true });
-        return document.activeElement === target;
+        if (document.activeElement !== target || !row) return false;
+        row.classList.add("wbs-located-row");
+        const dismiss = event => {
+            if (event.isTrusted) window.projectLensUi.clearWbsLocateHighlight();
+        };
+        const events = ["pointerdown", "keydown", "wheel"];
+        events.forEach(type => document.addEventListener(type, dismiss, { capture: true, passive: true }));
+        window.projectLensUi._clearWbsLocateHighlight = () => {
+            events.forEach(type => document.removeEventListener(type, dismiss, true));
+            row.classList.remove("wbs-located-row");
+        };
+        return true;
+    },
+    clearWbsLocateHighlight: function () {
+        window.projectLensUi._clearWbsLocateHighlight?.();
+        delete window.projectLensUi._clearWbsLocateHighlight;
     },
 
     getLocalDate: function () {

@@ -4,7 +4,7 @@
 <PageTitle>Holiday configuration</PageTitle>
 
 <section class="holiday-shell" aria-label="Holiday configuration">
-    @if (!startupReady)
+    @if (!startupReady || !initialLoadReady)
     {
         <HolidaySkeleton />
     }

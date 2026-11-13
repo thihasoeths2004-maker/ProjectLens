@@ -12,7 +12,7 @@ public static class WBSRowUpdater
         List<TaskCustomValue> customValues, HashSet<int> staffIds, HashSet<int> eligibleStaffIds,
         IReadOnlyList<ProjectPhase>? projectPhases = null, IReadOnlyDictionary<int, int>? attemptedCreationIds = null,
         IReadOnlyDictionary<int, int>? attemptedRemovalIds = null,
-        List<TaskDetail>? removedDetails = null, List<TaskCustomValue>? removedCustomValues = null)
+        List<TaskDetail>? removedDetails = null, List<TaskCustomValue>? removedCustomValues = null, bool planningOnly = false)
     {
         if (request.ProjectId <= 0 || request.TaskId <= 0 || request.Phases.Count == 0 ||
             request.Phases.Any(p => p.ProjectPhaseId <= 0 || (p.IsNew && p.IsRemoved) ||
@@ -81,7 +81,9 @@ public static class WBSRowUpdater
                 {
                     PlanStartDate = detail!.PlanStartDate, PlanEndDate = detail.PlanEndDate
                 });
-            var errors = WBSRowEditing.Validate(phase.Values, definitions, phase.IsNew);
+            var errors = planningOnly
+                ? WBSRowEditing.ValidatePlanningFields(phase.Values, definitions, phase.IsNew).Select(issue => issue.Message).ToList()
+                : WBSRowEditing.Validate(phase.Values, definitions, phase.IsNew);
             if (errors.Count > 0) throw new InvalidOperationException(string.Join(" ", errors));
             if ((phase.Values.AssigneeId is { } assigneeId && !staffIds.Contains(assigneeId)) ||
                 (phase.Values.InternalReviewerId.GetValueOrDefault() > 0 && !staffIds.Contains(phase.Values.InternalReviewerId!.Value)))

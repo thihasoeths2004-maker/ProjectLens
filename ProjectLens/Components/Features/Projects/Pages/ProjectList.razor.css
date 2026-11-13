@@ -1,0 +1,34 @@
+.project-overview-status {
+    outline: 1px solid color-mix(in srgb, currentColor 20%, transparent);
+    outline-offset: -1px;
+}
+
+.project-list-grid ::deep .rz-data-grid {
+    display: flex;
+    flex-direction: column;
+    box-sizing: border-box;
+    height: var(--project-list-grid-height, auto);
+    min-height: 240px;
+}
+
+.project-list-grid ::deep .rz-data-grid-data {
+    flex: 1 1 auto;
+    min-height: 0;
+    background: var(--hg-surface);
+}
+
+.project-list-grid ::deep .rz-pager {
+    flex-shrink: 0;
+}
+
+.project-search-empty ::deep .project-empty-state {
+    height: auto;
+    box-sizing: border-box;
+    min-height: var(--project-search-empty-height, 0px);
+    padding-block: clamp(12px, 3dvh, 24px);
+}
+
+.project-search-empty ::deep .empty-illustration {
+    width: min(100%, clamp(120px, 24dvh, 240px));
+    margin-bottom: 8px;
+}

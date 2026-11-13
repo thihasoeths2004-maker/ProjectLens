@@ -11,6 +11,42 @@
 <link rel="stylesheet" href="css/holiday-liquid-glass.css" />
 <link rel="stylesheet" href="css/role-permissions.css" />
 
+@if (initialLoading)
+{
+    <section class="permission-skeleton" role="status" aria-live="polite" aria-busy="true">
+        <span class="visually-hidden">Loading role permissions</span>
+        <div class="skeleton-content" aria-hidden="true">
+            <div class="skeleton-banner">
+                <span class="skeleton-block skeleton-icon"></span>
+                <div class="skeleton-heading"><span class="skeleton-block skeleton-title"></span><span class="skeleton-block skeleton-caption"></span></div>
+                <span class="skeleton-block skeleton-summary"></span>
+            </div>
+            <div class="skeleton-body">
+                <div class="skeleton-filters">
+                    @for (var filter = 0; filter < 3; filter++)
+                    {
+                        <div class="skeleton-heading"><span class="skeleton-block skeleton-label"></span><span class="skeleton-block skeleton-input"></span></div>
+                    }
+                </div>
+                <div class="skeleton-heading skeleton-section-heading"><span class="skeleton-block skeleton-title"></span><span class="skeleton-block skeleton-caption"></span></div>
+                @for (var group = 0; group < 3; group++)
+                {
+                    <div class="skeleton-group">
+                        <div class="skeleton-group-header"><span class="skeleton-block skeleton-icon"></span><div class="skeleton-heading"><span class="skeleton-block skeleton-name"></span><span class="skeleton-block skeleton-label"></span></div></div>
+                        <div class="skeleton-cards">
+                            @for (var card = 0; card < 4; card++)
+                            {
+                                <div class="skeleton-card"><span class="skeleton-block skeleton-check"></span><div class="skeleton-heading"><span class="skeleton-block skeleton-name"></span><span class="skeleton-block skeleton-caption"></span></div></div>
+                            }
+                        </div>
+                    </div>
+                }
+            </div>
+        </div>
+    </section>
+}
+else
+{
 <main class="holiday-shell permission-page" aria-label="Role permission management">
     <header class="holiday-header">
         <span class="holiday-header-icon" aria-hidden="true"><RadzenIcon Icon="admin_panel_settings" /></span>
@@ -187,6 +223,7 @@
         }
     </div>
 </main>
+}
 
 @code {
     private IReadOnlyList<Role> roles = [];
@@ -204,6 +241,7 @@
     private IEnumerable<int> selectedTeamIds = [];
     private string searchText = string.Empty;
     private bool isLoading = true;
+    private bool initialLoading = true;
     private bool isSaving;
     private string? message;
     private string? error;
@@ -248,7 +286,7 @@
             error = "Permission data could not be loaded.";
             NotificationService.Notify(NotificationSeverity.Error, "Permissions", ex.Message, 5000);
         }
-        finally { isLoading = false; }
+        finally { isLoading = false; initialLoading = false; }
     }
 
     protected override Task OnAfterRenderAsync(bool firstRender) =>

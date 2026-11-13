@@ -15,6 +15,7 @@ namespace ProjectLens.Domain.Entities
         public DateOnly StartDate { get; set; }
 
         public DateOnly? EndDate { get; set; }
+        public bool IsCurrent { get; set; } = true;
 
         public DateTime CreatedDate { get; set; }
 

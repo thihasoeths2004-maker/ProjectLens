@@ -1,0 +1,66 @@
+@using ProjectLens.Application.Interfaces.Services
+@inject IProjectPhaseService Phases
+@inject Radzen.DialogService DialogService
+@inject ILogger<PhaseDeleteDialog> Logger
+
+<div class="holiday-dialog-head mx-0">
+    <div class="holiday-dialog-heading">
+        <span class="holiday-dialog-icon" aria-hidden="true"><RadzenIcon Icon="account_tree" /></span>
+        <h2>Delete phase</h2>
+    </div>
+</div>
+<h3>@PhaseName</h3>
+@if (busy)
+{
+    <p role="status">Checking phase usage…</p>
+}
+else if (blockedReason is not null)
+{
+    <div class="pl-smoky-glass pl-glass-message holiday-alert danger" role="alert">@blockedReason</div>
+}
+else if (error is null)
+{
+    <p>Delete this phase from the project? Its custom field definitions will also be removed. This cannot be undone.</p>
+}
+@if (error is not null)
+{
+    <div class="pl-smoky-glass pl-glass-message holiday-alert danger" role="alert">@error</div>
+}
+<div class="holiday-dialog-actions">
+    <button type="button" class="holiday-button pl-glass-button" disabled="@busy" @onclick="() => DialogService.Close(false)">Close</button>
+    @if (!busy && blockedReason is null && error is null)
+    {
+        <button type="button" class="holiday-button destructive pl-glass-button pl-glass-button--danger" @onclick="Delete"><RadzenIcon Icon="delete_outline" />Delete phase</button>
+    }
+</div>
+
+@code {
+    [Parameter] public int PhaseId { get; set; }
+    [Parameter] public string PhaseName { get; set; } = "";
+    private bool busy = true;
+    private string? blockedReason;
+    private string? error;
+
+    protected override async Task OnInitializedAsync()
+    {
+        try { blockedReason = await Phases.GetDeletionBlockReasonAsync(PhaseId); }
+        catch (Exception ex) { Fail(ex); }
+        finally { busy = false; }
+    }
+
+    private async Task Delete()
+    {
+        if (busy || blockedReason is not null || error is not null) return;
+        busy = true;
+        try { await Phases.DeleteAsync(PhaseId); DialogService.Close(true); }
+        catch (Exception ex) { Fail(ex); }
+        finally { busy = false; }
+    }
+
+    private void Fail(Exception ex)
+    {
+        Logger.LogWarning(ex, "Phase deletion check or deletion failed for {PhaseId}", PhaseId);
+        error = ex is ArgumentException or InvalidOperationException or UnauthorizedAccessException
+            ? ex.Message : "The phase could not be deleted. Close this dialog and try again.";
+    }
+}

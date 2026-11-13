@@ -230,7 +230,7 @@
 
         try
         {
-            module ??= await JS.InvokeAsync<IJSObjectReference>("import", "./Components/Layout/Header.razor.js");
+            module ??= await JS.InvokeAsync<IJSObjectReference>("import", "./Components/Layout/Header.razor.js?v=atlas-session-2");
             dotNetReference = DotNetObjectReference.Create(this);
             await module.InvokeVoidAsync("init", headerElement, dotNetReference);
         }

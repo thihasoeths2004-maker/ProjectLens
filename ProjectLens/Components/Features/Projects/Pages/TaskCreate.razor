@@ -44,6 +44,8 @@
         else
         {
             <main class="tc-content" aria-label="Create task">
+                @if (PlanningOnly)
+                { <p class="pl-smoky-glass pl-glass-message" role="status">Inactive — planning only. New phases use Not started with empty actual dates and hours.</p> }
                 <fieldset class="tc-form-fields" disabled="@IsSaving">
                     <section class="tc-task-info" aria-label="Task information">
                         <div class="tc-name-field">
@@ -127,7 +129,7 @@
                                                     <div class="tc-grid tc-grid--3">
                                                         <div class="tc-field">
                                                             <label for="@($"phase-status-{phase.ProjectPhaseId}")">Status <span>*</span></label>
-                                                            <select id="@($"phase-status-{phase.ProjectPhaseId}")" class="tc-status-select" @bind="phase.TaskStatus">
+                                                            <select id="@($"phase-status-{phase.ProjectPhaseId}")" class="tc-status-select" @bind="phase.TaskStatus" disabled="@PlanningOnly">
                                                                 @foreach (var status in PhaseStatusOptions) { <option value="@status.Value">@status.Text</option> }
                                                             </select>
                                                         </div>
@@ -198,7 +200,7 @@
                                                             </div>
                                                         </div>
                                                     </section>
-                                                    <section class="tc-schedule tc-schedule--actual">
+                                                    <fieldset class="tc-schedule tc-schedule--actual" disabled="@PlanningOnly" style="min-width:0">
                                                         <div class="tc-schedule-head">
                                                             <div class="tc-field-group__title"><span class="material-icons">fact_check</span><h4>Actual</h4></div>
                                                             <div class="tc-calc-controls">
@@ -249,7 +251,7 @@
                                                                                Style="width:100%" />
                                                             </div>
                                                         </div>
-                                                    </section>
+                                                    </fieldset>
                                                 </div>
 
                                                 <section class="tc-remark-section">
@@ -439,11 +441,15 @@
         }
     }
 
+    private bool PlanningOnly;
     private async Task<bool> CheckCreatePermissionAsync()
     {
         try
         {
             await TaskAuthorization.EnsurePermissionAsync(ProjectId, "tasks.create");
+            var permissions = await TaskAuthorization.GetPermissionsAsync(ProjectId);
+            if (!permissions.Create) throw new UnauthorizedAccessException();
+            PlanningOnly = permissions.PlanningOnly;
             canCreateTask = true;
             return true;
         }

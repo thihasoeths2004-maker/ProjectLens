@@ -1,3 +1,4 @@
+using ProjectLens.Shared.Services;
 using ProjectLens.Shared.DTOs;
 
 namespace ProjectLens.Application.Interfaces.Services;
@@ -5,9 +6,9 @@ namespace ProjectLens.Application.Interfaces.Services;
 // All register, summary and setup operations recheck server-side project access.
 public interface IExternalReviewService
 {
-    Task<ExternalReviewAccess> GetAccessAsync(CancellationToken cancellationToken = default);
+    Task<ExternalReviewAccess> GetAccessAsync(CancellationToken cancellationToken = default, ProjectLifecycleView? lifecycle = null, ExternalReviewScope? reviewScope = null);
     Task<ExternalReviewPermissions> GetPermissionsAsync(int projectId, CancellationToken cancellationToken = default);
-    Task<ExternalReviewLookups> GetLookupsAsync(int projectId, CancellationToken cancellationToken = default);
+    Task<ExternalReviewLookups> GetLookupsAsync(int projectId, CancellationToken cancellationToken = default, ProjectLifecycleView? lifecycle = null, ExternalReviewScope? reviewScope = null);
     Task<ExternalReviewLookups> GetEditorLookupsAsync(int projectId, int? findingId = null, CancellationToken cancellationToken = default);
     Task<ExternalReviewFindingActions> GetFindingActionsAsync(int projectId, int findingId, CancellationToken cancellationToken = default);
     Task<ExternalReviewPage> GetPageAsync(ExternalReviewPageRequest request, CancellationToken cancellationToken = default);

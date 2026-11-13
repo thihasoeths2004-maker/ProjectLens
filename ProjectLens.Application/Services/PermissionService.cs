@@ -129,8 +129,14 @@ public sealed partial class PermissionService(IDbContextFactory<ApplicationDbCon
 
     public async Task<bool> HasProjectPermissionAsync(int staffId, string permissionKey, int projectId, CancellationToken cancellationToken = default)
     {
-        ValidateProjectFeature(permissionKey);
         await using var db = await contextFactory.CreateDbContextAsync(cancellationToken);
+        return await HasProjectPermissionAsync(db, staffId, permissionKey, projectId, cancellationToken);
+    }
+
+    internal async Task<bool> HasProjectPermissionAsync(ApplicationDbContext db, int staffId, string permissionKey,
+        int projectId, CancellationToken cancellationToken = default)
+    {
+        ValidateProjectFeature(permissionKey);
         if (await GetAdministratorStatusAsync(db, staffId, cancellationToken) == true)
             return await db.Projects.AnyAsync(x => x.Id == projectId, cancellationToken);
         return await AccessibleProjects(db, staffId, permissionKey).AnyAsync(x => x.Id == projectId, cancellationToken);
@@ -168,7 +174,7 @@ public sealed partial class PermissionService(IDbContextFactory<ApplicationDbCon
             (!requiresReviewView || features.Any(g => g.TeamId == member.TeamId && g.RoleId == member.RoleId && g.Permission.Key == ExternalReviewRules.View)) &&
             (!requiresReviewView || key == ExternalReviewRules.View || member.Role.Name == PermissionScope.ProjectManagerRole ||
                 db.MemberAssignedProjects.Any(assignment => assignment.ProjectId == project.Id && assignment.StaffId == staffId &&
-                    assignment.StartDate <= today && (assignment.EndDate == null || assignment.EndDate >= today))) &&
+                    assignment.IsCurrent && assignment.StartDate <= today && assignment.EndDate == null)) &&
             (!requiresProjectView || features.Any(g => g.TeamId == member.TeamId && g.RoleId == member.RoleId && g.Permission.Key == "projects.view")) &&
             (member.Role.Name == PermissionScope.ProjectManagerRole ||
              db.RoleTeamPermissions.Any(access => access.StaffId == null && access.ProjectId == project.Id && access.TeamId == project.TeamId &&
@@ -176,7 +182,7 @@ public sealed partial class PermissionService(IDbContextFactory<ApplicationDbCon
                 (!access.IsDelegated || db.RoleTeamPermissions.Any(parent => parent.StaffId == null && parent.ProjectId == null && !parent.IsDelegated &&
                     parent.TeamId == project.TeamId && parent.Role.Name == PermissionScope.ProjectManagerRole && parent.Permission.Key == "projects.view"))) ||
              db.MemberAssignedProjects.Any(assignment => assignment.ProjectId == project.Id && assignment.StaffId == staffId &&
-                assignment.StartDate <= today && (assignment.EndDate == null || assignment.EndDate >= today)))));
+                assignment.IsCurrent && assignment.StartDate <= today && assignment.EndDate == null))));
         return legacy.Union(MemberProjects(db, staffId, key, today));
     }
 
@@ -190,7 +196,7 @@ public sealed partial class PermissionService(IDbContextFactory<ApplicationDbCon
             throw new ArgumentException("Unknown project feature permission.", nameof(key));
     }
 
-    private static Task<bool?> GetAdministratorStatusAsync(ApplicationDbContext db, int staffId, CancellationToken cancellationToken) =>
+    internal static Task<bool?> GetAdministratorStatusAsync(ApplicationDbContext db, int staffId, CancellationToken cancellationToken) =>
         db.Staffs.AsNoTracking().Where(staff => staff.Id == staffId)
             .Select(staff => (bool?)(staff.StaffId == "Admin001" || staff.TeamMemberships.Any(member =>
                 member.IsCurrent && member.Role.Name == PermissionScope.AdministratorRole))).SingleOrDefaultAsync(cancellationToken);
