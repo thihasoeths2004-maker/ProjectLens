@@ -33,11 +33,23 @@ namespace ProjectLens.Application.Repositories
             _authorization = authorization;
         }
 
-        public async Task<List<WBSStaffOptionDTO>> GetWBSStaffOptionsAsync()
+        public async Task<List<WBSStaffOptionDTO>> GetWBSStaffOptionsAsync(int projectId)
         {
             using var context = _dbContextFactory.CreateDbContext();
-            return await context.Staffs.AsNoTracking().OrderBy(s => s.Name).ThenBy(s => s.Id)
+            var projectMemberIds = CurrentProjectMemberIds(context, projectId);
+            var options = await context.Staffs.AsNoTracking().Where(s => projectMemberIds.Contains(s.Id))
+                .OrderBy(s => s.Name).ThenBy(s => s.Id)
                 .Select(StaffOptionProjection).ToListAsync();
+            return options.Where(s => WBSAssigneeEligibility.IsEligible(s.StaffId, s.HasAdministratorRole)).ToList();
+        }
+
+        private static IQueryable<int> CurrentProjectMemberIds(ApplicationDbContext context, int projectId)
+        {
+            var today = DateOnly.FromDateTime(DateTime.Today);
+            return context.MemberAssignedProjects
+                .Where(member => member.ProjectId == projectId && member.IsCurrent &&
+                    member.StartDate <= today && member.EndDate == null)
+                .Select(member => member.StaffId);
         }
 
         public async Task<bool> RemoveWBSRowAsync(int projectId, int taskId)
@@ -134,16 +146,19 @@ namespace ProjectLens.Application.Repositories
                     var values = await context.TaskCustomValues
                         .Where(v => v.TaskId == request.TaskId && fieldIds.Contains(v.CustomFieldId)).ToListAsync();
                     var requestedStaff = request.Phases.Where(p => !p.IsRemoved)
-                        .SelectMany(p => new[] { p.Values.AssigneeId.GetValueOrDefault(), p.Values.InternalReviewerId.GetValueOrDefault() }).ToList();
+                        .SelectMany(p => new[] { p.Values.AssigneeId.GetValueOrDefault(), p.Values.InternalReviewerId.GetValueOrDefault() })
+                        .Where(id => id > 0).Distinct().ToList();
                     var staffOptions = await context.Staffs.AsNoTracking().Where(s => requestedStaff.Contains(s.Id))
                         .Select(StaffOptionProjection).ToListAsync();
                     var staffIds = staffOptions.Select(s => s.Id).ToHashSet();
                     var eligibleStaffIds = staffOptions.Where(s => WBSAssigneeEligibility.IsEligible(s.StaffId, s.HasAdministratorRole))
                         .Select(s => s.Id).ToHashSet();
+                    var currentProjectMemberIds = (await CurrentProjectMemberIds(context, request.ProjectId)
+                        .Where(id => requestedStaff.Contains(id)).ToListAsync()).ToHashSet();
                     var removedDetails = new List<TaskDetail>();
                     var removedValues = new List<TaskCustomValue>();
                     if (request.Phases.Count > 0)
-                        context.TaskCustomValues.AddRange(WBSRowUpdater.Apply(request, details, fields, values, staffIds, eligibleStaffIds,
+                        context.TaskCustomValues.AddRange(WBSRowUpdater.Apply(request, details, fields, values, staffIds, eligibleStaffIds, currentProjectMemberIds,
                             projectPhases, attemptedCreationIds, attemptedRemovalIds, removedDetails, removedValues, planningOnly));
                     await TaskMutationGuard.EnsureNoLinkedReviewsAsync(context, removedDetails.Select(d => d.Id).ToArray());
                     context.TaskCustomValues.RemoveRange(removedValues);

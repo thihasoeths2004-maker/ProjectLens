@@ -65,7 +65,11 @@ namespace ProjectLens.Application.Services
             return data;
         }
 
-        public Task<List<WBSStaffOptionDTO>> GetWBSStaffOptionsAsync() => _wBSRepository.GetWBSStaffOptionsAsync();
+        public async Task<List<WBSStaffOptionDTO>> GetWBSStaffOptionsAsync(int projectId)
+        {
+            await _authorization.EnsurePermissionAsync(projectId, "tasks.edit");
+            return await _wBSRepository.GetWBSStaffOptionsAsync(projectId);
+        }
         public async Task<WBSRowSaveResultDTO> UpdateWBSRowAsync(WBSRowUpdateRequestDTO request)
         {
             if (request.Phases.Count == 0 || request.Phases.Any(phase => !phase.IsRemoved))

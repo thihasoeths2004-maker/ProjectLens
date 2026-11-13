@@ -220,13 +220,16 @@ public partial class TaskDetails
         isStartingEdit = true;
         editErrors.Clear();
         CancelPendingFilterReload();
+        var editProjectId = projectId;
         try
         {
-            if (!await CheckTaskPermissionAsync(projectId, forRemoval ? "tasks.delete" : "tasks.edit")) return;
-            if (!await RefreshRowAccessAsync(row)) return;
+            if (!await CheckTaskPermissionAsync(editProjectId, forRemoval ? "tasks.delete" : "tasks.edit")) return;
+            if (projectId != editProjectId || !await RefreshRowAccessAsync(row)) return;
             if (forRemoval ? !row.Access.RemovablePhaseIds.Contains(removalPhaseId.GetValueOrDefault()) : !CanEditTaskRow(row))
             { NotifyTaskOwnershipDenied(); return; }
-            staffOptions = taskPermissions.Edit ? await IWBSService.GetWBSStaffOptionsAsync() : [];
+            var options = taskPermissions.Edit ? await IWBSService.GetWBSStaffOptionsAsync(editProjectId) : [];
+            if (projectId != editProjectId || allWBSTasks?.Contains(row) != true) return;
+            staffOptions = options;
             originalSnapshot = row.Clone();
             editDraft = row.Clone();
             editingRow = row;
@@ -276,15 +279,23 @@ public partial class TaskDetails
             {
                 phase.TaskDetialId = result.TaskDetailIds[phase.ProjectPhaseId!.Value];
                 var savedValues = request.Phases.Single(p => p.ProjectPhaseId == phase.ProjectPhaseId).Values;
+                var originalPhase = originalSnapshot.Phases.Single(p => p.ProjectPhaseId == phase.ProjectPhaseId);
                 phase.AssigneeId = savedValues.AssigneeId;
+                phase.InternalReviewerId = savedValues.InternalReviewerId;
                 phase.PlanStartDate = savedValues.PlanStartDate;
                 phase.PlanEndDate = savedValues.PlanEndDate;
-                var assignee = staffOptions.FirstOrDefault(s => s.Id == phase.AssigneeId);
-                var reviewer = staffOptions.FirstOrDefault(s => s.Id == phase.InternalReviewerId);
-                phase.AssigneeName = assignee?.Name;
-                phase.AssigneePhoto = assignee?.PhotoUrl;
-                phase.InternalReviewerName = reviewer?.Name ?? "";
-                phase.InternalReviewerPhoto = reviewer?.PhotoUrl ?? "";
+                if (phase.AssigneeId != originalPhase.AssigneeId)
+                {
+                    var assignee = staffOptions.FirstOrDefault(s => s.Id == phase.AssigneeId);
+                    phase.AssigneeName = assignee?.Name;
+                    phase.AssigneePhoto = assignee?.PhotoUrl;
+                }
+                if (phase.InternalReviewerId.GetValueOrDefault() != originalPhase.InternalReviewerId.GetValueOrDefault())
+                {
+                    var reviewer = staffOptions.FirstOrDefault(s => s.Id == phase.InternalReviewerId);
+                    phase.InternalReviewerName = reviewer?.Name ?? "";
+                    phase.InternalReviewerPhoto = reviewer?.PhotoUrl ?? "";
+                }
                 foreach (var field in phase.CustomColumns ?? [])
                     if ((field.ShowInGrid || newPhaseIds.Contains(phase.ProjectPhaseId.Value)) && WBSRowEditing.TryNormalize(field.DataType, field.Value, out var value)) field.Value = value;
             }
@@ -369,6 +380,7 @@ public partial class TaskDetails
         editingRow = null;
         originalSnapshot = null;
         editDraft = null;
+        staffOptions = [];
         newPhaseIds.Clear();
         removedPhaseIds.Clear();
         editErrors.Clear();

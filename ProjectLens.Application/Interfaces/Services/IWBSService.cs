@@ -21,7 +21,7 @@ namespace ProjectLens.Application.Interfaces.Services
         Task<WBSGridDataDTO> GetWBSGridDataAsync(int projectId);
         //Task<WBSGridDataDTO> GetWBSExportDataAsync(int projectId);
 
-        Task<List<WBSStaffOptionDTO>> GetWBSStaffOptionsAsync();
+        Task<List<WBSStaffOptionDTO>> GetWBSStaffOptionsAsync(int projectId);
         Task<WBSRowSaveResultDTO> UpdateWBSRowAsync(WBSRowUpdateRequestDTO request);
         Task<bool> RemoveWBSRowAsync(int projectId, int taskId);
 

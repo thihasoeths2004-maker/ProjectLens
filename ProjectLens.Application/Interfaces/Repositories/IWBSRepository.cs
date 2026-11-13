@@ -22,7 +22,7 @@ namespace ProjectLens.Application.Interfaces.Repositories
 
         Task<WBSGridDataDTO> GetWBSGridDataAsync(int projectId);
 
-        Task<List<WBSStaffOptionDTO>> GetWBSStaffOptionsAsync();
+        Task<List<WBSStaffOptionDTO>> GetWBSStaffOptionsAsync(int projectId);
         Task<WBSRowSaveResultDTO> UpdateWBSRowAsync(WBSRowUpdateRequestDTO request);
         Task<bool> RemoveWBSRowAsync(int projectId, int taskId);
 

@@ -10,6 +10,7 @@ public static class WBSRowUpdater
     public static List<TaskCustomValue> Apply(WBSRowUpdateRequestDTO request,
         List<TaskDetail> details, List<ProjectPhaseCustomField> fields,
         List<TaskCustomValue> customValues, HashSet<int> staffIds, HashSet<int> eligibleStaffIds,
+        HashSet<int> currentProjectMemberIds,
         IReadOnlyList<ProjectPhase>? projectPhases = null, IReadOnlyDictionary<int, int>? attemptedCreationIds = null,
         IReadOnlyDictionary<int, int>? attemptedRemovalIds = null,
         List<TaskDetail>? removedDetails = null, List<TaskCustomValue>? removedCustomValues = null, bool planningOnly = false)
@@ -85,20 +86,12 @@ public static class WBSRowUpdater
                 ? WBSRowEditing.ValidatePlanningFields(phase.Values, definitions, phase.IsNew).Select(issue => issue.Message).ToList()
                 : WBSRowEditing.Validate(phase.Values, definitions, phase.IsNew);
             if (errors.Count > 0) throw new InvalidOperationException(string.Join(" ", errors));
-            if ((phase.Values.AssigneeId is { } assigneeId && !staffIds.Contains(assigneeId)) ||
-                (phase.Values.InternalReviewerId.GetValueOrDefault() > 0 && !staffIds.Contains(phase.Values.InternalReviewerId!.Value)))
-                throw new InvalidOperationException("The selected assignee or reviewer no longer exists. Cancel editing and refresh the grid.");
-
-            // Preserve existing assignments for unrelated edits and cancellation, but
-            // compare with the database record, never the client's original snapshot.
-            if (phase.Values.AssigneeId is { } assignedStaffId && !eligibleStaffIds.Contains(assignedStaffId) &&
-                (insert || detail!.StaffId != assignedStaffId))
-                throw new InvalidOperationException("Administrator accounts cannot be selected as assignees. Cancel editing and refresh the grid.");
-
-            if (phase.Values.InternalReviewerId.GetValueOrDefault() > 0 &&
-                !eligibleStaffIds.Contains(phase.Values.InternalReviewerId!.Value) &&
-                (insert || detail!.InternalReviewerId != phase.Values.InternalReviewerId))
-                throw new InvalidOperationException("Administrator accounts cannot be selected as internal reviewers. Cancel editing and refresh the grid.");
+            // Compare against the stored assignments so unrelated edits preserve them.
+            if (phase.Values.AssigneeId is int assigneeId && detail?.StaffId != assigneeId)
+                ValidateAssignment(assigneeId, "assignee", staffIds, eligibleStaffIds, currentProjectMemberIds);
+            var reviewerId = phase.Values.InternalReviewerId.GetValueOrDefault();
+            if (reviewerId > 0 && detail?.InternalReviewerId != reviewerId)
+                ValidateAssignment(reviewerId, "internal reviewer", staffIds, eligibleStaffIds, currentProjectMemberIds);
 
             // Normalize only the desired snapshot; the original preserves the exact loaded values.
             foreach (var field in definitions)
@@ -158,6 +151,17 @@ public static class WBSRowUpdater
             }
         }
         return added;
+    }
+
+    private static void ValidateAssignment(int staffId, string role, HashSet<int> staffIds,
+        HashSet<int> eligibleStaffIds, HashSet<int> currentProjectMemberIds)
+    {
+        if (!staffIds.Contains(staffId))
+            throw new InvalidOperationException($"The selected {role} no longer exists. Cancel editing and refresh the grid.");
+        if (!eligibleStaffIds.Contains(staffId))
+            throw new InvalidOperationException($"Administrator accounts cannot be selected as {role}s. Cancel editing and refresh the grid.");
+        if (!currentProjectMemberIds.Contains(staffId))
+            throw new InvalidOperationException($"The selected {role} must be a current project member. Reopen the row to refresh the choices.");
     }
 
     private static WBSPhaseValuesDTO ReadStoredValues(TaskDetail detail, Dictionary<int, string?> customValues) => new()

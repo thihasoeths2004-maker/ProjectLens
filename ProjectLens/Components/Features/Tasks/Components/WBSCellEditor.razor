@@ -42,10 +42,10 @@ else
     @switch (Column.Property)
     {
         case nameof(WBSTaskDetailDTO.AssigneeName):
-            <RadzenDropDown TValue="int?" Name="@EditorName" id="@EditorName" aria-label="@Label" Data="@EligibleStaffOptions" TextProperty="Name" ValueProperty="Id" @bind-Value="Phase.AssigneeId" AllowClear="@(Phase.TaskStatus == WBSDefaults.TASK_STATUS_CANCELLED)" Placeholder="Unassigned" AllowFiltering="true" FilterCaseSensitivity="FilterCaseSensitivity.CaseInsensitive" Disabled="@Disabled" Style="width:100%" />
+            <RadzenDropDown TValue="int?" Name="@EditorName" id="@EditorName" aria-label="@Label" Data="@StaffOptions" TextProperty="Name" ValueProperty="Id" @bind-Value="Phase.AssigneeId" AllowClear="@(Phase.TaskStatus == WBSDefaults.TASK_STATUS_CANCELLED)" Placeholder="@AssignmentPlaceholder(Phase.AssigneeId, Phase.AssigneeName)" AllowFiltering="true" FilterCaseSensitivity="FilterCaseSensitivity.CaseInsensitive" Disabled="@Disabled" Style="width:100%" />
             break;
         case nameof(WBSTaskDetailDTO.InternalReviewerName):
-            <RadzenDropDown TValue="int?" Name="@EditorName" id="@EditorName" aria-label="@Label" Data="@EligibleStaffOptions" TextProperty="Name" ValueProperty="Id" @bind-Value="ReviewerId" AllowClear="true" Placeholder="Unassigned" AllowFiltering="true" FilterCaseSensitivity="FilterCaseSensitivity.CaseInsensitive" Disabled="@Disabled" Style="width:100%" />
+            <RadzenDropDown TValue="int?" Name="@EditorName" id="@EditorName" aria-label="@Label" Data="@StaffOptions" TextProperty="Name" ValueProperty="Id" @bind-Value="ReviewerId" AllowClear="true" Placeholder="@AssignmentPlaceholder(ReviewerId, Phase.InternalReviewerName)" AllowFiltering="true" FilterCaseSensitivity="FilterCaseSensitivity.CaseInsensitive" Disabled="@Disabled" Style="width:100%" />
             break;
         case nameof(WBSTaskDetailDTO.TaskStatus):
             <RadzenDropDown TValue="byte?" Name="@EditorName" id="@EditorName" aria-label="@Label" Data="@Statuses" TextProperty="Name" ValueProperty="Id" @bind-Value="Phase.TaskStatus" @bind-Value:after="OnStatusChanged" Disabled="@Disabled" Style="width:100%" />
@@ -94,8 +94,6 @@ else
     [Parameter, EditorRequired] public WBSTaskDetailDTO Phase { get; set; } = default!;
     [Parameter, EditorRequired] public GridColumn Column { get; set; } = default!;
     [Parameter] public IReadOnlyList<WBSStaffOptionDTO> StaffOptions { get; set; } = [];
-    private IEnumerable<WBSStaffOptionDTO> EligibleStaffOptions => StaffOptions
-        .Where(staff => WBSAssigneeEligibility.IsEligible(staff.StaffId, staff.HasAdministratorRole));
     [Parameter] public string PhaseName { get; set; } = "";
     [Parameter] public bool Disabled { get; set; }
     [Parameter] public EventCallback<WBSTaskDetailDTO> DatesOrStatusChanged { get; set; }
@@ -141,6 +139,9 @@ else
     private string Label => $"{PhaseName}: {Column.Title}";
     private WBSPhaseCustomColumnDto? CustomField => Phase.CustomColumns?.SingleOrDefault(f => f.Id == Column.CustomFieldId);
     private int? ReviewerId { get => Phase.InternalReviewerId > 0 ? Phase.InternalReviewerId : null; set => Phase.InternalReviewerId = value.GetValueOrDefault(); }
+    // Show the saved name when its ID is outside the available options.
+    private static string AssignmentPlaceholder(int? staffId, string? name) =>
+        staffId > 0 && !string.IsNullOrWhiteSpace(name) ? name : "Unassigned";
     private void SetCustom(string? value) { if (CustomField is { } field) field.Value = value ?? ""; }
     private decimal? CustomDecimal => decimal.TryParse(CustomField?.Value, NumberStyles.Float, CultureInfo.InvariantCulture, out var v) ? v : null;
     private DateTime? CustomDate => DateTime.TryParse(CustomField?.Value, CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind, out var v) ? v : null;
