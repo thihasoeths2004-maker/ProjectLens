@@ -112,7 +112,8 @@ public class GitHubCopilotService(
         if (projectId.HasValue)
             await _toolHandlers.EnsureProjectAccessAsync(projectId.Value);
 
-        var stamp = await _toolHandlers.GetAtlasAccessStampAsync();
+        var caller = await _toolHandlers.GetAtlasSessionContextAsync();
+        var stamp = caller.AccessStamp;
         if (context is not null && context.AccessStamp != stamp)
         {
             context.RestoreCheckpoint(new(null, [], null, null, null, null));
@@ -139,7 +140,8 @@ public class GitHubCopilotService(
             new SessionConfig
             {
                 Model = "gpt-5",
-                SystemMessage = new SystemMessageConfig { Mode = SystemMessageMode.Append, Content = AtlasDisclosurePolicy.SystemRules },
+                SystemMessage = new SystemMessageConfig { Mode = SystemMessageMode.Append,
+                    Content = AtlasDisclosurePolicy.SystemRules + "\n" + AtlasPrompts.ForSignedInUser(caller.SignedInUserJson) },
                 GitHubToken = accessToken,
                 AvailableTools = [],
                 Tools = AtlasToolRegistry.Create(_toolHandlers, _insightsTools, context)

@@ -67,7 +67,16 @@ public partial class TaskDetails
     private async Task<bool> RefreshRowAccessAsync(WBSGridRowDTO row)
     {
         var accessProject = projectId;
-        var access = await TaskAuthorization.GetRowAccessAsync(accessProject, row.TaskId);
+        WBSRowAccessDTO access;
+        try { access = await TaskAuthorization.GetRowAccessAsync(accessProject, row.TaskId); }
+        catch (Exception ex)
+        {
+            row.Access = WBSRowAccessDTO.None;
+            SetTaskReadFailure(ex, "Task access");
+            ExportLogger?.LogWarning(ex, "Task ownership could not be verified for {ProjectId}", accessProject);
+            NotifyTaskMessage(NotificationSeverity.Warning, "Task access unavailable", ProjectLens.Services.UiFailure.Read(ex, "Task access"), 5000);
+            return false;
+        }
         if (projectId != accessProject || allWBSTasks?.Contains(row) != true) return false;
         row.Access = access;
         return true;
@@ -238,7 +247,8 @@ public partial class TaskDetails
         catch (Exception ex)
         {
             ClearEditState();
-            editErrors = [new("Unable to start editing. " + ex.Message)];
+            ExportLogger?.LogWarning(ex, "Task edit could not start for {ProjectId}", projectId);
+            editErrors = [new(ProjectLens.Services.UiFailure.Read(ex, "Task editor"))];
         }
         finally { isStartingEdit = false; }
     }
@@ -256,13 +266,19 @@ public partial class TaskDetails
         if (request.Phases.Any(p => p.IsRemoved) && !await CheckTaskPermissionAsync(projectId, "tasks.delete")) return;
         foreach (var phase in request.Phases.Where(phase => !phase.IsRemoved))
         {
-            var metadata = allWBSPhases.Single(p => p.ProjectPhaseId == phase.ProjectPhaseId);
+            var metadata = allWBSPhases.FirstOrDefault(p => p.ProjectPhaseId == phase.ProjectPhaseId);
+            if (metadata is null) { editErrors.Add(new("The phase configuration changed. Keep a copy of your edits, then refresh the grid.")); return; }
             editErrors.AddRange((taskPermissions.PlanningOnly ? WBSRowEditing.ValidatePlanningFields(phase.Values, metadata.CustomColumns, phase.IsNew) : WBSRowEditing.ValidateFields(phase.Values, metadata.CustomColumns, phase.IsNew))
                 .Select(issue => new RowEditError(issue.Message, phase.ProjectPhaseId, metadata.Name, issue.Property)));
         }
         if (editErrors.Count > 0) return;
         if (request.Phases.Count == 0 && request.TaskName == null) { CancelEdit(row); return; }
-        await wbsGrid.UpdateRow(row);
+        try { await wbsGrid.UpdateRow(row); }
+        catch (Exception ex)
+        {
+            ExportLogger?.LogError(ex, "Task grid update failed for {ProjectId}", projectId);
+            editErrors = [new(ProjectLens.Services.UiFailure.Save(ex, "task"))];
+        }
     }
 
     private async Task OnUpdateRow(WBSGridRowDTO row)
@@ -321,7 +337,7 @@ public partial class TaskDetails
             {
                 await RefreshRowAccessAsync(row);
                 editErrors = [new(ex.Message)];
-                await wbsGrid.EditRow(row);
+                await RestoreRowEditAfterFailure(row);
             }
         }
         catch (ProjectLens.Shared.Constants.WBSRowEditing.DuplicateTaskNameException ex)
@@ -329,18 +345,24 @@ public partial class TaskDetails
             taskNameInvalid = true;
             focusTaskName = true;
             editErrors = [new(ex.Message)];
-            await wbsGrid.EditRow(row);
+            await RestoreRowEditAfterFailure(row);
         }
         catch (WBSRowEditing.LinkedExternalReviewsException ex)
         {
             editErrors = [new(ex.Message + " Undo the removal to save your other changes.")];
-            await wbsGrid.EditRow(row);
+            await RestoreRowEditAfterFailure(row);
+        }
+        catch (CustomFieldTypes.ValidationException ex)
+        {
+            editErrors = [new(ex.Message)];
+            await RestoreRowEditAfterFailure(row);
         }
         catch (Exception ex)
         {
-            editErrors = [new("Unable to save. " + ex.Message)];
+            ExportLogger?.LogError(ex, "Task row save failed for {ProjectId}", projectId);
+            editErrors = [new(ProjectLens.Services.UiFailure.Save(ex, "task"))];
             // Radzen removes edit mode before raising RowUpdate. Restore it on failure.
-            await wbsGrid.EditRow(row);
+            await RestoreRowEditAfterFailure(row);
         }
         finally { isSavingRow = false; }
         if (taskPermissions.View && !HasPendingEdit)
@@ -348,8 +370,19 @@ public partial class TaskDetails
             try { await wbsGrid.Reload(); }
             catch (Exception ex)
             {
-                NotifyTaskMessage(NotificationSeverity.Warning, "Row saved; refresh failed", "Your changes were saved. Refresh the grid to reload the latest data. " + ex.Message, 5000);
+                ExportLogger?.LogWarning(ex, "Task row was saved but refresh failed for {ProjectId}", projectId);
+                NotifyTaskMessage(NotificationSeverity.Warning, "Row saved; refresh failed", "Your changes were saved. Refresh the grid to reload the latest data.", 5000);
             }
+        }
+    }
+
+    private async Task RestoreRowEditAfterFailure(WBSGridRowDTO row)
+    {
+        try { if (wbsGrid is not null) await wbsGrid.EditRow(row); }
+        catch (Exception ex)
+        {
+            ExportLogger?.LogWarning(ex, "Task draft could not be restored to the grid editor");
+            NotifyTaskMessage(NotificationSeverity.Warning, "Editor unavailable", "Keep a copy of your changes, then refresh the grid and check the saved values.", 6000);
         }
     }
 

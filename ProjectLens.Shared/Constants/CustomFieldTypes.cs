@@ -5,6 +5,7 @@ namespace ProjectLens.Shared.Constants;
 
 public static class CustomFieldTypes
 {
+    public sealed class ValidationException(string message) : InvalidOperationException(message);
     public const string Text = "Text";
     public const string Number = "Number";
     public const string Date = "Date";
@@ -70,15 +71,15 @@ public static class CustomFieldTypes
     {
         var definitions = fields.ToDictionary(field => field.Id);
         if (values.Keys.Any(id => !definitions.ContainsKey(id)))
-            throw new InvalidOperationException("A custom field does not belong to the selected task phases. Refresh and try again.");
+            throw new ValidationException("A custom field does not belong to the selected task phases. Refresh and try again.");
         var normalized = new Dictionary<int, string>();
         foreach (var field in definitions.Values)
         {
             values.TryGetValue(field.Id, out var value);
             if (field.IsRequired && string.IsNullOrWhiteSpace(value))
-                throw new InvalidOperationException($"{field.FieldName} is required.");
+                throw new ValidationException($"{field.FieldName} is required.");
             if (!TryNormalize(field.DataType, value, out var stored))
-                throw new InvalidOperationException($"{field.FieldName} must contain a valid {Normalize(field.DataType)} value.");
+                throw new ValidationException($"{field.FieldName} must contain a valid {Normalize(field.DataType)} value.");
             normalized[field.Id] = stored;
         }
         return normalized;

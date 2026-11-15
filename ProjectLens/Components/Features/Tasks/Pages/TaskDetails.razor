@@ -12,6 +12,10 @@
 <NavigationLock ConfirmExternalNavigation="@HasPendingGridOperation" OnBeforeInternalNavigation="@OnBeforeInternalNavigation" />
 <div class="task-details-page wbs-frosted">
 <CascadingValue Value="@calendarHighlights" IsFixed="true">
+@if (!isPageLoading && taskReadError is not null)
+{
+    <UiFailureNotice Title="Task data unavailable" Message="@taskReadError" Busy="retryingTaskRead" OnRetry="RetryTaskReadAsync" />
+}
 @if (isPageLoading)
 {
     <WBSLoadingPage ShowSettings="@showSettingsDrawer" />

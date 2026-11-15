@@ -1359,8 +1359,17 @@
 
     protected override async Task OnInitializedAsync()
     {
-        sessionStorageKey = ProjectLens.Services.AtlasBrowserSession.StorageKey(
-            (await SessionAuthentication.GetAuthenticationStateAsync()).User);
+        try
+        {
+            sessionStorageKey = ProjectLens.Services.AtlasBrowserSession.StorageKey(
+                (await SessionAuthentication.GetAuthenticationStateAsync()).User);
+        }
+        catch (Exception ex)
+        {
+            Logger.LogWarning(ex, "Atlas session identity could not be loaded");
+            sessionLoaded = true;
+            sessionNotice = "Browser history is unavailable. Conversations remain while this page is open.";
+        }
         conversations.Add(activeConversation);
         try
         {
@@ -1403,7 +1412,7 @@
         }
         catch (Exception ex)
         {
-            Console.Error.WriteLine(ex);
+            Logger.LogWarning(ex, "Atlas connection status could not be loaded");
             githubLogin = null;
             githubConnectionError =
                 "We couldn't check your GitHub connection. Please try again.";
@@ -1527,6 +1536,8 @@
     {
         isBusy = true;
         var context = activeConversation.Context;
+        var checkpoint = context.CaptureCheckpoint();
+        var previousAccessStamp = context.AccessStamp;
 
         try
         {
@@ -1599,7 +1610,12 @@
         catch (Exception ex)
         {
             Logger.LogError(ex, "Atlas request failed for the active conversation");
-            response.Text = ex is UnauthorizedAccessException ? "This information is not available within your current access." : "Atlas could not complete this request. Please try again.";
+            context.RestoreCheckpoint(checkpoint);
+            context.AccessStamp = previousAccessStamp;
+            response.Text = UiFailure.Atlas(ex);
+            response.Sources.Clear();
+            response.AsOfDate = null;
+            response.ContextText = null;
             response.TaskCards = null;
             response.FollowUps.Clear();
             response.IsError = true;
@@ -1608,7 +1624,7 @@
         {
             response.IsPending = false;
             isBusy = false;
-            await SaveSessionAsync();
+            if (!disposed) await SaveSessionAsync();
             if (!disposed) await InvokeAsync(StateHasChanged);
         }
     }
@@ -1618,14 +1634,20 @@
         if (string.IsNullOrWhiteSpace(status))
             return;
 
-        _ = InvokeAsync(() =>
+        _ = UpdateLoadingStatusAsync(response, status);
+    }
+    private async Task UpdateLoadingStatusAsync(ChatMessage response, string status)
+    {
+        if (disposed) return;
+        try { await InvokeAsync(() =>
         {
             if (!disposed && response.IsPending)
             {
                 response.LoadingText = status;
                 StateHasChanged();
             }
-        });
+        }); }
+        catch (Exception ex) { Logger.LogDebug(ex, "Atlas status update was interrupted"); }
     }
 
     private string BuildConversationContext(ChatMessage currentResponse)

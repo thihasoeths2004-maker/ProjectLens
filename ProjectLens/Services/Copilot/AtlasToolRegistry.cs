@@ -38,7 +38,8 @@ internal static class AtlasToolRegistry
                     "Lists projects accessible to the signed-in user. Returns project IDs, " +
                     "names, planned start and end dates, and active status. " +
                     "Use this tool to resolve a project name to its exact project ID. " +
-                    "It does not return task records."
+                    "It does not return task records or identify personal project assignments. " +
+                    "For projects assigned to me, use get_staff_projects with the server-verified signed-in StaffId."
 
             }));
 
@@ -148,7 +149,8 @@ internal static class AtlasToolRegistry
                     "Lists projects assigned to a staff member who is a " +
                     "current member of the signed-in user's team. Returns " +
                     "project IDs, names, planned dates, and active status. " +
-                    "First call get_my_team_members to find the exact staff ID. " +
+                    "For me/my, use the server-verified signed-in StaffId directly without a roster lookup. " +
+                    "For a named teammate, first call get_my_team_members to find the exact staff ID. " +
                     "Only projects belonging to the signed-in user's team " +
                     "are returned."
             }));
@@ -169,8 +171,11 @@ internal static class AtlasToolRegistry
                     "to identify the assigned person, not InternalReviewerId. " +
                     "Returns project names, task names, assigned phases, " +
                     "dates, workload, statuses, and reviewer names. " +
-                    "Call get_my_team_members first to resolve the exact staff ID. " +
-                    "Returns the full TotalCount and a bounded page. Use skip=0, take=100 initially " +
+                    "For me/my, use the server-verified signed-in StaffId directly without a roster lookup. " +
+                    "For a named teammate, call get_my_team_members first to resolve the exact staff ID. " +
+                    "Returns complete ProjectSummaries, TotalOpenAssignedTasks and the ten NearestDeadlines across ALL assignments, plus a bounded task page. " +
+                    "For personal briefings, unfinished-work summaries, recorded hours or nearest deadlines, call once and use these aggregates; do not scan pages to calculate totals. " +
+                    "Use skip=0, take=10 initially " +
                     "or the requested smaller size; continue using NextOffset."
             }));
 

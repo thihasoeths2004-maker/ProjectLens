@@ -25,6 +25,10 @@
 <PageTitle>Create Task</PageTitle>
 <link rel="stylesheet" href="@Assets["css/holiday-liquid-glass.css"]" />
 
+@if (!canCreateTask && LoadError is not null)
+{
+    <UiFailureNotice Title="Task creation unavailable" Message="@LoadError" RetryLabel="Reload task form" OnRetry="() => Navigation.NavigateTo(Navigation.Uri, forceLoad: true)" />
+}
 @if (canCreateTask)
 {
     <div class="tc-shell">
@@ -459,6 +463,13 @@
             Navigation.NavigateTo("/access-denied");
             return false;
         }
+        catch (Exception ex)
+        {
+            Logger.LogWarning(ex, "Task creation permission could not be checked for {ProjectId}", ProjectId);
+            TaskError = UiFailure.Read(ex, "Task creation permissions");
+            if (!canCreateTask) LoadError = TaskError;
+            return false;
+        }
     }
 
     private void ResetPhaseExpansion()
@@ -727,11 +738,12 @@
             Navigation.NavigateTo("/access-denied");
         }
         catch (ArgumentException ex) { TaskError = ex.Message; }
-        catch (InvalidOperationException ex) { TaskError = ex.Message; }
+        catch (CustomFieldTypes.ValidationException ex) { TaskError = ex.Message; }
+        catch (WBSRowEditing.DuplicateTaskNameException ex) { TaskError = ex.Message; }
         catch (Exception ex)
         {
             Logger.LogError(ex, "Could not create task in project {ProjectId}", ProjectId);
-            TaskError = "The task could not be created. Please try again.";
+            TaskError = UiFailure.Save(ex, "task");
         }
         finally
         {

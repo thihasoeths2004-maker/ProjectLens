@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Components;
 using ProjectLens.Application.Interfaces.Services;
 using Radzen;
+using ProjectLens.Services;
 
 namespace ProjectLens.Components.Features.Tasks.Pages;
 
@@ -14,6 +15,7 @@ public partial class TaskDetails
 
     private void DenyTaskAccess()
     {
+        taskReadError = null; reloadTaskMetadata = false;
         taskAccessDenied = true;
         taskPermissions = TaskPermissionSet.None;
         CancelPendingFilterReload();
@@ -31,7 +33,17 @@ public partial class TaskDetails
 
     private async Task<bool> CheckTaskPermissionAsync(int targetProjectId, string permissionKey)
     {
-        var permissions = await TaskAuthorization.GetPermissionsAsync(targetProjectId);
+        TaskPermissionSet permissions;
+        try { permissions = await TaskAuthorization.GetPermissionsAsync(targetProjectId); }
+        catch (UnauthorizedAccessException) { if (targetProjectId == projectId) DenyTaskAccess(); return false; }
+        catch (Exception ex)
+        {
+            if (targetProjectId != projectId) return false;
+            BlockTaskWritesOnReadFailure(ex);
+            ExportLogger?.LogWarning(ex, "Task permissions could not be checked for {ProjectId}", targetProjectId);
+            NotifyTaskMessage(NotificationSeverity.Error, "Access check unavailable", UiFailure.Read(ex, "Task permissions"), 5000);
+            return false;
+        }
         // Discard permission results if the project changed while awaiting the database.
         if (targetProjectId != projectId) return false;
         taskPermissions = permissions;

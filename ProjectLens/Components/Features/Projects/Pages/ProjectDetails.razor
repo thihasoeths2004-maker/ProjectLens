@@ -12,11 +12,17 @@
 @inject ITaskAuthorization TaskAuthorization
 @inject NavigationManager Navigation
 @inject Radzen.DialogService DialogService
+@inject ILogger<ProjectDetails> Logger
+@inject NotificationService Notifications
 
 <PageTitle>@(project?.Name ?? "Project Details")</PageTitle>
 <link rel="stylesheet" href="@Assets["css/holiday-liquid-glass.css"]" />
 
-@if (project is null)
+@if (loadError is not null)
+{
+    <UiFailureNotice Title="Project unavailable" Message="@loadError" OnRetry="LoadProject" />
+}
+else if (project is null)
 {
     <div class="pd-shell">
         <div class="pd-skeleton hero"></div>
@@ -183,6 +189,7 @@ else
     [Parameter] public int Id { get; set; }
 
     private ProjectResponseDto? project;
+    private string? loadError;
     private bool canManageProject;
     private string activeTab = "overview";
     private int selectedPhaseId;
@@ -270,10 +277,12 @@ else
         ? (await TaskAuthorization.GetPermissionsAsync(projectId)).Create
         : tab.PermissionKey is null || await ProjectAuthorization.CanAsync(projectId, tab.PermissionKey);
 
-    protected override async Task OnParametersSetAsync()
+    protected override Task OnParametersSetAsync() => LoadProject();
+    private async Task LoadProject()
     {
         var version = ++loadVersion;
         var projectId = Id;
+        loadError = null;
         project = null;
         overviewSummary = null;
         activeTab = "overview";
@@ -283,6 +292,12 @@ else
         {
             await ProjectAuthorization.EnsureAsync(projectId, "projects.view");
             var loadedProject = await ProjectService.GetProjectByIdAsync(projectId);
+            if (version != loadVersion) return;
+            if (loadedProject is null)
+            {
+                loadError = "This project is no longer available. Return to Projects to choose another project.";
+                return;
+            }
             var sections = new HashSet<string>();
             foreach (var tab in Tabs.Where(tab => tab.PermissionKey is not null))
                 if (await CanAccessTabAsync(projectId, tab)) sections.Add(tab.PermissionKey!);
@@ -293,11 +308,25 @@ else
             project = loadedProject;
         }
         catch (UnauthorizedAccessException) { if (version == loadVersion) Navigation.NavigateTo("/access-denied"); }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Could not load project {ProjectId}", projectId);
+            if (version == loadVersion) loadError = UiFailure.Read(ex, "Project details");
+        }
     }
 
     private void Back() => Navigation.NavigateTo("/projects");
 
     private async Task ChangeTab(string key)
+    {
+        try { await ChangeTabCore(key); }
+        catch (Exception ex)
+        {
+            Logger.LogWarning(ex, "Project section could not open for {ProjectId}", Id);
+            Notifications.Notify(new NotificationMessage { Severity = NotificationSeverity.Error, Summary = "Project section unavailable", Detail = UiFailure.Read(ex, "Project section"), Style = "--pl-smoky-message: 1", Duration = 6000 });
+        }
+    }
+    private async Task ChangeTabCore(string key)
     {
         var tab = Tabs.FirstOrDefault(tab => tab.Key == key);
         if (tab is null) return;
@@ -327,9 +356,26 @@ else
         activeTab = key;
     }
 
-    private async Task RefreshProjectSummary() => project = await ProjectService.GetProjectByIdAsync(Id);
+    private async Task RefreshProjectSummary()
+    {
+        try { project = await ProjectService.GetProjectByIdAsync(Id); if (project is null) loadError = "This project is no longer available."; }
+        catch (Exception ex)
+        {
+            Logger.LogWarning(ex, "Project summary refresh failed for {ProjectId}", Id);
+            Notifications.Notify(new NotificationMessage { Severity = NotificationSeverity.Warning, Summary = "Summary could not refresh", Detail = "Reopen the project to load the latest summary. Check saved values before repeating your last change.", Style = "--pl-smoky-message: 1", Duration = 6000 });
+        }
+    }
 
     private async Task OpenPhaseConfig(int phaseId)
+    {
+        try { await OpenPhaseConfigCore(phaseId); }
+        catch (Exception ex)
+        {
+            Logger.LogWarning(ex, "Could not open phase configuration for {ProjectId}", Id);
+            Notifications.Notify(new NotificationMessage { Severity = NotificationSeverity.Error, Summary = "Phase configuration unavailable", Detail = UiFailure.Read(ex, "Phase configuration"), Style = "--pl-smoky-message: 1", Duration = 6000 });
+        }
+    }
+    private async Task OpenPhaseConfigCore(int phaseId)
     {
         if (!await ProjectAuthorization.CanAsync(Id, ProjectDetailPermissions.Phases) ||
             !await ProjectAuthorization.CanAsync(Id, "projects.edit")) return;

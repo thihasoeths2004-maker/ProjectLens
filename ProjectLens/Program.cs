@@ -33,9 +33,11 @@ var builder = WebApplication.CreateBuilder(args);
 builder.Services.AddRazorComponents()
    .AddInteractiveServerComponents(options =>
    {
-       options.DetailedErrors = true;
+       options.DetailedErrors = builder.Environment.IsDevelopment();
    });
 builder.Services.AddControllers();
+builder.Services.AddExceptionHandler<RequestExceptionHandler>();
+builder.Services.AddProblemDetails();
 builder.Services.AddAuthentication(
        CookieAuthenticationDefaults.AuthenticationScheme)
    .AddCookie(options =>
@@ -251,9 +253,9 @@ app.MapGet("/downloads/staff-import-template", async (
         "Staff_Import_Template.xlsx");
 });
 // Middleware
+app.UseExceptionHandler();
 if (!app.Environment.IsDevelopment())
 {
-    app.UseExceptionHandler("/Error", createScopeForErrors: true);
     app.UseHsts();
 }
 app.UseHttpsRedirection();

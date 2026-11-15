@@ -13,6 +13,7 @@
 @inject ILogger<PhaseConfiguration> Logger
 
 <div class="pcf" @ref="_root">
+    @if (_loadError is not null) { <UiFailureNotice Title="Phase configuration unavailable" Message="@_loadError" OnRetry="LoadData" /> }
 
     <!-- ========== HEADER ========== -->
     <header class="pcf-header reveal">
@@ -31,7 +32,7 @@
         </div>
 
         <div class="pcf-header__actions">
-            <button type="button" class="pcf-btn pcf-btn--primary" @onclick="OpenCreateDialog">
+            <button type="button" class="pcf-btn pcf-btn--primary" disabled="@(_loadError is not null)" @onclick="OpenCreateDialog">
                 <span class="material-icons">add</span>
                 New field
             </button>
@@ -216,10 +217,13 @@
             })
             .OrderBy(f => f.DisplayOrder);
 
+    private string? _loadError;
     protected override async Task OnParametersSetAsync() => await LoadData();
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
+        try
+        {
         if (firstRender)
         {
             _self = DotNetObjectReference.Create(this);
@@ -229,6 +233,9 @@
 
         if (_module is not null)
             await _module.InvokeVoidAsync("init", _root, _self);
+        }
+        catch (JSDisconnectedException) { }
+        catch (JSException ex) { Logger.LogDebug(ex, "Optional phase configuration controls could not initialize"); }
     }
 
     private static string IconFor(string dataType) => dataType.ToLower() switch
@@ -246,12 +253,17 @@
 
     private async Task LoadData()
     {
+        _loadError = null;
+        try
+        {
         var phase = await ProjectPhaseService.GetByIdAsync(ProjectPhaseId);
         PhaseName = phase?.Name ?? "";
 
         Fields = (await CustomFieldService.GetByProjectPhaseIdAsync(ProjectPhaseId))
             .OrderBy(x => x.DisplayOrder)
             .ToList();
+        }
+        catch (Exception ex) { Logger.LogWarning(ex, "Phase configuration could not load for {PhaseId}", ProjectPhaseId); _loadError = UiFailure.Read(ex, "Phase configuration"); Fields = []; }
     }
 
     /// <summary>Called from JS after a drag-and-drop reorder.</summary>
@@ -276,6 +288,16 @@
 
     private async Task OpenCreateDialog()
     {
+        try { await OpenCreateDialogCore(); }
+        catch (Exception ex) { ReportFieldError(ex); }
+    }
+    private void ReportFieldError(Exception ex)
+    {
+        Logger.LogWarning(ex, "Custom field editor failed for {PhaseId}", ProjectPhaseId);
+        NotificationService.Notify(new NotificationMessage { Severity = NotificationSeverity.Error, Summary = "Field editor unavailable", Detail = UiFailure.Read(ex, "Field editor"), Style = "--pl-smoky-message: 1", Duration = 5000 });
+    }
+    private async Task OpenCreateDialogCore()
+    {
         var dto = new ProjectPhaseCustomFieldSaveDto
         {
             ProjectPhaseId = ProjectPhaseId,
@@ -285,18 +307,22 @@
 
         var result = await DialogService.OpenAsync<ProjectPhaseCustomFieldForm>(
             "Add Custom Field",
-            new Dictionary<string, object?> { { "Model", dto } },
+            new Dictionary<string, object?> { { "Model", dto }, { "OnSave", new Func<ProjectPhaseCustomFieldSaveDto, Task>(async value => { await CustomFieldService.CreateAsync(value); }) } },
             FieldEditorOptions());
 
         if (result is ProjectPhaseCustomFieldSaveDto saved)
         {
-            await CustomFieldService.CreateAsync(saved);
             NotificationService.Notify(NotificationSeverity.Success, "Created", "Custom field created successfully.");
             await LoadData();
         }
     }
 
     private async Task EditField(int id)
+    {
+        try { await EditFieldCore(id); }
+        catch (Exception ex) { ReportFieldError(ex); }
+    }
+    private async Task EditFieldCore(int id)
     {
         var field = Fields.FirstOrDefault(x => x.Id == id);
 
@@ -328,12 +354,12 @@
             new Dictionary<string, object?>
             {
             { "Model", dto }
+            , { "OnSave", new Func<ProjectPhaseCustomFieldSaveDto, Task>(async value => { await CustomFieldService.UpdateAsync(value); }) }
             },
             FieldEditorOptions());
 
         if (result is ProjectPhaseCustomFieldSaveDto updated)
         {
-            await CustomFieldService.UpdateAsync(updated);
 
             NotificationService.Notify(
                 NotificationSeverity.Success,

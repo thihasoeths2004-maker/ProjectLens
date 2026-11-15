@@ -3,6 +3,7 @@
 
 @inject Radzen.DialogService DialogService
 @inject ProjectLens.Application.Services.ProjectNameValidationService NameValidation
+@inject ILogger<ProjectForm> Logger
 
 <div class="holiday-dialog-head mx-0">
     <div class="holiday-dialog-heading">
@@ -21,6 +22,7 @@
 <p class="holiday-help">Define the project schedule, assigned members and workflow phases.</p>
 
 <RadzenTemplateForm TItem="ProjectSaveRequestDto" Data="@Model" Submit="@OnSubmit">
+<fieldset disabled="@checkingName" style="border:0;padding:0;margin:0;min-width:0">
     <fieldset class="holiday-fields">
         <label for="project-name">Project name <span aria-hidden="true">*</span></label>
         <RadzenTextBox id="project-name" Name="ProjectName" @bind-Value="Model.Name"
@@ -125,9 +127,10 @@
     }
 
     <div class="holiday-dialog-actions">
-        <button type="button" class="holiday-button" @onclick="() => DialogService.Close(false)">Cancel</button>
-        <button type="submit" class="holiday-button primary" disabled="@checkingName"><RadzenIcon Icon="check" />@(checkingName ? "Checking name…" : "Save project")</button>
+        <button type="button" class="holiday-button" disabled="@checkingName" @onclick="() => DialogService.Close(false)">Cancel</button>
+        <button type="submit" class="holiday-button primary" disabled="@checkingName"><RadzenIcon Icon="check" />@(checkingName ? "Saving project…" : "Save project")</button>
     </div>
+</fieldset>
 </RadzenTemplateForm>
 
 @code {
@@ -159,6 +162,7 @@
     private string? validationMessage;
     private string? duplicateName;
     private bool checkingName;
+    [Parameter] public Func<ProjectSaveRequestDto, Task>? OnSave { get; set; }
 
     private bool RequiresActualStart => Model.Status is ProjectStatus.Active or ProjectStatus.Completed || Model.ActualEndDate.HasValue;
 
@@ -254,6 +258,7 @@
             return;
 
         checkingName = true;
+        var writing = false;
         try
         {
             if (!await NameValidation.IsAvailableAsync(projectDto))
@@ -262,15 +267,18 @@
                 return;
             }
             projectDto.IsActive = projectDto.Status is ProjectStatus.Active or ProjectStatus.OnHold;
+            if (OnSave is not null) { writing = true; await OnSave(projectDto); }
             DialogService.Close(projectDto);
         }
         catch (UnauthorizedAccessException)
         {
             validationMessage = "Your project access has changed. Close this dialog and refresh the page.";
         }
-        catch (Exception)
+        catch (ArgumentException ex) { validationMessage = ex.Message; }
+        catch (Exception ex)
         {
-            validationMessage = "Could not check the project name. Please try again.";
+            Logger.LogError(ex, "Project editor operation failed");
+            validationMessage = writing ? UiFailure.Save(ex, "project") : UiFailure.Read(ex, "Project name availability");
         }
         finally { checkingName = false; }
     }

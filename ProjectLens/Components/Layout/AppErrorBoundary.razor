@@ -1,0 +1,26 @@
+@inherits ErrorBoundary
+@inject ILogger<AppErrorBoundary> Logger
+@inject NavigationManager Navigation
+
+@if (CurrentException is null)
+{
+    @ChildContent
+}
+else
+{
+    <UiFailureNotice Title="This page could not continue" Message="Reload the page to continue. Check saved values before repeating your last action." RetryLabel="Reload page" OnRetry="Reload" />
+}
+
+@code {
+    private string? location;
+    protected override void OnParametersSet()
+    {
+        if (location != Navigation.Uri) { location = Navigation.Uri; if (CurrentException is not null) Recover(); }
+    }
+    protected override Task OnErrorAsync(Exception exception)
+    {
+        Logger.LogError(exception, "Unhandled page error at {Path}", Navigation.ToBaseRelativePath(Navigation.Uri).Split('?')[0]);
+        return Task.CompletedTask;
+    }
+    private void Reload() => Navigation.NavigateTo(Navigation.Uri, forceLoad: true);
+}
