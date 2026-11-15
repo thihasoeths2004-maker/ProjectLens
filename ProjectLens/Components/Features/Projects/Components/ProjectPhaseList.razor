@@ -1,8 +1,10 @@
 @using ProjectLens.Shared.DTOs
 @using ProjectLens.Shared.Constants
 @using ProjectLens.Domain.Enums
+@using ProjectLens.Domain.Entities
 @using ProjectLens.Application.Interfaces.Services
 @inject IProjectPhaseService PhaseService
+@inject IProjectAuthorization ProjectAuthorization
 @inject IProjectPhaseCustomFieldService CustomFieldService
 @inject Radzen.DialogService DialogService
 @inject ILogger<ProjectPhaseList> Logger
@@ -178,6 +180,7 @@
         errorMessage = null;
         try
         {
+            await ProjectAuthorization.EnsureAsync(projectId, ProjectDetailPermissions.Phases);
             var phases = await PhaseService.GetByProjectIdAsync(projectId);
             var definitions = new Dictionary<int, List<ProjectPhaseCustomFieldDto>>();
             foreach (var phase in phases)
@@ -206,7 +209,7 @@
 
     private async Task ConfigurePhase(int phaseId)
     {
-        if (!CanConfigure) return;
+        if (!CanConfigure || !await ProjectAuthorization.CanAsync(ProjectId, ProjectDetailPermissions.Phases)) return;
         var projectId = ProjectId;
         await OnConfigure.InvokeAsync(phaseId);
         if (projectId == ProjectId) await LoadPhases();
@@ -214,7 +217,7 @@
 
     private async Task DeletePhase(ProjectPhaseDto phase)
     {
-        if (!CanConfigure) return;
+        if (!CanConfigure || !await ProjectAuthorization.CanAsync(ProjectId, ProjectDetailPermissions.Phases)) return;
         var projectId = ProjectId;
         var result = await DialogService.OpenAsync<PhaseDeleteDialog>("Delete phase",
             new Dictionary<string, object?> { ["PhaseId"] = phase.Id, ["PhaseName"] = phase.Name },

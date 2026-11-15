@@ -1,6 +1,6 @@
 namespace ProjectLens.Application.Models;
 
-public sealed record StaffRegistrationRequest(string Name, string EmployeeId, string Nrc, string? CompanyEmail,
+public sealed record StaffRegistrationRequest(string Name, string EmployeeId, string? Nrc, string? CompanyEmail,
     DateTime? DateOfBirth, DateTime? JoinDate, int TeamId, int RoleId);
 
 public sealed record RegistrationValidationResult(bool IsValid, IReadOnlyList<string> Errors)
@@ -18,18 +18,18 @@ public sealed class StaffImportResult
     public int Invalid { get; init; }
 }
 
-public sealed record ExistingStaffRegistration(int Id, string Name, string EmployeeId, string Nrc,
-    string? CompanyEmail, DateTime DateOfBirth, DateTime JoinDate, int TeamId, int RoleId, bool IsInactive);
+public sealed record ExistingStaffRegistration(int Id, string Name, string EmployeeId, string? Nrc,
+    string? CompanyEmail, DateTime? DateOfBirth, DateTime JoinDate, int TeamId, int RoleId, bool IsInactive);
 
 public enum StaffMembershipStatus { Unassigned, Active, Inactive }
 
-public sealed record StaffDirectoryItem(int Id, string Name, string EmployeeId, string Nrc,
-    string? CompanyEmail, DateTime DateOfBirth, DateTime JoinDate, int DepartmentId, string DepartmentName, int? TeamId, string TeamName,
+public sealed record StaffDirectoryItem(int Id, string Name, string EmployeeId, string? Nrc,
+    string? CompanyEmail, DateTime? DateOfBirth, DateTime JoinDate, int DepartmentId, string DepartmentName, int? TeamId, string TeamName,
     int? RoleId, string Position, string? PhotoUrl, StaffMembershipStatus Status);
 
 public sealed record StaffReactivationRequest(int TeamId, int RoleId);
 
-public sealed record StaffUpdateRequest(string Name, string EmployeeId, string Nrc,
+public sealed record StaffUpdateRequest(string Name, string EmployeeId, string? Nrc,
     string? CompanyEmail, DateTime? DateOfBirth, DateTime? JoinDate, int TeamId, int RoleId,
     bool PreserveMembership = false);
 

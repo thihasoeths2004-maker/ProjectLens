@@ -1,4 +1,5 @@
 @page "/staff/register"
+@using System.Globalization
 
 @attribute [Authorize]
 
@@ -76,19 +77,41 @@
         <div class="register-card">
             @if (registerMode == "manual")
             {
-                <RadzenTemplateForm TItem="StaffViewModel" Data="@model" Submit="@OnSubmit" class="employee-form" id="manual-registration-panel" role="tabpanel" aria-labelledby="manual-registration-tab">
+                <RadzenTemplateForm @ref="registrationForm" TItem="StaffViewModel" Data="@model" Submit="@OnSubmit" class="employee-form" id="manual-registration-panel" role="tabpanel" aria-labelledby="manual-registration-tab">
                     <div class="form-section-heading">
                         <span class="section-icon" aria-hidden="true"><RadzenIcon Icon="badge" /></span>
-                        <div><h2>Personal details</h2><p>Enter the employee's legal and identification information.</p></div>
+                        <div><h2>Personal details</h2><p>Enter the employee's name, ID and contact information.</p></div>
                         <small><span aria-hidden="true">*</span> Required fields</small>
                     </div>
                     <div class="form-grid">
                         <div class="field full"><label for="Name">Full name <span aria-hidden="true">*</span></label><RadzenTextBox @bind-Value="model.Name" @bind-Value:after="RefreshProgress" Immediate="true" Name="Name" Placeholder="e.g. Aye Chan" /><RadzenRequiredValidator Component="Name" Text="Full name is required" /></div>
                         <div class="field"><label for="EmployeeId">Employee ID <span aria-hidden="true">*</span></label><RadzenTextBox @bind-Value="model.EmployeeId" @bind-Value:after="RefreshProgress" Immediate="true" Name="EmployeeId" Placeholder="e.g. EMP-007" /><RadzenRequiredValidator Component="EmployeeId" Text="Employee ID is required" /></div>
                         <div class="field"><label for="CompanyEmail">Company email</label><RadzenTextBox @bind-Value="model.CompanyEmail" @bind-Value:after="RefreshProgress" Immediate="true" Name="CompanyEmail" Placeholder="@("name@diracetechnology.com")" MaxLength="@CompanyEmailRules.MaximumLength" /><RadzenCustomValidator Component="CompanyEmail" Validator="@IsCompanyEmailValid" Text="@CompanyEmailRules.ValidationMessage" /></div>
-                        <div class="field"><label for="Nrc">NRC / National ID <span aria-hidden="true">*</span></label><RadzenTextBox @bind-Value="model.Nrc" @bind-Value:after="RefreshProgress" Immediate="true" Name="Nrc" Placeholder="12/ABC(N)123456" /><RadzenRequiredValidator Component="Nrc" Text="NRC is required" /></div>
-                        <div class="field"><label for="Dob">Date of birth <span aria-hidden="true">*</span></label><RadzenDatePicker @bind-Value="model.DateOfBirth" @bind-Value:after="RefreshProgress" Immediate="true" Name="Dob" ToggleAriaLabel="Open date of birth calendar" DateFormat="dd MMM yyyy" Max="@DateTime.Today" Placeholder="Select a date" /><RadzenRequiredValidator Component="Dob" Text="Date of birth is required" /></div>
-                        <div class="field"><label for="JoinDate">Join date <span aria-hidden="true">*</span></label><RadzenDatePicker @bind-Value="model.JoinDate" @bind-Value:after="RefreshProgress" Immediate="true" Name="JoinDate" ToggleAriaLabel="Open join date calendar" DateFormat="dd MMM yyyy" Placeholder="Select a date" /><RadzenRequiredValidator Component="JoinDate" Text="Join date is required" /></div>
+                        <div class="field join-date-field">
+                            <label for="staff-join-date">Join date <span aria-hidden="true">*</span></label>
+                            <div class="join-date-control" @onkeydown="OnJoinDateKeyDown">
+                                <RadzenTextBox @bind-Value="joinDateText" @bind-Value:after="CommitJoinDate" Name="JoinDate" id="staff-join-date"
+                                               @onblur="CommitJoinDate"
+                                               Placeholder="Select a date" AutoCompleteType="AutoCompleteType.Off"
+                                               aria-required="true" aria-invalid="@(joinDateTouched && !model.JoinDate.HasValue ? "true" : "false")"
+                                               aria-describedby="staff-join-date-required staff-join-date-format" />
+                                <button type="button" class="join-date-calendar-button" aria-label="Open join date calendar"
+                                        aria-haspopup="dialog" aria-controls="staff-join-date-calendar"
+                                        aria-expanded="@(joinDateCalendarOpen ? "true" : "false")" @onclick="ToggleJoinDateCalendar">
+                                    <RadzenIcon Icon="calendar_today" aria-hidden="true" />
+                                </button>
+                            </div>
+                            <RadzenRequiredValidator Component="JoinDate" Text="Join date is required." Popup="false" id="staff-join-date-required" />
+                            <RadzenCustomValidator Component="JoinDate" Validator="IsJoinDateFormatValid" Text="Enter a valid date, e.g. 14 Nov 2026." Popup="false" id="staff-join-date-format" />
+                            @if (joinDateCalendarOpen)
+                            {
+                                <button type="button" class="join-date-calendar-dismiss" tabindex="-1" aria-label="Close join date calendar" @onclick="CloseJoinDateCalendar"></button>
+                                <div id="staff-join-date-calendar" class="join-date-calendar" role="dialog" aria-label="Choose join date" @onkeydown="OnJoinDateCalendarKeyDown">
+                                    <RadzenDatePicker TValue="DateTime?" Value="model.JoinDate" ValueChanged="OnJoinDateSelected"
+                                                      Inline="true" Culture="CultureInfo.InvariantCulture" DateFormat="dd MMM yyyy" />
+                                </div>
+                            }
+                        </div>
                     </div>
 
                     <div class="section-divider"></div>
@@ -104,7 +127,7 @@
 
                     <footer class="form-actions">
                         <button type="button" class="holiday-button cancel-button" @onclick="GoBack">Cancel</button>
-                        <RadzenButton Text="Reset form" ButtonStyle="ButtonStyle.Light" Variant="Variant.Outlined" Click="@ResetForm" class="holiday-button register-action" />
+                        <button type="button" class="holiday-button reset-button" @onclick="ResetForm">Reset form</button>
                         <RadzenButton Text="@(isSaving ? "Saving..." : "Create employee")" Disabled="@isSaving" ButtonType="ButtonType.Submit" ButtonStyle="ButtonStyle.Primary" Icon="arrow_forward" IconPosition="IconPosition.Right" class="holiday-button primary register-action" />
                     </footer>
                 </RadzenTemplateForm>

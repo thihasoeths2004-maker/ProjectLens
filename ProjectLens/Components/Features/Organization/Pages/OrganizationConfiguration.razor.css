@@ -1,3 +1,4 @@
+.organization-page ::deep button:not(.rzi) { font-family: Inter, "Segoe UI", system-ui, sans-serif; }
 .organization-content { padding-bottom: 24px; }
 .organization-tabs { width: min(700px, 100%); }
 .organization-layout { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(320px, .85fr); gap: 18px; align-items: start; }
@@ -47,10 +48,29 @@ html:has(#radzen-theme-link[href*="-dark"]) .organization-row-actions .organizat
 .organization-editor-heading { justify-content: flex-start; align-items: flex-start; gap: 12px; }
 .organization-editor-icon { width: 44px; height: 44px; border-radius: 13px; }
 .organization-editor-heading p { margin: 5px 0 0; color: var(--hg-muted); font-size: 12px; line-height: 1.5; }
+.organization-editor ::deep .organization-save-button { font-size: 13px; font-weight: 650; letter-spacing: normal; text-transform: none; }
 .organization-form { display: flex; flex-direction: column; gap: 16px; padding-top: 20px; }
 .organization-form ::deep(.rz-form-field) { width: 100%; }
 .organization-form ::deep(.rz-form-field-label) { color: var(--hg-muted); }
 .organization-form ::deep(.rz-textbox), .organization-form ::deep(.rz-dropdown) { border-radius: 12px; }
+.organization-editor ::deep .rz-form-field:is(.organization-field-invalid, :has(.invalid), :has(.rz-messages-error:not([style*="display:none"]):not([style*="display: none"]))) :is(.rz-form-field-content, .rz-textbox, .rz-dropdown) {
+    border-color: var(--rz-danger, #b82738);
+    outline-color: var(--rz-danger, #b82738);
+    /* Keep validation visible while the field is hovered or focused. */
+    --rz-input-focus-outline: 1px solid var(--rz-danger, #b82738);
+}
+.organization-editor ::deep .rz-form-field-helper .rz-message,
+.organization-editor ::deep .organization-field-error {
+    position: static;
+    display: block;
+    margin: 6px 2px 0;
+    padding: 0;
+    color: var(--rz-danger, #b82738);
+    font-size: 12px;
+    line-height: 1.4;
+    white-space: normal;
+    overflow-wrap: anywhere;
+}
 .organization-form-note { display: flex; align-items: flex-start; gap: 8px; padding: 11px 12px; border: 1px solid color-mix(in srgb, var(--hg-amber) 25%, var(--hg-edge)); border-radius: 12px; color: var(--hg-muted); background: color-mix(in srgb, var(--hg-amber) 8%, transparent); font-size: 11px; line-height: 1.5; }
 .organization-form-note .rzi { flex-shrink: 0; color: var(--hg-amber); font-size: 17px; }
 .organization-form-actions { display: flex; justify-content: flex-end; gap: 8px; padding-top: 4px; }

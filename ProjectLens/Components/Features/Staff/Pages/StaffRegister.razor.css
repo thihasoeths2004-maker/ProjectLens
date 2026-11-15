@@ -260,6 +260,104 @@
     overflow-wrap: anywhere;
 }
 
+.join-date-field { position: relative; }
+.join-date-field:has(.join-date-calendar) { z-index: 100; }
+
+.join-date-control {
+    display: flex;
+    align-items: center;
+    min-height: 42px;
+    border: 1px solid var(--hg-edge);
+    border-radius: 12px;
+    background: var(--hg-control);
+    box-shadow: var(--hg-shadow);
+}
+
+.join-date-control:focus-within {
+    outline: 2px solid var(--hg-blue);
+    outline-offset: 2px;
+}
+
+.join-date-control:has(input[aria-invalid="true"]):not(:focus-within) {
+    border-color: var(--register-danger);
+}
+
+.join-date-control ::deep input.rz-textbox {
+    flex: 1;
+    min-width: 0;
+    width: 100%;
+    height: 100%;
+    min-height: 40px;
+    padding: 0 12px;
+    border: 0;
+    border-radius: 12px;
+    background: transparent;
+    color: var(--hg-ink);
+    box-shadow: none;
+    outline: none;
+    font-size: 14px;
+}
+
+.join-date-control ::deep input.rz-textbox:focus-within {
+    border: 0;
+    background: transparent;
+    outline: none;
+    box-shadow: none;
+}
+
+.join-date-calendar-button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    align-self: stretch;
+    flex: 0 0 42px;
+    padding: 0;
+    border: 0;
+    border-radius: 0 11px 11px 0;
+    background: transparent;
+    color: var(--hg-blue);
+}
+
+.join-date-calendar-button:hover {
+    background: color-mix(in srgb, var(--hg-blue) 8%, transparent);
+}
+
+.join-date-calendar-button ::deep .rzi {
+    font-size: 18px;
+}
+
+.join-date-field:has(input[aria-invalid="false"]) ::deep .rz-message {
+    display: none;
+}
+
+.join-date-calendar {
+    position: absolute;
+    z-index: 2;
+    top: calc(100% + 8px);
+    left: 0;
+    max-width: calc(100vw - 24px);
+    padding: 4px;
+    border: 1px solid var(--hg-edge);
+    border-radius: 10px;
+    background: var(--hg-surface);
+    box-shadow: 0 8px 24px rgba(20, 40, 65, .18);
+}
+
+.join-date-calendar-dismiss {
+    position: fixed;
+    z-index: 1;
+    inset: 0;
+    padding: 0;
+    border: 0;
+    background: transparent;
+}
+
+@media (pointer: coarse) {
+    .join-date-control { height: 44px; }
+    .join-date-control ::deep input.rz-textbox { font-size: 16px; }
+    .join-date-calendar-button { flex-basis: 44px; }
+}
+
 .form-actions,
 .import-actions {
     display: flex;
@@ -286,6 +384,21 @@
 
 .register-layout ::deep .register-action .rzi {
     color: inherit;
+}
+
+.register-page .form-actions .reset-button {
+    color: var(--hg-blue);
+    border-color: color-mix(in srgb, var(--hg-blue) 55%, var(--hg-edge));
+    background: color-mix(in srgb, var(--hg-blue) 9%, var(--hg-surface));
+}
+
+.register-page .form-actions .reset-button:hover {
+    background: color-mix(in srgb, var(--hg-blue) 16%, var(--hg-surface));
+}
+
+.register-page .form-actions .reset-button:focus-visible {
+    outline: 2px solid var(--hg-blue);
+    outline-offset: 2px;
 }
 
 .import-steps {

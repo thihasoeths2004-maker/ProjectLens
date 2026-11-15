@@ -26,17 +26,20 @@ public sealed class ProjectAuthorization(ICurrentUserService currentUser, IPermi
         if (!await CanAsync(projectId, "projects.view") && !await CanAsync(projectId, "tasks.view")) throw Denied();
     }
 
-    public async Task<int> EnsureTeamManagementAsync(int teamId, int? expectedStaffId = null, bool requireTeamGrant = false)
+    public async Task<int> EnsureTeamManagementAsync(int teamId, int? expectedStaffId = null, bool requireTeamGrant = false,
+        string permissionKey = "projects.edit")
     {
         var actorId = await ActorAsync();
         if (expectedStaffId.HasValue && actorId != expectedStaffId.Value) throw Denied();
         if (teamId <= 0) throw Denied();
         if (await permissions.IsAdministratorAsync(actorId)) return actorId;
-        if (requireTeamGrant && (!await permissions.HasTeamPermissionAsync(actorId, "projects.view", teamId) ||
-            !await permissions.HasTeamPermissionAsync(actorId, "projects.manage", teamId))) throw Denied();
-        if (await currentUser.GetTeamIdAsync() != teamId ||
-            !await permissions.HasPermissionAsync(actorId, "projects.view", teamId) ||
-            !await permissions.HasPermissionAsync(actorId, "projects.manage", teamId)) throw Denied();
+        if (await currentUser.GetTeamIdAsync() != teamId) throw Denied();
+        if (requireTeamGrant)
+        {
+            if (!await permissions.HasTeamPermissionAsync(actorId, permissionKey, teamId)) throw Denied();
+        }
+        else if (!await permissions.HasPermissionAsync(actorId, "projects.view", teamId) ||
+            !await permissions.HasPermissionAsync(actorId, permissionKey, teamId)) throw Denied();
         return actorId;
     }
 

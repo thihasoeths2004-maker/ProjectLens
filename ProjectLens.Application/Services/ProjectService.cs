@@ -77,7 +77,7 @@ namespace ProjectLens.Application.Services
     ProjectSaveRequestDto dto,
     int currentUserId)
         {
-            await _authorization.EnsureTeamManagementAsync(dto.TeamId, currentUserId, requireTeamGrant: true);
+            await _authorization.EnsureTeamManagementAsync(dto.TeamId, currentUserId, requireTeamGrant: true, permissionKey: "projects.create");
             ValidateProjectDates(dto);
 
             var project = new Project
@@ -157,7 +157,7 @@ namespace ProjectLens.Application.Services
             if (project == null)
                 throw new Exception("Project not found");
 
-            await _authorization.EnsureAsync(id, "projects.manage");
+            await _authorization.EnsureAsync(id, "projects.edit");
             await _authorization.EnsureTeamManagementAsync(project.TeamId, currentUserId);
             if (dto.TeamId != project.TeamId) throw new UnauthorizedAccessException("A project cannot be moved between teams through this form.");
             ValidateProjectDates(dto);

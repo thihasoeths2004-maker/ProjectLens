@@ -245,6 +245,8 @@
         if (user.Identity?.IsAuthenticated != true ||
             !int.TryParse(user.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value, out var staffId) || staffId <= 0) return;
         canViewProjects = await PermissionService.HasPermissionAsync(staffId, "projects.view");
+        if (!canViewProjects && int.TryParse(user.FindFirst("team_id")?.Value, out var teamId) && teamId > 0)
+            canViewProjects = await PermissionService.HasTeamPermissionAsync(staffId, "projects.create", teamId);
         canViewTasks = await PermissionService.HasPermissionAsync(staffId, "tasks.view");
         canViewExternalReviews = (await PermissionService.GetAccessibleProjectIdsAsync(staffId, "externalreviews.view")).Count > 0;
         canViewStaff = await PermissionService.HasPermissionAsync(staffId, "staff.view");

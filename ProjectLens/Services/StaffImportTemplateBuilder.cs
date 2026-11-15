@@ -44,6 +44,7 @@ public static class StaffImportTemplateBuilder
 
             ReplaceDefinedNames(workbook, positions.Count, departments.Count, teams.Count);
             ReplaceDataValidations(workbookPart, sheets);
+            UpdateInstructions(workbookPart, sheets);
 
             lookupPart.Worksheet.Save();
             workbook.Save();
@@ -136,14 +137,14 @@ public static class StaffImportTemplateBuilder
         var worksheet = importPart.Worksheet
             ?? throw new InvalidDataException($"The '{ImportSheetName}' worksheet has no content.");
 
-        EnsureCompanyEmailColumn(importPart, worksheet);
+        UpdateRegistrationColumns(workbookPart, importPart, worksheet);
         worksheet.Elements<DataValidations>().ToList().ForEach(x => x.Remove());
 
         var validations = new DataValidations { Count = 3 };
         validations.Append(
             CreateListValidation("C2:C200", "PositionList"),
-            CreateListValidation("F2:F200", "DepartmentList"),
-            CreateListValidation("G2:G200", "TeamList"));
+            CreateListValidation("D2:D200", "DepartmentList"),
+            CreateListValidation("E2:E200", "TeamList"));
 
         var pageMargins = worksheet.Elements<PageMargins>().FirstOrDefault();
         if (pageMargins is null)
@@ -158,10 +159,38 @@ public static class StaffImportTemplateBuilder
         worksheet.Save();
     }
 
-    private static void EnsureCompanyEmailColumn(WorksheetPart importPart, Worksheet worksheet)
+    private static void UpdateRegistrationColumns(WorkbookPart workbookPart, WorksheetPart importPart, Worksheet worksheet)
     {
+        var sheetData = worksheet.GetFirstChild<SheetData>()!;
+        var header = sheetData.Elements<Row>().First(row => row.RowIndex?.Value == 1);
+        // The embedded template still contains the legacy NRC and DOB columns.
+        if (CellText(workbookPart, header.Elements<Cell>().FirstOrDefault(cell => cell.CellReference?.Value == "D1")) == "NRC")
+        {
+            foreach (var row in sheetData.Elements<Row>())
+            {
+                foreach (var cell in row.Elements<Cell>().ToList())
+                {
+                    var reference = cell.CellReference!.Value!;
+                    var column = reference[0];
+                    if (column is 'D' or 'E') cell.Remove();
+                    else if (column >= 'F') cell.CellReference = $"{(char)(column - 2)}{row.RowIndex}";
+                }
+                row.Spans = new ListValue<StringValue> { InnerText = "1:7" };
+            }
+
+            foreach (var column in worksheet.GetFirstChild<Columns>()!.Elements<Column>().ToList())
+            {
+                if (column.Min!.Value is 4 or 5) column.Remove();
+                else if (column.Min.Value >= 6)
+                {
+                    column.Min = column.Min.Value - 2;
+                    column.Max = column.Max!.Value - 2;
+                }
+            }
+        }
+
         var dimension = worksheet.GetFirstChild<SheetDimension>();
-        if (dimension is not null) dimension.Reference = "A1:I200";
+        if (dimension is not null) dimension.Reference = "A1:G200";
 
         var columns = worksheet.GetFirstChild<Columns>();
         if (columns is null)
@@ -170,15 +199,13 @@ public static class StaffImportTemplateBuilder
             worksheet.InsertAt(columns, 0);
         }
 
-        if (!columns.Elements<Column>().Any(column => column.Min?.Value == 9 && column.Max?.Value == 9))
-            columns.Append(new Column { Min = 9, Max = 9, Width = 30, CustomWidth = true });
+        if (!columns.Elements<Column>().Any(column => column.Min?.Value == 7 && column.Max?.Value == 7))
+            columns.Append(new Column { Min = 7, Max = 7, Width = 38, CustomWidth = true });
 
-        var sheetData = worksheet.GetFirstChild<SheetData>();
-        var header = sheetData?.Elements<Row>().FirstOrDefault(row => row.RowIndex?.Value == 1);
-        if (header is not null && !header.Elements<Cell>().Any(cell => cell.CellReference?.Value == "I1"))
+        if (!header.Elements<Cell>().Any(cell => cell.CellReference?.Value == "G1"))
         {
-            var style = header.Elements<Cell>().FirstOrDefault(cell => cell.CellReference?.Value == "H1")?.StyleIndex;
-            var emailCell = CreateTextCell("I1", "CompanyEmail");
+            var style = header.Elements<Cell>().FirstOrDefault(cell => cell.CellReference?.Value == "F1")?.StyleIndex;
+            var emailCell = CreateTextCell("G1", "CompanyEmail");
             if (style is not null) emailCell.StyleIndex = style;
             header.Append(emailCell);
         }
@@ -187,9 +214,53 @@ public static class StaffImportTemplateBuilder
         {
             if (tablePart.Table is { } table)
             {
-                table.Reference = "A1:I200";
+                table.Reference = "A1:G200";
+                if (table.AutoFilter is not null) table.AutoFilter.Reference = table.Reference;
+                table.TableColumns = new TableColumns { Count = 7 };
+                var names = new[] { "Name", "EmployeeId", "Position", "Department", "Team", "JoinDate", "CompanyEmail" };
+                for (var index = 0; index < names.Length; index++)
+                    table.TableColumns.Append(new TableColumn { Id = (uint)index + 1, Name = names[index] });
                 table.Save();
             }
+        }
+    }
+
+    private static string CellText(WorkbookPart workbookPart, Cell? cell) =>
+        cell?.DataType?.Value == CellValues.SharedString
+            ? workbookPart.SharedStringTablePart!.SharedStringTable!.Elements<SharedStringItem>()
+                .ElementAt(int.Parse(cell.CellValue!.Text)).InnerText
+            : cell?.InlineString?.InnerText ?? cell?.CellValue?.Text ?? string.Empty;
+
+    private static void UpdateInstructions(WorkbookPart workbookPart, Sheets sheets)
+    {
+        var instructions = sheets.Elements<Sheet>().FirstOrDefault(sheet => sheet.Name?.Value == "Instructions");
+        if (instructions is null) return;
+        var part = (WorksheetPart)workbookPart.GetPartById(instructions.Id!.Value!);
+        var data = part.Worksheet!.GetFirstChild<SheetData>()!;
+        if (!data.Elements<Row>().Any(row => CellText(workbookPart, row.Elements<Cell>().FirstOrDefault()) == "NRC"))
+            return;
+        foreach (var row in data.Elements<Row>().Where(row => row.RowIndex?.Value is 7 or 8).ToList()) row.Remove();
+
+        foreach (var row in data.Elements<Row>().Where(row => row.RowIndex?.Value is >= 9 and <= 11))
+        {
+            row.RowIndex = row.RowIndex!.Value - 2;
+            foreach (var cell in row.Elements<Cell>())
+                cell.CellReference = $"{cell.CellReference!.Value![0]}{row.RowIndex}";
+        }
+        SetText("D9", "Employee's employment start date");
+        var emailRow = new Row { RowIndex = 10 };
+        emailRow.Append(CreateTextCell("A10", "CompanyEmail"), CreateTextCell("B10", "No"),
+            CreateTextCell("C10", "Company email address"), CreateTextCell("D10", "Optional. Use the employee's company mailbox."));
+        data.InsertBefore(emailRow, data.Elements<Row>().First(row => row.RowIndex?.Value == 13));
+        SetText("A13", "Replace the example row on the Staff Import sheet. Keep the header names unchanged. Existing EmployeeId values update changed rows. Omitted optional values preserve existing data.");
+        part.Worksheet.Save();
+
+        void SetText(string reference, string value)
+        {
+            var cell = data.Descendants<Cell>().First(cell => cell.CellReference?.Value == reference);
+            cell.DataType = CellValues.InlineString;
+            cell.CellValue = null;
+            cell.InlineString = new InlineString(new Text(value));
         }
     }
 

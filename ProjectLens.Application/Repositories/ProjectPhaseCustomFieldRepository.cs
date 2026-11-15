@@ -89,8 +89,9 @@ namespace ProjectLens.Application.Repositories
         {
             var actor = await _currentUser.GetUserIdAsync();
             if (actor is not > 0 || !await _currentUser.IsAuthenticatedAsync() ||
-                !await _permissions.HasProjectPermissionAsync(actor.Value, "projects.manage", projectId))
-                throw new UnauthorizedAccessException("Manage projects permission is required for this project's team.");
+                !await _permissions.HasProjectPermissionAsync(actor.Value, "projects.edit", projectId) ||
+                !await _permissions.HasProjectPermissionAsync(actor.Value, ProjectDetailPermissions.Phases, projectId))
+                throw new UnauthorizedAccessException("Phases and Edit permissions are required for this project.");
             return actor.Value;
         }
 

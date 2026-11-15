@@ -14,12 +14,12 @@ public sealed class ProjectNameValidationService(
         await using var db = await factory.CreateDbContextAsync();
         if (request.Id > 0)
         {
-            await authorization.EnsureAsync(request.Id, "projects.manage");
+            await authorization.EnsureAsync(request.Id, "projects.edit");
             if (!await db.Projects.AnyAsync(p => p.Id == request.Id && p.TeamId == request.TeamId))
                 throw new UnauthorizedAccessException("The project does not belong to this team.");
         }
         else
-            await authorization.EnsureTeamManagementAsync(request.TeamId, requireTeamGrant: true);
+            await authorization.EnsureTeamManagementAsync(request.TeamId, requireTeamGrant: true, permissionKey: "projects.create");
 
         if (string.IsNullOrWhiteSpace(request.Name)) return false;
         var names = await db.Projects.AsNoTracking()

@@ -85,10 +85,12 @@ public sealed class StaffRegistrationService(IStaffRegistrationRepository reposi
 
     private static bool HasChanges(ExistingStaffRegistration staff, StaffRegistrationRequest row) =>
         !string.Equals(staff.Name.Trim(), row.Name.Trim(), StringComparison.OrdinalIgnoreCase) ||
-        !string.Equals(staff.Nrc.Trim(), row.Nrc.Trim(), StringComparison.OrdinalIgnoreCase) ||
+        (!string.IsNullOrWhiteSpace(row.Nrc) &&
+         !string.Equals(staff.Nrc?.Trim(), row.Nrc.Trim(), StringComparison.OrdinalIgnoreCase)) ||
         (!string.IsNullOrWhiteSpace(row.CompanyEmail) &&
          !string.Equals(staff.CompanyEmail, CompanyEmailRules.Normalize(row.CompanyEmail), StringComparison.OrdinalIgnoreCase)) ||
-        staff.DateOfBirth.Date != row.DateOfBirth!.Value.Date || staff.JoinDate.Date != row.JoinDate!.Value.Date ||
+        (row.DateOfBirth.HasValue && staff.DateOfBirth?.Date != row.DateOfBirth.Value.Date) ||
+        staff.JoinDate.Date != row.JoinDate!.Value.Date ||
         staff.TeamId != row.TeamId || staff.RoleId != row.RoleId;
 
     private static string Normalize(string? value) => value?.Trim().ToUpperInvariant() ?? string.Empty;

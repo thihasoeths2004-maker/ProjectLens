@@ -24,7 +24,9 @@ public sealed partial class PermissionService(IDbContextFactory<ApplicationDbCon
     public async Task<IReadOnlyList<PermissionDefinitionDto>> GetPermissionsAsync(CancellationToken cancellationToken = default)
     {
         await using var db = await contextFactory.CreateDbContextAsync(cancellationToken);
-        return await db.Permissions.AsNoTracking().Where(x => x.Key != PermissionScope.ProjectAccess)
+        // Retired definitions can remain in existing databases; keep them out of configuration.
+        return await db.Permissions.AsNoTracking().Where(x => x.Key != PermissionScope.ProjectAccess && x.Key != "projects.manage" &&
+                x.Key != "projects.reports" && x.Key != "projects.settings" && x.Key != "projects.import" && x.Key != "projects.tasks")
             .OrderBy(x => x.Module).ThenBy(x => x.SortOrder).ThenBy(x => x.Name)
             .Select(x => new PermissionDefinitionDto(x.Id, x.Key, x.Name, x.Module, x.Description, x.SortOrder))
             .ToListAsync(cancellationToken);
@@ -163,7 +165,7 @@ public sealed partial class PermissionService(IDbContextFactory<ApplicationDbCon
         var today = ExternalReviewRules.IsProjectManagerPermission(key)
             ? ExternalReviewRules.Today((clock ?? TimeProvider.System).GetUtcNow()) : DateOnly.FromDateTime(DateTime.Today);
         var requiresTaskView = key.StartsWith("tasks.", StringComparison.Ordinal);
-        var requiresProjectView = key == "projects.manage";
+        var requiresProjectView = key is "projects.edit" or "projects.archive" || ProjectDetailPermissions.IsSection(key);
         var requiresReviewView = ExternalReviewRules.IsProjectManagerPermission(key);
         var features = EffectiveFeatureGrants(db);
         var legacy = db.Projects.AsNoTracking().Where(project =>
@@ -191,8 +193,9 @@ public sealed partial class PermissionService(IDbContextFactory<ApplicationDbCon
 
     private static void ValidateProjectFeature(string key)
     {
-        if (key is not ("projects.view" or "projects.manage" or "tasks.view" or "tasks.create" or "tasks.edit" or
-            "tasks.delete" or "tasks.export" or "tasks.progress.view") && !ExternalReviewRules.IsProjectManagerPermission(key))
+        if (key is not ("projects.view" or "projects.edit" or "projects.archive" or "tasks.view" or "tasks.create" or "tasks.edit" or
+            "tasks.delete" or "tasks.export" or "tasks.progress.view") && !ProjectDetailPermissions.IsSection(key) &&
+            !ExternalReviewRules.IsProjectManagerPermission(key))
             throw new ArgumentException("Unknown project feature permission.", nameof(key));
     }
 
