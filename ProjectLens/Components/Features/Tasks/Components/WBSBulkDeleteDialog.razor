@@ -1,0 +1,151 @@
+@using Microsoft.AspNetCore.Components.Web
+@using ProjectLens.Application.Interfaces.Services
+@using ProjectLens.Shared.DTOs
+@inject IWBSBulkDeleteService BulkDelete
+@inject DialogService DialogService
+@inject ILogger<WBSBulkDeleteDialog> Logger
+@implements IDisposable
+
+<form class="wbs-bulk-delete" @onsubmit="DeleteAsync" @onsubmit:preventDefault @onkeydown="OnKeyDown">
+    <p class="wbs-bulk-project"><strong>@Preview.ProjectName</strong></p>
+    <p>This permanently deletes all WBS tasks in this project across every page and phase, including tasks hidden by filters. The project and its configuration are kept.</p>
+    <dl class="wbs-bulk-counts">
+        <dt>Tasks</dt><dd>@Preview.Tasks.ToString("N0")</dd>
+        <dt>Task phase details</dt><dd>@Preview.PhaseDetails.ToString("N0")</dd>
+        <dt>Task custom values</dt><dd>@Preview.CustomValues.ToString("N0")</dd>
+        <dt>External reviews</dt><dd>@Preview.Reviews.ToString("N0")</dd>
+    </dl>
+    @if (!started)
+    {
+        <label for="wbs-bulk-confirmation">Type <strong>@Preview.ProjectName</strong> to confirm.</label>
+        <input id="wbs-bulk-confirmation" type="text" class="rz-textbox" autocomplete="off" spellcheck="false"
+               @bind="confirmation" @bind:event="oninput" />
+    }
+    else
+    {
+        <div class="wbs-bulk-progress">
+            <div class="wbs-bulk-status">
+                <span id="wbs-bulk-step" role="status">@status</span>
+                <span>@percent%</span>
+            </div>
+            <progress max="100" value="@percent" aria-labelledby="wbs-bulk-step"></progress>
+        </div>
+    }
+    @if (error != null)
+    {
+        <p class="pl-smoky-glass pl-glass-message wbs-bulk-error" role="alert">@error</p>
+    }
+    <div class="wbs-bulk-actions">
+        @if (!started)
+        {
+            <button type="button" class="pl-glass-button" @onclick="Close">Cancel</button>
+            <button type="submit" class="pl-glass-button pl-glass-button--danger" disabled="@(!CanSubmit)">Delete all WBS tasks</button>
+        }
+        else if (running)
+        {
+            <button type="button" class="pl-glass-button" disabled="@(canceling || finalizing)" @onclick="CancelAsync">Cancel deletion</button>
+        }
+        else
+        {
+            <button type="button" class="pl-glass-button" @onclick="Close">Close</button>
+        }
+    </div>
+</form>
+
+@code {
+    [Parameter, EditorRequired] public WBSBulkDeletePreview Preview { get; set; } = default!;
+    private string confirmation = "";
+    private string status = "Checking project permissions and records…";
+    private string? error;
+    private int percent;
+    private bool started;
+    private bool running;
+    private bool canceling;
+    private bool finalizing;
+    private bool committed;
+    private bool disposed;
+    private CancellationTokenSource? cancellation;
+    private bool CanSubmit => !started && Preview.Tasks > 0 &&
+        string.Equals(confirmation, Preview.ProjectName, StringComparison.Ordinal);
+
+    private async Task DeleteAsync()
+    {
+        if (!CanSubmit) return;
+        using var operation = new CancellationTokenSource();
+        cancellation = operation;
+        started = running = true;
+        try
+        {
+            await BulkDelete.DeleteAsync(Preview, confirmation, ReportAsync, TryBeginCommitAsync, operation.Token);
+            committed = true;
+            percent = 100;
+            status = "Deletion complete.";
+        }
+        catch (OperationCanceledException) when (canceling)
+        {
+            status = "Deletion canceled. No records were removed.";
+        }
+        catch (Exception ex) when (ex is UnauthorizedAccessException or InvalidOperationException)
+        {
+            status = finalizing ? "Deletion outcome unconfirmed." : "Deletion stopped.";
+            error = ex.Message;
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Bulk WBS deletion failed for project {ProjectId}", Preview.ProjectId);
+            status = "Deletion could not be completed.";
+            error = "Refresh WBS to check the current project data.";
+        }
+        finally
+        {
+            running = false;
+            cancellation = null;
+        }
+    }
+
+    private Task ReportAsync(WBSBulkDeleteProgress progress) => InvokeAsync(() =>
+    {
+        if (canceling || disposed) return;
+        percent = progress.Percent;
+        status = progress.Step switch
+        {
+            WBSBulkDeleteStep.Reviews => "Removing external reviews…",
+            WBSBulkDeleteStep.CustomValues => "Removing task custom values…",
+            WBSBulkDeleteStep.PhaseDetails => "Removing task phase details…",
+            WBSBulkDeleteStep.Tasks => "Removing unreferenced task records…",
+            WBSBulkDeleteStep.RecordingAudit => "Recording deletion in the audit log…",
+            _ => "Checking project permissions and records…"
+        };
+        StateHasChanged();
+    });
+
+    private async Task<bool> TryBeginCommitAsync()
+    {
+        var accepted = false;
+        await InvokeAsync(() =>
+        {
+            if (canceling || disposed) return;
+            accepted = finalizing = true;
+            status = "Finalizing deletion…";
+            StateHasChanged();
+        });
+        return accepted;
+    }
+
+    private async Task CancelAsync()
+    {
+        if (!running || canceling || finalizing || cancellation == null) return;
+        canceling = true;
+        status = "Rolling back…";
+        await cancellation.CancelAsync();
+    }
+
+    private void Close() { if (!running) DialogService.Close(committed); }
+    private void OnKeyDown(KeyboardEventArgs args) { if (args.Key == "Escape") Close(); }
+
+    public void Dispose()
+    {
+        disposed = true;
+        if (!canceling && !finalizing) cancellation?.Cancel();
+    }
+}

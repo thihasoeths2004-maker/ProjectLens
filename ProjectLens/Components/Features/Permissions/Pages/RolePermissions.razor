@@ -276,7 +276,7 @@ else
         catch (Exception ex)
         {
             error = "Permission data could not be loaded.";
-            NotificationService.Notify(NotificationSeverity.Error, "Permissions", ex.Message, 5000);
+            NotificationService.NotifyFrosted(NotificationSeverity.Error, "Permissions", ex.Message, 5000);
         }
         finally { isLoading = false; initialLoading = false; }
     }
@@ -388,12 +388,12 @@ else
             else
                 await ConfigurationService.SaveMembersAsync(selectedMemberIds.ToArray(), selectedProjectIds.ToArray(), selections);
             const string successMessage = "Permissions saved for the selected recipients and scope.";
-            NotificationService.Notify(NotificationSeverity.Success, "Permissions saved", successMessage, 4000);
+            NotificationService.NotifyFrosted(NotificationSeverity.Success, "Permissions saved", successMessage, 4000);
             await LoadSelection();
             if (error is null) message = successMessage;
         }
         catch (UnauthorizedAccessException ex) { error = ex.Message; }
-        catch (Exception ex) { error = "Permissions could not be saved."; NotificationService.Notify(NotificationSeverity.Error, "Permissions", ex.Message, 5000); }
+        catch (Exception ex) { error = "Permissions could not be saved."; NotificationService.NotifyFrosted(NotificationSeverity.Error, "Permissions", ex.Message, 5000); }
         finally { isSaving = false; }
     }
 

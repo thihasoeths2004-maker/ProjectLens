@@ -84,7 +84,9 @@ html:has(#radzen-theme-link[href*="material"]:not([href*="-dark"])) .profile-pag
     cursor: pointer;
     transition: background-color .12s ease;
 }
-.profile-page .profile-accordion-toggle:hover { background: var(--profile-tint); }
+.profile-page .profile-accordion-toggle:enabled:hover { background: var(--profile-tint); }
+.profile-page .profile-accordion-toggle:disabled { cursor: not-allowed; color: var(--profile-muted); }
+.profile-page .profile-accordion-toggle:disabled .profile-accordion-chevron { color: inherit; }
 .profile-page .profile-accordion-toggle[aria-expanded="true"] {
     border-radius: 16px 16px 0 0;
     background: var(--profile-tint);

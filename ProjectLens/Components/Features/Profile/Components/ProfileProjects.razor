@@ -1,7 +1,7 @@
 @inject IStaffProfileProjectsService ProjectsService
 @inject ILogger<ProfileProjects> Logger
 
-<ProfileAccordion Id="profile-projects" Title="My Projects" Icon="work_outline" Preview="@Preview" Expanded="@Expanded" Toggle="@Toggle">
+<ProfileAccordion Id="profile-projects" Title="My Projects" Icon="work_outline" Preview="@Preview" Disabled="@Disabled" Expanded="@Expanded" Toggle="@Toggle">
 <div class="profile-projects" aria-busy="@isLoading.ToString().ToLowerInvariant()">
     <p class="profile-project-message profile-panel-intro">Projects assigned to you, including upcoming and past assignments.</p>
 
@@ -76,6 +76,7 @@
 </ProfileAccordion>
 
 @code {
+    [Parameter] public bool Disabled { get; set; }
     [Parameter] public bool Expanded { get; set; }
     [Parameter] public EventCallback Toggle { get; set; }
     private string Preview => isLoading ? "Loading your projects…" : hasError ? "Could not load projects · Open to retry" :
@@ -109,7 +110,7 @@
     private static bool MatchesFilter(StaffProfileProject project, ProjectFilter filter) => filter == ProjectFilter.All ||
         (filter == ProjectFilter.Active ? project.IsActive : !project.IsActive);
 
-    protected override Task OnInitializedAsync() => LoadProjectsAsync();
+    protected override Task OnInitializedAsync() => Disabled ? Task.CompletedTask : LoadProjectsAsync();
 
     private async Task LoadProjectsAsync()
     {

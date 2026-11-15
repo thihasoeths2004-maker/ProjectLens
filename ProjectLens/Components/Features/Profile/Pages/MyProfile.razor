@@ -161,8 +161,8 @@
             <p class="profile-details-note"><span class="material-icons" aria-hidden="true">info_outline</span>Official staff and organization information is managed by your administrator. Contact them to request a correction.</p>
         </div>
         </ProfileAccordion>
-        <ProfileWorkSummary Expanded="@(expandedSection == "work")" Toggle="@(() => ToggleSection("work"))" />
-        <ProfileProjects Expanded="@(expandedSection == "projects")" Toggle="@(() => ToggleSection("projects"))" />
+        <ProfileWorkSummary Disabled="true" Expanded="@(expandedSection == "work")" Toggle="@(() => ToggleSection("work"))" />
+        <ProfileProjects Disabled="true" Expanded="@(expandedSection == "projects")" Toggle="@(() => ToggleSection("projects"))" />
         <ProfileSecurity Status="@SecurityStatus" Expanded="@(expandedSection == "security")" Toggle="@(() => ToggleSection("security"))"
                          FeedbackReceived="OpenSecurity" />
     }

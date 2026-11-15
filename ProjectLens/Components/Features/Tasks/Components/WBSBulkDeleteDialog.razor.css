@@ -1,0 +1,51 @@
+.wbs-bulk-delete {
+    display: grid;
+    gap: .85rem;
+}
+
+.wbs-bulk-delete p, .wbs-bulk-counts {
+    margin: 0;
+}
+
+.wbs-bulk-project {
+    font-size: 1.1rem;
+    overflow-wrap: anywhere;
+}
+
+.wbs-bulk-counts {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: .25rem 1rem;
+}
+
+.wbs-bulk-counts dt {
+    font-weight: 500;
+}
+
+.wbs-bulk-counts dd {
+    margin: 0;
+    text-align: end;
+    font-variant-numeric: tabular-nums;
+}
+
+.wbs-bulk-delete input, .wbs-bulk-progress progress {
+    width: 100%;
+}
+
+.wbs-bulk-status, .wbs-bulk-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .5rem;
+}
+
+.wbs-bulk-status {
+    justify-content: space-between;
+}
+
+.wbs-bulk-actions {
+    justify-content: flex-end;
+}
+
+.wbs-bulk-error {
+    padding: .65rem .85rem;
+}

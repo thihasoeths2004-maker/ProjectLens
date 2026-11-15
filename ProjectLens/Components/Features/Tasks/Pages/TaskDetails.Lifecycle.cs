@@ -20,8 +20,9 @@ public partial class TaskDetails
     ];
     private sealed record LifecycleChoice(string Value, string Text);
     private bool ShowProjectSelectionPrompt => projectId <= 0;
-    private string? WorkspaceMode => taskPermissions.ReadOnlyReason ?? (taskPermissions.PlanningOnly
-        ? "Inactive — planning only. Status, actual dates and actual hours are read-only." : null);
+    private string? WorkspaceMode => taskPermissions.ReadOnlyReason is string reason
+        ? CanShowBulkDelete ? $"{reason} Bulk deletion is available for this project." : reason
+        : taskPermissions.PlanningOnly ? "Inactive — planning only. Status, actual dates and actual hours are read-only." : null;
     private static TaskProjectLifecycleView ViewFor(ProjectResponseDto p) => p.IsArchived ? TaskProjectLifecycleView.Archived :
         TaskProjectLifecycleRules.Normalize(p.Status, p.IsActive) switch
         {

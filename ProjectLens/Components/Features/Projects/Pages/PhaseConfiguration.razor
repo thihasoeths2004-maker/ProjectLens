@@ -270,7 +270,7 @@
         // TODO: persist new order, e.g.
         // await CustomFieldService.UpdateOrderAsync(orderedIds);
 
-        NotificationService.Notify(NotificationSeverity.Success, "Reordered", "Field order updated.");
+        NotificationService.NotifyFrosted(NotificationSeverity.Success, "Reordered", "Field order updated.");
         await Task.CompletedTask;
     }
 
@@ -291,7 +291,7 @@
         if (result is ProjectPhaseCustomFieldSaveDto saved)
         {
             await CustomFieldService.CreateAsync(saved);
-            NotificationService.Notify(NotificationSeverity.Success, "Created", "Custom field created successfully.");
+            NotificationService.NotifyFrosted(NotificationSeverity.Success, "Created", "Custom field created successfully.");
             await LoadData();
         }
     }
@@ -302,7 +302,7 @@
 
         if (field is null)
         {
-            NotificationService.Notify(
+            NotificationService.NotifyFrosted(
                 NotificationSeverity.Error,
                 "Error",
                 "Custom field could not be found.");
@@ -335,7 +335,7 @@
         {
             await CustomFieldService.UpdateAsync(updated);
 
-            NotificationService.Notify(
+            NotificationService.NotifyFrosted(
                 NotificationSeverity.Success,
                 "Updated",
                 "Custom field updated successfully.");

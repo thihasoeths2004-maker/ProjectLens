@@ -1,18 +1,21 @@
 <section class="profile-accordion profile-glass" id="@Id" aria-labelledby="@(Id + "-title")">
     <h2 class="profile-accordion-heading" id="@(Id + "-title")">
-        <button type="button" class="profile-accordion-toggle" aria-expanded="@Expanded.ToString().ToLowerInvariant()"
+        <button type="button" class="profile-accordion-toggle" disabled="@Disabled" aria-expanded="@IsOpen.ToString().ToLowerInvariant()"
                 aria-controls="@(Id + "-panel")" @onclick="Toggle">
             <span class="material-icons profile-section-icon" aria-hidden="true">@Icon</span>
             <span class="profile-accordion-copy">
                 <span class="profile-accordion-title">@Title</span>
-                <span class="profile-accordion-preview">@Preview</span>
+                <span class="profile-accordion-preview">@(Disabled ? "Currently unavailable" : Preview)</span>
             </span>
-            <span class="material-icons profile-accordion-chevron" aria-hidden="true">@(Expanded ? "expand_less" : "expand_more")</span>
+            <span class="material-icons profile-accordion-chevron" aria-hidden="true">@(Disabled ? "lock_outline" : IsOpen ? "expand_less" : "expand_more")</span>
         </button>
     </h2>
     @* Keep the content mounted so filters, pagination, and unsaved native form fields survive collapsing. *@
-    <div class="profile-accordion-panel" id="@(Id + "-panel")" hidden="@(!Expanded)">
-        @ChildContent
+    <div class="profile-accordion-panel" id="@(Id + "-panel")" hidden="@(!IsOpen)">
+        @if (!Disabled)
+        {
+            @ChildContent
+        }
     </div>
 </section>
 
@@ -21,7 +24,10 @@
     [Parameter, EditorRequired] public string Title { get; set; } = "";
     [Parameter] public string Icon { get; set; } = "";
     [Parameter] public string Preview { get; set; } = "";
+    [Parameter] public bool Disabled { get; set; }
     [Parameter] public bool Expanded { get; set; }
     [Parameter] public EventCallback Toggle { get; set; }
     [Parameter] public RenderFragment? ChildContent { get; set; }
+
+    private bool IsOpen => !Disabled && Expanded;
 }

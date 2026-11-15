@@ -5,5 +5,6 @@ namespace ProjectLens.Shared.DTOs
     {
         public List<WBSPhaseDTO> Phases { get; set; } = new();
         public List<WBSGridRowDTO> Rows { get; set; } = new();
+        public bool HasTaskCustomValuesWhenGridEmpty { get; set; }
     }
 }

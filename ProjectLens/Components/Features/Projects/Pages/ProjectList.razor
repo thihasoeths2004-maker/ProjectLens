@@ -214,7 +214,7 @@ else
         catch (Exception ex)
         {
             Logger.LogWarning(ex, "Could not open project Excel import");
-            NotificationService.Notify(NotificationSeverity.Error, "Could not open Excel import", "Check your Copilot connection in Atlas and try again.");
+            NotificationService.NotifyFrosted(NotificationSeverity.Error, "Could not open Excel import", "Check your Copilot connection in Atlas and try again.");
         }
         finally { openingImport = false; }
     }
@@ -408,7 +408,7 @@ else
             try
             {
                 await ProjectService.CreateProjectAsync(dto, currentUserId);
-                NotificationService.Notify(
+                NotificationService.NotifyFrosted(
                     NotificationSeverity.Success,
                     "Created",
                     "Project created successfully.");
@@ -416,14 +416,14 @@ else
             }
             catch (ArgumentException ex)
             {
-                NotificationService.Notify(
+                NotificationService.NotifyFrosted(
                     NotificationSeverity.Warning,
                     "Project was not created",
                     ex.Message);
             }
             catch (Exception)
             {
-                NotificationService.Notify(
+                NotificationService.NotifyFrosted(
                     NotificationSeverity.Error,
                     "Project was not created",
                     "Please try again. If the problem continues, check the application logs.");
@@ -534,7 +534,7 @@ else
                     updated.Id,
                     updated,
                     currentUserId);
-                NotificationService.Notify(
+                NotificationService.NotifyFrosted(
                     NotificationSeverity.Success,
                     "Updated",
                     "Project updated.");
@@ -542,14 +542,14 @@ else
             }
             catch (ArgumentException ex)
             {
-                NotificationService.Notify(
+                NotificationService.NotifyFrosted(
                     NotificationSeverity.Warning,
                     "Project was not updated",
                     ex.Message);
             }
             catch (Exception)
             {
-                NotificationService.Notify(
+                NotificationService.NotifyFrosted(
                     NotificationSeverity.Error,
                     "Project was not updated",
                     "Please try again. If the problem continues, check the application logs.");

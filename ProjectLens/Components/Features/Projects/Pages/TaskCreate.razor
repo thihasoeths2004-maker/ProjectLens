@@ -686,12 +686,12 @@
         if (!string.IsNullOrEmpty(LoadError)) { TaskError = LoadError; return; }
         if (string.IsNullOrWhiteSpace(Model.Name))
         {
-            NotificationService.Notify(NotificationSeverity.Warning, "Task name required", "Please enter a task name.");
+            NotificationService.NotifyFrosted(NotificationSeverity.Warning, "Task name required", "Please enter a task name.");
             return;
         }
         if (!Model.Phases.Any())
         {
-            NotificationService.Notify(NotificationSeverity.Warning, "No phases", "This project does not have any configured phases.");
+            NotificationService.NotifyFrosted(NotificationSeverity.Warning, "No phases", "This project does not have any configured phases.");
             return;
         }
         if (!IncludedPhases.Any())
@@ -718,7 +718,7 @@
         try
         {
             await TaskPhaseEntryService.CreateAsync(Model);
-            NotificationService.Notify(NotificationSeverity.Success, "Task created", $"{Model.Name} was created successfully.");
+            NotificationService.NotifyFrosted(NotificationSeverity.Success, "Task created", $"{Model.Name} was created successfully.");
             Navigation.NavigateTo($"/projects/{ProjectId}");
         }
         catch (UnauthorizedAccessException)

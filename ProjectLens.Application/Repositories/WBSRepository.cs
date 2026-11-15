@@ -281,7 +281,12 @@ namespace ProjectLens.Application.Repositories
                 .Where(d => d.ProjectPhase.ProjectId == projectId)
                 .ToListAsync();
             if (taskDetails.Count == 0)
+            {
+                if (phases.Any(p => p.CustomColumns.Count > 0))
+                    gridData.HasTaskCustomValuesWhenGridEmpty = await context.TaskCustomValues
+                        .AnyAsync(v => v.CustomField.ProjectPhase.ProjectId == projectId);
                 return gridData;
+            }
 
             var reviewerIds = taskDetails.Select(d => d.InternalReviewerId).Distinct().ToList();
             var reviewers = await context.Staffs.AsNoTracking()

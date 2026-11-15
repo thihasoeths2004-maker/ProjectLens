@@ -249,6 +249,15 @@ html:has(#radzen-theme-link) .pl-smoky-glass.pl-glass-dialog.wi-import-dialog {
 .pl-smoky-glass.pl-glass-message:is(.danger, .holiday-import-feedback, .profile-photo-error) { color: var(--pl-glass-danger); }
 .pl-smoky-glass.pl-glass-message.profile-security-error strong { color: var(--feedback-accent); }
 
+.rz-notification-item-wrapper[style*="--pl-smoky-message"] {
+    --pl-glass-backdrop: blur(8px) saturate(110%);
+    --pl-glass-surface: linear-gradient(145deg, rgba(232, 237, 242, .94), rgba(203, 213, 223, .88));
+}
+
+html:has(#radzen-theme-link[href*="-dark"]) .rz-notification-item-wrapper[style*="--pl-smoky-message"] {
+    --pl-glass-surface: linear-gradient(145deg, rgba(74, 90, 109, .94), rgba(55, 71, 90, .92));
+}
+
 .rz-notification-item-wrapper[style*="--pl-smoky-message"] :is(.rz-notification-item, .rz-notification-content) {
     background: transparent;
     color: var(--pl-glass-ink);

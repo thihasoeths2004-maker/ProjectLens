@@ -108,6 +108,7 @@ builder.Services.AddScoped<ITaskDetailsRepository, TaskDetailsRepository>();
 builder.Services.AddScoped<ITaskDetailsService, TaskDetailsService>();
 builder.Services.AddScoped<IWBSRepository, WBSRepository>();
 builder.Services.AddScoped<IWBSService, WBSService>();
+builder.Services.AddScoped<IWBSBulkDeleteService, WBSBulkDeleteService>();
 builder.Services.AddScoped<IStaffRegistrationRepository,
    StaffRegistrationRepository>();
 builder.Services.AddScoped<IStaffDirectoryRepository, StaffDirectoryRepository>();

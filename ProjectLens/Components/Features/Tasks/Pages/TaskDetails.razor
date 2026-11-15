@@ -165,7 +165,7 @@
         </div>
     </RadzenColumn>
     <RadzenColumn Size="12" SizeLG="5">
-        <div class="phase-selector-alignment">
+        <div class="phase-selector-alignment wbs-phase-actions">
             <div class="project-selector phase-selector">
                 <span class="project-selector-icon" aria-hidden="true">
                     <RadzenIcon Icon="layers" />
@@ -188,6 +188,14 @@
                 class="project-selector-dropdown phase-selector-dropdown" />
                     
             </div>
+            @if (CanShowBulkDelete)
+            {
+                <button type="button" class="wbs-bulk-delete-button" disabled="@IsBulkDeleteDisabled"
+                        @onclick="OpenBulkDeleteAsync">
+                    <RadzenIcon Icon="delete_outline" aria-hidden="true" />
+                    <span>Delete all WBS tasks…</span>
+                </button>
+            }
         </div>
     </RadzenColumn>
 </RadzenRow>

@@ -8,7 +8,7 @@ public partial class TaskDetails
 {
     private WBSGridRowDTO? removingRow;
     private bool isReloadingAfterRemoval;
-    private bool IsRemovingRow => removingRow != null;
+    private bool IsRemovingRow => removingRow != null || isBulkDeleting;
     private bool HasPendingGridOperation => HasPendingEdit || IsRemovingRow || isLocatingTask;
 
     private async Task RemoveRow(WBSGridRowDTO row)

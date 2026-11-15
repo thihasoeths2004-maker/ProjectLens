@@ -115,14 +115,18 @@ public sealed class TaskAuthorization(ICurrentUserService currentUser, Permissio
         if (project == null || !TaskProjectLifecycleRules.CanMutate(project.Status, project.IsActive, project.ArchivedAtUtc.HasValue) ||
             !await permissions.HasProjectPermissionAsync(db, staffId.Value, "tasks.view", projectId))
             throw Denied();
-        var manageAll = await PermissionService.GetAdministratorStatusAsync(db, staffId.Value, default) == true ||
-            await db.TeamMembers.AsNoTracking().AnyAsync(m => m.StaffId == staffId.Value &&
-                m.IsCurrent && m.TeamId == project.TeamId && m.Role.Name == "Project Manager");
+        var manageAll = await CanManageProjectTasksAsync(db, staffId.Value, project.TeamId);
         return new(staffId.Value, manageAll,
             await permissions.HasProjectPermissionAsync(db, staffId.Value, "tasks.create", projectId),
             await permissions.HasProjectPermissionAsync(db, staffId.Value, "tasks.edit", projectId),
             await permissions.HasProjectPermissionAsync(db, staffId.Value, "tasks.delete", projectId));
     }
+
+    internal static async Task<bool> CanManageProjectTasksAsync(ApplicationDbContext db, int staffId, int teamId,
+        CancellationToken cancellationToken = default) =>
+        await PermissionService.GetAdministratorStatusAsync(db, staffId, cancellationToken) == true ||
+        await db.TeamMembers.AsNoTracking().AnyAsync(m => m.StaffId == staffId &&
+            m.IsCurrent && m.TeamId == teamId && m.Role.Name == "Project Manager", cancellationToken);
 
     public async Task<ProjectLens.Shared.DTOs.WBSRowAccessDTO> GetRowAccessAsync(int projectId, int taskId)
     {

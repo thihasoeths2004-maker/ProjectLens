@@ -154,6 +154,7 @@ namespace ProjectLens.Components.Features.Tasks.Pages
                 return;
             }
             if (!await CheckTaskPermissionAsync(projectId, "tasks.view")) return;
+            await LoadBulkDeleteAccessAsync(projectId);
             // Get total distinct task count for the project (for accurate paging UI)
             countMain = await IWBSService.GetDistinctTaskCountByProjectAsync(projectId);
 
@@ -267,6 +268,7 @@ namespace ProjectLens.Components.Features.Tasks.Pages
                 var taskList = gridData.Rows;
                 allWBSPhases = gridData.Phases;
                 countMain = taskList.Count;
+                hasTaskCustomValuesWhenGridEmpty = gridData.HasTaskCustomValuesWhenGridEmpty;
                 var availablePhaseIds = allWBSPhases.Select(p => p.PhaseId).ToHashSet();
                 PhaseSetting(selectedPhases.Where(availablePhaseIds.Contains).ToArray());
                 BuildPhaseColumns();
@@ -298,8 +300,8 @@ namespace ProjectLens.Components.Features.Tasks.Pages
             {
                 progressNeedsRefresh = true;
                 if (isReloadingAfterRemoval)
-                    NotifyTaskMessage(NotificationSeverity.Warning, "Task removed; refresh failed",
-                        "The task is no longer in this project. Refresh the grid to load the latest data.", 5000);
+                    NotifyTaskMessage(NotificationSeverity.Warning, "Deletion complete; refresh failed",
+                        "Refresh the grid to load the latest project data.", 5000);
                 else
                     NotifyTaskMessage(NotificationSeverity.Error, "Error loading WBS data!", ex.Message, 4000);
             }

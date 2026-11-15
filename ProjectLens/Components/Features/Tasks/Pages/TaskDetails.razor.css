@@ -439,6 +439,48 @@
 .task-details-page ::deep .wbs-workspace-selectors .project-selector { width: 100%; }
 .task-details-page ::deep .wbs-workspace-selectors .project-selector-dropdown { flex: 1; min-width: 0; max-width: none; }
 .task-details-page ::deep .wbs-workspace-selectors .phase-selector-label { white-space: nowrap; font-size: 13px; font-weight: 600; }
+.wbs-phase-actions {
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.wbs-phase-actions .phase-selector {
+    flex: 1 1 13rem;
+    min-inline-size: 0;
+}
+
+.wbs-bulk-delete-button {
+    --wbs-delete-ink: color-mix(in srgb, var(--rz-danger) 68%, var(--rz-text-color));
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    min-height: 42px;
+    max-inline-size: 100%;
+    margin-inline-start: auto;
+    padding: 6px 12px;
+    border: 1px solid color-mix(in srgb, var(--wbs-delete-ink) 32%, var(--rz-base-background-color));
+    border-radius: 14px;
+    background: color-mix(in srgb, var(--rz-danger) 8%, var(--rz-base-background-color));
+    color: var(--wbs-delete-ink);
+    font: inherit;
+    font-size: .875rem;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.wbs-bulk-delete-button ::deep .rzi { font-size: 20px; }
+.wbs-bulk-delete-button:hover:not(:disabled) {
+    background: color-mix(in srgb, var(--rz-danger) 14%, var(--rz-base-background-color));
+}
+.wbs-bulk-delete-button:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
+.wbs-bulk-delete-button:disabled { opacity: .55; cursor: default; }
+
+@media (max-width: 1023px) {
+    .wbs-phase-actions .phase-selector { flex-basis: 100%; }
+}
+
 .wbs-lifecycle-notice { padding: 10px 14px; border-radius: 12px; font-size: 13px; }
 .wbs-lifecycle-notice.pl-smoky-glass.pl-glass-message {
     --pl-glass-surface: color-mix(in srgb, var(--rz-info) 12%, var(--rz-base-background-color));

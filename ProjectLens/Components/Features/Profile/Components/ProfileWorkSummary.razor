@@ -1,7 +1,7 @@
 @inject IStaffProfileWorkSummaryService WorkService
 @inject ILogger<ProfileWorkSummary> Logger
 
-<ProfileAccordion Id="profile-work" Title="My Work Summary" Icon="insights" Preview="@Preview" Expanded="@Expanded" Toggle="@Toggle">
+<ProfileAccordion Id="profile-work" Title="My Work Summary" Icon="insights" Preview="@Preview" Disabled="@Disabled" Expanded="@Expanded" Toggle="@Toggle">
 <div class="profile-work" aria-busy="@isLoading.ToString().ToLowerInvariant()">
     <div class="profile-work-heading profile-panel-intro">
         <p>Your assigned phase work across active and inactive projects.</p>
@@ -72,6 +72,7 @@
 </ProfileAccordion>
 
 @code {
+    [Parameter] public bool Disabled { get; set; }
     [Parameter] public bool Expanded { get; set; }
     [Parameter] public EventCallback Toggle { get; set; }
     private string Preview => isLoading ? "Loading your work summary…" : hasError ? "Could not load work summary · Open to retry" :
@@ -80,7 +81,7 @@
     private bool isLoading = true;
     private bool hasError;
 
-    protected override Task OnInitializedAsync() => LoadSummaryAsync();
+    protected override Task OnInitializedAsync() => Disabled ? Task.CompletedTask : LoadSummaryAsync();
 
     private async Task LoadSummaryAsync()
     {
