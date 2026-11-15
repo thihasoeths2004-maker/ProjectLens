@@ -68,14 +68,17 @@ public partial class TaskDetails
     {
         if (mismatchedProject == null || BlockPendingEdit()) return;
         var taskQuery = DashboardTask is > 0 ? $"&task={DashboardTask}" : "";
+        if (DashboardPhase is > 0) taskQuery += $"&phase={DashboardPhase}";
+        if (!string.IsNullOrWhiteSpace(DashboardFocus)) taskQuery += $"&focus={Uri.EscapeDataString(DashboardFocus)}";
+        if (!string.IsNullOrWhiteSpace(AtlasFilter)) taskQuery += $"&atlas={Uri.EscapeDataString(AtlasFilter)}";
         NavigationManager?.NavigateTo($"/task-details?view={ViewFor(mismatchedProject)}&project={mismatchedProject.Id}{taskQuery}", forceLoad: true);
     }
 
     protected override void OnParametersSet()
     {
         base.OnParametersSet();
-        var route = $"{ProjectView}|{DashboardProject}|{DashboardTask}";
-        var selectionMatches = DashboardProject == projectId && DashboardTask == null &&
+        var route = $"{ProjectView}|{DashboardProject}|{DashboardTask}|{AtlasFilter}|{DashboardFocus}|{DashboardPhase}";
+        var selectionMatches = AtlasFilter == null && DashboardProject == projectId && DashboardTask == null &&
             string.Equals(ProjectView, lifecycleView.ToString(), StringComparison.OrdinalIgnoreCase);
         if (routeObserved && observedRoute != route && !selectionMatches && !BlockPendingEdit())
             NavigationManager?.NavigateTo(NavigationManager.Uri, forceLoad: true);

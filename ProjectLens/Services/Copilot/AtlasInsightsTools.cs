@@ -35,11 +35,17 @@ public sealed partial class AtlasInsightsTools(
         var id = await currentUser.GetUserIdAsync();
         if (!await currentUser.IsAuthenticatedAsync() || id is null or <= 0)
             throw new UnauthorizedAccessException("Sign in before querying Atlas.");
-        return id.Value;
+        return (await AtlasAccessScope.LoadAsync(factory, currentUser)).ActorId;
+    }
+    private async Task ProjectAccessAsync(int projectId, string permission)
+    {
+        var scope = await AtlasAccessScope.LoadAsync(factory, currentUser);
+        await scope.EnsureProjectAsync(factory, projectId);
+        await authorization.EnsureAsync(projectId, permission);
     }
     private async Task ProgressAccess(int projectId)
     {
-        await authorization.EnsureAsync(projectId, "tasks.view");
+        await ProjectAccessAsync(projectId, "tasks.view");
         await authorization.EnsureAsync(projectId, "tasks.progress.view");
     }
 
@@ -72,13 +78,14 @@ public sealed partial class AtlasInsightsTools(
         var matches = summary.Tasks.Where(t => AtlasMetrics.MatchesException(t, kind, today))
             .OrderBy(AtlasMetrics.SavedPlannedDelivery).ThenBy(t => t.TaskId).ToList();
         skip = Math.Max(0, skip); take = Math.Clamp(take, 1, 100);
+        if (matches.Count > 0 && skip >= matches.Count) skip = 0;
         var page = matches.Skip(skip).Take(take).ToList();
         await using var db = await factory.CreateDbContextAsync();
         var projectName = await db.Projects.Where(p => p.Id == projectId).Select(p => p.Name).SingleAsync();
         return Json(new { ProjectId = projectId, ProjectName = projectName, AsOfDate = Today, Kind = kind,
             TotalCount = matches.Count, Offset = skip, ReturnedCount = page.Count,
             NextOffset = skip + page.Count < matches.Count ? (int?)(skip + page.Count) : null,
-            HasMore = skip + page.Count < matches.Count, SourceUrl = await TaskSource(projectId),
+            HasMore = skip + page.Count < matches.Count, SourceUrl = AtlasTaskLink.Create(projectId, new AtlasTaskQuery { ExceptionKind = kind, SortBy = "plannedEnd" }),
             Tasks = page.Select(t => new { t.TaskId, t.TaskName, t.Status, t.IsDeadlineOverdue, t.HasManHourOverrun,
                 PlannedDeliveryDate = AtlasMetrics.SavedPlannedDelivery(t), t.ActualDeliveryDate, t.DeadlineComparisonDate,
                 t.UsesTodayForDeadline, t.Phases }),
@@ -87,7 +94,7 @@ public sealed partial class AtlasInsightsTools(
 
     internal async Task<string> GetProjectMembersAsync(int projectId, int skip, int take)
     {
-        await authorization.EnsureAsync(projectId, "projects.view");
+        await ProjectAccessAsync(projectId, "projects.view");
         var canReadTasks = await authorization.CanAsync(projectId, "tasks.view");
         await using var db = await factory.CreateDbContextAsync();
         var query = db.MemberAssignedProjects.AsNoTracking().Where(m => m.ProjectId == projectId &&
@@ -141,7 +148,7 @@ public sealed partial class AtlasInsightsTools(
 
     internal async Task<string> GetExternalReviewsAsync(int projectId, string start, string end, string search, int skip, int take)
     {
-        await authorization.EnsureAsync(projectId, ExternalReviewRules.View);
+        await ProjectAccessAsync(projectId, ExternalReviewRules.View);
         var from = Day(start); var to = Day(end); ValidateRange(from, to);
         skip = Math.Max(0, skip); take = Math.Clamp(take, 1, 100);
         var page = await reviews.GetPageAsync(new(new(projectId, from, to, Search: search ?? ""), false, skip, take));
@@ -155,7 +162,7 @@ public sealed partial class AtlasInsightsTools(
 
     internal async Task<string> GetReviewSummaryAsync(int projectId, string start, string end, string interval)
     {
-        await authorization.EnsureAsync(projectId, ExternalReviewRules.View);
+        await ProjectAccessAsync(projectId, ExternalReviewRules.View);
         var from = Day(start); var to = Day(end); ValidateRange(from, to);
         if (!Enum.TryParse<ExternalReviewInterval>(interval, true, out var unit) || !Enum.IsDefined(unit))
             throw new ArgumentException("Review interval must be Weekly or Monthly.");
@@ -173,7 +180,7 @@ public sealed partial class AtlasInsightsTools(
 
     internal async Task<string> GetProjectCalendarAsync(int projectId, string start, string end, decimal? manHours)
     {
-        await authorization.EnsureAsync(projectId, "tasks.view");
+        await ProjectAccessAsync(projectId, "tasks.view");
         var from = Day(start); var to = Day(end); ValidateRange(from, to);
         if (to.DayNumber - from.DayNumber > 366) throw new ArgumentException("Calendar queries support up to one year.");
         if (manHours is < 0 or > 100000) throw new ArgumentException("Enter hours between 0 and 100,000.");
@@ -202,7 +209,7 @@ public sealed partial class AtlasInsightsTools(
     internal async Task<string> GetHistoryAsync(int projectId, string category, string action,
         string? start, string? end, int? actorId, int skip, int take)
     {
-        await authorization.EnsureAsync(projectId, "projects.view");
+        await ProjectAccessAsync(projectId, "projects.view");
         if (category.Equals("archive", StringComparison.OrdinalIgnoreCase)) category = "Lifecycle";
         if (!Enum.TryParse<AuditHistoryCategory>(category, true, out var section) || !Enum.IsDefined(section))
             throw new ArgumentException("History category must be All, Timeline, Status, Name, Members, Phases, or Lifecycle.");
@@ -245,14 +252,13 @@ public sealed partial class AtlasInsightsTools(
             .Concat(relatedIds.Values.Where(id => id.HasValue).Select(id => id!.Value)));
         return Json(new { ProjectId = projectId, AsOfDate = Today, TotalCount = count, Offset = skip, ReturnedCount = logs.Count,
             NextOffset = skip + logs.Count < count ? (int?)(skip + logs.Count) : null, SourceUrl = Source(projectId),
-            Events = logs.Select(a => new { a.Id, a.EntityName, a.Action,
-                a.ChangedByStaffId,
+            Events = logs.Select(a => new { Record = a.EntityName switch { "Tasks" => "Task", "TaskDetail" => "Task phase", "Project" => "Project", "MemberAssignedProject" => "Project assignment", "ProjectPhase" => "Project phase", _ => "Project record" }, a.Action,
                 Actor = a.ChangedByStaffId.HasValue ? names.GetValueOrDefault(a.ChangedByStaffId.Value, "Unknown staff") : "Unknown user",
                 RelatedMember = a.EntityName == nameof(MemberAssignedProject)
                     ? assignmentNames.GetValueOrDefault(a.EntityId ?? 0)
                         ?? (relatedIds[a.Id] is int memberId ? names.GetValueOrDefault(memberId) : null) : null,
                 At = new DateTimeOffset(DateTime.SpecifyKind(a.ChangedAt, DateTimeKind.Utc)).ToOffset(TimeSpan.FromHours(6.5)),
-                a.ChangesJson, a.Reason }), Note = "Recorded changes are evidence of what changed, not proof of a delay's cause." });
+                Changes = AtlasDisclosurePolicy.AuditChanges(a.ChangesJson), Reason = AtlasDisclosurePolicy.Display(a.Reason) }), Note = "Recorded changes are evidence of what changed, not proof of a delay's cause." });
     }
 
     private static int? RelatedStaffId(AuditLog log)

@@ -15,7 +15,7 @@ public partial class HolidayList
     [Inject] public NotificationService NotificationService { get; set; } = default!;
     private List<HolidayEntry> entries = [];
     private RadzenDataGrid<HolidayEntry>? grid;
-    private bool loading, importView, importInitialized, editorOpen, deletingBusy;
+    private bool loading, importView, importInitialized, editorOpen, deletingBusy, batchOpen;
     private bool startupReady;
     private bool initialLoadReady;
     private HolidayEntry? editing, deleting;
@@ -85,7 +85,8 @@ public partial class HolidayList
         catch (Exception ex) { Logger.LogError(ex, "Could not load holidays"); error = "Holidays could not be loaded. Use Refresh to try again."; }
         finally { loading = false; RefreshYearOptions(); RefreshFiltered(); }
     }
-    private void Add() { editing = null; editorOpen = true; }
+    private void Add() => batchOpen = true;
+    private void CloseBatch() => batchOpen = false;
     private void Edit(HolidayEntry row) { editing = row; editorOpen = true; }
     private void CloseEditor() => editorOpen = false;
     private async Task Saved(HolidayEntry row)
@@ -115,6 +116,20 @@ public partial class HolidayList
             Style = "--pl-smoky-message: 1"
         });
         await Load();
+    }
+    private async Task BatchSaved(HolidayImportResult result)
+    {
+        batchOpen = false; message = null;
+        NotificationService.Notify(new NotificationMessage
+        {
+            Severity = NotificationSeverity.Success,
+            Summary = "Holidays saved",
+            Detail = $"{result.Created} dates added" + (result.Skipped > 0 ? $" · {result.Skipped} existing dates kept." : "."),
+            Duration = 6000,
+            Style = "--pl-smoky-message: 1"
+        });
+        year = 0; search = ""; filter = "all"; importView = false;
+        await Load(); await ResetPaging();
     }
     private void ConfirmDelete(HolidayEntry row) { deleting = row; deleteError = null; }
     private void CloseDelete() { if (!deletingBusy) deleting = null; }

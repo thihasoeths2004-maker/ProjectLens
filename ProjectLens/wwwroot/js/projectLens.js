@@ -5,6 +5,14 @@
 
 
 window.projectLensUi = {
+    revealWbsImportFeedback: function (feedback) {
+        if (!feedback?.isConnected || !feedback.classList.contains("wi-notice")) return;
+        const body = feedback.closest(".wi-body");
+        if (!body) return;
+        const top = body.scrollTop + feedback.getBoundingClientRect().top - body.getBoundingClientRect().top - 8;
+        body.scrollTo({ top: Math.max(0, top), behavior: "instant" });
+        feedback.focus({ preventScroll: true });
+    },
     focusWbsTaskProfileButton: async function (gridId, projectId, taskId) {
         if (!Number.isInteger(projectId) || !Number.isInteger(taskId)) return;
         const deadline = Date.now() + 1000;

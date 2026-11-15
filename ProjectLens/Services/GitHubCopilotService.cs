@@ -112,6 +112,15 @@ public class GitHubCopilotService(
         if (projectId.HasValue)
             await _toolHandlers.EnsureProjectAccessAsync(projectId.Value);
 
+        var stamp = await _toolHandlers.GetAtlasAccessStampAsync();
+        if (context is not null && context.AccessStamp != stamp)
+        {
+            context.RestoreCheckpoint(new(null, [], null, null, null, null));
+            context.AccessStamp = stamp;
+            var historyEnd = prompt.LastIndexOf("</conversation_history>", StringComparison.Ordinal);
+            if (historyEnd >= 0) prompt = prompt[(historyEnd + "</conversation_history>".Length)..];
+        }
+        if (AtlasDisclosurePolicy.RestrictedRequest(prompt)) return AtlasDisclosurePolicy.SafeReply;
         var accessToken = await _connectionService.GetValidAccessTokenAsync(staffId);
         var elapsed = Stopwatch.StartNew();
         var toolCalls = 0;
@@ -130,6 +139,7 @@ public class GitHubCopilotService(
             new SessionConfig
             {
                 Model = "gpt-5",
+                SystemMessage = new SystemMessageConfig { Mode = SystemMessageMode.Append, Content = AtlasDisclosurePolicy.SystemRules },
                 GitHubToken = accessToken,
                 AvailableTools = [],
                 Tools = AtlasToolRegistry.Create(_toolHandlers, _insightsTools, context)
@@ -177,8 +187,8 @@ public class GitHubCopilotService(
                 TimeSpan.FromSeconds(120));
 
             logger?.LogInformation("Atlas answer finished in {ElapsedMs} ms with {ToolCalls} tool calls. Last tool: {LastTool}", elapsed.ElapsedMilliseconds, toolCalls, lastTool);
-            return response?.Data?.Content
-                    ?? "Copilot did not return a response. Please try again.";
+            return AtlasDisclosurePolicy.Protect(response?.Data?.Content
+                    ?? "Copilot did not return a response. Please try again.");
         }
         catch (TimeoutException ex)
         {

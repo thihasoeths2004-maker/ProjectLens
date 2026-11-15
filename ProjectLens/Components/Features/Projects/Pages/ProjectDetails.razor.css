@@ -443,6 +443,12 @@
     animation: pd-in .16s ease-out both;
 }
 
+/* A transform animation would constrain the calendar's fixed full-view surface. */
+.pd-panel--calendar {
+    animation: none;
+    padding: 10px;
+}
+
 @keyframes pd-in {
     from {
         opacity: 0;

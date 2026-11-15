@@ -1,0 +1,57 @@
+@using ProjectLens.Services.WbsImport
+
+<div class="wi-issues">
+    <p class="wi-issues-intro">These notes do not block import. Expand a group to see the task, phase and Excel cell. Check the source values or edit the preview if you wish.</p>
+    @foreach (var group in groups.Skip(groupPage * PageSize).Take(PageSize))
+    {
+        var rowPage = rowPages.GetValueOrDefault(group);
+        <details class="wi-issue-group" @key="group">
+            <summary><strong>@group.Field · @group.Items.Count affected rows</strong><span>@group.Context</span><span>@group.Message</span></summary>
+            @foreach (var issue in group.Items.Skip(rowPage * RowPageSize).Take(RowPageSize))
+            {
+                <div class="wi-issue-row">
+                    <div><strong>@(issue.Row?.Name ?? "Import settings")</strong><small>@issue.Location</small></div>
+                    @if (CanReview && issue.Row is not null && OnReview.HasDelegate)
+                    { <button type="button" class="holiday-button" @onclick="() => OnReview.InvokeAsync(issue)">@ReviewLabel</button> }
+                </div>
+            }
+            @if (group.Items.Count > RowPageSize)
+            {
+                <nav class="wi-issue-pages" aria-label="Affected rows">
+                    <button type="button" class="holiday-button" disabled="@(rowPage == 0)" @onclick="() => rowPages[group] = rowPage - 1">Previous rows</button>
+                    <span>@(rowPage * RowPageSize + 1)–@Math.Min((rowPage + 1) * RowPageSize, group.Items.Count) of @group.Items.Count</span>
+                    <button type="button" class="holiday-button" disabled="@((rowPage + 1) * RowPageSize >= group.Items.Count)" @onclick="() => rowPages[group] = rowPage + 1">Next rows</button>
+                </nav>
+            }
+        </details>
+    }
+    @if (groups.Count > PageSize)
+    {
+        <nav class="wi-issue-pages" aria-label="Issue groups">
+            <button type="button" class="holiday-button" disabled="@(groupPage == 0)" @onclick="() => groupPage--">Previous groups</button>
+            <span>Groups @(groupPage * PageSize + 1)–@Math.Min((groupPage + 1) * PageSize, groups.Count) of @groups.Count</span>
+            <button type="button" class="holiday-button" disabled="@((groupPage + 1) * PageSize >= groups.Count)" @onclick="() => groupPage++">Next groups</button>
+        </nav>
+    }
+</div>
+
+@code {
+    [Parameter, EditorRequired] public IReadOnlyList<ImportReadIssue> Issues { get; set; } = [];
+    [Parameter] public EventCallback<ImportReadIssue> OnReview { get; set; }
+    [Parameter] public bool CanReview { get; set; }
+    [Parameter] public string ReviewLabel { get; set; } = "Edit row";
+    private const int PageSize = 5, RowPageSize = 10;
+    private int groupPage;
+    private IReadOnlyList<ImportReadIssue>? previous;
+    private List<IssueGroup> groups = [];
+    private readonly Dictionary<IssueGroup, int> rowPages = [];
+    protected override void OnParametersSet()
+    {
+        if (ReferenceEquals(previous, Issues)) return;
+        previous = Issues; groupPage = 0; rowPages.Clear();
+        groups = Issues.GroupBy(i => (Context: i.Row is null ? "Import settings" :
+            $"{i.Row.SourceSheet?.File ?? i.Row.Source.Split(" / ")[0]} / {i.Row.SourceSheet?.Sheet ?? "Worksheet"} · {i.Row.Phase}", i.Field, i.Message))
+            .Select(g => new IssueGroup(g.Key.Context, g.Key.Field, g.Key.Message, g.ToList())).ToList();
+    }
+    private sealed record IssueGroup(string Context, string Field, string Message, List<ImportReadIssue> Items);
+}

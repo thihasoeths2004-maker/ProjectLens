@@ -139,6 +139,6 @@
         ProfileAssignmentStatus.Ended => "Ended",
         _ => "Dates not recorded"
     };
-    private static string DateLabel(DateOnly date) => date == default ? "Not recorded" : date.ToString("dd MMM yyyy", System.Globalization.CultureInfo.InvariantCulture);
+    private static string DateLabel(DateOnly? date) => date is null || date == default(DateOnly) ? "Not recorded" : date.Value.ToString("dd MMM yyyy", System.Globalization.CultureInfo.InvariantCulture);
     private static string DisplayName(string? name) => string.IsNullOrWhiteSpace(name) ? "Unnamed project" : name;
 }

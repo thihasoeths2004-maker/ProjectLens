@@ -35,6 +35,14 @@
 }
 @if (!isPageLoading && taskPermissions.View)
 {
+@if (DashboardStatusContext is string statusContext)
+{
+    <div class="wbs-atlas-filter" role="status">@statusContext</div>
+}
+@if (HasAtlasFilter)
+{
+    <div class="wbs-atlas-filter" role="status"><span>@(atlasFilterError ?? $"Atlas filters applied · {count:N0} matching tasks. Additional grid filters can narrow these results.")</span><button type="button" class="pl-glass-button" @onclick="ClearAtlasFilter">Clear Atlas filters</button></div>
+}
 <div class="wbs-toolbar-shell">
 <div class="wbs-header">
 <div class="wbs-bar">

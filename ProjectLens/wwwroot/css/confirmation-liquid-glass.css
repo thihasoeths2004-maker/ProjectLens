@@ -220,6 +220,25 @@ html:has(#radzen-theme-link) .pl-smoky-glass.pl-glass-dialog.rz-popup.wbs-progre
 .pl-smoky-glass.pl-glass-dialog .profile-full-photo { background: rgba(128, 146, 166, .1); }
 .pl-smoky-glass.pl-glass-dialog :is(.holiday-icon-button, .profile-viewer-close, .wbs-status-help-close) { min-width: 44px; }
 
+/* WBS import keeps the smoky rim while its working area stays light and clear. */
+.pl-smoky-glass.pl-glass-dialog.wi-import-dialog,
+html:has(#radzen-theme-link) .pl-smoky-glass.pl-glass-dialog.wi-import-dialog {
+    --pl-confirm-top: #fbfcfd;
+    --pl-confirm-bottom: #f0f4f6;
+    --pl-confirm-control-top: #ffffff;
+    --pl-confirm-control-bottom: #f4f7f9;
+    --pl-confirm-control-line: #d6e0e6;
+    --pl-glass-ink: #223b4b;
+    --pl-glass-muted: #5c7180;
+    --pl-glass-line: rgba(255,255,255,.9);
+    --hg-ink: #223b4b;
+    --hg-muted: #5c7180;
+    --hg-surface: #fff;
+    --hg-wash: #f5f8fa;
+    --hg-edge: #d6e0e6;
+    color-scheme: light;
+}
+
 /* Preserve severity and existing inline/toast behavior; only change surfaces. */
 .pl-smoky-glass.pl-glass-message { border-radius: 18px; }
 .pl-smoky-glass.pl-glass-message:is(.profile-project-message, .profile-work-message) { padding: 16px; }

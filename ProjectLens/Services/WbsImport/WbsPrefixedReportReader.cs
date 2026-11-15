@@ -18,7 +18,7 @@ internal static class WbsPrefixedReportReader
         {
             var owner = owners[index];
             var prefix = Clean(owner.Text)[..^"assignee".Length];
-            var phase = prefix switch { "code" => "Code Development", "utcreation" => "Unit Test Case Creation", "utexecution" => "Unit Test Execution", _ => Regex.Replace(owner.Text, "assignee", "", RegexOptions.IgnoreCase).Trim() };
+            var phase = WbsStructuredReader.ReportPhaseName(owner.Text);
             var block = headers.Where(h => Col(h.Address) >= Col(owner.Address) && (index + 1 == owners.Count || Col(h.Address) < Col(owners[index + 1].Address))).ToList();
             // Last block ends with its Remark, before report-wide calculation/helper columns.
             var remark = block.FirstOrDefault(h => WbsStandardColumns.FieldForHeader(h.Text) == "remark");
@@ -30,29 +30,32 @@ internal static class WbsPrefixedReportReader
                 return WbsStandardColumns.FieldForHeader(text);
             }
             var mapped = block.Select(h => new { Header = h, Field = Field(h) }).Where(h => h.Field is not null).ToList();
-            if (!mapped.Any(h => h.Field == "plannedStart") || !mapped.Any(h => h.Field == "plannedEnd") || mapped.GroupBy(h => h.Field).Any(g => g.Count() > 1)) { rows.Clear(); phases.Clear(); return false; }
+            var duplicates = mapped.GroupBy(h => h.Field).SelectMany(g => g.Skip(1)).ToList();
+            mapped = mapped.Except(duplicates).ToList();
             phases.Add(phase);
             foreach (var task in sheet.Cells.Where(c => WbsStructuredReader.Column(c.Address) == WbsStructuredReader.Column(name.Address) && WbsStructuredReader.Row(c.Address) > headerRow && !string.IsNullOrWhiteSpace(c.Text)))
             {
                 if (Regex.IsMatch(task.Text.Trim(), "^(total|subtotal|grand total)$", RegexOptions.IgnoreCase)) continue;
                 var rowNumber = WbsStructuredReader.Row(task.Address);
                 string Address(WorkbookCell h) => WbsStructuredReader.Column(h.Address) + rowNumber;
-                if (!mapped.Any(h => h.Field is "assignee" or "plannedStart" or "plannedEnd" or "actualStart" or "actualEnd" &&
-                    cells.TryGetValue(Address(h.Header), out var value) && !string.IsNullOrWhiteSpace(value.Text) && value.Number != "0")) continue;
+                if (!block.Any(h => cells.TryGetValue(Address(h), out var value) && !string.IsNullOrWhiteSpace(value.Text))) continue;
                 var row = new WbsImportRow { Name = task.Text.Trim(), Key = sheet.Sheet + "!" + task.Address,
                     Source = sheet.Sheet + "!" + task.Address, Phase = phase, SourceSheet = sheet, SourceAddress = task.Address,
                     StatusSuggestedFromDates = !mapped.Any(h => h.Field == "status") };
                 foreach (var field in WbsStandardColumns.Fields.Keys) row.StandardCells[field] = "";
                 row.StandardCells["name"] = task.Address;
                 foreach (var h in mapped) row.StandardCells[h.Field!] = Address(h.Header);
-                var extra = block.Where(h => Field(h) is null).ToList();
+                var extra = block.Where(h => Field(h) is null).Concat(duplicates.Select(h => h.Header)).ToList();
                 // Shared task columns are retained once, in the first phase.
-                if (index == 0) extra.AddRange(headers.Where(h => Col(h.Address) < Col(owner.Address) && h != name && !Regex.IsMatch(h.Text.Trim(), "^(no\\.?|number|#)$", RegexOptions.IgnoreCase)));
+                if (phases.Count == 1) extra.AddRange(headers.Where(h => Col(h.Address) < Col(owners[0].Address) && h != name && !Regex.IsMatch(h.Text.Trim(), "^(no\\.?|number|#)$", RegexOptions.IgnoreCase)));
                 foreach (var header in extra)
                 {
+                    if (WbsStructuredReader.IsReportTotalColumn(header.Text)) continue;
                     var address = Address(header); var cell = cells.GetValueOrDefault(address);
-                    row.Custom[header.Text.Trim()] = cell?.Date ?? cell?.Text ?? "";
-                    row.CustomCells[header.Text.Trim()] = address;
+                    var key = header.Text.Trim();
+                    if (row.Custom.ContainsKey(key)) key += $" ({WbsStructuredReader.Column(header.Address)})";
+                    row.Custom[key] = cell?.Date ?? cell?.Text ?? "";
+                    row.CustomCells[key] = address;
                 }
                 rows.Add(row);
                 if (rows.Count > WbsStructuredReader.MaxRows) throw new ArgumentException("This report exceeds the task-phase import limit.");

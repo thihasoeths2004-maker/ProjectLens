@@ -49,7 +49,7 @@ public sealed partial class AtlasInsightsTools
                 PastDueAssignedTasks = pastDue.FirstOrDefault(p => p.StaffId == member.StaffId)?.Count ?? 0,
                 UpcomingDeadlines = upcoming.Where(d => d.StaffId == member.StaffId).OrderBy(d => d.DueDate)
                     .ThenBy(d => d.ProjectId).ThenBy(d => d.TaskId).Take(deadlinesPerMember)
-                    .Select(d => new { d.ProjectId, d.ProjectName, d.TaskId, d.TaskName, DueDate = d.DueDate.ToString("yyyy-MM-dd") }),
+                    .Select(d => new { d.ProjectId, d.ProjectName, d.TaskId, d.TaskName, DueDate = d.DueDate?.ToString("yyyy-MM-dd") }),
                 UpcomingTaskCount = upcoming.Count(d => d.StaffId == member.StaffId)
             }),
             Definition = "Open assignments have at least one assigned Not started, In progress or On hold phase. Each project/task counts once per member. Counts cover all dates and all authorized non-archived projects in the team. Shared tasks can count for multiple members.",

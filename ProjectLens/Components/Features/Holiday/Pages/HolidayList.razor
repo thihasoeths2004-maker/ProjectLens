@@ -14,7 +14,7 @@
         <span class="holiday-header-icon" aria-hidden="true"><RadzenIcon Icon="event_available" /></span>
         <div class="holiday-heading"><h1>Holidays</h1><p>Working calendar configuration</p></div>
         <div class="holiday-header-actions">
-            <button type="button" class="holiday-button holiday-add-button" disabled="@loading" @onclick="Add"><RadzenIcon Icon="add" />Add holiday</button>
+            <button type="button" class="holiday-button holiday-add-button" disabled="@loading" @onclick="Add"><RadzenIcon Icon="add" />Add holidays</button>
             <button type="button" class="holiday-icon-button" aria-label="Refresh holidays" disabled="@loading" @onclick="Load"><RadzenIcon Icon="refresh" /></button>
         </div>
     </header>
@@ -79,7 +79,7 @@
                                     else if (entries.Count == 0)
                                     {
                                         <div class="holiday-empty-actions">
-                                            <button type="button" class="holiday-button" @onclick="Add"><RadzenIcon Icon="add" />Add holiday</button>
+                                            <button type="button" class="holiday-button" @onclick="Add"><RadzenIcon Icon="add" />Add holidays</button>
                                             <button type="button" class="holiday-button" @onclick="ShowImport"><RadzenIcon Icon="upload_file" />Import Excel</button>
                                         </div>
                                     }
@@ -116,6 +116,7 @@
 </section>
 
 @if (editorOpen) { <HolidayEditor Original="editing" OnSaved="Saved" OnClose="CloseEditor" /> }
+@if (batchOpen) { <HolidayBatchEditor Existing="entries" InitialYear="@(year > 0 ? year : localYear)" OnSaved="BatchSaved" OnClose="CloseBatch" /> }
 @if (deleting != null)
 {
     <HolidayDialog Title="Delete holiday?" Busy="deletingBusy" OnClose="CloseDelete">

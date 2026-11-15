@@ -160,7 +160,17 @@ namespace ProjectLens.Components.Features.Tasks.Pages
             allWBSPhases = await IWBSService.GetWBSPhasesByProjectIDAsync(projectId) ?? new List<WBSPhaseDTO>();
             if (allWBSPhases.Count > 0)
             {
-                PhaseSetting(new[] { allWBSPhases[0].PhaseId });
+                var initialPhase = allWBSPhases[0].PhaseId;
+                if (HasAtlasFilter)
+                {
+                    try
+                    {
+                        var name = ProjectLens.Infrastructure.Services.Copilot.AtlasTaskLink.Parse(AtlasFilter!).PhaseName;
+                        initialPhase = allWBSPhases.FirstOrDefault(p => string.Equals(p.Name, name?.Trim(), StringComparison.OrdinalIgnoreCase))?.PhaseId ?? initialPhase;
+                    }
+                    catch (ArgumentException) { /* Display the invalid-link message with the grid. */ }
+                }
+                PhaseSetting(new[] { initialPhase });
             }
             else
             {
@@ -262,7 +272,8 @@ namespace ProjectLens.Components.Features.Tasks.Pages
                 BuildPhaseColumns();
 
                 // Work with an IQueryable for the grid operations (filter, sort, paging)
-                IQueryable<WBSGridRowDTO> query = taskList.AsQueryable();
+                IQueryable<WBSGridRowDTO> query = (await ApplyAtlasFilterAsync(gridData)).AsQueryable();
+                if (gridProjectId != projectId) return;
 
                 // Apply filtering and sorting safely even if args is null
                 query = ApplyFiltering(query, args?.Filters, FilterCaseSensitivity.CaseInsensitive);

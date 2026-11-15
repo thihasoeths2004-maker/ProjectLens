@@ -96,7 +96,8 @@
         finally { isLoading = false; }
     }
 
-    private static string DateLabel(DateTime date) => date == default ? "Not recorded" : date.ToString("dd MMM yyyy", System.Globalization.CultureInfo.InvariantCulture);
+    private static string DateLabel(DateTime date) => DateLabel((DateTime?)date);
+    private static string DateLabel(DateTime? date) => date is null || date == default(DateTime) ? "Not recorded" : date.Value.ToString("dd MMM yyyy", System.Globalization.CultureInfo.InvariantCulture);
     private static string HoursLabel(decimal? hours) => hours.HasValue ? $"{hours.Value.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture)} h" : "Not recorded";
     private static string DisplayValue(string? value, string fallback) => string.IsNullOrWhiteSpace(value) ? fallback : value;
     private static string StatusLabel(byte status) => status switch

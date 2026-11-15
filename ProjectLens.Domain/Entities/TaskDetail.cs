@@ -10,9 +10,9 @@ namespace ProjectLens.Domain.Entities
 
         public int TaskId { get; set; }
 
-        public DateTime PlanStartDate { get; set; }
+        public DateTime? PlanStartDate { get; set; }
 
-        public DateTime PlanEndDate { get; set; }
+        public DateTime? PlanEndDate { get; set; }
 
         public DateTime? ActualStartDate { get; set; }
 

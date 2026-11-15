@@ -4,6 +4,8 @@ using ProjectLens.Application.Interfaces.Repositories;
 using ProjectLens.Domain.Entities;
 using ProjectLens.Infrastructure;
 using ProjectLens.Infrastructure.Validation;
+using ProjectLens.Shared.Constants;
+using ProjectLens.Shared.DTOs;
 
 namespace ProjectLens.Application.Repositories
 {
@@ -14,6 +16,63 @@ namespace ProjectLens.Application.Repositories
         public ProjectRepository(IDbContextFactory<ApplicationDbContext> factory)
         {
             _factory = factory;
+        }
+
+        public async Task<List<ProjectCalendarTaskDto>> GetCalendarTasksAsync(int projectId, int staffId, DateOnly from, DateOnly through, bool includeAllTasks = false, CancellationToken cancellationToken = default)
+        {
+            await using var db = await _factory.CreateDbContextAsync(cancellationToken);
+            var start = from.ToDateTime(TimeOnly.MinValue);
+            var end = through.ToDateTime(TimeOnly.MaxValue);
+            return await db.TaskDetails.AsNoTracking()
+                .Where(d => d.ProjectPhase.ProjectId == projectId && (includeAllTasks || d.StaffId == staffId || d.InternalReviewerId == staffId))
+                .Where(d => d.PlanStartDate >= start && d.PlanStartDate <= end || d.PlanEndDate >= start && d.PlanEndDate <= end ||
+                    d.ActualStartDate >= start && d.ActualStartDate <= end || d.ActualEndDate >= start && d.ActualEndDate <= end)
+                .OrderBy(d => d.Task.Name).ThenBy(d => d.ProjectPhaseId)
+                .Select(d => new ProjectCalendarTaskDto(d.TaskId, d.ProjectPhaseId, d.Task.Name, d.ProjectPhase.PhaseMaster.Name,
+                    d.TaskStatus, d.StaffId == staffId, d.InternalReviewerId == staffId, d.PlanStartDate, d.PlanEndDate,
+                    d.ActualStartDate, d.ActualEndDate, d.Remark, d.Staff == null ? null : d.Staff.Name)).ToListAsync(cancellationToken);
+        }
+
+        public async Task<List<ProjectLens.Shared.DTOs.ProjectMemberDto>> GetMembersAsync(int projectId, bool includeWorkload, CancellationToken cancellationToken = default)
+        {
+            await using var db = await _factory.CreateDbContextAsync(cancellationToken);
+            var assignments = await db.MemberAssignedProjects.AsNoTracking()
+                .Where(m => m.ProjectId == projectId && m.IsCurrent && m.EndDate == null)
+                .Select(m => new { m.StaffId, m.Staff.Name, Code = m.Staff.StaffId, m.StartDate })
+                .ToListAsync(cancellationToken);
+            var members = assignments.GroupBy(m => m.StaffId).Select(g => g.OrderByDescending(m => m.StartDate).First())
+                .OrderBy(m => m.Name).ThenBy(m => m.StaffId).ToList();
+            if (!includeWorkload || members.Count == 0)
+                return members.Select(m => new ProjectLens.Shared.DTOs.ProjectMemberDto(m.StaffId, m.Name, m.Code, m.StartDate)).ToList();
+
+            // Small read-only projections; no entity graphs or write transactions.
+            var work = await db.TaskDetails.AsNoTracking().Where(d => d.ProjectPhase.ProjectId == projectId)
+                .Select(d => new { d.TaskId, d.StaffId, d.InternalReviewerId, d.TaskStatus, d.ManHours, d.ActualManHours, d.PlanEndDate, d.ActualEndDate })
+                .ToListAsync(cancellationToken);
+            var today = ExternalReviewRules.Today(DateTimeOffset.UtcNow).ToDateTime(TimeOnly.MinValue);
+            var assessed = work.GroupBy(d => d.TaskId).ToDictionary(g => g.Key, g =>
+                WBSProgressTaskRules.Assess(WBSProgressTaskFacts.FromPhases(g.Select(d => new WBSTaskDetailDTO
+                {
+                    TaskStatus = d.TaskStatus, PlanEndDate = d.PlanEndDate, ActualEndDate = d.ActualEndDate,
+                    PlanManHour = d.ManHours, ActualManHour = d.ActualManHours
+                })), today));
+            var live = await db.Projects.AnyAsync(p => p.Id == projectId && p.ArchivedAtUtc == null && p.IsActive &&
+                p.Status == ProjectLens.Domain.Enums.ProjectStatus.Active, cancellationToken);
+            static bool IsOpen(byte? status) => status is 0 or 1 or 3;
+            var owned = work.Where(d => d.StaffId.HasValue).ToLookup(d => d.StaffId!.Value);
+            var reviews = work.Where(d => d.InternalReviewerId.HasValue && (d.TaskStatus == 0 || d.TaskStatus == 1 || d.TaskStatus == 3))
+                .ToLookup(d => d.InternalReviewerId!.Value);
+            return members.Select(m =>
+            {
+                var phases = owned[m.StaffId].ToList();
+                var tasks = phases.Select(d => d.TaskId).Distinct().Select(id => assessed[id]).ToList();
+                return new ProjectLens.Shared.DTOs.ProjectMemberDto(m.StaffId, m.Name, m.Code, m.StartDate,
+                    tasks.Count, tasks.Count(t => t.Status == 2),
+                    reviews[m.StaffId].Select(d => d.TaskId).Distinct().Count(),
+                    phases.Any(d => d.ManHours.HasValue) ? phases.Sum(d => d.ManHours) : null,
+                    phases.Any(d => d.ActualManHours.HasValue) ? phases.Sum(d => d.ActualManHours) : null,
+                    tasks.Count(t => IsOpen(t.Status)), live ? tasks.Count(t => IsOpen(t.Status) && t.IsDeadlineOverdue == true) : null);
+            }).ToList();
         }
 
         public async Task<IEnumerable<Project>> GetAllAsync()

@@ -9,7 +9,7 @@ namespace ProjectLens.Services;
 public enum ProfileAssignmentStatus { Current, Upcoming, Ended, Unknown }
 
 public sealed record StaffProfileProject(int ProjectId, string Name, string? TeamName, bool IsActive,
-    DateOnly PlanStartDate, DateOnly PlanEndDate, DateOnly AssignmentStartDate, DateOnly? AssignmentEndDate)
+    DateOnly? PlanStartDate, DateOnly? PlanEndDate, DateOnly AssignmentStartDate, DateOnly? AssignmentEndDate)
 {
     public ProfileAssignmentStatus AssignmentStatus(DateOnly today)
     {

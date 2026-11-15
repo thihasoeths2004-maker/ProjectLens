@@ -25,8 +25,21 @@ public sealed class AtlasConversationContext
     public List<string> TaskResults { get; } = [];
     public List<AtlasTurnResult> TurnResults { get; } = [];
     public bool HadToolErrorThisTurn { get; private set; }
+    public string? AccessStamp { get; set; }
+    private string? largestTaskPage;
+    private string? largestTaskArguments;
+    private int largestTaskCount = -1;
 
-    public void BeginTurn() { Sources.Clear(); TaskResults.Clear(); TurnResults.Clear(); HadToolErrorThisTurn = false; AsOfDate = null; HasToolResultsThisTurn = false; }
+    public void SelectLargestTaskPage()
+    {
+        if (largestTaskPage is null || largestTaskArguments is null) return;
+        var page = largestTaskPage;
+        var args = JsonSerializer.Deserialize<JsonElement>(largestTaskArguments);
+        TaskResults.Clear(); Sources.Clear();
+        Observe("get_project_tasks", args, page);
+    }
+
+    public void BeginTurn() { Sources.Clear(); TaskResults.Clear(); TurnResults.Clear(); largestTaskPage = null; largestTaskArguments = null; largestTaskCount = -1; HadToolErrorThisTurn = false; AsOfDate = null; HasToolResultsThisTurn = false; }
 
     public AtlasConversationCheckpoint CaptureCheckpoint() => new(ProjectId, new(projectNames),
         LastTool, LastQueryTool, LastQueryArgumentsJson, NextOffset);
@@ -34,6 +47,7 @@ public sealed class AtlasConversationContext
     public void RestoreCheckpoint(AtlasConversationCheckpoint checkpoint)
     {
         BeginTurn();
+        AccessStamp = null;
         ProjectId = checkpoint.ProjectId;
         projectNames.Clear();
         foreach (var pair in checkpoint.ProjectNames ?? []) projectNames[pair.Key] = pair.Value;
@@ -72,8 +86,18 @@ public sealed class AtlasConversationContext
         LastTool = tool;
         HasToolResultsThisTurn = true;
         RememberProject(root);
+        if (tool == "get_project_tasks" && Number("TotalCount") is int taskCount && taskCount >= largestTaskCount)
+        {
+            largestTaskCount = taskCount; largestTaskPage = result;
+            largestTaskArguments = JsonSerializer.Serialize(arguments, new JsonSerializerOptions(JsonSerializerDefaults.Web));
+        }
         // Two entries are enough to distinguish a single authoritative page
         // from a combined response, without retaining an unbounded transcript.
+        if (tool == "get_project_tasks" && Number("ProjectId") is int taskProject)
+            TaskResults.RemoveAll(existing => {
+                using var previous = JsonDocument.Parse(existing);
+                return previous.RootElement.TryGetProperty("ProjectId", out var prior) && prior.TryGetInt32(out var p) && p == taskProject;
+            });
         if (tool is "get_project_tasks" or "get_staff_tasks" && TaskResults.Count < 2)
             TaskResults.Add(result);
         if (root.TryGetProperty("ProjectId", out var id))
@@ -113,11 +137,17 @@ public sealed class AtlasConversationContext
     {
         if (!result.TryGetProperty("SourceUrl", out var source) || source.ValueKind != JsonValueKind.String) return;
         var url = source.GetString()!;
-        if (!Regex.IsMatch(url, @"^(/projects/[1-9]\d*|/external-review|/holidays|/task-details)$")) return;
+        var taskLink = Regex.IsMatch(url, @"^/task-details\?project=[1-9]\d*&atlas=[A-Za-z0-9_-]{1,8000}$");
+        if (!taskLink && !Regex.IsMatch(url, @"^(/projects/[1-9]\d*|/external-review|/holidays|/task-details)$")) return;
         var hasName = result.TryGetProperty("ProjectName", out var name) || result.TryGetProperty("Name", out name);
         var label = hasName && name.ValueKind == JsonValueKind.String
             ? name.GetString()! : url == "/external-review" ? "External review" : "Project records";
-        if (!Sources.Any(s => s.Url == url)) Sources.Add(new(label, url));
+        if (taskLink)
+        {
+            var prefix = url[..url.IndexOf("&atlas=", StringComparison.Ordinal)];
+            Sources.RemoveAll(s => s.Url.StartsWith(prefix + "&atlas=", StringComparison.Ordinal));
+        }
+        if (!Sources.Any(s => s.Url == url)) Sources.Add(new(taskLink ? (hasName ? $"Open matching tasks in {label}" : "Open matching tasks") : label, url));
     }
 
     public string ToPromptJson() => JsonSerializer.Serialize(new {

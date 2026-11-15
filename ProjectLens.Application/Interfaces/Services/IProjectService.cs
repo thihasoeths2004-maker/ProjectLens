@@ -8,6 +8,8 @@ namespace ProjectLens.Application.Interfaces.Services
 {
     public interface IProjectService
     {
+        Task<List<ProjectCalendarTaskDto>> GetCalendarTasksAsync(int projectId, DateOnly from, DateOnly through, bool personalOnly = false, CancellationToken cancellationToken = default);
+        Task<List<ProjectMemberDto>> GetMembersAsync(int projectId, CancellationToken cancellationToken = default);
         Task<IEnumerable<ProjectResponseDto>> GetAllProjectsAsync();
 
         Task<ProjectResponseDto?> GetProjectByIdAsync(int id);

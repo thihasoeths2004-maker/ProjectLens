@@ -1,0 +1,75 @@
+@using ProjectLens.Shared.DTOs
+@using ProjectLens.Components.Pages
+@implements IDisposable
+
+<div class="po-heading"><div><span class="po-eyebrow">PROJECT OVERVIEW</span><h2>The project, at a glance</h2><p>Delivery, your work, and review activity · @today.ToString("d MMM yyyy")</p></div><button type="button" class="holiday-button" disabled="@loading" @onclick="Load">@(loading ? "Refreshing…" : "Refresh overview")</button></div>
+@if (loading) { <div class="po-loading" role="status">Loading project insights…</div> }
+else if (error is not null) { <p class="po-notice" role="alert">@error</p> }
+else
+{
+    @if (delivery is { } data)
+    {
+        <div class="po-signals" aria-label="Project delivery signals">
+            <a class="po-signal po-green" href="@TaskListHref(DashboardTaskFilter.Completed)"><span>Completed tasks</span><strong>@data.CompletedTasks <small>/ @data.TotalTasks</small></strong><p>Finished across all task phases <span aria-hidden="true">↗</span></p></a>
+            @if (IsLive)
+            {
+                <a class="po-signal po-red" href="@TaskListHref(DashboardTaskFilter.Overdue)"><span>Overdue</span><strong>@data.OverdueTasks</strong><p>Tasks past their final deadline <span aria-hidden="true">↗</span></p></a>
+                <a class="po-signal po-blue" href="@TaskListHref(DashboardTaskFilter.Upcoming)"><span>Due soon</span><strong>@data.UpcomingTasks</strong><p>Today and the next two days <span aria-hidden="true">↗</span></p></a>
+            }
+            else
+            {
+                <article class="po-signal po-blue"><span>Recorded plan</span><strong class="po-date">@(Project.PlanEndDate?.ToString("d MMM yyyy") ?? "Not recorded")</strong><p>Current urgency is paused for this project.</p></article>
+            }
+            <a class="po-signal po-amber" href="@TaskListHref(DashboardTaskFilter.EffortOverrun)"><span>Effort overruns</span><strong>@data.OverrunTasks</strong><p>@data.OverrunHours.ToString("0.##")h above recorded plans <span aria-hidden="true">↗</span></p></a>
+        </div>
+    }
+    else { <p class="po-notice">@(planning ? "Planning stage. Delivery signals become available when the project enters execution." : deliveryError ?? "Task and project-progress access are required to view delivery signals.")</p> }
+
+    <div class="po-columns">
+        <section class="po-section po-personal" aria-labelledby="po-personal-title">
+            <span class="po-eyebrow">YOUR PROJECT SNAPSHOT</span><h3 id="po-personal-title">Your work, @userName</h3>
+            @if (personalError is not null) { <p class="po-muted">@personalError</p> }
+            else if (!canProgress) { <p class="po-muted">Task and progress access are required to view your workload.</p> }
+            else if (mine is not null)
+            {
+                <p class="po-muted">Assigned since @mine.AssignedSince.ToString("d MMM yyyy")</p>
+                <div class="po-personal-metrics"><div><strong>@mine.Tasks</strong><span>Assigned tasks</span></div><div><strong>@mine.OpenTasks</strong><span>Open</span></div><div><strong>@mine.CompletedTasks</strong><span>Completed</span></div><div><strong>@mine.PendingReviews</strong><span>Pending reviews</span></div></div>
+                <div class="po-hours"><span>Your planned / actual hours</span><strong>@Hours(mine.PlannedHours) <small>/</small> @Hours(mine.ActualHours)</strong></div>
+                @if (IsLive && mine.OverdueTasks > 0) { <p class="po-warning">@mine.OverdueTasks of your assigned tasks are overdue.</p> }
+                <div class="po-actions"><a href="@MyTasksHref">View my tasks →</a><a href="@MyReviewsHref">Review assignments →</a></div>
+                <p class="po-footnote">Tasks count once per person. Completion considers every phase; hours cover your assigned phases.</p>
+            }
+            else { <DashboardEmptyState Text="You’re not currently assigned to this project." Description="You can still explore the project information your role allows." /> }
+        </section>
+
+        <section class="po-section" aria-labelledby="po-attention-title">
+            <div class="po-section-heading"><div><span class="po-eyebrow">DELIVERY FOCUS</span><h3 id="po-attention-title">Needs attention</h3></div>@if (IsLive && delivery?.AttentionCount > 0) { <a href="@TaskListHref(DashboardTaskFilter.Overdue)">View all @delivery.AttentionCount →</a> }</div>
+            @if (delivery is null) { <p class="po-muted">Delivery insights are unavailable for this view.</p> }
+            else if (!IsLive) { <p class="po-muted">Overdue and upcoming signals apply to active projects. Recorded task and effort totals remain available above.</p> }
+            else if (delivery.Attention.Count == 0) { <DashboardEmptyState Icon="check_circle" Text="No overdue tasks recorded." Description="Keep an eye on upcoming deadlines." /> }
+            else
+            {
+                <div class="po-task-list">@foreach (var task in delivery.Attention)
+                {
+                    <a class="po-task" href="@TaskHref(task.TaskId)"><div><strong>@task.Name</strong><span>@(string.IsNullOrWhiteSpace(task.Assignees) ? "Unassigned" : task.Assignees)</span></div><div class="po-task-date"><strong>@(task.Due?.ToString("d MMM") ?? "Unassessed")</strong><span>@task.Status</span></div><span aria-hidden="true">↗</span></a>
+                }</div>
+            }
+            @if (IsLive && delivery?.UnassessedTasks > 0) { <p class="po-footnote">@delivery.UnassessedTasks open tasks have insufficient evidence to assess their final deadline.</p> }
+            @if (delivery?.Projects.FirstOrDefault()?.NextDeadline is DateTime next) { <div class="po-next"><span>@(IsLive ? "Next planned delivery" : "Recorded planned delivery")</span><strong>@next.ToString("d MMM yyyy")</strong></div> }
+        </section>
+    </div>
+
+    <div class="po-columns po-secondary">
+        <section class="po-section" aria-labelledby="po-reviews-title"><div class="po-section-heading"><div><span class="po-eyebrow">QUALITY</span><h3 id="po-reviews-title">External reviews · @today.ToString("MMM yyyy")</h3></div>@if (reviews is not null) { <a href="@ReviewHref()">Open register →</a> }</div>
+            @if (reviews is { } review)
+            {
+                <div class="po-review-count"><strong>@review.Findings</strong><span>findings across @review.TasksWithFindings tasks</span></div>
+                @if (review.Categories.Count == 0) { <p class="po-muted">No findings recorded this month.</p> }
+                @foreach (var category in review.Categories) { <a class="po-category" href="@ReviewHref(category.Id)"><span>@category.Name</span><strong>@category.Count</strong></a> }
+                <p class="po-footnote">Recorded @review.Start.ToString("d MMM")–@review.End.ToString("d MMM").</p>
+            }
+            else { <p class="po-muted">@(reviewError ?? "External-review access is required to view findings.")</p> }
+        </section>
+        <section class="po-section" aria-labelledby="po-context-title"><span class="po-eyebrow">PROJECT CONTEXT</span><h3 id="po-context-title">Plan &amp; notes</h3><dl class="po-plan"><div><dt>Planned</dt><dd>@Date(Project.PlanStartDate) → @Date(Project.PlanEndDate)</dd></div><div><dt>Actual</dt><dd>@(Project.ActualStartDate?.ToString("d MMM yyyy") ?? "Not recorded") → @(Project.ActualEndDate?.ToString("d MMM yyyy") ?? "Not recorded")</dd></div></dl><p class="po-note">@(string.IsNullOrWhiteSpace(Project.Remark) ? "No project note recorded." : Project.Remark)</p>@if (canTasks) { <a class="po-context-link" href="@TaskHref()">Open project WBS →</a> }</section>
+    </div>
+}

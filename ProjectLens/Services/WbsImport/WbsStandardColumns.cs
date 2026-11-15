@@ -162,7 +162,7 @@ public static class WbsStandardColumns
         if (!draft.Columns.ContainsKey(name))
             draft.Columns[name] = new ImportColumn { Name = name,
                 Type = InferCustomType(draft.Rows.Where(r => r.Custom.ContainsKey(name)).Select(r => r.Custom[name])) };
-        draft.StandardColumnsConfirmed = draft.PhasesConfirmed = draft.MembersConfirmed = false;
+        draft.StandardColumnsConfirmed = draft.MembersConfirmed = false;
     }
     public static string CurrentValue(WbsImportRow row, string field) => field switch
     {
@@ -173,9 +173,25 @@ public static class WbsStandardColumns
         "hours" => row.Hours?.ToString(CultureInfo.InvariantCulture) ?? "(empty)", "actualHours" => row.ActualHours?.ToString(CultureInfo.InvariantCulture) ?? "(empty)", _ => ""
     };
 
-    public static List<string> Apply(IEnumerable<WbsImportRow> rows)
+    public static List<string> Apply(IEnumerable<WbsImportRow> rows, List<ImportReadIssue>? issues = null)
     {
         var errors = new List<string>();
+        void Add(WbsImportRow row, string field, string message, string? address = null)
+        {
+            // An unreadable source is left blank, never replaced with a guessed date/number.
+            switch (field)
+            {
+                case "plannedStart": row.PlannedStart = null; break;
+                case "plannedEnd": row.PlannedEnd = null; break;
+                case "actualStart": row.ActualStart = null; break;
+                case "actualEnd": row.ActualEnd = null; break;
+                case "hours": row.Hours = null; break;
+                case "actualHours": row.ActualHours = null; break;
+            }
+            var issue = new ImportReadIssue(row, Fields[field], message, address);
+            issues?.Add(issue);
+            errors.Add(issue.Description);
+        }
         var allRows = rows.ToList();
         var sheets = allRows.Where(r => r.SourceSheet is not null).Select(r => r.SourceSheet!).Distinct()
             .ToDictionary(s => s, s => s.Cells.ToDictionary(c => c.Address));
@@ -197,16 +213,16 @@ public static class WbsStandardColumns
             var address = row.StandardCells.GetValueOrDefault(field)?.Trim().ToUpperInvariant() ?? "";
             if (address.Length == 0) continue;
             if (!Regex.IsMatch(address, "^[A-Z]{1,3}[1-9][0-9]{0,6}$") || Number(address) > 1048576 || ColumnNumber(address) > 16384 || row.SourceSheet is null)
-            { errors.Add($"{row.Source}: {Fields[field]} needs a valid cell address from this sheet."); continue; }
+            { Add(row, field, "Choose a valid source column from this worksheet.", address); continue; }
             row.StandardCells[field] = address;
             sheets[row.SourceSheet].TryGetValue(address, out var cell);
-            if (cell?.Issue is not null) { errors.Add($"{row.Source}: {Fields[field]} at {address}: {cell.Issue}"); continue; }
+            if (cell?.Issue is not null) { Add(row, field, cell.Issue, address); continue; }
             var text = cell?.Text.Trim() ?? "";
             if (field is "plannedStart" or "plannedEnd" or "actualStart" or "actualEnd")
             {
                 var order = dateOrders[row.SourceSheet].GetValueOrDefault(Column(address));
                 if (!WbsTextDates.TryRead(cell, order, out var date, out var ambiguous))
-                { errors.Add($"{row.Source}: {Fields[field]} at {address} {(ambiguous ? "has an ambiguous text date with no consistent month/day convention" : "is not a valid date")}. Use a typed Excel date or yyyy-MM-dd, or leave its mapping empty and edit it in the preview."); continue; }
+                { Add(row, field, $"“{text}” {(ambiguous ? "has an ambiguous text date with no consistent month/day convention" : "is not a valid date")}. Use a typed Excel date or yyyy-MM-dd, or clear its mapping and edit it in the preview.", address); continue; }
                 switch (field) { case "plannedStart": row.PlannedStart = date; break; case "plannedEnd": row.PlannedEnd = date; break; case "actualStart": row.ActualStart = date; break; case "actualEnd": row.ActualEnd = date; break; }
             }
             else if (field is "hours" or "actualHours")
@@ -215,7 +231,7 @@ public static class WbsStandardColumns
                 if (text.Length > 0)
                 {
                     if (!decimal.TryParse(cell?.Number ?? text, NumberStyles.Number | NumberStyles.AllowExponent, CultureInfo.InvariantCulture, out var parsed))
-                    { errors.Add($"{row.Source}: {Fields[field]} at {address} must be a number of hours."); continue; }
+                    { Add(row, field, $"“{text}” must be a number of hours. Change the source column or ignore it to retain its values as a dynamic field.", address); continue; }
                     hours = parsed;
                 }
                 if (field == "hours") row.Hours = hours; else row.ActualHours = hours;
@@ -228,7 +244,7 @@ public static class WbsStandardColumns
                 case "remark": row.Remark = text; break;
                 case "status":
                     var status = Normalize(cell?.Number ?? text) switch { "notstarted" or "0" => 0, "inprogress" or "1" => 1, "completed" or "complete" or "2" => 2, "onhold" or "3" => 3, "cancelled" or "canceled" or "4" => 4, _ => -1 };
-                    if (status < 0) errors.Add($"{row.Source}: status at {address} is unknown. Leave its mapping empty and select the status in the preview.");
+                    if (status < 0) Add(row, field, $"“{text}” is an unknown status. Clear its mapping and select the status in the preview.", address);
                     else row.Status = (byte)status;
                     break;
             }

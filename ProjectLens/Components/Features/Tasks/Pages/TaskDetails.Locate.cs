@@ -1,5 +1,6 @@
 using Microsoft.JSInterop;
 using ProjectLens.Components.Features.Tasks.Components;
+using ProjectLens.Shared.DTOs;
 using Radzen;
 
 namespace ProjectLens.Components.Features.Tasks.Pages;
@@ -12,7 +13,10 @@ public partial class TaskDetails
     private GridLocateTarget? pendingGridLocate;
     private sealed record GridLocateTarget(int ProjectId, int TaskId, int ProjectPhaseId, string TaskName, string PhaseName);
 
-    private async Task<WBSGridLocateResult> LocateProgressTaskAsync(WBSGridLocateRequest request, CancellationToken cancellation)
+    private Task<WBSGridLocateResult> LocateProgressTaskAsync(WBSGridLocateRequest request, CancellationToken cancellation) =>
+        LocateGridTaskAsync(request, cancellation, requireProgress: true);
+
+    private async Task<WBSGridLocateResult> LocateGridTaskAsync(WBSGridLocateRequest request, CancellationToken cancellation, bool requireProgress)
     {
         if (cancellation.IsCancellationRequested) return new(false);
         if (locatePageDisposed || request.ProjectId != projectId || projectId <= 0 || wbsGrid == null)
@@ -25,8 +29,8 @@ public partial class TaskDetails
         try
         {
             await InvokeAsync(StateHasChanged);
-            if (!await CheckTaskPermissionAsync(request.ProjectId, "tasks.progress.view"))
-                return new(false, "You no longer have access to project progress.");
+            if (!await CheckTaskPermissionAsync(request.ProjectId, requireProgress ? "tasks.progress.view" : "tasks.view"))
+                return new(false, requireProgress ? "You no longer have access to project progress." : "You no longer have access to this project's tasks.");
             cancellation.ThrowIfCancellationRequested();
             if (locatePageDisposed || projectId != request.ProjectId) return new(false, "The selected project changed. Try again.");
 
@@ -34,18 +38,35 @@ public partial class TaskDetails
             // locate a deleted task or choose a page using an obsolete sort position.
             await wbsGrid.Reload();
             cancellation.ThrowIfCancellationRequested();
-            if (!LocateDataReady(request.ProjectId)) return new(false, "The grid could not be refreshed. Please try again.");
+            if (!LocateDataReady(request.ProjectId, requireProgress)) return new(false, "The grid could not be refreshed. Please try again.");
 
             for (var attempt = 0; attempt < 3; attempt++)
             {
                 cancellation.ThrowIfCancellationRequested();
-                if (locatePageDisposed || !LocateDataReady(request.ProjectId))
+                if (locatePageDisposed || !LocateDataReady(request.ProjectId, requireProgress))
                     return new(false, "The grid changed. Refresh and try Locate again.");
-                var task = progressSummary!.Tasks.FirstOrDefault(t => t.TaskId == request.TaskId);
-                if (task == null) return new(false, "This task is no longer in the selected project. Refresh the progress list.");
-                var phase = WBSGridLocatePlanner.Phase(task, allWBSPhases, selectedPhases, request);
+                WBSPhaseDTO? phase = null;
+                var taskName = string.Empty;
+                if (requireProgress)
+                {
+                    var task = progressSummary!.Tasks.FirstOrDefault(t => t.TaskId == request.TaskId);
+                    if (task == null) return new(false, "This task is no longer in the selected project. Refresh the progress list.");
+                    phase = WBSGridLocatePlanner.Phase(task, allWBSPhases, selectedPhases, request);
+                    taskName = task.TaskName;
+                }
+                else if (request.ProjectPhaseId is int phaseId)
+                {
+                    var detail = filteredExportRows!.FirstOrDefault(row => row.TaskId == request.TaskId)?.Phases
+                        .FirstOrDefault(entry => entry.HasTaskDetail && entry.ProjectPhaseId == phaseId);
+                    if (detail != null)
+                    {
+                        phase = allWBSPhases.FirstOrDefault(entry => entry.ProjectPhaseId == phaseId);
+                        taskName = detail.TaskName ?? string.Empty;
+                    }
+                }
+
                 if (phase?.ProjectPhaseId == null)
-                    return new(false, "This task's phase is no longer available. Refresh the progress list.");
+                    return new(false, "This task's phase is no longer available in the selected project.");
 
                 var index = filteredExportRows!.FindIndex(row => row.TaskId == request.TaskId);
                 if (index < 0)
@@ -66,7 +87,7 @@ public partial class TaskDetails
 
                 // Add the destination phase; retain all other visible phase groups.
                 PhaseSetting(selectedPhases.Append(phase.PhaseId).Distinct().ToArray());
-                pendingGridLocate = new(request.ProjectId, task.TaskId, phase.ProjectPhaseId.Value, task.TaskName, phase.Name);
+                pendingGridLocate = new(request.ProjectId, request.TaskId, phase.ProjectPhaseId.Value, taskName, phase.Name);
                 return new(true);
             }
             return new(false, "The task's position changed while locating it. Please try again.");
@@ -85,9 +106,11 @@ public partial class TaskDetails
         }
     }
 
-    private bool LocateDataReady(int targetProjectId) => projectId == targetProjectId && taskPermissions.View && taskPermissions.Progress &&
-        !progressNeedsRefresh && progressProjectId == targetProjectId && progressSummary != null &&
-        filteredExportProjectId == targetProjectId && filteredExportRows != null;
+    private bool LocateDataReady(int targetProjectId, bool requireProgress = true) =>
+        projectId == targetProjectId && taskPermissions.View &&
+        filteredExportProjectId == targetProjectId && filteredExportRows != null &&
+        (!requireProgress || (taskPermissions.Progress && !progressNeedsRefresh &&
+            progressProjectId == targetProjectId && progressSummary != null));
 
     private Task ProgressTaskLocatedAsync()
     {
