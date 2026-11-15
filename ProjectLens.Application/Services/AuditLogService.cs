@@ -25,7 +25,7 @@ public class AuditLogService : IAuditLogService
         AuditHistoryCategory category = AuditHistoryCategory.All,
         AuditHistoryAction action = AuditHistoryAction.All)
     {
-        await _authorization.EnsureReadAsync(projectId);
+        await _authorization.EnsureAsync(projectId, ProjectDetailPermissions.History);
         var logs = await _repository.GetProjectHistoryAsync(
             projectId, skip, take, category, action);
 

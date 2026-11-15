@@ -9,10 +9,14 @@ public static class StaffDataInitializer
     private static readonly (string Key, string Name, string Module, string Description, int SortOrder)[] PermissionCatalog =
     [
         ("projects.view", "View projects", "Projects", "Open project lists and details.", 10),
-        ("projects.manage", "Manage projects", "Projects", "Create, edit, and archive projects.", 20),
+        ("projects.create", "New Project", "Projects", "Create a new project manually or import a project and its tasks from Excel in the current team.", 20),
+        ("projects.edit", "Edit", "Projects", "Edit project details, members, phases, and settings. Requires View projects.", 40),
+        ("projects.archive", "Archive", "Projects", "Archive or restore projects; permanently delete eligible archived projects. Requires View projects.", 50),
+        (ProjectDetailPermissions.Phases, "Phases", "Projects", "Open the Phases tab in Project Details. Changes also require Edit. Requires View projects.", 60),
+        (ProjectDetailPermissions.History, "History", "Projects", "Read project history in Project Details. Requires View projects.", 80),
         ("tasks.view", "View tasks", "Tasks", "Open the task workspace.", 10),
         ("tasks.progress.view", "View project progress", "Tasks", "View project progress summaries, phase progress, and matching-task lists.", 15),
-        ("tasks.create", "Create tasks", "Tasks", "Create new tasks.", 20),
+        ("tasks.create", "Create tasks", "Tasks", "Create new tasks and open the Tasks tab in Project Details.", 20),
         ("tasks.edit", "Edit tasks", "Tasks", "Edit task rows and phase data.", 30),
         ("tasks.delete", "Delete tasks", "Tasks", "Remove tasks and task details.", 40),
         ("tasks.export", "Export tasks", "Tasks", "Export task data.", 50),
@@ -248,11 +252,26 @@ public static class StaffDataInitializer
     private static async Task EnsurePermissionCatalogAsync(ApplicationDbContext db, CancellationToken cancellationToken)
     {
         var existing = await db.Permissions.ToDictionaryAsync(x => x.Key, StringComparer.OrdinalIgnoreCase, cancellationToken);
+        // Retain the existing permission ID and assignments as Edit. New actions are
+        // deliberately unassigned and must be approved through Role permissions.
+        if (existing.TryGetValue("projects.manage", out var legacy) && !existing.ContainsKey("projects.edit"))
+        {
+            legacy.Key = "projects.edit";
+            existing.Remove("projects.manage");
+            existing.Add(legacy.Key, legacy);
+        }
         foreach (var item in PermissionCatalog)
         {
             if (!existing.ContainsKey(item.Key)) db.Permissions.Add(new Permission { Key = item.Key, Name = item.Name, Module = item.Module, Description = item.Description, SortOrder = item.SortOrder });
             // Correct the narrowed setup description without changing any role/team assignments.
             else if (item.Key == "externalreviews.setup") existing[item.Key].Description = item.Description;
+            else if (item.Key is "projects.edit" or "projects.create" or "tasks.create")
+            {
+                var definition = existing[item.Key];
+                definition.Name = item.Name;
+                definition.Description = item.Description;
+                definition.SortOrder = item.SortOrder;
+            }
         }
         await db.SaveChangesAsync(cancellationToken);
         // Permission assignments are administrator-managed data. Startup may add missing catalog definitions, but must never grant or restore role/team assignments.

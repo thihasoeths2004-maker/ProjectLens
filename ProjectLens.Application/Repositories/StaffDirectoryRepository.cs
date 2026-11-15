@@ -92,16 +92,16 @@ public sealed class StaffDirectoryRepository(IDbContextFactory<ApplicationDbCont
             var nrc = Normalize(request.Nrc);
             var companyEmail = CompanyEmailRules.Normalize(request.CompanyEmail);
             if (await db.Staffs.AnyAsync(x => x.Id != staffId &&
-                (x.StaffId.ToUpper() == employeeId || x.NRC.ToUpper() == nrc ||
+                (x.StaffId.ToUpper() == employeeId || (nrc != "" && x.NRC != null && x.NRC.ToUpper() == nrc) ||
                  (companyEmail != null && x.CompanyEmail == companyEmail)), cancellationToken))
                 return false;
 
             await EnsureReferencesExistAsync(db, request.TeamId, request.RoleId, cancellationToken);
             staff.Name = request.Name.Trim();
             staff.StaffId = request.EmployeeId.Trim();
-            staff.NRC = request.Nrc.Trim();
+            staff.NRC = string.IsNullOrWhiteSpace(request.Nrc) ? null : request.Nrc.Trim();
             staff.CompanyEmail = companyEmail;
-            staff.BtithDay = request.DateOfBirth!.Value.Date;
+            staff.BtithDay = request.DateOfBirth?.Date;
             staff.JoinDate = request.JoinDate!.Value.Date;
 
             var membership = staff.TeamMemberships.Where(x => x.IsCurrent)

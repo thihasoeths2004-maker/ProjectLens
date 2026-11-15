@@ -1,5 +1,6 @@
 using ProjectLens.Application.Interfaces.Repositories;
 using ProjectLens.Application.Interfaces.Services;
+using ProjectLens.Domain.Entities;
 using ProjectLens.Shared.DTOs;
 using System;
 using System.Collections.Generic;
@@ -44,7 +45,8 @@ namespace ProjectLens.Application.Services
         {
             var phase = await _repository.GetByIdAsync(id)
                 ?? throw new InvalidOperationException("This phase no longer exists. Refresh the phases.");
-            await _authorization.EnsureAsync(phase.ProjectId, "projects.manage");
+            await _authorization.EnsureAsync(phase.ProjectId, "projects.edit");
+            await _authorization.EnsureAsync(phase.ProjectId, ProjectDetailPermissions.Phases);
             return await _repository.GetDeletionBlockReasonAsync(id);
         }
 
@@ -52,7 +54,8 @@ namespace ProjectLens.Application.Services
         {
             var phase = await _repository.GetByIdAsync(id)
                 ?? throw new InvalidOperationException("This phase no longer exists. Refresh the phases.");
-            await _authorization.EnsureAsync(phase.ProjectId, "projects.manage");
+            await _authorization.EnsureAsync(phase.ProjectId, "projects.edit");
+            await _authorization.EnsureAsync(phase.ProjectId, ProjectDetailPermissions.Phases);
             await _repository.DeleteAsync(id);
         }
 

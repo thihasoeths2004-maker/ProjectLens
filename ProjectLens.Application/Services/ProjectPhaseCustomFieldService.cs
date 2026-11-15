@@ -120,7 +120,11 @@ namespace ProjectLens.Application.Services
         private async Task EnsurePhaseAccessAsync(int phaseId, bool manage)
         {
             var phase = await _phases.GetByIdAsync(phaseId) ?? throw new KeyNotFoundException("The project phase no longer exists.");
-            if (manage) await _authorization.EnsureAsync(phase.ProjectId, "projects.manage");
+            if (manage)
+            {
+                await _authorization.EnsureAsync(phase.ProjectId, "projects.edit");
+                await _authorization.EnsureAsync(phase.ProjectId, ProjectDetailPermissions.Phases);
+            }
             else await _authorization.EnsureReadAsync(phase.ProjectId);
         }
     }

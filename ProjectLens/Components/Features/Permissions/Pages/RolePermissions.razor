@@ -76,14 +76,8 @@ else
             @if (isAdministrator)
             {
             <div class="holiday-filter permission-field">
-                <label for="permission-role">Role</label>
-                <RadzenDropDown id="permission-role" TValue="int" Data="@roles" TextProperty="Name" ValueProperty="Id"
-                                Value="@selectedRoleId" ValueChanged="@((int value) => RoleChanged(value))"
-                                Placeholder="Project Manager" AllowFiltering="false"
-                                aria-label="Role" Disabled="true"
-                                FilterCaseSensitivity="FilterCaseSensitivity.CaseInsensitive" ClearSearchAfterSelection="true"
-                                PopupStyle="--holiday-liquid-menu: 1; --permission-liquid-menu: 1; max-height: 320px"
-                                class="holiday-selector-dropdown permission-select" />
+                <span class="permission-field-label">Role</span>
+                <div id="permission-role" class="holiday-input permission-fixed-role">@(roles.FirstOrDefault(role => role.Id == selectedRoleId)?.Name ?? "Project Manager")</div>
             </div>
             }
             else
@@ -125,7 +119,7 @@ else
                                 FilterCaseSensitivity="FilterCaseSensitivity.CaseInsensitive" ClearSearchAfterSelection="true"
                                 PopupStyle="--holiday-liquid-menu: 1; --permission-liquid-menu: 1; max-height: 320px"
                                 aria-label="Projects shared by selected members" class="holiday-selector-dropdown permission-select" />
-                <small>@(canEditProjectAccess ? "Only projects assigned to every selected member appear. Project, task, and External Review permissions apply only to the selected projects." : "View projects permission is required to change project access.")</small>
+                <small>@(canEditProjectAccess ? "Only projects assigned to every selected member appear. Project Details tabs, View, Edit, Archive, task, and External Review permissions apply to selected projects. New Project applies to the team and includes Import Excel." : "View projects permission is required to change project access. New Project applies to the team and includes Import Excel.")</small>
             </div>
         }
 
@@ -320,12 +314,6 @@ else
         catch (JSDisconnectedException) { }
     }
 
-    private async Task RoleChanged(int value)
-    {
-        if (isLoading || isSaving) return;
-        selectedRoleId = value;
-        await LoadSelection();
-    }
     private async Task TeamsChanged(IEnumerable<int> value)
     {
         if (!isAdministrator || isLoading || isSaving) return;

@@ -4,6 +4,7 @@ using DocumentFormat.OpenXml.Packaging;
 using DocumentFormat.OpenXml.Spreadsheet;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Forms;
+using Microsoft.AspNetCore.Components.Web;
 using ProjectLens.Application.Interfaces;
 using ProjectLens.Application.Models;
 using ProjectLens.Components.Features.Staff.Models;
@@ -11,6 +12,7 @@ using ProjectLens.Domain.Entities;
 using ProjectLens.Application.Interfaces.Services;
 using ProjectLens.Shared.Constants;
 using Radzen;
+using Radzen.Blazor;
 
 namespace ProjectLens.Components.Features.Staff.Pages;
 
@@ -24,8 +26,13 @@ public partial class StaffRegister
 
     private const long MaxFileSize = 10 * 1024 * 1024;
     private static readonly string[] RequiredImportHeaders =
-        ["Name", "EmployeeId", "Position", "NRC", "DOB", "Department", "Team", "JoinDate"];
+        ["Name", "EmployeeId", "Position", "Department", "Team", "JoinDate"];
     StaffViewModel model = NewModel();
+    RadzenTemplateForm<StaffViewModel>? registrationForm;
+    bool joinDateCalendarOpen;
+    string joinDateText = FormatJoinDate(DateTime.Today);
+    bool joinDateTouched;
+    private static readonly string[] JoinDateFormats = ["d MMM yyyy", "dd MMM yyyy", "d/M/yyyy", "dd/MM/yyyy", "yyyy-MM-dd"];
     List<StaffViewModel> importPreview = [];
     List<Team> teams = [];
     List<Role> roles = [];
@@ -41,8 +48,6 @@ public partial class StaffRegister
     bool PersonalDetailsComplete =>
         !string.IsNullOrEmpty(model.Name) &&
         !string.IsNullOrEmpty(model.EmployeeId) &&
-        !string.IsNullOrEmpty(model.Nrc) &&
-        model.DateOfBirth.HasValue &&
         model.JoinDate.HasValue;
     bool WorkInformationComplete =>
         PersonalDetailsComplete &&
@@ -65,6 +70,45 @@ public partial class StaffRegister
         step < ActiveStep ? "complete" : "upcoming";
 
     void RefreshProgress() => StateHasChanged();
+
+    void CommitJoinDate()
+    {
+        // Keep incomplete or invalid text for correction; never fall back to the previous date.
+        model.JoinDate = ParseJoinDate(joinDateText);
+        if (model.JoinDate.HasValue) joinDateText = FormatJoinDate(model.JoinDate.Value);
+        joinDateTouched = true;
+        registrationForm?.EditContext?.NotifyFieldChanged(FieldIdentifier.Create(() => joinDateText));
+    }
+
+    bool IsJoinDateFormatValid() => string.IsNullOrWhiteSpace(joinDateText) || ParseJoinDate(joinDateText).HasValue;
+
+    static DateTime? ParseJoinDate(string? text) => DateTime.TryParseExact(text?.Trim(), JoinDateFormats,
+        CultureInfo.InvariantCulture, DateTimeStyles.AllowWhiteSpaces, out var date) ? date.Date : null;
+
+    static string FormatJoinDate(DateTime date) => date.ToString("dd MMM yyyy", CultureInfo.InvariantCulture);
+
+    async Task OnJoinDateKeyDown(KeyboardEventArgs args)
+    {
+        if (args.AltKey && args.Key == "ArrowDown") await ToggleJoinDateCalendar();
+        else if (args.Key == "Escape") CloseJoinDateCalendar();
+    }
+
+    Task ToggleJoinDateCalendar() { joinDateCalendarOpen = !joinDateCalendarOpen; return Task.CompletedTask; }
+
+    void CloseJoinDateCalendar() => joinDateCalendarOpen = false;
+
+    async Task OnJoinDateSelected(DateTime? date)
+    {
+        joinDateText = date.HasValue ? FormatJoinDate(date.Value) : string.Empty;
+        CommitJoinDate();
+        CloseJoinDateCalendar();
+        await Task.CompletedTask;
+    }
+
+    void OnJoinDateCalendarKeyDown(KeyboardEventArgs args)
+    {
+        if (args.Key == "Escape") CloseJoinDateCalendar();
+    }
 
     bool IsCompanyEmailValid()
     {
@@ -106,7 +150,13 @@ public partial class StaffRegister
     {
         if (!isLoadingFile && !isSaving) registerMode = mode;
     }
-    void ResetForm() => model = NewModel();
+    void ResetForm()
+    {
+        model = NewModel();
+        joinDateText = FormatJoinDate(model.JoinDate!.Value);
+        joinDateTouched = false;
+        joinDateCalendarOpen = false;
+    }
 
     async Task<bool> CheckManagePermissionAsync()
     {
@@ -119,6 +169,8 @@ public partial class StaffRegister
 
     async Task OnSubmit(StaffViewModel item)
     {
+        CommitJoinDate();
+        if (!model.JoinDate.HasValue) return;
         if (isSaving || !await CheckManagePermissionAsync()) return;
         isSaving = true;
         try
@@ -295,8 +347,12 @@ public partial class StaffRegister
 
     static bool HasChanges(ExistingStaffRegistration staff, StaffRegistrationRequest row) =>
         !string.Equals(staff.Name.Trim(), row.Name.Trim(), StringComparison.OrdinalIgnoreCase) ||
-        !string.Equals(staff.Nrc.Trim(), row.Nrc.Trim(), StringComparison.OrdinalIgnoreCase) ||
-        staff.DateOfBirth.Date != row.DateOfBirth!.Value.Date || staff.JoinDate.Date != row.JoinDate!.Value.Date ||
+        (!string.IsNullOrWhiteSpace(row.Nrc) &&
+         !string.Equals(staff.Nrc?.Trim(), row.Nrc.Trim(), StringComparison.OrdinalIgnoreCase)) ||
+        (row.DateOfBirth.HasValue && staff.DateOfBirth?.Date != row.DateOfBirth.Value.Date) ||
+        (!string.IsNullOrWhiteSpace(row.CompanyEmail) &&
+         !string.Equals(staff.CompanyEmail, CompanyEmailRules.Normalize(row.CompanyEmail), StringComparison.OrdinalIgnoreCase)) ||
+        staff.JoinDate.Date != row.JoinDate!.Value.Date ||
         staff.TeamId != row.TeamId || staff.RoleId != row.RoleId;
 
     static int? FindEntityId(IEnumerable<(int Id, string Name)> entities, string value)

@@ -152,12 +152,15 @@ else
                             <div class="holiday-row-actions">
                                 <RadzenButton Icon="visibility" Size="ButtonSize.Small" title="@($"View {project.Name}")"
                                               aria-label="@($"View {project.Name}")" Click="@(() => OpenProject(project.Id))" />
-                                @if (manageableProjectIds.Contains(project.Id))
+                                @if (!project.IsArchived && editableProjectIds.Contains(project.Id))
+                                {
+                                        <RadzenButton Icon="edit" Size="ButtonSize.Small" title="@($"Edit {project.Name}")"
+                                                      aria-label="@($"Edit {project.Name}")" Click="@(() => OpenEditDialog(project))" />
+                                }
+                                @if (archivableProjectIds.Contains(project.Id))
                                 {
                                     @if (!project.IsArchived)
                                     {
-                                        <RadzenButton Icon="edit" Size="ButtonSize.Small" title="@($"Edit {project.Name}")"
-                                                      aria-label="@($"Edit {project.Name}")" Click="@(() => OpenEditDialog(project))" />
                                         <RadzenButton Icon="archive" Size="ButtonSize.Small" title="@($"Archive {project.Name}")"
                                                       aria-label="@($"Archive {project.Name}")" Click="@(() => OpenLifecycle(project, ProjectLifecycleAction.Archive))" />
                                     }
@@ -204,7 +207,8 @@ else
     private bool openingImport;
     private async Task OpenExcelImport()
     {
-        if (openingImport || !canCreateProjects) return;
+        if (openingImport || !canCreateProjects ||
+            !await PermissionService.HasTeamPermissionAsync(currentUserId, "projects.create", currentTeamId)) return;
         openingImport = true;
         try { await WbsImportDialog.OpenAsync(DialogService, CopilotService, Navigation); }
         catch (Exception ex)
@@ -214,7 +218,8 @@ else
         }
         finally { openingImport = false; }
     }
-    private HashSet<int> manageableProjectIds = [];
+    private HashSet<int> editableProjectIds = [];
+    private HashSet<int> archivableProjectIds = [];
 
 
 
@@ -290,9 +295,9 @@ else
             // The service rechecks persisted permissions for every role.
             var result = await ProjectService.GetAllProjectsAsync();
             projects = result?.ToList() ?? new List<ProjectResponseDto>();
-            manageableProjectIds = (await PermissionService.GetAccessibleProjectIdsAsync(currentUserId, "projects.manage")).ToHashSet();
-            canCreateProjects = currentTeamId > 0 && await PermissionService.HasTeamPermissionAsync(currentUserId, "projects.view", currentTeamId) &&
-                await PermissionService.HasTeamPermissionAsync(currentUserId, "projects.manage", currentTeamId);
+            editableProjectIds = (await PermissionService.GetAccessibleProjectIdsAsync(currentUserId, "projects.edit")).ToHashSet();
+            archivableProjectIds = (await PermissionService.GetAccessibleProjectIdsAsync(currentUserId, "projects.archive")).ToHashSet();
+            canCreateProjects = currentTeamId > 0 && await PermissionService.HasTeamPermissionAsync(currentUserId, "projects.create", currentTeamId);
             await ApplyFilter();
             hasLoadedProjects = true;
         }
@@ -334,7 +339,7 @@ else
 
     private async Task OpenAddDialog()
     {
-        if (!canCreateProjects || !await PermissionService.HasPermissionAsync(currentUserId, "projects.manage", currentTeamId)) return;
+        if (!canCreateProjects || !await PermissionService.HasTeamPermissionAsync(currentUserId, "projects.create", currentTeamId)) return;
 
         var newRequest = new ProjectSaveRequestDto
         {
@@ -452,7 +457,7 @@ else
 
     private async Task OpenEditDialog(ProjectResponseDto project)
     {
-        if (!await PermissionService.HasProjectPermissionAsync(currentUserId, "projects.manage", project.Id)) return;
+        if (!await PermissionService.HasProjectPermissionAsync(currentUserId, "projects.edit", project.Id)) return;
 
         var currentAssignedIds =
             await ProjectService.GetAssignedMemberIdsAsync(project.Id);
@@ -563,7 +568,7 @@ else
     {
         try
         {
-            if (!await PermissionService.HasProjectPermissionAsync(currentUserId, "projects.manage", project.Id)) return;
+            if (!await PermissionService.HasProjectPermissionAsync(currentUserId, "projects.archive", project.Id)) return;
             var summary = await ProjectLifecycle.GetAsync(project.Id);
             var changed = await DialogService.OpenAsync<ProjectLifecycleDialog>(
                 $"{action} project",

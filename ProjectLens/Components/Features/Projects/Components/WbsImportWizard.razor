@@ -1,6 +1,8 @@
 @using ProjectLens.Services.WbsImport
 @inject WbsImportService Importer
+@inject ProjectLens.Application.Interfaces.Services.IProjectAuthorization ProjectAuthorization
 @inject Radzen.DialogService DialogService
+@inject NotificationService NotificationService
 @inject NavigationManager Navigation
 @inject ILogger<WbsImportWizard> Logger
 @inject IJSRuntime JS
@@ -46,7 +48,7 @@
     </section>
 }
 @if (loading) { <p role="status">Loading permitted teams…</p> }
-else if (teams.Count == 0) { <p>You need team-level View/Manage projects and View/Create tasks permissions to create a project from Excel.</p> }
+else if (teams.Count == 0) { <p>You need New Project permission for your team to create a project from Excel.</p> }
 else
 {
     <fieldset disabled="@busy" class="wi-fields">
@@ -495,7 +497,12 @@ else
                 if (!finalConfirmed) return;
                 status = "Creating your project…";
                 var id = await Importer.CommitAsync(draft);
-                DialogService.Close(id); Navigation.NavigateTo($"/projects/{id}");
+                var canViewProject = await ProjectAuthorization.CanAsync(id, "projects.view");
+                DialogService.Close(id);
+                NotificationService.Notify(new NotificationMessage { Severity = NotificationSeverity.Success,
+                    Summary = "Project imported", Detail = "The project and its tasks were created successfully.",
+                    Style = "--pl-smoky-message: 1", Duration = 5000 });
+                Navigation.NavigateTo(canViewProject ? $"/projects/{id}" : "/projects");
             }
         }
         catch (Exception ex) { Fail(ex); }

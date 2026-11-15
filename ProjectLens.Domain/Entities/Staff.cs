@@ -23,9 +23,9 @@ namespace ProjectLens.Domain.Entities
 
         public int AuthenticationVersion { get; set; }
 
-        public string NRC { get; set; } = string.Empty;
+        public string? NRC { get; set; }
 
-        public DateTime BtithDay { get; set; }
+        public DateTime? BtithDay { get; set; }
 
         public DateTime JoinDate { get; set; }
 

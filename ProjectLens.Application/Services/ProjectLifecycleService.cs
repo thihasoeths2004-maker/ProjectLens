@@ -17,8 +17,8 @@ public sealed class ProjectLifecycleService(IDbContextFactory<ApplicationDbConte
     {
         var actor = await currentUser.GetUserIdAsync();
         if (actor is not > 0 || !await currentUser.IsAuthenticatedAsync()) throw new UnauthorizedAccessException("Sign in to manage projects.");
-        var manage = await permissions.HasProjectPermissionAsync(actor.Value, "projects.manage", project.Id);
-        if (!manage) throw new UnauthorizedAccessException("Manage projects permission is required for this project's team.");
+        var manage = await permissions.HasProjectPermissionAsync(actor.Value, "projects.archive", project.Id);
+        if (!manage) throw new UnauthorizedAccessException("Archive project permission is required for this project.");
         return manage;
     }
 

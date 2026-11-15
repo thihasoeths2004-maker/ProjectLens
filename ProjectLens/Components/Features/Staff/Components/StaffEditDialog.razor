@@ -32,24 +32,6 @@
                         <RadzenCustomValidator Component="EmployeeId" Validator="@(() => !employeeIdDuplicate)" Text="@DuplicateStaffMessage" />
                     </Helper>
                 </RadzenFormField>
-                <RadzenFormField Text="NRC / National ID" Component="Nrc" Variant="Variant.Outlined" Style="width:100%" class="@(nrcDuplicate ? "edit-field-invalid" : null)">
-                    <ChildContent>
-                        <RadzenTextBox @bind-Value="model.Nrc" @bind-Value:after="NrcChanged" Name="Nrc" Style="width:100%" class="@(nrcDuplicate ? "edit-input-invalid" : null)" />
-                    </ChildContent>
-                    <Helper>
-                        <RadzenRequiredValidator Component="Nrc" Text="NRC is required" />
-                        <RadzenCustomValidator Component="Nrc" Validator="@(() => !nrcDuplicate)" Text="@DuplicateStaffMessage" />
-                    </Helper>
-                </RadzenFormField>
-                <RadzenFormField Text="Date of birth" Component="DateOfBirth" Variant="Variant.Outlined" Style="width:100%">
-                    <ChildContent>
-                        <RadzenDatePicker @bind-Value="model.DateOfBirth" Name="DateOfBirth" Style="width:100%" DateFormat="dd MMM yyyy"
-                                          ToggleAriaLabel="Open date of birth calendar" />
-                    </ChildContent>
-                    <Helper>
-                        <RadzenRequiredValidator Component="DateOfBirth" Text="Date of birth is required" />
-                    </Helper>
-                </RadzenFormField>
             </div>
         </fieldset>
         <fieldset class="edit-section">
@@ -127,9 +109,8 @@
         ? Teams.Where(x => x.DepartmentId == departmentId)
         : [];
     bool employeeIdDuplicate;
-    bool nrcDuplicate;
     bool companyEmailDuplicate;
-    const string DuplicateStaffMessage = "Employee ID and NRC must be unique.";
+    const string DuplicateStaffMessage = "Employee ID must be unique.";
 
     protected override void OnInitialized()
     {
@@ -141,7 +122,6 @@
             JoinDate = Staff.JoinDate, Nrc = Staff.Nrc, DateOfBirth = Staff.DateOfBirth
         };
         EmployeeIdChanged();
-        NrcChanged();
     }
 
     void DepartmentChanged()
@@ -151,12 +131,11 @@
     }
 
     void EmployeeIdChanged() => employeeIdDuplicate = HasDuplicate(model.EmployeeId, staff => staff.EmployeeId);
-    void NrcChanged() => nrcDuplicate = HasDuplicate(model.Nrc, staff => staff.Nrc);
     void ClearCompanyEmailDuplicate() => companyEmailDuplicate = false;
 
-    bool HasDuplicate(string value, Func<StaffViewModel, string> selector) =>
+    bool HasDuplicate(string? value, Func<StaffViewModel, string?> selector) =>
         !string.IsNullOrWhiteSpace(value) && ExistingStaff.Any(staff => staff.Id != model.Id &&
-            string.Equals(selector(staff).Trim(), value.Trim(), StringComparison.OrdinalIgnoreCase));
+            string.Equals(selector(staff)?.Trim(), value.Trim(), StringComparison.OrdinalIgnoreCase));
 
     bool IsCompanyEmailValid()
     {
@@ -173,7 +152,6 @@
     bool ValidateUniqueFields()
     {
         EmployeeIdChanged();
-        NrcChanged();
         companyEmailDuplicate = false;
 
         if (!string.IsNullOrWhiteSpace(model.CompanyEmail))
@@ -183,7 +161,7 @@
                 string.Equals(staff.CompanyEmail?.Trim(), email, StringComparison.OrdinalIgnoreCase));
         }
 
-        return !employeeIdDuplicate && !nrcDuplicate && !companyEmailDuplicate;
+        return !employeeIdDuplicate && !companyEmailDuplicate;
     }
 
     void OnSubmit(StaffViewModel _)

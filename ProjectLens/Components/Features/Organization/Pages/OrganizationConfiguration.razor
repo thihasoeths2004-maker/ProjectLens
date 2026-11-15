@@ -199,24 +199,40 @@ else
                         <div><span class="holiday-eyebrow">Shared editor</span><h2>@(editor.Id == 0 ? $"Add {ActiveLabel}" : $"Edit {ActiveLabel}")</h2><p>Use one consistent form for every organization item.</p></div>
                     </div>
 
-                    <RadzenTemplateForm TItem="OrganizationEditor" Data="@editor" Submit="@Save" class="organization-form">
-                        <RadzenFormField Text="@($"{ActiveLabel} name")" Variant="Variant.Outlined" Style="width:100%; margin-bottom:5.5px">
-                            <RadzenTextBox @bind-Value="editor.Name" Name="OrganizationName" Placeholder="@($"Enter {ActiveLabel.ToLowerInvariant()} name")" MaxLength="100" Style="width:100%" />
-                            <RadzenRequiredValidator Component="OrganizationName" Text="@($"{ActiveLabel} name is required")" />
+                    <RadzenTemplateForm @key="editor" TItem="OrganizationEditor" Data="@editor" Submit="@Save" class="organization-form">
+                        <RadzenFormField Text="@($"{ActiveLabel} name")" Variant="Variant.Outlined" class="@(editor.ValidationField == OrganizationValidationField.Name ? "organization-field-invalid" : null)" Style="width:100%; margin-bottom:5.5px">
+                            <ChildContent>
+                                <RadzenTextBox @bind-Value="editor.Name" Change="@(_ => ClearFieldError(OrganizationValidationField.Name))" aria-invalid="@(editor.ValidationField == OrganizationValidationField.Name ? "true" : null)" aria-describedby="@(editor.ValidationField == OrganizationValidationField.Name ? "organization-name-error" : null)" Name="OrganizationName" Placeholder="@($"Enter {ActiveLabel.ToLowerInvariant()} name")" MaxLength="100" Style="width:100%" />
+                            </ChildContent>
+                            <Helper>
+                                <RadzenRequiredValidator Component="OrganizationName" Text="@($"{ActiveLabel} name is required")" />
+                                @if (editor.ValidationField == OrganizationValidationField.Name)
+                                {
+                                    <div id="organization-name-error" class="organization-field-error" role="alert">@editor.ValidationError</div>
+                                }
+                            </Helper>
                         </RadzenFormField>
 
                         @if (activeTab == OrganizationTab.Team)
                         {
-                            <RadzenFormField Text="Department" Variant="Variant.Outlined" Style="width:100%; margin-bottom:5.5px">
-                                <RadzenDropDown TValue="int?" @bind-Value="editor.DepartmentId" Name="OrganizationDepartment" Data="@departments" TextProperty="Name" ValueProperty="Id" Placeholder="Select department" Style="width:100%" />
-                                <RadzenRequiredValidator Component="OrganizationDepartment" Text="Department is required for every team" />
+                            <RadzenFormField Text="Department" Variant="Variant.Outlined" class="@(editor.ValidationField == OrganizationValidationField.Department ? "organization-field-invalid" : null)" Style="width:100%; margin-bottom:5.5px">
+                                <ChildContent>
+                                    <RadzenDropDown TValue="int?" @bind-Value="editor.DepartmentId" Change="@(_ => ClearDepartmentError())" aria-invalid="@(editor.ValidationField == OrganizationValidationField.Department ? "true" : null)" aria-describedby="@(editor.ValidationField == OrganizationValidationField.Department ? "organization-department-error" : null)" Name="OrganizationDepartment" Data="@departments" TextProperty="Name" ValueProperty="Id" Placeholder="Select department" Style="width:100%" />
+                                </ChildContent>
+                                <Helper>
+                                    <RadzenRequiredValidator Component="OrganizationDepartment" Text="Department is required for every team" />
+                                    @if (editor.ValidationField == OrganizationValidationField.Department)
+                                    {
+                                        <div id="organization-department-error" class="organization-field-error" role="alert">@editor.ValidationError</div>
+                                    }
+                                </Helper>
                             </RadzenFormField>
                         }
 
                         <div class="organization-form-note"><RadzenIcon Icon="info" />@(activeTab == OrganizationTab.Phase ? "Phase names are trimmed and must be unique, ignoring case." : "Names are trimmed and must be unique within their scope.")</div>
                         <div class="organization-form-actions">
                             <button type="button" class="holiday-button" disabled="@saving" @onclick="NewEntry">Clear</button>
-                            <RadzenButton ButtonType="ButtonType.Submit" ButtonStyle="ButtonStyle.Primary" class="holiday-button primary" Disabled="@saving"><RadzenIcon Icon="save" />@(saving ? "Saving…" : $"Save {ActiveLabel}")</RadzenButton>
+                            <RadzenButton ButtonType="ButtonType.Submit" ButtonStyle="ButtonStyle.Primary" class="holiday-button primary organization-save-button" Disabled="@saving"><RadzenIcon Icon="save" />@(saving ? "Saving…" : $"Save {ActiveLabel}")</RadzenButton>
                         </div>
                     </RadzenTemplateForm>
                 </section>
@@ -229,7 +245,7 @@ else
 @code {
     private enum OrganizationTab { Department, Team, Role, Phase }
     private sealed record TabOption(OrganizationTab Key, string Label, string Icon);
-    private sealed class OrganizationEditor { public int Id { get; set; } public string Name { get; set; } = string.Empty; public int? DepartmentId { get; set; } }
+    private sealed class OrganizationEditor { public int Id { get; set; } public string Name { get; set; } = string.Empty; public int? DepartmentId { get; set; } public OrganizationValidationField? ValidationField { get; set; } public string? ValidationError { get; set; } }
     private static readonly IReadOnlyList<TabOption> Tabs = [
         new(OrganizationTab.Department, "Department", "account_tree"),
         new(OrganizationTab.Team, "Team", "groups"),
@@ -347,9 +363,23 @@ else
     private void EditPhase(PhaseMaster item) { activeTab = OrganizationTab.Phase; editor = new() { Id = item.Id, Name = item.Name }; }
     private void EditRole(Role item) { activeTab = OrganizationTab.Role; editor = new() { Id = item.Id, Name = item.Name }; }
 
+    private void ClearFieldError(OrganizationValidationField field)
+    {
+        if (editor.ValidationField != field) return;
+        editor.ValidationField = null;
+        editor.ValidationError = null;
+    }
+
+    // Team names are unique within a department, so either field can resolve a duplicate.
+    private void ClearDepartmentError()
+    {
+        editor.ValidationField = null;
+        editor.ValidationError = null;
+    }
+
     private async Task Save(OrganizationEditor _)
     {
-        saving = true; message = null; error = null;
+        saving = true; message = null; error = null; editor.ValidationField = null; editor.ValidationError = null;
         try
         {
             var result = activeTab switch
@@ -359,7 +389,13 @@ else
                 OrganizationTab.Phase => await ConfigurationService.SavePhaseAsync(editor.Id, editor.Name),
                 _ => await ConfigurationService.SaveRoleAsync(editor.Id, editor.Name)
             };
-            if (!result.Succeeded) { error = result.Error; return; }
+            if (!result.Succeeded)
+            {
+                editor.ValidationField = result.ValidationField;
+                if (result.ValidationField is null) error = result.Error;
+                else editor.ValidationError = result.Error;
+                return;
+            }
             var label = ActiveLabel;
             await Load();
             NewEntry();
@@ -371,24 +407,30 @@ else
 
     private async Task DeleteDepartment(Department item)
     {
-        if (await DialogService.Confirm($"Delete {item.Name}?", "Delete department", new ConfirmOptions { OkButtonText = "Delete", CancelButtonText = "Keep" }) != true) return;
+        if (await DialogService.Confirm($"Delete {item.Name}?", "Delete department", DeleteConfirmOptions()) != true) return;
         await DeleteAsync(() => ConfigurationService.DeleteDepartmentAsync(item.Id), "Department");
     }
     private async Task DeleteTeam(Team item)
     {
-        if (await DialogService.Confirm($"Delete {item.Name}?", "Delete team", new ConfirmOptions { OkButtonText = "Delete", CancelButtonText = "Keep" }) != true) return;
+        if (await DialogService.Confirm($"Delete {item.Name}?", "Delete team", DeleteConfirmOptions()) != true) return;
         await DeleteAsync(() => ConfigurationService.DeleteTeamAsync(item.Id), "Team");
     }
     private async Task DeletePhase(PhaseMaster item)
     {
-        if (await DialogService.Confirm($"Delete {item.Name}?", "Delete phase", new ConfirmOptions { OkButtonText = "Delete", CancelButtonText = "Keep", CssClass = "pl-smoky-glass pl-glass-dialog pl-glass-dialog--danger", WrapperCssClass = "pl-glass-dialog-wrapper" }) != true) return;
+        if (await DialogService.Confirm($"Delete {item.Name}?", "Delete phase", DeleteConfirmOptions()) != true) return;
         await DeleteAsync(() => ConfigurationService.DeletePhaseAsync(item.Id), "Phase");
     }
     private async Task DeleteRole(Role item)
     {
-        if (await DialogService.Confirm($"Delete {item.Name}?", "Delete role", new ConfirmOptions { OkButtonText = "Delete", CancelButtonText = "Keep" }) != true) return;
+        if (await DialogService.Confirm($"Delete {item.Name}?", "Delete role", DeleteConfirmOptions()) != true) return;
         await DeleteAsync(() => ConfigurationService.DeleteRoleAsync(item.Id), "Role");
     }
+    private static ConfirmOptions DeleteConfirmOptions() => new()
+    {
+        OkButtonText = "Delete", CancelButtonText = "Keep", Width = "470px",
+        CssClass = "pl-smoky-glass pl-glass-dialog pl-glass-dialog--danger",
+        WrapperCssClass = "pl-glass-dialog-wrapper"
+    };
     private async Task DeleteAsync(Func<Task<OrganizationConfigurationResult>> operation, string label)
     {
         saving = true; message = null; error = null;

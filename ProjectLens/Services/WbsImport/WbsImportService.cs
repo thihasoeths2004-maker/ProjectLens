@@ -34,21 +34,15 @@ public sealed class WbsImportService(IDbContextFactory<ApplicationDbContext> fac
             .OrderBy(x => x.Name).Select(x => new ImportChoice(x.Id, x.Name)).ToListAsync();
         var allowed = new List<ImportChoice>();
         foreach (var team in teams)
-            if (await permissions.HasTeamPermissionAsync(actor, "projects.manage", team.Id) &&
-                await permissions.HasTeamPermissionAsync(actor, "projects.view", team.Id) &&
-                await permissions.HasTeamPermissionAsync(actor, "tasks.create", team.Id) &&
-                await permissions.HasTeamPermissionAsync(actor, "tasks.view", team.Id)) allowed.Add(team);
+            if (await permissions.HasTeamPermissionAsync(actor, "projects.create", team.Id)) allowed.Add(team);
         return (isAdministrator, currentTeamId, allowed);
     }
 
     private async Task<int> Authorize(int teamId)
     {
-        var actor = await authorization.EnsureTeamManagementAsync(teamId, requireTeamGrant: true);
+        var actor = await authorization.EnsureTeamManagementAsync(teamId, requireTeamGrant: true, permissionKey: "projects.create");
         if (!await permissions.IsAdministratorAsync(actor) && await currentUser.GetTeamIdAsync() != teamId)
             throw new UnauthorizedAccessException("You can only import projects into your current team.");
-        if (!await permissions.HasTeamPermissionAsync(actor, "tasks.create", teamId) ||
-            !await permissions.HasTeamPermissionAsync(actor, "tasks.view", teamId))
-            throw new UnauthorizedAccessException("Creating an imported project requires View/Create tasks and View/Manage projects for its team.");
         return actor;
     }
 

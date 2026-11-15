@@ -54,10 +54,11 @@ public sealed class StaffRegistrationRepository(IDbContextFactory<ApplicationDbC
             await using var db = await contextFactory.CreateDbContextAsync(cancellationToken);
             await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
             var companyEmail = CompanyEmailRules.Normalize(request.CompanyEmail);
+            var nrc = string.IsNullOrWhiteSpace(request.Nrc) ? null : request.Nrc.Trim();
 
             if (await db.Staffs.AnyAsync(
                     x => x.StaffId.ToUpper() == Normalize(request.EmployeeId) ||
-                         x.NRC.ToUpper() == Normalize(request.Nrc) ||
+                         (nrc != null && x.NRC != null && x.NRC.ToUpper() == nrc.ToUpper()) ||
                          (companyEmail != null && x.CompanyEmail == companyEmail),
                     cancellationToken))
                 return false;
@@ -70,8 +71,8 @@ public sealed class StaffRegistrationRepository(IDbContextFactory<ApplicationDbC
                 Name = request.Name.Trim(),
                 CompanyEmail = companyEmail,
                 Password = StaffPasswordHasher.Hash("Dir@123"),
-                NRC = request.Nrc.Trim(),
-                BtithDay = request.DateOfBirth!.Value.Date,
+                NRC = nrc,
+                BtithDay = request.DateOfBirth?.Date,
                 JoinDate = request.JoinDate!.Value.Date
             };
             db.Staffs.Add(staff);
@@ -164,17 +165,18 @@ public sealed class StaffRegistrationRepository(IDbContextFactory<ApplicationDbC
             var nrc = Normalize(request.Nrc);
             var companyEmail = CompanyEmailRules.Normalize(request.CompanyEmail);
             if (await db.Staffs.AnyAsync(x => x.Id != staffId &&
-                (x.StaffId.ToUpper() == employeeId || x.NRC.ToUpper() == nrc ||
+                (x.StaffId.ToUpper() == employeeId || (nrc != "" && x.NRC != null && x.NRC.ToUpper() == nrc) ||
                  (companyEmail != null && x.CompanyEmail == companyEmail)), cancellationToken))
                 throw new DuplicateStaffException();
 
             await EnsureReferencesExistAsync(db, request.TeamId, request.RoleId, cancellationToken);
             staff.Name = request.Name.Trim();
             staff.StaffId = request.EmployeeId.Trim();
-            staff.NRC = request.Nrc.Trim();
+            // Imports without these optional fields preserve previously collected values.
+            if (!string.IsNullOrWhiteSpace(request.Nrc)) staff.NRC = request.Nrc.Trim();
             // Older templates without an email preserve the existing address.
             if (companyEmail is not null) staff.CompanyEmail = companyEmail;
-            staff.BtithDay = request.DateOfBirth!.Value.Date;
+            if (request.DateOfBirth.HasValue) staff.BtithDay = request.DateOfBirth.Value.Date;
             staff.JoinDate = request.JoinDate!.Value.Date;
             if (membership is null)
                 db.TeamMembers.Add(new TeamMember

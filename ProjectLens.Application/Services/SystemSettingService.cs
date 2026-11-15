@@ -36,12 +36,12 @@ namespace ProjectLens.Application.Services
             var staffId = await _currentUser.GetUserIdAsync();
             var teamId = await _repository.GetProjectTeamIdAsync(projectId);
             return staffId is > 0 && teamId is > 0 &&
-                await _permissions.HasProjectPermissionAsync(staffId.Value, "projects.manage", projectId);
+                await _permissions.HasProjectPermissionAsync(staffId.Value, "projects.edit", projectId);
         }
 
         public async Task SetWorkingHoursPerDayAsync(int projectId, decimal value)
         {
-            if (!await CanEditAsync(projectId)) throw new UnauthorizedAccessException("Managing this project's settings requires Manage projects permission.");
+            if (!await CanEditAsync(projectId)) throw new UnauthorizedAccessException("Managing this project's settings requires Edit project permission.");
             if (ProjectWorkingHours.Validate(value) is { } error) throw new ArgumentException(error, nameof(value));
             await _repository.SetValueAsync(projectId, value);
         }
