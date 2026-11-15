@@ -1,0 +1,74 @@
+@using ProjectLens.Shared.Constants
+@implements IDisposable
+
+<div class="pc-wrap @(focused ? "pc-focused" : "")" style="--pc-weeks:@(days.Count / 7)" @onkeydown="HandleKeyDown">
+    <header class="pc-header">
+        <div class="pc-intro">
+            <span class="pc-calendar-mark" aria-hidden="true"><RadzenIcon Icon="calendar_month" /></span>
+            <div><span class="pc-eyebrow">YOUR PROJECT CALENDAR</span><h2>Your project, day by day</h2><p>@PersonalCaption</p></div>
+        </div>
+        <div class="pc-header-actions">
+            <button class="pc-refresh" type="button" disabled="@loading" @onclick="Load"><span aria-hidden="true">↻</span> Refresh</button>
+            <button class="pc-expand" type="button" aria-pressed="@focused" @onclick="() => focused = !focused"><span aria-hidden="true">@(focused ? "↙" : "⛶")</span> @(focused ? "Exit full view" : "Full view")</button>
+        </div>
+    </header>
+    <div class="pc-controls">
+        <div class="pc-month-control"><button type="button" disabled="@(loading || month.Year <= 2)" @onclick="() => Move(-1)" aria-label="Previous month">‹</button><h3>@month.ToString("MMMM yyyy")</h3><button type="button" disabled="@(loading || month.Year >= 9998)" @onclick="() => Move(1)" aria-label="Next month">›</button><button type="button" class="pc-today-button" disabled="@loading" @onclick="GoToday">Today</button></div>
+        <div class="pc-options">
+            @if (canAllTasks)
+            {
+                <div class="pc-mode" role="group" aria-label="Whose tasks to show">
+                    <button type="button" disabled="@loading" class="@(ShowAllTasks ? "active" : "")" aria-pressed="@ShowAllTasks" @onclick="() => SetScope(false)">Project tasks</button>
+                    <button type="button" disabled="@loading" class="@(!ShowAllTasks ? "active" : "")" aria-pressed="@(!ShowAllTasks)" @onclick="() => SetScope(true)">My tasks</button>
+                </div>
+            }
+            <div class="pc-mode" role="group" aria-label="Task date type"><button type="button" disabled="@loading" class="@(!actual ? "active" : "")" aria-pressed="@(!actual)" @onclick="() => SetMode(false)">Planned</button><button type="button" disabled="@loading" class="@(actual ? "active" : "")" aria-pressed="@actual" @onclick="() => SetMode(true)">Actual</button></div>
+            @if (!ShowAllTasks) { <label><input type="checkbox" disabled="@loading" @bind="includeReviews" @bind:after="Rebuild" /> Include my reviews</label> }
+        </div>
+    </div>
+    <div class="pc-legend"><span><i class="pc-dot pc-weekend-dot"></i>Regular day off</span><span><i class="pc-dot pc-holiday-dot"></i>Holiday / special day off</span><span><i class="pc-dot pc-start-dot"></i>Task starts</span><span><i class="pc-dot pc-end-dot"></i>@(actual ? "Task finishes" : "Task due")</span></div>
+    @if (loading && !turningMonth) { <p class="pc-loading" role="status">Gathering your dates…</p> }
+    else if (error is not null) { <p class="pc-message" role="alert">@error</p> }
+    else
+    {
+        @if (!canTasks) { <p class="pc-message">Task dates require access to this project’s tasks. Days off remain visible.</p> }
+        <div class="pc-layout"><div class="pc-month-scroll" aria-busy="@loading">
+        <div class="pc-month-grid @(turnDirection == 0 ? "" : pageVersion % 2 == 0 ? "pc-month-enter-a" : "pc-month-enter-b")" style="--pc-month-shift:@(turnDirection < 0 ? "-5px" : "5px")" role="group" aria-label="@month.ToString("MMMM yyyy")" inert="@loading">
+            @foreach (var weekday in new[] { "Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun" }) { <div class="pc-weekday">@weekday</div> }
+            @foreach (var day in days)
+            {
+                var holidays = Holidays(day);
+                var markers = Events(day);
+                <div class="pc-day @(Weekend(day) ? "pc-weekend" : "") @(holidays.Any(h => h.IsNonWorkingDay) ? "pc-holiday" : "") @(day.Month != month.Month ? "pc-outside" : "") @(day == selected ? "pc-selected" : "")">
+                    <div class="pc-day-top">
+                        <button type="button" class="pc-day-number @(day == today ? "pc-is-today" : "")" aria-pressed="@(day == selected)" aria-label="@DayDescription(day)" title="@DayDescription(day)" @onclick="() => SelectDay(day)">@day.Day@if (day == today) { <span class="pc-today-mark" aria-hidden="true">✦</span> }</button>
+                        <span class="pc-date-signals" aria-hidden="true">@if (markers.Any(m => m.IsStart)) { <i class="pc-dot pc-start-dot"></i> }@if (markers.Any(m => !m.IsStart)) { <i class="pc-dot pc-end-dot"></i> }</span>
+                    </div>
+                    @if (holidays.Count > 0) { <button type="button" class="pc-holiday-label @(markers.Count > 0 ? "pc-holiday-compact" : "")" title="@DayDescription(day)" aria-label="@DayDescription(day)" @onclick="() => SelectDay(day)"><span aria-hidden="true">✿</span><span class="pc-holiday-name"> @holidays[0].Name</span></button> }
+                    else if (Weekend(day) && markers.Count == 0) { <span class="pc-off-label">Day off</span> }
+                    <div class="pc-day-events">
+                    @foreach (var marker in markers.Take(1))
+                    {
+                        var tipId = $"{tooltipPrefix}-{day.DayNumber}-{marker.Task.TaskId}-{marker.Task.ProjectPhaseId}-{marker.IsStart}";
+                        <div class="pc-event-wrap"><button type="button" class="pc-event @(marker.IsStart ? "pc-start" : "pc-end")" aria-describedby="@tipId" @onclick="() => SelectDay(day)"><span aria-hidden="true">@(marker.IsStart ? "↗" : "⚑")</span><span>@marker.Task.Name</span></button><div class="pc-tooltip" id="@tipId" role="tooltip"><strong>@marker.Task.Name</strong><span>@marker.Task.Phase · @Status(marker.Task.Status)</span><span>@EventLabel(marker) · @marker.Date.ToString("d MMM yyyy")</span>@if (ShowAllTasks) { <span>Assignee: @Assignee(marker.Task)</span> }<small>@Role(marker.Task) · Select this date for details and a task link.</small></div></div>
+                    }
+                    @if (markers.Count > 1) { <button type="button" class="pc-more" @onclick="() => SelectDay(day)">+@(markers.Count - 1) more</button> }
+                    </div>
+                </div>
+            }
+        </div>
+        </div>
+        <aside class="pc-agenda" aria-labelledby="pc-day-title" aria-busy="@loading" inert="@loading"><span class="pc-eyebrow">A CLOSER LOOK</span><h3 id="pc-day-title">@selected.ToString("dddd, d MMM")</h3>
+            @if (Weekend(selected)) { <div class="pc-dayoff-card"><span aria-hidden="true">☾</span><div><strong>Regular day off</strong><p>Saturday and Sunday are the regular non-working days.</p></div></div> }
+            @foreach (var holiday in Holidays(selected)) { <div class="pc-holiday-card"><span aria-hidden="true">✿</span><div><strong>@holiday.Name</strong><p>@(string.IsNullOrWhiteSpace(holiday.Description) ? holiday.IsNonWorkingDay ? "Non-working day from your saved holiday calendar." : "A note from your saved calendar." : holiday.Description)</p></div></div> }
+            <div class="pc-agenda-heading"><h4>@(ShowAllTasks ? "Project task dates" : actual ? "Your recorded dates" : "Your task dates")</h4><span>@Events(selected).Count</span></div>
+            @if (Events(selected).Count == 0) { <div class="pc-empty"><span aria-hidden="true">✧</span><p>No @(actual ? "actual" : "planned") task starts or ends @(ShowAllTasks ? "in this project" : "for you") on this date.</p><small>Select a colored marker to explore another day.</small></div> }
+            @foreach (var marker in Events(selected).Take(agendaLimit))
+            {
+                <article class="pc-agenda-task @(marker.IsStart ? "pc-agenda-start" : "pc-agenda-end")"><div class="pc-event-meta"><span>@EventLabel(marker)</span><span>@Role(marker.Task)</span></div><h4>@marker.Task.Name</h4><p>@marker.Task.Phase · @Status(marker.Task.Status)</p>@if (ShowAllTasks) { <p>Assignee: @Assignee(marker.Task)</p> }@if (!string.IsNullOrWhiteSpace(marker.Task.Remark)) { <p class="pc-remark">@Short(marker.Task.Remark)</p> }<a href="@TaskHref(marker.Task)">Open task in WBS <span aria-hidden="true">↗</span></a></article>
+            }
+            @if (Events(selected).Count > agendaLimit) { <button type="button" class="holiday-button" @onclick="() => agendaLimit += 20">Show more dates</button> }
+        </aside></div>
+        <footer class="pc-footer"><span>@MonthMarkers distinct date markers this month</span><span>Saved dates only · No dates are inferred or rescheduled.</span></footer>
+    }
+</div>

@@ -27,7 +27,7 @@ public static class WbsImportDialog
         {
             Width = "1000px", ShowTitle = false, ShowClose = false, CloseDialogOnEsc = false,
             CloseDialogOnOverlayClick = false, WrapperCssClass = "pl-glass-dialog-wrapper",
-            CssClass = "holiday-modal pl-smoky-glass pl-glass-dialog pl-glass-dialog--frosted",
+            CssClass = "holiday-modal pl-smoky-glass pl-glass-dialog pl-glass-dialog--frosted wi-import-dialog",
             ContentCssClass = "p-4 overflow-x-hidden"
         });
     }

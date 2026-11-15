@@ -21,7 +21,7 @@ public sealed class AtlasToolHandlers(
     IAuditLogService auditLogService,
     IUserService userService,
     IProjectAuthorization authorization,
-    TimeProvider? clock = null)
+    TimeProvider? clock = null, ILogger<AtlasToolHandlers>? logger = null)
 {
     private readonly IDbContextFactory<ApplicationDbContext> _dbContextFactory = dbContextFactory;
     private readonly AuthenticationStateProvider _authenticationStateProvider = authenticationStateProvider;
@@ -39,6 +39,7 @@ public sealed class AtlasToolHandlers(
     internal async Task<string> GetProjectDetailsForToolAsync(
         int projectId)
     {
+        await EnsureAtlasProjectAsync(projectId);
         await _authorization.EnsureAsync(projectId, "projects.view");
 
         var project = await _projectService.GetProjectByIdAsync(projectId);
@@ -73,6 +74,7 @@ public sealed class AtlasToolHandlers(
         int? assigneeId = null, int? reviewerId = null,
         string? phaseName = null, string? taskName = null, AtlasTaskQuery? query = null)
     {
+        await EnsureAtlasProjectAsync(projectId);
         await _authorization.EnsureAsync(projectId, "tasks.view");
 
         var project = await _projectService.GetProjectByIdAsync(projectId);
@@ -235,7 +237,7 @@ public sealed class AtlasToolHandlers(
         {
             ProjectId = projectId,
             ProjectName = project?.Name,
-            SourceUrl = await _authorization.CanAsync(projectId, "projects.view") ? $"/projects/{projectId}" : "/task-details",
+            SourceUrl = AtlasTaskLink.Create(projectId, query),
             TotalCount = page.TotalCount,
             AsOfDate = ExternalReviewRules.Today(_clock.GetUtcNow()),
             ReturnedCount = groupedTasks.Count,
@@ -288,7 +290,7 @@ public sealed class AtlasToolHandlers(
                 ProjectId = projectId,
                 ReturnedCount = history.Count,
                 ResultLimit = MaxHistoryResults,
-                History = history
+                History = history.Select(h => new { h.Action, At = h.ChangedAt, Actor = h.ChangedByName, Changes = AtlasDisclosurePolicy.AuditChanges(h.DisplayChangesJson ?? h.ChangesJson) })
             },
             JsonOptions);
     }
@@ -297,11 +299,30 @@ public sealed class AtlasToolHandlers(
     {
         if (projectId <= 0)
             throw new ArgumentOutOfRangeException(nameof(projectId));
+        await EnsureAtlasProjectAsync(projectId);
         await _authorization.EnsureReadAsync(projectId);
     }
 
+    private async Task<AtlasAccessScope> AtlasScopeAsync()
+    {
+        var user = (await _authenticationStateProvider.GetAuthenticationStateAsync()).User;
+        int? actor = int.TryParse(user.FindFirst(ClaimTypes.NameIdentifier)?.Value, out var id) ? id : null;
+        int? team = int.TryParse(user.FindFirst("team_id")?.Value, out var teamId) ? teamId : null;
+        return await AtlasAccessScope.LoadAsync(_dbContextFactory, actor, team, user.Identity?.IsAuthenticated == true);
+    }
+    internal async Task<string> GetAtlasAccessStampAsync()
+    {
+        var scope = await AtlasScopeAsync();
+        var parts = new List<string> { $"{scope.ActorId}:{scope.TeamId}:{scope.Administrator}" };
+        foreach (var permission in new[] { "projects.view", "tasks.view", "tasks.progress.view", ExternalReviewRules.View })
+            parts.Add(permission + ":" + string.Join(",", (await _authorization.GetAccessibleIdsAsync(permission, scope.Administrator ? null : scope.TeamId)).Order()));
+        return Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(string.Join("|", parts))));
+    }
+    private async Task EnsureAtlasProjectAsync(int projectId) => await (await AtlasScopeAsync()).EnsureProjectAsync(_dbContextFactory, projectId);
+
     internal async Task<string> GetMyProjectsForToolAsync()
     {
+        var atlasScope = await AtlasScopeAsync();
         var user = (await _authenticationStateProvider.GetAuthenticationStateAsync()).User;
 
         var staffIdValue =
@@ -318,8 +339,11 @@ public sealed class AtlasToolHandlers(
         var progressIds = (await _authorization.GetAccessibleIdsAsync("tasks.progress.view")).ToHashSet();
         var allowedIds = projectIds.Concat(taskIds).Concat(reviewIds).Distinct().ToArray();
         await using var db = await _dbContextFactory.CreateDbContextAsync();
-        var projects = await db.Projects.AsNoTracking().Where(p => allowedIds.Contains(p.Id))
+        var projects = await db.Projects.AsNoTracking().Where(p => allowedIds.Contains(p.Id) && (atlasScope.Administrator || p.TeamId == atlasScope.TeamId))
             .Include(p => p.Team).OrderBy(p => p.Name).ThenBy(p => p.Id).ToListAsync();
+        var taskCounts = await db.TaskDetails.AsNoTracking().Where(d => taskIds.Contains(d.ProjectPhase.ProjectId))
+            .GroupBy(d => d.ProjectPhase.ProjectId).Select(g => new { ProjectId = g.Key, Count = g.Select(d => d.TaskId).Distinct().Count() })
+            .ToDictionaryAsync(g => g.ProjectId, g => g.Count);
 
         var result = projects.Select(p => new
         {
@@ -328,6 +352,7 @@ public sealed class AtlasToolHandlers(
             p.TeamId,
             TeamName = p.Team?.Name,
             CanViewProject = projectIds.Contains(p.Id), CanViewTasks = taskIds.Contains(p.Id),
+            TaskCount = taskIds.Contains(p.Id) ? (int?)taskCounts.GetValueOrDefault(p.Id) : null,
             CanViewProgress = taskIds.Contains(p.Id) && progressIds.Contains(p.Id), CanViewReviews = reviewIds.Contains(p.Id),
             Status = projectIds.Contains(p.Id) || taskIds.Contains(p.Id)
                 ? (p.Status == ProjectStatus.Active && !p.IsActive ? ProjectStatus.Inactive : p.Status).ToString() : null,
@@ -359,15 +384,20 @@ public sealed class AtlasToolHandlers(
                 },
                 JsonOptions);
         }
-        catch (UnauthorizedAccessException ex)
+        catch (UnauthorizedAccessException)
         {
             return JsonSerializer.Serialize(
-                new { Error = ex.Message },
+                new { Error = AtlasAccessScope.Denied().Message },
                 JsonOptions);
         }
         catch (ArgumentException ex)
         {
             return JsonSerializer.Serialize(new { Error = ex.Message, CorrectQueryAndRetry = true }, JsonOptions);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            logger?.LogWarning(ex, "Atlas data query failed");
+            return JsonSerializer.Serialize(new { Error = "The requested information could not be loaded. Try again." }, JsonOptions);
         }
         finally
         {
@@ -377,6 +407,7 @@ public sealed class AtlasToolHandlers(
 
     internal async Task<string> GetMyTeamMembersForToolAsync()
     {
+        var atlasScope = await AtlasScopeAsync();
         var user = (await _authenticationStateProvider.GetAuthenticationStateAsync()).User;
 
         var staffIdValue =
@@ -447,6 +478,7 @@ public sealed class AtlasToolHandlers(
 
     internal async Task<string> GetStaffProjectsForToolAsync(int staffId)
     {
+        var atlasScope = await AtlasScopeAsync();
         if (staffId <= 0)
             throw new ArgumentOutOfRangeException(nameof(staffId));
 
@@ -525,6 +557,7 @@ public sealed class AtlasToolHandlers(
 
     internal async Task<string> GetStaffTasksForToolAsync(int staffId, int skip = 0, int take = 100)
     {
+        var atlasScope = await AtlasScopeAsync();
         if (staffId <= 0)
             throw new ArgumentOutOfRangeException(nameof(staffId));
 
@@ -613,6 +646,7 @@ public sealed class AtlasToolHandlers(
         var returnedTaskCount = 0;
         var totalCount = projectTaskDetails.Sum(p => p.Details.Select(d => d.TaskId).Distinct().Count());
         var offset = Math.Max(0, skip);
+        if (totalCount > 0 && offset >= totalCount) offset = 0;
         var limit = Math.Clamp(take, 1, MaxTaskResults);
         var remainingSkip = offset;
 
@@ -687,6 +721,7 @@ public sealed class AtlasToolHandlers(
             {
                 project.ProjectId,
                 project.ProjectName,
+                SourceUrl = AtlasTaskLink.Create(project.ProjectId, new AtlasTaskQuery { AssigneeId = staffId }),
                 TaskCount = tasks.Count,
                 Tasks = tasks
             });

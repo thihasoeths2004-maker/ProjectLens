@@ -12,10 +12,12 @@ internal static class AtlasToolRegistry
         AtlasConversationContext? context = null)
     {
         var tools = new List<AIFunctionDeclaration>();
+        var calls = 0;
         async Task<string> Run(string name, object arguments, Func<Task<string>> query)
         {
             return await handlers.RunToolAsync(async () =>
             {
+                if (Interlocked.Increment(ref calls) > 30) throw new ArgumentException("Please narrow the request to one project or question.");
                 var result = await query();
                 context?.Observe(name, arguments, result);
                 return context is null ? result : AtlasModelToolResult.ForModel(name, result);
@@ -225,7 +227,7 @@ internal static class AtlasToolRegistry
             "get_team_open_assignments" => "Summarizing open assignments and deadlines…",
             "get_project_members" or "get_team_workload" => "Checking authorized assignments…",
             _ when string.IsNullOrWhiteSpace(toolName) => "Reviewing project data…",
-            _ => $"Running {toolName}…"
+            _ => "Reviewing project information…"
         };
     }
 }

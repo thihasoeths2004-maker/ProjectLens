@@ -124,6 +124,9 @@ public static class StaffDataInitializer
                 EXEC sys.sp_executesql @dropDepartmentForeignKeySql;
             END;
 
+            IF EXISTS (SELECT 1 FROM sys.indexes
+                WHERE [object_id] = OBJECT_ID(N'dbo.TeamMembers') AND [name] = N'IX_TeamMembers_DepartmentId')
+                DROP INDEX [IX_TeamMembers_DepartmentId] ON [dbo].[TeamMembers];
             ALTER TABLE [dbo].[TeamMembers] DROP COLUMN [DepartmentId];
             """;
 
@@ -131,11 +134,26 @@ public static class StaffDataInitializer
             IF EXISTS (SELECT 1 FROM [dbo].[Teams] WHERE [DepartmentId] IS NULL)
                 THROW 51002, 'One or more teams have no department. Assign every team to a department before upgrading.', 1;
 
+            -- Change nullability before creating dependent keys and indexes.
+            -- Also handle a database left with a nullable, indexed column.
+            IF EXISTS (SELECT 1 FROM sys.columns
+                WHERE [object_id] = OBJECT_ID(N'dbo.Teams') AND [name] = N'DepartmentId' AND [is_nullable] = 1)
+            BEGIN
+                IF EXISTS (SELECT 1 FROM sys.foreign_keys
+                    WHERE [parent_object_id] = OBJECT_ID(N'dbo.Teams') AND [name] = N'FK_Teams_Departments_DepartmentId')
+                    ALTER TABLE [dbo].[Teams] DROP CONSTRAINT [FK_Teams_Departments_DepartmentId];
+                IF EXISTS (SELECT 1 FROM sys.indexes
+                    WHERE [object_id] = OBJECT_ID(N'dbo.Teams') AND [name] = N'IX_Teams_DepartmentId')
+                    DROP INDEX [IX_Teams_DepartmentId] ON [dbo].[Teams];
+                ALTER TABLE [dbo].[Teams] ALTER COLUMN [DepartmentId] int NOT NULL;
+            END;
+
             IF NOT EXISTS
             (
                 SELECT 1
                 FROM sys.foreign_keys AS foreignKey
-                WHERE foreignKey.[name] = N'FK_Teams_Departments_DepartmentId'
+                WHERE foreignKey.[parent_object_id] = OBJECT_ID(N'dbo.Teams')
+                  AND foreignKey.[name] = N'FK_Teams_Departments_DepartmentId'
             )
             BEGIN
                 ALTER TABLE [dbo].[Teams]
@@ -153,20 +171,36 @@ public static class StaffDataInitializer
             )
                 CREATE INDEX [IX_Teams_DepartmentId] ON [dbo].[Teams] ([DepartmentId]);
 
-            IF EXISTS
-            (
-                SELECT 1
-                FROM sys.columns
-                WHERE [object_id] = OBJECT_ID(N'dbo.Teams')
-                  AND [name] = N'DepartmentId'
-                  AND [is_nullable] = 1
-            )
-                ALTER TABLE [dbo].[Teams] ALTER COLUMN [DepartmentId] int NOT NULL;
             """;
 
         var strategy = db.Database.CreateExecutionStrategy();
         await strategy.ExecuteAsync(async () =>
         {
+            // Most startups need no upgrade. Do not submit ALTER TABLE batches or
+            // scan Teams while other application sessions are using this schema.
+            var ready = await db.Database.SqlQueryRaw<int>("""
+                SELECT CASE WHEN EXISTS
+                (
+                    SELECT 1 FROM sys.columns
+                    WHERE [object_id] = OBJECT_ID(N'dbo.Teams')
+                      AND [name] = N'DepartmentId' AND [is_nullable] = 0
+                )
+                AND COL_LENGTH(N'dbo.TeamMembers', N'DepartmentId') IS NULL
+                AND EXISTS
+                (
+                    SELECT 1 FROM sys.foreign_keys
+                    WHERE [parent_object_id] = OBJECT_ID(N'dbo.Teams')
+                      AND [name] = N'FK_Teams_Departments_DepartmentId'
+                )
+                AND EXISTS
+                (
+                    SELECT 1 FROM sys.indexes
+                    WHERE [object_id] = OBJECT_ID(N'dbo.Teams')
+                      AND [name] = N'IX_Teams_DepartmentId'
+                ) THEN 1 ELSE 0 END AS [Value]
+                """).SingleAsync(cancellationToken);
+            if (ready == 1) return;
+
             await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
             await db.Database.ExecuteSqlRawAsync(addTeamDepartmentColumnSql, cancellationToken);
             var legacyDepartmentColumn = await db.Database

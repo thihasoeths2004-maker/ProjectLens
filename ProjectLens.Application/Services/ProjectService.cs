@@ -13,14 +13,38 @@ namespace ProjectLens.Application.Services
         private readonly IMemberAssignedProjectRepository _memberRepository;
         private readonly IProjectPhaseRepository _projectPhaseRepository;
         private readonly IProjectAuthorization _authorization;
+        private readonly ProjectLens.Shared.Services.ICurrentUserService? _currentUser;
 
         public ProjectService(IProjectRepository repository, IMemberAssignedProjectRepository memberRepository, IProjectPhaseRepository projectPhaseRepository,
-            IProjectAuthorization authorization)
+            IProjectAuthorization authorization, ProjectLens.Shared.Services.ICurrentUserService? currentUser = null)
         {
             _repository = repository;
             _memberRepository = memberRepository;
             _projectPhaseRepository = projectPhaseRepository;
             _authorization = authorization;
+            _currentUser = currentUser;
+        }
+
+        public async Task<List<ProjectCalendarTaskDto>> GetCalendarTasksAsync(int projectId, DateOnly from, DateOnly through, bool personalOnly = false, CancellationToken cancellationToken = default)
+        {
+            if (_currentUser is null || !await _currentUser.IsAuthenticatedAsync() || await _currentUser.GetUserIdAsync() is not int actor || actor <= 0)
+                throw new UnauthorizedAccessException("Sign in to view the task calendar.");
+            await _authorization.EnsureAsync(projectId, "projects.view");
+            await _authorization.EnsureAsync(projectId, "tasks.view");
+            if (through < from || through.DayNumber - from.DayNumber > 62)
+                throw new ArgumentException("Choose a calendar range of up to two months.");
+            // Resolve the scope on the server; requesting project tasks never grants access.
+            var includeAllTasks = !personalOnly && await _authorization.CanAsync(projectId, "tasks.create");
+            return await _repository.GetCalendarTasksAsync(projectId, actor, from, through, includeAllTasks, cancellationToken);
+        }
+
+        public async Task<List<ProjectMemberDto>> GetMembersAsync(int projectId, CancellationToken cancellationToken = default)
+        {
+            await _authorization.EnsureAsync(projectId, "projects.view");
+            cancellationToken.ThrowIfCancellationRequested();
+            var showWorkload = await _authorization.CanAsync(projectId, "tasks.view") &&
+                await _authorization.CanAsync(projectId, "tasks.progress.view");
+            return await _repository.GetMembersAsync(projectId, showWorkload, cancellationToken);
         }
 
         public async Task<IEnumerable<ProjectResponseDto>> GetAllProjectsAsync()

@@ -6,7 +6,7 @@ namespace ProjectLens.Infrastructure.Services.Copilot;
 public sealed class AtlasTaskQuery
 {
     public int Skip { get; set; }
-    public int Take { get; set; } = 100;
+    public int Take { get; set; } = 10;
     public byte? Status { get; set; }
     public int? AssigneeId { get; set; }
     public int? ReviewerId { get; set; }

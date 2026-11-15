@@ -76,14 +76,14 @@ else
                     @GetStatusLabel(project.Status)
                 </span>
 
-                <div class="pd-ring" style="--pd-progress:@Progress">
+                <div class="pd-ring" style="--pd-progress:@Progress.ToString(System.Globalization.CultureInfo.InvariantCulture)">
                     <svg viewBox="0 0 120 120" class="pd-ring__svg">
                         <circle class="pd-ring__track" cx="60" cy="60" r="52"></circle>
                         <circle class="pd-ring__value" cx="60" cy="60" r="52"></circle>
                     </svg>
                     <div class="pd-ring__label">
-                        <b>@Progress</b><i>%</i>
-                        <small>schedule</small>
+                        <b>@(overviewSummary is null ? "—" : Progress.ToString("0.#"))</b>@if (overviewSummary is not null) { <i>%</i> }
+                        <small>completed</small>
                     </div>
                 </div>
             </div>
@@ -109,17 +109,7 @@ else
                 <p class="pd-stat__hint">Project workflow</p>
             </article>
 
-            <article class="pd-stat pd-stat--progress">
-                <div class="pd-stat__heading">
-                    <span class="pd-stat__icon" aria-hidden="true"><RadzenIcon Icon="timelapse" /></span>
-                    <h2 class="pd-stat__label">Schedule elapsed</h2>
-                </div>
-                <p class="pd-stat__value">@Progress<span class="pd-stat__unit">%</span></p>
-                <div class="pd-bar" role="progressbar" aria-label="Planned schedule elapsed"
-                     aria-valuenow="@Progress" aria-valuemin="0" aria-valuemax="100">
-                    <span style="width:@(Progress)%"></span>
-                </div>
-            </article>
+            <article class="pd-stat pd-stat--progress"><div class="pd-stat__heading"><span class="pd-stat__icon" aria-hidden="true"><RadzenIcon Icon="task_alt" /></span><h2 class="pd-stat__label">Tasks</h2></div><p class="pd-stat__value">@(overviewSummary?.Total.ToString() ?? "—") <span class="pd-stat__unit">total</span></p><p class="pd-stat__hint">@(overviewSummary is null ? "Task progress unavailable" : $"{overviewSummary.Completed} completed")</p></article>
 
             <article class="pd-stat pd-stat--timeline">
                 <div class="pd-stat__heading">
@@ -147,29 +137,19 @@ else
         </nav>
 
         <!-- ── CONTENT ──────────────────────────────────────── -->
-        <section class="pd-panel" @key="activeTab">
+        <section class="pd-panel @(activeTab == "calendar" ? "pd-panel--calendar" : "")" @key="activeTab">
             @switch (activeTab)
             {
                 case "overview":
-                    <div class="pd-overview-grid">
-                        <article class="pd-overview-card">
-                            <span class="pd-eyebrow pd-eyebrow--dark">Project state</span>
-                            <div class="pd-overview-card__state">
-                                <span class="pd-overview-card__state-dot @GetStatusTone(project.Status)"></span>
-                                <strong>@GetStatusLabel(project.Status)</strong>
-                            </div>
-                            <p>@GetStatusDescription(project.Status)</p>
-                        </article>
-                        <article class="pd-overview-card">
-                            <span class="pd-eyebrow pd-eyebrow--dark">Delivery signal</span>
-                            <strong class="pd-overview-card__value">@Progress%</strong>
-                            <p>@DaysLabel. @ActualCompletionLabel</p>
-                        </article>
-                        <article class="pd-overview-card pd-overview-card--wide">
-                            <span class="pd-eyebrow pd-eyebrow--dark">Project note</span>
-                            <p>@(string.IsNullOrWhiteSpace(project.Remark) ? "No project remark has been recorded." : project.Remark)</p>
-                        </article>
-                    </div>
+                    <ProjectOverview Project="project" OnSummaryLoaded="OverviewSummaryLoaded" />
+                    break;
+
+                case "members":
+                    <ProjectMembers ProjectId="Id" />
+                    break;
+
+                case "calendar":
+                    <ProjectCalendar ProjectId="Id" />
                     break;
 
                 case "phases":
@@ -211,36 +191,18 @@ else
     {
         new("overview", "Overview", "◎"),
         new("members",  "Members",  "👤"),
+        new("calendar", "Calendar", "▦"),
         new("phases",   "Phases",   "▦"),
         new("tasks", "Tasks", "✓"),
-           new("history",  "History",  "↺"),
-        new("reports",  "Reports",  "▤"),
-        new("settings", "Settings", "⚙")
+        new("history",  "History",  "↺")
     };
 
     private string CurrentTabLabel =>
         Tabs.FirstOrDefault(t => t.Key == activeTab)?.Label ?? "Section";
 
-    private int Progress
-    {
-        get
-        {
-            if (project?.PlanStartDate is not { } start || project.PlanEndDate is not { } end) return 0;
-
-            var total = end.DayNumber - start.DayNumber;
-
-            if (total <= 0) return 0;
-
-            var today = DateOnly.FromDateTime(DateTime.Today);
-
-            var done = today.DayNumber - start.DayNumber;
-
-            return Math.Clamp(
-                (int)Math.Round((double)done / total * 100),
-                0,
-                100);
-        }
-    }
+    private DashboardProjectSummary? overviewSummary;
+    private decimal Progress => overviewSummary?.CompletionPercent ?? 0;
+    private void OverviewSummaryLoaded(DashboardProjectSummary? summary) => overviewSummary = summary;
 
     private string DaysLabel
     {
@@ -248,7 +210,7 @@ else
         {
             if (project?.PlanEndDate is not { } end) return "Schedule not recorded";
             var left = end.DayNumber
-            - DateOnly.FromDateTime(DateTime.Today).DayNumber;
+            - ProjectLens.Shared.Constants.ExternalReviewRules.Today(DateTimeOffset.UtcNow).DayNumber;
             return left switch
             {
                 > 1 => $"{left} days remaining",
@@ -272,11 +234,6 @@ else
     private static string FormatDate(DateTime? date) =>
         date?.ToString("dd MMM yyyy") ?? "Not recorded";
 
-    private string ActualCompletionLabel =>
-        project?.ActualEndDate is DateTime actualEnd
-            ? $"Actual completion: {actualEnd:dd MMM yyyy}."
-            : "Actual completion has not been recorded yet.";
-
     private static string GetStatusTone(ProjectLens.Domain.Enums.ProjectStatus status) =>
         status switch
         {
@@ -285,16 +242,6 @@ else
             ProjectLens.Domain.Enums.ProjectStatus.Cancelled => "is-cancelled",
             ProjectLens.Domain.Enums.ProjectStatus.Inactive => "is-inactive",
             _ => "is-active"
-        };
-
-    private static string GetStatusDescription(ProjectLens.Domain.Enums.ProjectStatus status) =>
-        status switch
-        {
-            ProjectLens.Domain.Enums.ProjectStatus.OnHold => "Execution is paused until the project is resumed.",
-            ProjectLens.Domain.Enums.ProjectStatus.Completed => "The project has reached its completed state.",
-            ProjectLens.Domain.Enums.ProjectStatus.Cancelled => "The project has been cancelled and is no longer active.",
-            ProjectLens.Domain.Enums.ProjectStatus.Inactive => "The project is inactive and not currently in execution.",
-            _ => "The project is available for active execution."
         };
 
     protected override async Task OnInitializedAsync()

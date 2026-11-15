@@ -36,6 +36,6 @@ public static class AtlasTextFormatting
     {
         if (value.Any(c => char.IsControl(c) || char.IsWhiteSpace(c)) || value.Contains('\\')) return false;
         if (Regex.IsMatch(value, @"^(/task-details|/projects/[1-9]\d*|/external-review|/holidays)(\?[^#]*)?(#.*)?$", RegexOptions.CultureInvariant)) return true;
-        return Uri.TryCreate(value, UriKind.Absolute, out var uri) && uri.Scheme == Uri.UriSchemeHttps;
+        return false;
     }
 }

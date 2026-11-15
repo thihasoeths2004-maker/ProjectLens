@@ -10,6 +10,7 @@
 @attribute [Authorize]
 @implements IAsyncDisposable
 @inject ProjectLens.Application.Interfaces.Services.IGitHubCopilotService CopilotService
+@inject AtlasToolHandlers TaskTools
 @inject IJSRuntime JS
 @inject IStaffProfileService ProfileService
 @inject ILogger<Atlas> Logger
@@ -666,6 +667,7 @@
 
                                     @if (!message.IsUser)
                                     {
+                                        <AtlasTaskDestinations Sources="message.Sources" />
                                         @if (message.AsOfDate is not null)
                                         {
                                             <div class="text-muted">
@@ -1078,11 +1080,13 @@
         if (total == 0)
             return "No matching tasks were found.";
         if (loaded == 0)
-            return $"There are {total:N0} matching tasks, but none on this page. Ask for the first 10 tasks to start again.";
+            return $"{total:N0} matching tasks. Open matching tasks to browse the full list, or ask for the first 10 tasks here.";
 
-        var summary = $"{total:N0} matching {(total == 1 ? "task" : "tasks")}. Showing {offset + 1:N0}–{offset + loaded:N0} ({loaded:N0} loaded).";
+        var projects = response.Tasks.Select(t => t.ProjectName).Where(n => !string.IsNullOrWhiteSpace(n)).Distinct().ToList();
+        var scope = projects.Count == 1 ? $" in {projects[0]}" : "";
+        var summary = $"{total:N0} matching {(total == 1 ? "task" : "tasks")}{scope}. Showing {offset + 1:N0}–{offset + loaded:N0}.";
         if (offset + loaded < total)
-            summary += " Details are loaded in batches of up to 100 to keep responses readable. Ask ‘show the next 10 tasks’, request another batch size, or narrow by status, phase, assignee, reviewer, or task name.";
+            summary += " Open matching tasks to browse the full filtered list, or ask for the next 10 tasks here.";
         return summary;
     }
 
@@ -1547,13 +1551,21 @@
                 request,
                 context,
                 status => ReportLoadingStatus(response, status));
+            if (IsTaskListQuestion(response.Question) && System.Text.RegularExpressions.Regex.IsMatch(response.Question,
+                    @"\b(most|highest|largest|maximum)\b.*\btasks?\b", System.Text.RegularExpressions.RegexOptions.IgnoreCase))
+                context.SelectLargestTaskPage();
+            await EnsureTaskPreviewAsync(context, response.Question);
             response.Sources = context.Sources.ToList();
             response.AsOfDate = context.AsOfDate;
+            answer = AtlasDisclosurePolicy.Protect(answer);
             response.ContextText = answer;
             var parsed = ParseAtlasResponse(answer);
             if (parsed.Type == "text" && context.TaskResults.Count == 1 && IsTaskListQuestion(response.Question))
                 parsed.Type = "task_list";
             ApplyToolTaskResult(parsed, context);
+            var shownProjects = parsed.Tasks.Select(t => t.ProjectId).Distinct().ToHashSet();
+            if (shownProjects.Count > 0)
+                response.Sources = response.Sources.Where(s => shownProjects.Any(id => s.Url.StartsWith($"/task-details?project={id}&", StringComparison.Ordinal))).ToList();
             if (parsed.Type == "task_list")
                 response.ContextText = JsonSerializer.Serialize(parsed);
             response.Presentation = ResolveTaskPresentation(
@@ -1587,11 +1599,7 @@
         catch (Exception ex)
         {
             Logger.LogError(ex, "Atlas request failed for the active conversation");
-            response.Text = HostEnvironment.IsDevelopment()
-                ? $"Atlas error: {ex.Message}"
-                : ex is InvalidOperationException or UnauthorizedAccessException
-                    ? ex.Message
-                    : "Sorry, something went wrong while processing your request. Please try again.";
+            response.Text = ex is UnauthorizedAccessException ? "This information is not available within your current access." : "Atlas could not complete this request. Please try again.";
             response.TaskCards = null;
             response.FollowUps.Clear();
             response.IsError = true;
@@ -1653,14 +1661,37 @@
             : context[^maxCharacters..];
     }
 
+    private async Task EnsureTaskPreviewAsync(AtlasConversationContext context, string question)
+    {
+        if (!IsTaskListQuestion(question) || context.TaskResults.Count != 1) return;
+        if (System.Text.RegularExpressions.Regex.IsMatch(question, @"\b(first|next|only|top)\s+1\b|\b1\s+tasks?\b", System.Text.RegularExpressions.RegexOptions.IgnoreCase)) return;
+        using var page = JsonDocument.Parse(context.TaskResults[0]);
+        var root = page.RootElement;
+        if (!root.TryGetProperty("ProjectId", out var id) || !id.TryGetInt32(out var projectId) ||
+            !root.TryGetProperty("TotalCount", out var count) || count.GetInt32() <= 0 ||
+            !root.TryGetProperty("Tasks", out var tasks)) return;
+        var loaded = tasks.GetArrayLength();
+        if (loaded > 1 || (loaded == 1 && !System.Text.RegularExpressions.Regex.IsMatch(question, @"\b(all|details?)\b", System.Text.RegularExpressions.RegexOptions.IgnoreCase))) return;
+        var query = new AtlasTaskQuery();
+        if (context.LastQueryTool == "get_project_tasks" && context.LastQueryArgumentsJson is string arguments)
+        {
+            using var saved = JsonDocument.Parse(arguments);
+            if (saved.RootElement.TryGetProperty("query", out var filter))
+                query = JsonSerializer.Deserialize<AtlasTaskQuery>(filter.GetRawText(), new JsonSerializerOptions(JsonSerializerDefaults.Web)) ?? query;
+        }
+        query.Skip = 0; query.Take = 10;
+        var result = await TaskTools.GetProjectTasksForToolAsync(projectId, query: query);
+        context.Observe("get_project_tasks", new { projectId, query }, result);
+    }
+
     private static bool IsTaskListQuestion(string question) =>
-        System.Text.RegularExpressions.Regex.IsMatch(question, @"\b(which tasks|list.*\btasks\b|show.*\btasks?\b|next\s+\d+\s+tasks|show.*\b(cards|table)\b)", System.Text.RegularExpressions.RegexOptions.IgnoreCase)
-        && !System.Text.RegularExpressions.Regex.IsMatch(question, @"\b(why|how many|count|compare|most)\b", System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+        System.Text.RegularExpressions.Regex.IsMatch(question, @"\b(which tasks|list.*\btasks\b|show.*\btasks?\b|(first|next)\s+\d+\s+tasks|\d+\s+tasks\s+first|show.*\b(cards|table)\b)", System.Text.RegularExpressions.RegexOptions.IgnoreCase)
+        && !System.Text.RegularExpressions.Regex.IsMatch(question, @"\b(why|how many|count|compare)\b", System.Text.RegularExpressions.RegexOptions.IgnoreCase);
 
     private static void ApplyToolTaskResult(AtlasResponse response, AtlasConversationContext context)
     {
         if (response.Type != "task_list" || context.TaskResults.Count != 1) return;
-        using var json = JsonDocument.Parse(context.TaskResults[0]);
+        using var json = JsonDocument.Parse(AtlasDisclosurePolicy.MinimizeToolData(context.TaskResults[0]));
         var root = json.RootElement;
         var options = new JsonSerializerOptions { PropertyNameCaseInsensitive = true };
         if (root.TryGetProperty("Tasks", out var tasks))

@@ -16,6 +16,13 @@ public sealed class WbsImportService(IDbContextFactory<ApplicationDbContext> fac
 {
     public async Task<List<ImportChoice>> TeamsAsync() => (await TeamSelectionAsync()).Teams;
 
+    public async Task<bool> IsProjectNameAvailableAsync(int teamId, string name)
+    {
+        await Authorize(teamId);
+        return await new ProjectLens.Application.Services.ProjectNameValidationService(factory, authorization)
+            .IsAvailableAsync(new ProjectSaveRequestDto { TeamId = teamId, Name = name });
+    }
+
     public async Task<(bool CanSelectTeam, int? CurrentTeamId, List<ImportChoice> Teams)> TeamSelectionAsync()
     {
         var actor = await currentUser.GetUserIdAsync() ?? throw new UnauthorizedAccessException();

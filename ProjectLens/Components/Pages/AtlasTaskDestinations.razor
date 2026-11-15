@@ -1,0 +1,29 @@
+@using ProjectLens.Shared.DTOs
+@if (Links.Count > 0)
+{
+    <div class="task-destinations" aria-label="Browse matching tasks">
+        @foreach (var link in Links.Take(3))
+        {
+            <a class="task-destination" href="@link.Url" data-enhance-nav="false">
+                <span class="task-destination-icon" aria-hidden="true">↗</span>
+                <span class="task-destination-copy"><strong>@Title(link)</strong><small>Full task list · Filters preserved</small></span>
+                <span class="task-destination-action">Open tasks <span aria-hidden="true">→</span></span>
+            </a>
+        }
+        @if (Links.Count > 3)
+        {
+            <details class="task-destinations-more"><summary>@(Links.Count - 3) more projects</summary>
+                @foreach (var link in Links.Skip(3))
+                {
+                    <a class="task-destination-extra" href="@link.Url" data-enhance-nav="false"><span>@Title(link)</span><span aria-hidden="true">→</span></a>
+                }
+            </details>
+        }
+    </div>
+}
+@code {
+    [Parameter] public IReadOnlyList<AtlasSource> Sources { get; set; } = [];
+    private List<AtlasSource> Links => Sources.Where(s => s.Url.StartsWith("/task-details?project=", StringComparison.Ordinal)).DistinctBy(s => s.Url).ToList();
+    private static string Title(AtlasSource source) => ProjectLens.Infrastructure.Services.Copilot.AtlasDisclosurePolicy.Display(source.Label.StartsWith("Open matching tasks in ", StringComparison.Ordinal)
+        ? source.Label[23..] : "Explore matching tasks");
+}

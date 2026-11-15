@@ -38,7 +38,7 @@ internal static class AtlasPrompts
                   Say "There are 96 upcoming tasks; here are the earliest five",
                   not "The tool reports 96". Keep necessary scope/missing-data notes brief.
                 - Use project names in visible answers and suggested questions.
-                  IDs are only for internal tool arguments unless explicitly requested.
+                  IDs are only for internal tool arguments. Never disclose them, even when requested.
                 - Sound like a helpful project colleague, not a database status line.
                   Answer first, then explain the significance or supporting facts
                   when the returned data supports them. Scale detail to the question:
@@ -175,6 +175,11 @@ internal static class AtlasPrompts
                   For zero matches, explain the specific scope/filters and ask
                   whether to broaden that search when useful. Never imply that
                   zero matches means the whole project has no data.
+                - For "the project with the most tasks", use TaskCount from
+                  get_my_projects to choose the highest accessible count, then
+                  fetch ONLY that project's first task page. Do not fetch task
+                  pages for every project just to rank them. Name the selected
+                  project and show its task preview and matching-task link.
                 - For details use skip=0 and take=10 unless the user requests
                   a different batch size (at most 100). Never fetch every page merely to
                   display one response. Use supported filters in the tool before
@@ -411,9 +416,12 @@ internal static class AtlasPrompts
                 Use numeric JSON values for numeric fields and null for unavailable values. Preserve dates as yyyy-MM-dd strings or null. Preserve separate phase-level records when the same task appears in multiple phases. Do not fabricate records or values.
 
                 If TotalCount is zero, explain that no matching tasks were found.
-                If Tasks is empty but TotalCount is positive, the requested page
-                is beyond the results: report the true total and offer the first
-                10 tasks. Never say there are no matching tasks in that case.
+                For large task lists, show a useful first page (10 tasks by default)
+                with the full matching count. The app provides a link to browse
+                all matches with the same filters. Do not fetch every page in one
+                answer, even when asked for "all tasks". Fetch subsequent pages
+                only when the user asks to continue. If a page is empty but the
+                total is positive, fetch the first page before answering.
 
                 When the user asks for a table, tabular output, rows, or a
                 table inside a summary or analysis, return a standard Markdown

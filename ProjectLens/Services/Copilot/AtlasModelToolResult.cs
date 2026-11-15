@@ -7,6 +7,7 @@ internal static class AtlasModelToolResult
     // The authoritative page stays in the app; the model only needs a small sample.
     internal static string ForModel(string tool, string result)
     {
+        result = AtlasDisclosurePolicy.MinimizeToolData(result);
         if (tool is not ("get_project_tasks" or "get_staff_tasks")) return result;
         if (JsonNode.Parse(result) is not JsonObject root || root.ContainsKey("Error")) return result;
         var budget = 12_000;

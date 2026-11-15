@@ -457,3 +457,4 @@
 .wbs-task-name-input.wbs-task-name-invalid:focus { outline: 2px solid var(--rz-danger); outline-offset: 1px; }
 .wbs-task-name-editor ::deep .wbs-task-name-info { display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; width: 28px; height: 28px; padding: 0; border: 1px solid var(--rz-base-300); border-radius: 50%; color: var(--rz-text-secondary-color); background: transparent; cursor: help; }
 .wbs-task-name-editor ::deep .wbs-task-name-info:focus-visible { outline: 2px solid var(--rz-primary); outline-offset: 2px; }
+.wbs-atlas-filter { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:12px; padding:12px 18px; margin-bottom:12px; border:1px solid #0891b240; border-radius:12px; background:var(--rz-base-background-color,#fff); color:var(--rz-text-color,#233747); font-size:13px; }

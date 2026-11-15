@@ -3,12 +3,18 @@
 @inject Radzen.DialogService DialogService
 @inject NavigationManager Navigation
 @inject ILogger<WbsImportWizard> Logger
+@inject IJSRuntime JS
 
 <link rel="stylesheet" href="css/holiday-liquid-glass.css" />
 <div class="wi-layout">
+<header class="wi-header">
+    <div class="wi-title-row"><div><span class="wi-eyebrow">NEW PROJECT · EXCEL IMPORT</span><h2>From workbook to workspace</h2></div><span class="wi-step-count">Step @(step + 1) of 5</span></div>
+    <ol class="wi-steps" aria-label="Import progress">
+        @for (var i = 0; i < StepLabels.Length; i++)
+        { <li class="@(i == step ? "is-current" : i < step ? "is-done" : "")" aria-current="@(i == step ? "step" : null)"><span>@(i < step ? "✓" : (i + 1).ToString())</span>@StepLabels[i]</li> }
+    </ol>
+</header>
 <div class="wi-body" tabindex="0" aria-label="Import review content">
-<div class="holiday-dialog-head mx-0"><div class="holiday-dialog-heading"><h2>Import WBS workbooks</h2></div></div>
-<p class="holiday-help">@(step switch { 0 => "1 · Files and new project", 1 => "2 · Confirm phase matches", 2 => "3 · Confirm standard columns", 3 => "4 · Confirm member matches", _ => "5 · Edit and confirm preview" })</p>
 @if (step > 0)
 {
     <div class="wi-refresh-bar">
@@ -16,13 +22,19 @@
             Refresh workbooks
             <InputFile @key="refreshInputVersion" class="wi-file-input" OnChange="RefreshWorkbooks" multiple accept=".xlsx" disabled="@busy" aria-label="Refresh workbooks: select saved updated Excel files" />
         </label>
-        <small>Save changes in Excel, then select the updated files with the same names. This replaces preview edits and column settings; review each confirmation again.</small>
+        <small>Edited Excel? Save and reselect the same files. Preview edits reset; review the new data again.</small>
     </div>
 }
 @if (error is not null || draft.ReadIssues.Count > 0 || notice is not null)
 {
-    <section class="wi-notice" tabindex="-1" @ref="feedbackElement" aria-label="Import feedback">
-        @if (error is not null) { <p class="wi-error-message" role="alert">@error</p> }
+    <section class="wi-notice @(error is not null ? "wi-notice-error" : "")" tabindex="-1" @ref="feedbackElement" aria-label="Import feedback">
+        @if (error is not null)
+        {
+            <div class="wi-error-panel" role="alert">
+                <div class="wi-error-heading"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 2 21h20L12 3Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" /><path d="M12 9v5m0 3v.1" stroke="currentColor" stroke-width="2" stroke-linecap="round" /></svg><strong>@(step == 0 ? "Cannot analyze workbooks" : "Import could not continue")</strong></div>
+                <div class="wi-error-message">@error</div>
+            </div>
+        }
         @if (notice is not null) { <p class="holiday-help" role="status">@notice</p> }
         @if (draft.ReadIssues.Count > 0)
         {
@@ -40,25 +52,43 @@ else
     <fieldset disabled="@busy" class="wi-fields">
     @if (step == 0)
     {
-        <label>New project name<input class="holiday-input" maxlength="200" @bind="draft.ProjectName" /></label>
-        <label>Team<select class="holiday-input" @bind="draft.TeamId" disabled="@(!canSelectTeam)">@if (canSelectTeam) { <option value="0">Select team</option> }@foreach (var team in teams) { <option value="@team.Id">@team.Name</option> }</select></label>
-        @if (!canSelectTeam) { <small class="holiday-help">Your current team is selected automatically.</small> }
-        <label>Excel workbooks<InputFile OnChange="FilesChanged" multiple accept=".xlsx" /></label>
-        <p class="holiday-help">Up to 5 .xlsx files, 5 MB each. Visible data only; no image extraction. Up to 200,000 populated cells per workbook and 10,000 task-phase rows per import. Empty phase headings are retained; blank phase blocks do not create tasks.</p>
+        <div class="wi-start-grid">
+            <section class="wi-start-card">
+                <div class="wi-section-title"><span>01</span><h3>Project details</h3></div>
+                <label>Project name<input class="holiday-input" maxlength="200" @bind="draft.ProjectName" @bind:after="CheckProjectName" @ref="projectNameInput" aria-invalid="@(projectNameError is not null ? "true" : "false")" aria-describedby="@(checkingName || projectNameError is not null ? "wi-project-name-feedback" : null)" placeholder="Name your new project" /></label>
+                @if (checkingName) { <small id="wi-project-name-feedback" class="holiday-help" role="status">Checking name…</small> }
+                else if (projectNameError is not null) { <small id="wi-project-name-feedback" class="wi-name-error" role="alert">@projectNameError</small> }
+                <label>Team<select class="holiday-input" @bind="draft.TeamId" @bind:after="CheckProjectName" disabled="@(!canSelectTeam)">@if (canSelectTeam) { <option value="0">Select team</option> }@foreach (var team in teams) { <option value="@team.Id">@team.Name</option> }</select></label>
+                @if (!canSelectTeam) { <small class="holiday-help">Your current team is selected.</small> }
+            </section>
+            <section class="wi-start-card wi-upload-card">
+                <div class="wi-section-title"><span>02</span><h3>Your workbooks</h3></div>
+                <div class="wi-upload-area">
+                    <svg class="wi-upload-icon" viewBox="0 0 32 32" aria-hidden="true"><path d="M9 3h11l6 6v20H6V3h3Zm11 0v7h6M11 16h10m-10 5h10m-5-8v11" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" /></svg>
+                    <strong>@(files.Count == 0 ? "Bring your WBS into ProjectLens" : $"{files.Count} workbook{(files.Count == 1 ? "" : "s")} selected")</strong>
+                    <span>.xlsx · up to 5 files · 5 MB each</span>
+                    <label class="wi-upload-button"><span>@(files.Count == 0 ? "Choose workbooks" : "Change workbooks")</span><InputFile class="wi-upload-input" OnChange="FilesChanged" multiple accept=".xlsx" aria-label="Choose Excel workbooks" /></label>
+                </div>
+            </section>
+        </div>
+        <div class="wi-how-it-works">
+            <strong>You bring the workbook. Atlas prepares a draft.</strong>
+            <p>Different WBS layouts and multiple sheets are supported. Check the detected phases, columns, people and task values before creating your project.</p>
+            <div class="wi-review-note"><span aria-hidden="true">✓</span><span>You make the final call. Nothing is saved until you confirm.</span></div>
+            <details class="wi-upload-facts"><summary>A few things to know</summary><ul><li>Only visible cells are read. Hidden data and images are left out.</li><li>Formula values come from the last saved workbook. Recalculate and save first.</li><li>Unfamiliar layouts may be interpreted by your connected Copilot. Matches can need correction.</li><li>Up to 200,000 populated cells per workbook and 10,000 task-phase rows per import.</li><li>Closing this dialog discards the draft.</li></ul></details>
+        </div>
         @foreach (var file in files)
         {
             <div class="wi-file" @key="file">
-                <strong>@file.Name <small>(@(file.Bytes.Length / 1024) KB)</small></strong>
-                <label>Description for this file (optional)<textarea class="holiday-input" maxlength="2000" rows="2" @bind="file.Description" placeholder="Explain this file's sheets, phases, abbreviations or anything Atlas should know." /></label>
+                <div class="wi-file-title"><span class="wi-file-badge">XLSX</span><strong>@file.Name</strong><small>@(file.Bytes.Length / 1024) KB</small></div>
+                <details><summary>Add a note for Atlas <small>optional</small></summary><label class="wi-file-note">Workbook note<textarea class="holiday-input" maxlength="2000" rows="2" @bind="file.Description" placeholder="Explain abbreviations or an unusual layout…" /></label></details>
             </div>
         }
-        <p class="holiday-help">Recognized WBS layouts are read directly from Excel. Other layouts send visible contents and the file description to your connected GitHub Copilot for interpretation. Review all results before creating records.</p>
-        <p class="holiday-help">This draft is temporary. Closing the dialog or leaving the page discards it; no project is saved until your final confirmation.</p>
     }
     else if (step == 2)
     {
-        <p>Confirm the standard columns once per phase layout. Your selections apply to every task using that layout.</p>
-        <p class="holiday-help">If a match is wrong, choose Change to select another Excel column. This selects a source column, not a member or a new value. Ignore moves a source column to dynamic fields under its Excel name. You can ignore it again there to exclude it completely. You can edit individual values later in the preview.</p>
+        <p class="wi-step-intro">Check the column matches for each phase. Changes apply to all tasks in that layout.</p>
+        <p class="holiday-help">Change picks another Excel column. Ignore moves it to dynamic fields, where you can keep it or leave it out.</p>
         @foreach (var layout in draft.StandardLayouts)
         {
             var row = layout.Sample;
@@ -105,7 +135,7 @@ else
         {
             <section class="wi-review" aria-label="Skipped import data">
                 <h3>Review excluded data</h3>
-                <p class="holiday-help">Worksheets first, then report-wide columns and phase-specific exclusions. Hidden columns are not read; columns you ignore in standard mappings remain available as dynamic fields.</p>
+                <p class="holiday-help">Check which sheets and columns are left out, grouped by worksheet and phase.</p>
                 @foreach (var sheet in draft.Exclusions.GroupBy(x => (x.File, x.Sheet)).OrderBy(g => g.Any(x => x.Scope == "Worksheet") ? 0 : 1))
                 {
                     <details class="wi-row" open>
@@ -134,7 +164,8 @@ else
                 <label class="wi-check"><input type="checkbox" @bind="skippedReviewed" />I reviewed these exclusions. Continue with the available phases.</label>
             </section>
         }
-        <p>Match each detected phase to an existing workflow definition. Nothing is saved yet. Create missing shared definitions in Organization configuration, then refresh choices.</p>
+        <p class="wi-step-intro">Choose the ProjectLens phase for each workbook phase.</p>
+        <p class="holiday-help">Missing a phase? Add it in Organization configuration, then refresh choices.</p>
         @foreach (var source in draft.Phases.Keys.ToList())
         {
             <label>@source <small class="holiday-help">@draft.Rows.Count(r => r.Phase == source) populated task-phase rows</small><select class="holiday-input" @bind="draft.Phases[source]"><option value="0">Choose phase</option>@foreach (var phase in phases) { <option value="@phase.Id">@phase.Name</option> }</select></label>
@@ -143,7 +174,7 @@ else
     }
     else if (step == 3)
     {
-        <p>These are suggestions only. Confirm the employee for each original workbook name. Only current members of the selected team are offered; no employees or permanent aliases are created.</p>
+        <p class="wi-step-intro">Check the suggested people against the names in your workbook.</p>
         @foreach (var source in draft.Members.Keys.ToList())
         {
             <label>@source
@@ -153,17 +184,17 @@ else
                 </select>
             </label>
         }
-        <p class="holiday-help">Assignees and reviewers are optional for imported tasks. Leave unmatched names unassigned; any people you select must be current members of this team.</p>
+        <p class="holiday-help">Only current team members are listed. You can leave people unassigned.</p>
     }
     else
     {
-        <p><strong>@draft.ProjectName</strong> · @draft.Rows.Where(x => x.Include).Select(x => x.Key).Distinct().Count() tasks · @draft.Rows.Count(x => x.Include) task-phase rows · @draft.Phases.Count detected phases. The new project starts Inactive; its planned dates come from the included task schedules.</p>
+        <div class="wi-preview-summary"><strong>@draft.ProjectName</strong><span>@draft.Rows.Where(x => x.Include).Select(x => x.Key).Distinct().Count() tasks</span><span>@draft.Phases.Count phases</span><span>Starts Inactive</span></div>
         <details><summary>Analysis notes and limitations (@draft.Warnings.Count)</summary><ul>@foreach (var note in draft.Warnings) { <li>@note</li> }</ul></details>
         @if (draft.Columns.Count > 0)
         {
             <section class="wi-review" aria-label="Dynamic fields by phase">
                 <h3>Dynamic fields by phase</h3>
-                <p class="holiday-help">Review the additional fields each phase will receive. Columns ignored in standard mappings appear here under their original Excel names. Ignore again to leave a field out completely.</p>
+                <p class="holiday-help">Keep the extra fields you need. Ignored standard columns appear here under their Excel names.</p>
                 @foreach (var phaseGroup in draft.Rows.GroupBy(r => draft.Phases.GetValueOrDefault(r.Phase)))
                 {
                     var phaseRows = phaseGroup.ToList();
@@ -191,8 +222,8 @@ else
                 }
             </section>
         }
-        <p class="holiday-help">Check against your source workbooks. Edit names, task keys, dates, status, hours and extra values below. Rows with the same key become one task across phases. Different files start with separate keys to prevent accidental merging.</p>
-        <p class="holiday-help">No task-data validation is applied during import. Dates, hours, assignees, reviewers and remarks may be blank. Review the workbook and preview yourself before creating the project.</p>
+        <p class="wi-step-intro">Compare the preview with Excel and edit anything that needs changing. Import does not validate task values for you; dates, hours and people can stay blank.</p>
+        <details class="wi-upload-facts"><summary>How tasks are grouped</summary><p class="holiday-help">Rows with the same task key become one task across phases. Each file starts with separate keys.</p></details>
         <div class="holiday-dialog-actions" aria-label="Preview pages">
             <span>Rows @(previewPage * PreviewPageSize + 1)–@Math.Min((previewPage + 1) * PreviewPageSize, draft.Rows.Count) of @draft.Rows.Count</span>
             <button type="button" class="holiday-button" disabled="@(previewPage == 0)" @onclick="() => previewPage--">Previous</button>
@@ -250,13 +281,14 @@ else
     @if (step > 0) { <button type="button" class="holiday-button" disabled="@busy" @onclick="Back">Back</button> }
     @if (teams.Count > 0 && !loading)
     {
-        <button type="button" class="holiday-button primary" disabled="@(busy || step == 4 && !finalConfirmed)" @onclick="Next">@(busy ? "Please wait…" : step switch { 0 => "Analyze workbooks", 1 => "Confirm phases", 2 => "Confirm standard columns", 3 => "Confirm members", _ => "Create project" })</button>
+        <button type="button" class="holiday-button primary" disabled="@(busy || step == 0 && (checkingName || projectNameError is not null) || step == 4 && !finalConfirmed)" @onclick="Next">@(busy ? "Please wait…" : step switch { 0 => "Analyze workbooks", 1 => "Confirm phases", 2 => "Confirm standard columns", 3 => "Confirm members", _ => "Create project" })</button>
     }
 </div>
 </div>
 </div>
 
 @code {
+    private static readonly string[] StepLabels = ["Upload", "Phases", "Columns", "People", "Review"];
     private WbsImportDraft draft = new();
     private List<ImportChoice> teams = [], phases = [], members = [];
     private List<WbsImportFile> files = [];
@@ -267,6 +299,10 @@ else
     private const int PreviewPageSize = 25;
     private int previewPage;
     private string? error;
+    private string? projectNameError;
+    private bool checkingName, focusProjectName;
+    private int nameCheckVersion;
+    private ElementReference projectNameInput;
     private string status = "";
     private string? notice;
     private int refreshInputVersion, issuePanelVersion, rowReviewVersion;
@@ -276,7 +312,13 @@ else
     private readonly Dictionary<WbsImportRow, ElementReference> rowElements = [];
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
-        if (focusFeedback) { focusFeedback = false; await feedbackElement.FocusAsync(); }
+        if (focusProjectName) { focusProjectName = false; await projectNameInput.FocusAsync(); }
+        if (focusFeedback)
+        {
+            focusFeedback = false;
+            try { await JS.InvokeVoidAsync("projectLensUi.revealWbsImportFeedback", feedbackElement); }
+            catch (JSDisconnectedException) { }
+        }
         if (focusRow && selectedRow is not null && rowElements.TryGetValue(selectedRow, out var element))
         { focusRow = false; await element.FocusAsync(); }
     }
@@ -301,6 +343,30 @@ else
         }
         catch (Exception ex) { Fail(ex); }
         finally { busy = false; }
+    }
+    private Task CheckProjectName() => CheckNameAvailability();
+    private async Task<bool> CheckNameAvailability()
+    {
+        var version = ++nameCheckVersion;
+        var name = draft.ProjectName.Trim();
+        var teamId = draft.TeamId;
+        projectNameError = null;
+        checkingName = false;
+        if (name.Length == 0 || teamId <= 0) return false;
+        checkingName = true;
+        try
+        {
+            var available = await Importer.IsProjectNameAvailableAsync(teamId, name);
+            if (version != nameCheckVersion || draft.TeamId != teamId || draft.ProjectName.Trim() != name) return false;
+            if (!available) projectNameError = "This team already has a project with this name, including archived projects. Choose another name.";
+            return available;
+        }
+        catch (Exception ex)
+        {
+            if (version == nameCheckVersion) Fail(ex);
+            return false;
+        }
+        finally { if (version == nameCheckVersion) checkingName = false; }
     }
     private static async Task<List<WbsImportFile>> ReadFiles(InputFileChangeEventArgs e)
     {
@@ -395,15 +461,18 @@ else
     }
     private async Task Next()
     {
-        if (busy) return;
+        if (busy || checkingName) return;
         busy = true; error = notice = null;
         try
         {
             if (step == 0)
             {
-                if (string.IsNullOrWhiteSpace(draft.ProjectName)) throw new ArgumentException("Enter the new project name at the top of this dialog before analyzing.");
-                if (draft.TeamId <= 0) throw new ArgumentException("Choose a team before analyzing.");
-                if (files.Count == 0) throw new ArgumentException("Choose at least one .xlsx workbook before analyzing.");
+                var missing = new List<string>();
+                if (string.IsNullOrWhiteSpace(draft.ProjectName)) missing.Add("Enter a new project name.");
+                if (draft.TeamId <= 0) missing.Add("Choose a team.");
+                if (files.Count == 0) missing.Add("Select at least one .xlsx workbook.");
+                if (missing.Count > 0) throw new ArgumentException(string.Join("\n", missing.Select(item => "• " + item)));
+                if (!await CheckNameAvailability()) { focusProjectName = projectNameError is not null; return; }
                 status = "Atlas is inspecting your workbook layouts. This can take a few minutes…";
                 var analyzed = await Importer.RefreshAsync(draft, files);
                 var choices = await Importer.ChoicesAsync(analyzed.TeamId);

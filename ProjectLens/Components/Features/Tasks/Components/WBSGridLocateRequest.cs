@@ -26,6 +26,14 @@ public static class WBSGridLocatePlanner
             candidates = task.Phases.Where(p => p.Status != WBSDefaults.TASK_STATUS_CANCELLED &&
                 p.ActualEndDate?.Date == task.ActualDeliveryDate.Value.Date);
 
+        // Overall status may differ from the currently visible phase. Prefer a
+        // phase that explains the requested status, rather than a completed one.
+        else if (task.Phases.Any(p => WBSProgressTaskQuery.StatusCategory(p.Status) == request.Category))
+            candidates = task.Phases.Where(p => WBSProgressTaskQuery.StatusCategory(p.Status) == request.Category);
+        else if (request.Category == WBSProgressCategory.InProgress &&
+            task.Phases.Any(p => p.Status is WBSDefaults.TASK_STATUS_NOT_STARTED or WBSDefaults.TASK_STATUS_ON_HOLD))
+            candidates = task.Phases.Where(p => p.Status is WBSDefaults.TASK_STATUS_NOT_STARTED or WBSDefaults.TASK_STATUS_ON_HOLD);
+
         var candidateIds = candidates.Select(p => p.ProjectPhaseId).ToHashSet();
         var visible = visiblePhaseIds.ToHashSet();
         return phases.Where(p => p.ProjectPhaseId.HasValue && candidateIds.Contains(p.ProjectPhaseId.Value))

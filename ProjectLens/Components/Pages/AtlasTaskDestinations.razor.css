@@ -1,0 +1,14 @@
+.task-destinations{display:grid;gap:10px;margin:18px 0 12px;max-width:620px}
+.task-destination{display:flex;align-items:center;gap:14px;padding:16px 18px;border:1px solid #cbdde5;border-radius:14px;background:linear-gradient(110deg,#f2f9fb,#f8fafc);color:#1c3648;text-decoration:none;transition:border-color .15s,background .15s}
+.task-destination:hover{border-color:#0891b2;background:#edf8fb;text-decoration:none;color:#153a4b}
+.task-destination:focus-visible,.task-destination-extra:focus-visible{outline:3px solid #67d3e2;outline-offset:3px}
+.task-destination-icon{display:grid;place-items:center;flex:0 0 38px;height:38px;border-radius:11px;background:#e0f1f5;color:#07849c;font-size:23px}
+.task-destination-copy{display:grid;gap:4px;flex:1;min-width:0}
+.task-destination-copy strong{font-size:14px;font-weight:650;overflow-wrap:anywhere}
+.task-destination-copy small{font-size:11px;color:#657d8c}
+.task-destination-action{display:flex;gap:10px;align-items:center;white-space:nowrap;font-size:12px;font-weight:650;color:#087f96}
+.task-destinations-more{font-size:12px;color:#526c7d;border:1px solid #dce6eb;border-radius:12px;padding:12px 16px}
+.task-destinations-more summary{cursor:pointer}
+.task-destination-extra{display:flex;justify-content:space-between;gap:16px;padding:12px 0;border-top:1px solid #e0e8ee;color:#25465b;text-decoration:none}
+.task-destinations-more[open] summary{padding-bottom:12px}
+@media(max-width:520px){.task-destination{flex-wrap:wrap;padding:14px}.task-destination-action{margin-left:52px}.task-destinations{max-width:100%}}

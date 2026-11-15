@@ -1,0 +1,64 @@
+@using ProjectLens.Application.Interfaces.Services
+@using ProjectLens.Shared.DTOs
+@implements IDisposable
+@inject IProjectService Projects
+@inject ILogger<ProjectMembers> Logger
+
+@if (error is not null) { <p class="members-error" role="alert">@error</p><button type="button" class="holiday-button" @onclick="Load">Try again</button> }
+else if (loading) { <p role="status">Loading members…</p> }
+else {
+<div class="pm-heading"><div><span class="pm-eyebrow">PROJECT TEAM</span><h2>People behind the work</h2><p>@members.Count currently assigned members · As of @asOf.ToString("dd MMM yyyy")</p></div><button type="button" class="holiday-button" disabled="@loading" @onclick="Load">Refresh</button><label class="pm-search">Search members<input class="holiday-input" value="@search" @oninput="SearchChanged" placeholder="Name or staff code" /></label></div>
+@if (!canViewMetrics) { <p class="pm-note">Task statistics require task and project-progress access.</p> }
+else { <p class="pm-note">Tasks count once per person; shared tasks can appear for multiple members. Completion uses all task phases, as on the dashboard. Hours cover assigned phases; pending reviews are separate. @if (members.Any(m => m.OverdueTasks is null)) { <span>Overdue counts apply to active projects.</span> }</p> }
+@if (!Filtered.Any())
+{ <div class="pm-empty"><RadzenIcon Icon="group" /><h3>@(members.Count == 0 ? "No members assigned yet" : "No matching members")</h3><p>@(members.Count == 0 ? "Assign people from the project editor to see their work here." : "Try another name or staff code.")</p></div> }
+else
+{
+    <div class="pm-grid">
+    @foreach (var member in Filtered.Skip(page * PageSize).Take(PageSize))
+    {
+        <article class="pm-card" @key="member.StaffId">
+            <div class="pm-identity"><span class="pm-avatar" aria-hidden="true">@Initials(member.Name)</span><div><h3>@member.Name</h3><span>@member.StaffCode</span></div><span class="pm-current">Assigned</span></div>
+            <p class="pm-since">On this project since @member.AssignedSince.ToString("dd MMM yyyy")</p>
+            @if (canViewMetrics)
+            {
+                <div class="pm-metrics"><div><strong>@member.Tasks</strong><span>Tasks</span></div><div class="pm-done"><strong>@member.CompletedTasks</strong><span>Completed</span></div><div><strong>@member.OpenTasks</strong><span>Open</span></div><div class="@(member.OverdueTasks > 0 ? "pm-late" : "")"><strong>@(member.OverdueTasks?.ToString() ?? "—")</strong><span>Overdue</span></div></div>
+                <div class="pm-foot"><div><span>Planned / actual hours</span><strong>@Hours(member.PlannedHours) <small>/</small> @Hours(member.ActualHours)</strong></div><div><span>Pending reviews</span><strong>@member.PendingReviews</strong></div></div>
+                @if (member.Tasks == 0 && member.PendingReviews == 0) { <p class="pm-no-work">Ready for an assignment</p> }
+            }
+        </article>
+    }
+    </div>
+    @if (Filtered.Count > PageSize)
+    { <nav class="pm-pages" aria-label="Member pages"><span>@(page * PageSize + 1)–@Math.Min((page + 1) * PageSize, Filtered.Count) of @Filtered.Count</span><button class="holiday-button" disabled="@(page == 0)" @onclick="() => page--">Previous</button><button class="holiday-button" disabled="@((page + 1) * PageSize >= Filtered.Count)" @onclick="() => page++">Next</button></nav> }
+}
+
+}
+@code {
+    [Parameter] public int ProjectId { get; set; }
+    private readonly CancellationTokenSource lifetime = new();
+    private List<ProjectMemberDto> members = [];
+    private bool loading;
+    private string? error;
+    private string search = "";
+    private int page;
+    private const int PageSize = 12;
+    private DateOnly asOf;
+    private bool canViewMetrics => members.Any(m => m.Tasks.HasValue);
+    private List<ProjectMemberDto> Filtered => members.Where(m => string.IsNullOrWhiteSpace(search) || m.Name.Contains(search, StringComparison.OrdinalIgnoreCase) || m.StaffCode.Contains(search, StringComparison.OrdinalIgnoreCase)).ToList();
+    private void SearchChanged(ChangeEventArgs e) { search = e.Value?.ToString() ?? ""; page = 0; }
+    protected override Task OnInitializedAsync() => Load();
+    private async Task Load()
+    {
+        if (loading) return;
+        loading = true; error = null;
+        try { members = await Projects.GetMembersAsync(ProjectId, lifetime.Token); asOf = ProjectLens.Shared.Constants.ExternalReviewRules.Today(DateTimeOffset.UtcNow); page = 0; }
+        catch (OperationCanceledException) when (lifetime.IsCancellationRequested) { }
+        catch (UnauthorizedAccessException) { error = "You do not have access to this project's members."; }
+        catch (Exception ex) { Logger.LogError(ex, "Could not load members for project {ProjectId}", ProjectId); error = "Members could not be loaded. Select Refresh to try again."; }
+        finally { loading = false; }
+    }
+    private static string Initials(string name) => string.Concat(name.Split(' ', StringSplitOptions.RemoveEmptyEntries).Take(2).Select(p => p[..1])).ToUpperInvariant();
+    private static string Hours(decimal? value) => value?.ToString("0.##") ?? "—";
+    public void Dispose() { lifetime.Cancel(); lifetime.Dispose(); }
+}

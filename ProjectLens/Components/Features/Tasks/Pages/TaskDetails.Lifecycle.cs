@@ -74,8 +74,8 @@ public partial class TaskDetails
     protected override void OnParametersSet()
     {
         base.OnParametersSet();
-        var route = $"{ProjectView}|{DashboardProject}|{DashboardTask}";
-        var selectionMatches = DashboardProject == projectId && DashboardTask == null &&
+        var route = $"{ProjectView}|{DashboardProject}|{DashboardTask}|{AtlasFilter}|{DashboardFocus}|{DashboardPhase}";
+        var selectionMatches = AtlasFilter == null && DashboardProject == projectId && DashboardTask == null &&
             string.Equals(ProjectView, lifecycleView.ToString(), StringComparison.OrdinalIgnoreCase);
         if (routeObserved && observedRoute != route && !selectionMatches && !BlockPendingEdit())
             NavigationManager?.NavigateTo(NavigationManager.Uri, forceLoad: true);

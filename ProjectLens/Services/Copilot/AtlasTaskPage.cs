@@ -17,10 +17,16 @@ internal sealed record AtlasTaskPage(
             AssigneeId = assigneeId, ReviewerId = reviewerId, PhaseName = phaseName, TaskName = taskName });
 
     internal static AtlasTaskPage CreateFiltered(IEnumerable<TaskDetail> details, AtlasTaskQuery query,
-        Func<TaskDetail, bool>? customFilter = null)
+        Func<TaskDetail, bool>? customFilter = null) => CreateCore(details, query, customFilter, false);
+
+    internal static AtlasTaskPage CreateAll(IEnumerable<TaskDetail> details, AtlasTaskQuery query,
+        Func<TaskDetail, bool>? customFilter = null) => CreateCore(details, query, customFilter, true);
+
+    private static AtlasTaskPage CreateCore(IEnumerable<TaskDetail> details, AtlasTaskQuery query,
+        Func<TaskDetail, bool>? customFilter, bool all)
     {
-        var offset = Math.Max(0, query.Skip);
-        var limit = Math.Clamp(query.Take, 1, 100);
+        var offset = all ? 0 : Math.Max(0, query.Skip);
+        var limit = all ? int.MaxValue : Math.Clamp(query.Take, 1, 100);
         var start = AtlasTaskQuery.Day(query.Start);
         var end = AtlasTaskQuery.Day(query.End);
         if (start > end) throw new ArgumentException("The date range is reversed.");
@@ -53,6 +59,7 @@ internal sealed record AtlasTaskPage(
         };
         groups = (query.Descending ? groups.OrderByDescending(sort) : groups.OrderBy(sort))
             .ThenBy(g => g.Key).ToList();
+        if (groups.Count > 0 && offset >= groups.Count) offset = 0;
         var selected = groups.Skip(offset).Take(limit).ToList();
         return new(selected.SelectMany(g => g.OrderBy(d => d.Id)).ToList(),
             groups.Count, offset, limit, selected.Count);
