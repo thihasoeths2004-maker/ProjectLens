@@ -18,11 +18,14 @@ internal static class AtlasTaskLink
     }
 
     internal static List<WBSGridRowDTO> Filter(WBSGridDataDTO grid, AtlasTaskQuery query, DateTime today)
+        => Match(grid, query, today).Rows;
+
+    internal static AtlasLinkedTaskRows Match(WBSGridDataDTO grid, AtlasTaskQuery query, DateTime today)
     {
         var phases = grid.Phases.Where(p => p.ProjectPhaseId.HasValue).ToDictionary(p => p.ProjectPhaseId!.Value);
         var details = grid.Rows.SelectMany(r => r.Phases.Where(p => p.HasTaskDetail && p.ProjectPhaseId.HasValue).Select(p => new TaskDetail
         {
-            Id = p.TaskDetialId!.Value, TaskId = r.TaskId, Task = new() { Name = p.TaskName ?? "" },
+            Id = p.TaskDetialId!.Value, TaskId = r.TaskId, Task = new() { Name = p.TaskName ?? r.TaskName ?? "" },
             ProjectPhaseId = p.ProjectPhaseId!.Value, TaskStatus = p.TaskStatus ?? byte.MaxValue,
             StaffId = p.AssigneeId, InternalReviewerId = p.InternalReviewerId,
             PlanStartDate = p.PlanStartDate, PlanEndDate = p.PlanEndDate, ActualStartDate = p.ActualStartDate, ActualEndDate = p.ActualEndDate,
@@ -46,8 +49,22 @@ internal static class AtlasTaskLink
             custom = d => d.ProjectPhaseId == field.ProjectPhaseId && AtlasTaskQuery.CompareCustom(field.DataType,
                 values[(d.TaskId, d.ProjectPhaseId)].FirstOrDefault()?.Value, query.CustomOperator, query.CustomValue);
         }
-        var page = AtlasTaskPage.CreateAll(details, query, custom);
+        var page = AtlasTaskPage.CreateMatches(details, query, custom);
+        if (query.TaskStatus is byte status)
+        {
+            if (status > 4) throw new ArgumentException("Unknown task status.");
+            var taskIds=AtlasMetrics.Calculate(page.Details,today).Tasks.Where(t=>t.Status==status).Select(t=>t.TaskId).ToHashSet();
+            page=page with{Details=page.Details.Where(d=>taskIds.Contains(d.TaskId)).ToList()};
+        }
         var byId = grid.Rows.ToDictionary(r => r.TaskId);
-        return page.Details.Select(d => d.TaskId).Distinct().Select(id => byId[id]).ToList();
+        return new(page.Details.Select(d => d.TaskId).Distinct().Select(id => byId[id]).ToList(),
+            page.Details.GroupBy(d => d.TaskId).ToDictionary(g => g.Key, g => g.Select(d => d.ProjectPhaseId).ToHashSet()));
     }
+}
+
+internal sealed record AtlasLinkedTaskRows(List<WBSGridRowDTO> Rows, Dictionary<int, HashSet<int>> MatchingPhases)
+{
+    internal HashSet<int> PhaseIds => MatchingPhases.Values.SelectMany(ids => ids).ToHashSet();
+    internal List<WBSGridRowDTO> InPhases(HashSet<int> visiblePhases) =>
+        Rows.Where(row => MatchingPhases[row.TaskId].Overlaps(visiblePhases)).ToList();
 }

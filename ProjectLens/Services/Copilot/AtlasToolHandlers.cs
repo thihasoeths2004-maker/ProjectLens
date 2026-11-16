@@ -83,6 +83,8 @@ public sealed class AtlasToolHandlers(
             await _taskDetailsService.GetTaskDetailsByProjectIdAsync(projectId);
         query ??= new AtlasTaskQuery { Skip = skip, Take = take, Status = status,
             AssigneeId = assigneeId, ReviewerId = reviewerId, PhaseName = phaseName, TaskName = taskName };
+        if (query.EffortOverrunOnly || query.SortBy == "overrunHours")
+            await _authorization.EnsureAsync(projectId, "tasks.progress.view");
         if (!string.IsNullOrWhiteSpace(query.ExceptionKind))
         {
             await _authorization.EnsureAsync(projectId, "tasks.progress.view");
@@ -744,10 +746,12 @@ public sealed class AtlasToolHandlers(
             ProjectSummaries = summaries.Select(s => new {
                 s.ProjectId, s.ProjectName, s.AssignedTasks, s.OpenTasks, s.PlannedHours, s.ActualHours,
                 s.PlannedHoursRecorded, s.ActualHoursRecorded, s.AssignedPhaseRecords,
-                SourceUrl = AtlasTaskLink.Create(s.ProjectId, new AtlasTaskQuery { AssigneeId = staffId }) }),
+                SourceUrl = AtlasTaskLink.Create(s.ProjectId, new AtlasTaskQuery { AssigneeId = staffId }),
+                OpenTasksSourceUrl = AtlasTaskLink.Create(s.ProjectId, new AtlasTaskQuery { AssigneeId = staffId, OpenOnly = true }) }),
             NearestDeadlines = nearestDeadlines.Select(d => new {
                 d.ProjectId, d.ProjectName, d.TaskId, d.TaskName, DueDate = d.DueDate?.ToString("yyyy-MM-dd"),
-                SourceUrl = AtlasTaskLink.Create(d.ProjectId, new AtlasTaskQuery { AssigneeId = staffId, TaskName = d.TaskName }) }),
+                SourceUrl = AtlasTaskLink.Create(d.ProjectId, new AtlasTaskQuery { AssigneeId = staffId, OpenOnly = true,
+                    TaskName = d.TaskName, DateField = "plannedEnd", Start = d.DueDate?.ToString("yyyy-MM-dd"), End = d.DueDate?.ToString("yyyy-MM-dd") }) }),
             SummaryDefinition = "Project summaries and open counts cover ALL assigned tasks, independently of paging. Open means an assigned Not started, In progress or On hold phase. Count each project/task once. Hours are recorded totals for assigned phase records, not capacity or time worked within a date range; missing hours remain unknown. Nearest deadlines are the earliest future saved end dates of open assigned phases, not full-task delivery assessments. Use these summaries directly; do not fetch further task pages to calculate totals or nearest deadlines.",
             Projects = projectResults
         };

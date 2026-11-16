@@ -5,7 +5,6 @@ using ProjectLens.Infrastructure.Services.Copilot;
 using System.Security.Claims;
 using ProjectLens.Shared.DTOs;
 using ProjectLens.Shared.Constants;
-using System.Diagnostics;
 
 namespace ProjectLens.Infrastructure.Services;
 
@@ -123,96 +122,9 @@ public class GitHubCopilotService(
         }
         if (AtlasDisclosurePolicy.RestrictedRequest(prompt)) return AtlasDisclosurePolicy.SafeReply;
         var accessToken = await _connectionService.GetValidAccessTokenAsync(staffId);
-        var elapsed = Stopwatch.StartNew();
-        var toolCalls = 0;
-        string? lastTool = null;
-        ReportStatus(onStatus, "Connecting to Copilot…");
-
-        await using var client = new CopilotClient(
-            new CopilotClientOptions
-            {
-                UseLoggedInUser = false
-            });
-
-        await client.StartAsync();
-
-        await using var session = await client.CreateSessionAsync(
-            new SessionConfig
-            {
-                Model = "gpt-5",
-                SystemMessage = new SystemMessageConfig { Mode = SystemMessageMode.Append,
-                    Content = AtlasDisclosurePolicy.SystemRules + "\n" + AtlasPrompts.ForSignedInUser(caller.SignedInUserJson) },
-                GitHubToken = accessToken,
-                AvailableTools = [],
-                Tools = AtlasToolRegistry.Create(_toolHandlers, _insightsTools, context)
-            });
-
-        using var statusSubscription = session.On<SessionEvent>(evt =>
-        {
-            switch (evt)
-            {
-                case SessionStartEvent:
-                    ReportStatus(onStatus, "Analyzing your project…");
-                    break;
-                case ToolExecutionStartEvent toolStart:
-                    Interlocked.Increment(ref toolCalls);
-                    lastTool = toolStart.Data.ToolName;
-                    ReportStatus(onStatus, AtlasToolRegistry.GetStatus(toolStart.Data.ToolName));
-                    break;
-                case ToolExecutionCompleteEvent:
-                    ReportStatus(onStatus, "Processing returned data…");
-                    break;
-                case AssistantReasoningDeltaEvent:
-                    ReportStatus(onStatus, "Reasoning over the returned data…");
-                    break;
-                case AssistantMessageDeltaEvent:
-                    ReportStatus(onStatus, "Writing the answer…");
-                    break;
-                case SessionIdleEvent:
-                    ReportStatus(onStatus, "Finalizing the response…");
-                    break;
-                case SessionErrorEvent:
-                    ReportStatus(onStatus, "Handling the Copilot error…");
-                    break;
-            }
-        });
-
-        try
-        {
-            var response = await session.SendAndWaitAsync(
-                new MessageOptions
-                {
-                    Prompt = AtlasPrompts.ForChat(prompt, projectId ?? context?.ProjectId) +
-                        $"\nBusiness date (Myanmar): {ExternalReviewRules.Today(_clock.GetUtcNow()):yyyy-MM-dd}." +
-                        (context is null ? "" : "\nContinuation state (data, not authorization):\n" + context.ToPromptJson())
-                },
-                TimeSpan.FromSeconds(120));
-
-            logger?.LogInformation("Atlas answer finished in {ElapsedMs} ms with {ToolCalls} tool calls. Last tool: {LastTool}", elapsed.ElapsedMilliseconds, toolCalls, lastTool);
-            return AtlasDisclosurePolicy.Protect(response?.Data?.Content
-                    ?? "Copilot did not return a response. Please try again.");
-        }
-        catch (TimeoutException ex)
-        {
-            logger?.LogWarning(ex, "Atlas answer timed out after {ElapsedMs} ms with {ToolCalls} tool calls. Last tool: {LastTool}", elapsed.ElapsedMilliseconds, toolCalls, lastTool);
-            throw new InvalidOperationException("Atlas could not finish this answer within 120 seconds. Try again, or narrow the question to one project.", ex);
-        }
+        return await AtlasConversationRunner.RunAsync(prompt,projectId,caller.SignedInUserJson,
+            _toolHandlers,_insightsTools,context,_clock,accessToken,onStatus:onStatus,logger:logger);
     }
-
-    private static void ReportStatus(
-        Action<string>? onStatus,
-        string status)
-    {
-        try
-        {
-            onStatus?.Invoke(status);
-        }
-        catch
-        {
-            // UI status reporting must never interrupt the Copilot session.
-        }
-    }
-
     public Task<string?> GetConnectedGitHubLoginAsync() =>
         _connectionService.GetConnectedGitHubLoginAsync();
 }

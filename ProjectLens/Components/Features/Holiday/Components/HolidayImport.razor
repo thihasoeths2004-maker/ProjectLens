@@ -31,7 +31,7 @@
     <div class="holiday-upload holiday-glass holiday-workbook-panel">
         <span class="holiday-workbook-icon" aria-hidden="true"><RadzenIcon Icon="upload_file" /></span>
         <div class="holiday-workbook-copy">
-            <span class="holiday-workbook-eyebrow">Holiday workbook</span>
+            <span class="holiday-workbook-eyebrow">Calendar workbook</span>
             <h3 title="@fileName">@(fileName ?? "Bring your calendar into one place")</h3>
             <p>@(fileName == null ? "Choose your Excel file to get started. We'll check every row before importing." : "Choose another workbook to replace the current preview.")</p>
             <div class="holiday-file-specs"><span>.xlsx workbook</span><span>Up to 5 MB</span><span>5,000 rows max</span></div>
@@ -90,7 +90,7 @@
                 <Columns>
                     <RadzenDataGridColumn TItem="HolidayImportItem" Property="Source.SheetRow" Title="Excel row" Width="150px" MinWidth="150px" />
                     <RadzenDataGridColumn TItem="HolidayImportItem" Property="Source.DateText" Title="Date" Width="140px"><Template Context="item">@(item.Source.Values.Date?.ToString("yyyy-MM-dd") ?? item.Source.DateText)</Template></RadzenDataGridColumn>
-                    <RadzenDataGridColumn TItem="HolidayImportItem" Property="Source.Values.Name" Title="Holiday" MinWidth="255px"><Template Context="item"><strong>@item.Source.Values.Name</strong><small class="holiday-cell-sub">Flag: @(item.Source.Values.IsNonWorkingDay is bool flag ? flag ? "1" : "0" : "invalid") · @(item.Source.Values.Description ?? "No description")</small>@if (item.Action == HolidayImportAction.Update && item.Original != null) { <span class="holiday-current">Current: @item.Original.Name · Flag @(item.Original.IsNonWorkingDay ? "1" : "0") · @(item.Original.Description ?? "No description")</span> }</Template></RadzenDataGridColumn>
+                    <RadzenDataGridColumn TItem="HolidayImportItem" Property="Source.Values.Name" Title="Name" MinWidth="255px"><Template Context="item"><strong>@item.Source.Values.Name</strong><small class="holiday-cell-sub">Flag: @(item.Source.Values.IsNonWorkingDay is bool flag ? flag ? "1" : "0" : "invalid") · @(item.Source.Values.Description ?? "No description")</small>@if (item.Action == HolidayImportAction.Update && item.Original != null) { <span class="holiday-current">Current: @item.Original.Name · Flag @(item.Original.IsNonWorkingDay ? "1" : "0") · @(item.Original.Description ?? "No description")</span> }</Template></RadzenDataGridColumn>
                     <RadzenDataGridColumn TItem="HolidayImportItem" Property="Action" Title="Action" Width="120px"><Template Context="item"><span class="holiday-badge @ActionClass(item.Action)">@item.Action</span></Template></RadzenDataGridColumn>
                     <RadzenDataGridColumn TItem="HolidayImportItem" Property="Message" Title="Result" MinWidth="250px" />
                 </Columns>

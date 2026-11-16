@@ -1570,10 +1570,8 @@
             response.AsOfDate = context.AsOfDate;
             answer = AtlasDisclosurePolicy.Protect(answer);
             response.ContextText = answer;
-            var parsed = ParseAtlasResponse(answer);
-            if (parsed.Type == "text" && context.TaskResults.Count == 1 && IsTaskListQuestion(response.Question))
-                parsed.Type = "task_list";
-            ApplyToolTaskResult(parsed, context);
+            var parsed = ResolveAtlasResponse(answer, response.Question, context);
+            response.Sources = context.FinalizeAnswer(parsed.Type == "task_list").ToList();
             var shownProjects = parsed.Tasks.Select(t => t.ProjectId).Distinct().ToHashSet();
             if (shownProjects.Count > 0)
                 response.Sources = response.Sources.Where(s => shownProjects.Any(id => s.Url.StartsWith($"/task-details?project={id}&", StringComparison.Ordinal))).ToList();
@@ -1685,11 +1683,14 @@
 
     private async Task EnsureTaskPreviewAsync(AtlasConversationContext context, string question)
     {
+        // Composable searches already retain an authoritative page and its filters.
+        // This fallback only supports older saved conversations.
+        if (context.LastQueryTool != "get_project_tasks") return;
         if (!IsTaskListQuestion(question) || context.TaskResults.Count != 1) return;
         if (System.Text.RegularExpressions.Regex.IsMatch(question, @"\b(first|next|only|top)\s+1\b|\b1\s+tasks?\b", System.Text.RegularExpressions.RegexOptions.IgnoreCase)) return;
         using var page = JsonDocument.Parse(context.TaskResults[0]);
         var root = page.RootElement;
-        if (!root.TryGetProperty("ProjectId", out var id) || !id.TryGetInt32(out var projectId) ||
+        if (!root.TryGetProperty("ProjectId", out var id) || id.ValueKind != JsonValueKind.Number || !id.TryGetInt32(out var projectId) ||
             !root.TryGetProperty("TotalCount", out var count) || count.GetInt32() <= 0 ||
             !root.TryGetProperty("Tasks", out var tasks)) return;
         var loaded = tasks.GetArrayLength();
@@ -1708,7 +1709,20 @@
 
     private static bool IsTaskListQuestion(string question) =>
         System.Text.RegularExpressions.Regex.IsMatch(question, @"\b(which tasks|list.*\btasks\b|show.*\btasks?\b|(first|next)\s+\d+\s+tasks|\d+\s+tasks\s+first|show.*\b(cards|table)\b)", System.Text.RegularExpressions.RegexOptions.IgnoreCase)
-        && !System.Text.RegularExpressions.Regex.IsMatch(question, @"\b(why|how many|count|compare)\b", System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+        && !System.Text.RegularExpressions.Regex.IsMatch(question,
+            @"\b(why|how many|count|compare|summari[sz]e|summary|overview|briefing|explain|analy[sz]e|analysis)\b|အကျဉ်းချုပ်|သုံးသပ်|ရှင်းပြ|နှိုင်းယှဉ်",
+            System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+
+    private static AtlasResponse ResolveAtlasResponse(string answer, string question, AtlasConversationContext context)
+    {
+        var parsed = ParseAtlasResponse(answer);
+        // A summary may need task data as evidence. Preserve its prose instead
+        // of replacing the entire answer with the tool's unfiltered detail page.
+        if (parsed.Type == "text" && !context.HasAnalysisResult && context.TaskResults.Count == 1 && IsTaskListQuestion(question))
+            parsed.Type = "task_list";
+        ApplyToolTaskResult(parsed, context);
+        return parsed;
+    }
 
     private static void ApplyToolTaskResult(AtlasResponse response, AtlasConversationContext context)
     {

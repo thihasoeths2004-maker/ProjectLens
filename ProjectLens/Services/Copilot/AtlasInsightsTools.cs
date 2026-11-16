@@ -15,8 +15,9 @@ public sealed partial class AtlasInsightsTools(
     IDbContextFactory<ApplicationDbContext> factory, IProjectAuthorization authorization,
     IPermissionService permissions, ICurrentUserService currentUser,
     ITaskDetailsService tasks, IUserService users, IExternalReviewService reviews,
-    IWorkingCalendarService calendar, ISystemSettingService settings, TimeProvider clock)
+    IWorkingCalendarService calendar, ISystemSettingService settings, TimeProvider clock, AtlasWorkQueryService? workQueries = null)
 {
+    internal AtlasWorkQueryService WorkQueries => workQueries ?? new(factory,permissions,currentUser,clock);
     private static readonly JsonSerializerOptions JsonOptions = new() { WriteIndented = false };
     private DateOnly Today => ExternalReviewRules.Today(clock.GetUtcNow());
     private string Json(object value) => JsonSerializer.Serialize(value, JsonOptions);

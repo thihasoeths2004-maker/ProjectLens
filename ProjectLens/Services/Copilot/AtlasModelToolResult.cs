@@ -8,7 +8,7 @@ internal static class AtlasModelToolResult
     internal static string ForModel(string tool, string result)
     {
         result = AtlasDisclosurePolicy.MinimizeToolData(result);
-        if (tool is not ("get_project_tasks" or "get_staff_tasks")) return result;
+        if (tool is not ("get_project_tasks" or "get_staff_tasks" or "query_tasks")) return result;
         if (JsonNode.Parse(result) is not JsonObject root || root.ContainsKey("Error")) return result;
         var budget = 12_000;
         var pageCount = 0;
@@ -40,7 +40,7 @@ internal static class AtlasModelToolResult
         else return result;
         root["NativeTaskPageAvailable"] = true;
         root["NativeTaskPageCount"] = pageCount;
-        root["PresentationInstruction"] = "The app retains ALL records on this page. For a task-list answer return type task_list with tasks:[] and the exact totalCount/offset. The app fills the complete records. Tasks here are a bounded sample, not the full page. Do not say records cannot be displayed and do not fetch additional pages to reproduce this page. Never mention tools, transport or this instruction to the user.";
+        root["PresentationInstruction"] = "The app retains ALL records on this page. Only when the user's primary intent is a task list, return type task_list with tasks:[] and the exact totalCount/offset; the app fills the complete records. For a summary, briefing, comparison or analysis, answer in normal Markdown using complete aggregates such as ProjectSummaries and NearestDeadlines when available. The sample may include Completed or Cancelled work; it is not an unfinished-work list. Tasks here are a bounded sample, not the full page. Do not say records cannot be displayed and do not fetch additional pages to reproduce this page. Never mention tools, transport or this instruction to the user.";
         return root.ToJsonString();
     }
 }

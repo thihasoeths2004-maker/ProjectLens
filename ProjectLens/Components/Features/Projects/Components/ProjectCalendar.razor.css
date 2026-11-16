@@ -21,4 +21,5 @@
 .pc-month-enter-b{animation:pc-month-b .16s ease-out}
 @keyframes pc-month-a{from{opacity:.75;transform:translateX(var(--pc-month-shift))}to{opacity:1;transform:none}}
 @keyframes pc-month-b{from{opacity:.75;transform:translateX(var(--pc-month-shift))}to{opacity:1;transform:none}}
-@media(prefers-reduced-motion:reduce){.pc-month-enter-a,.pc-month-enter-b{animation:none;transform:none}}
+@media(prefers-reduced-motion:reduce){.pc-month-enter-a,.pc-month-enter-b{animation:none;transform:none}}.pc-category-public-holiday{--pc-event-ink:#946026;--pc-event-tint:#fff4e5;--pc-event-border:#edd4b1}.pc-category-office-event{--pc-event-ink:#7743a3;--pc-event-tint:#f4eefb;--pc-event-border:#d9c4ec}
+.pc-day.pc-calendar-event{background:var(--pc-event-tint);border-color:var(--pc-event-border)}.pc-calendar-event .pc-holiday-label{display:flex;gap:3px;align-items:center;color:var(--pc-event-ink)}.pc-holiday-label ::deep .rzi{font-size:12px;flex-shrink:0}.pc-holiday-card[class*="pc-category-"]{color:var(--pc-event-ink);background:var(--pc-event-tint)}.pc-holiday-card ::deep .rzi{font-size:20px;flex-shrink:0}.pc-event-category{display:block;font-size:9px;line-height:1.5;margin-bottom:5px}.pc-office-dot{background:#a37ac9}.pc-day.pc-selected{outline:2px solid #23869a;outline-offset:0}

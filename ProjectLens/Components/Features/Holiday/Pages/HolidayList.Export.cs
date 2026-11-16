@@ -34,12 +34,12 @@ public partial class HolidayList
             using var stream = new MemoryStream(bytes);
             using var reference = new DotNetStreamReference(stream);
             await JS.InvokeVoidAsync("projectLensUi.downloadExcel",
-                $"Holidays_{(filtered ? "Filtered" : "All")}_{DateTime.Now:yyyyMMdd_HHmmss}.xlsx", reference);
+                $"Events_{(filtered ? "Filtered" : "All")}_{DateTime.Now:yyyyMMdd_HHmmss}.xlsx", reference);
         }
         catch (Exception ex)
         {
             Logger.LogError(ex, "Holiday Excel export failed");
-            exportError = "The holiday export could not be downloaded. Please try again.";
+            exportError = "The events export could not be downloaded. Please try again.";
         }
         finally { exporting = false; }
     }

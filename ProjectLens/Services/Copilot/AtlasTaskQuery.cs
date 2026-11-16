@@ -8,6 +8,9 @@ public sealed class AtlasTaskQuery
     public int Skip { get; set; }
     public int Take { get; set; } = 10;
     public byte? Status { get; set; }
+    public byte? TaskStatus { get; set; }
+    public bool OpenOnly { get; set; }
+    public bool EffortOverrunOnly { get; set; }
     public int? AssigneeId { get; set; }
     public int? ReviewerId { get; set; }
     public string? PhaseName { get; set; }
@@ -21,6 +24,17 @@ public sealed class AtlasTaskQuery
     public string CustomOperator { get; set; } = "eq";
     public string? CustomValue { get; set; }
     public string? ExceptionKind { get; set; }
+
+    internal static decimal? RecordedOverrun(IEnumerable<ProjectLens.Domain.Entities.TaskDetail> phases)
+    {
+        var any = false; var planned = 0m; var actual = 0m;
+        foreach (var phase in phases)
+        {
+            if (phase.ManHours is not >= 0 || phase.ActualManHours is not >= 0) return null;
+            any = true; planned += phase.ManHours.Value; actual += phase.ActualManHours.Value;
+        }
+        return any ? actual - planned : null;
+    }
 
     internal static DateTime? Day(string? value)
     {

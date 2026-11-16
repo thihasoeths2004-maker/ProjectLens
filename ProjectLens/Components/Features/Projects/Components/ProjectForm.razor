@@ -1,3 +1,4 @@
+@using ProjectLens.Components.Shared
 @using ProjectLens.Shared.DTOs
 @using ProjectLens.Domain.Enums
 
@@ -65,24 +66,24 @@
         <div class="row g-3 mx-0">
             <div class="col-12 col-sm-6">
                 <label for="project-planned-start" class="holiday-help">Planned start <span aria-hidden="true">*</span></label>
-                <RadzenDatePicker TValue="DateTime?" Name="PlannedStartDate" @bind-Value="PlanStartDateWrapper"
-                                  DateFormat="dd MMM yyyy" Max="@PlanEndDateWrapper" class="holiday-date-picker"
+                <WorkDatePicker CalendarCache="dateCalendar" Name="PlannedStartDate" @bind-Value="PlanStartDateWrapper"
+                                  DateFormat="dd MMM yyyy" Max="@PlanEndDateWrapper" Style="width:100%"
                                   InputAttributes="@(new Dictionary<string, object> { ["id"] = "project-planned-start", ["aria-label"] = "Planned start" })" />
                 <RadzenRequiredValidator Component="PlannedStartDate" Text="Planned start date is required."
                                          Popup="false" class="validation-message" />
             </div>
             <div class="col-12 col-sm-6">
                 <label for="project-planned-end" class="holiday-help">Planned end <span aria-hidden="true">*</span></label>
-                <RadzenDatePicker TValue="DateTime?" Name="PlannedEndDate" @bind-Value="PlanEndDateWrapper"
-                                  DateFormat="dd MMM yyyy" Min="@PlanStartDateWrapper" class="holiday-date-picker"
+                <WorkDatePicker CalendarCache="dateCalendar" Name="PlannedEndDate" @bind-Value="PlanEndDateWrapper"
+                                  DateFormat="dd MMM yyyy" Min="@PlanStartDateWrapper" Style="width:100%"
                                   InputAttributes="@(new Dictionary<string, object> { ["id"] = "project-planned-end", ["aria-label"] = "Planned end" })" />
                 <RadzenRequiredValidator Component="PlannedEndDate" Text="Planned end date is required."
                                          Popup="false" class="validation-message" />
             </div>
             <div class="col-12 col-sm-6">
                 <label for="project-actual-start" class="holiday-help">Actual start @if (RequiresActualStart) { <span aria-hidden="true">*</span> }</label>
-                <RadzenDatePicker TValue="DateTime?" Name="ActualStartDate" @bind-Value="Model.ActualStartDate"
-                                  DateFormat="dd MMM yyyy" Max="@Model.ActualEndDate" class="holiday-date-picker"
+                <WorkDatePicker CalendarCache="dateCalendar" Name="ActualStartDate" @bind-Value="Model.ActualStartDate"
+                                  DateFormat="dd MMM yyyy" Max="@Model.ActualEndDate" Style="width:100%"
                                   InputAttributes="@(new Dictionary<string, object> { ["id"] = "project-actual-start", ["aria-label"] = "Actual start" })" />
                 @if (RequiresActualStart)
                 {
@@ -92,8 +93,8 @@
             </div>
             <div class="col-12 col-sm-6">
                 <label for="project-actual-end" class="holiday-help">Actual end @if (Model.Status == ProjectStatus.Completed) { <span aria-hidden="true">*</span> }</label>
-                <RadzenDatePicker TValue="DateTime?" Name="ActualEndDate" @bind-Value="Model.ActualEndDate"
-                                  DateFormat="dd MMM yyyy" Min="@Model.ActualStartDate" class="holiday-date-picker"
+                <WorkDatePicker CalendarCache="dateCalendar" Name="ActualEndDate" @bind-Value="Model.ActualEndDate"
+                                  DateFormat="dd MMM yyyy" Min="@Model.ActualStartDate" Style="width:100%"
                                   InputAttributes="@(new Dictionary<string, object> { ["id"] = "project-actual-end", ["aria-label"] = "Actual end" })" />
                 @if (Model.Status == ProjectStatus.Completed)
                 {
@@ -134,6 +135,7 @@
 </RadzenTemplateForm>
 
 @code {
+    private readonly CalendarDateCache dateCalendar = new();
 
 
     [Parameter]

@@ -197,12 +197,12 @@ window.projectLensUi = {
         popup.setAttribute("data-wbs-positioned", "true");
     },
 
-    // Radzen dates/numbers wrap their input; dropdowns focus their combobox.
+    // Date buttons, numeric inputs and dropdowns share the same edit focus path.
     focusWbsEditor: function (editorId) {
         const editor = document.getElementById(editorId);
         if (!editor || !editor.closest(".task-details-page")) return false;
         const controls = editor.querySelectorAll(
-            'input:not([type="hidden"]), textarea, [role="combobox"][tabindex]');
+            'button.wdp-input, input:not([type="hidden"]), textarea, [role="combobox"][tabindex]');
         const control = Array.from(controls).find(element =>
             element.tabIndex >= 0 && !element.matches(":disabled") &&
             !element.closest('[aria-disabled="true"], .rz-state-disabled') &&

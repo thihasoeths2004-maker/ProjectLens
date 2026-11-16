@@ -23,7 +23,9 @@ public static class AtlasTextFormatting
             else
             {
                 var label = HtmlEncoder.Default.Encode(match.Groups["label"].Value);
-                var url = match.Groups["url"].Value.Trim();
+                // JSON-style escaping sometimes survives in model Markdown.
+                // Canonicalize escaped slashes, then apply the same read-path allowlist.
+                var url = match.Groups["url"].Value.Trim().Replace(@"\/", "/");
                 if (SafeUrl(url)) result.Append("<a class=\"atlas-inline-link\" href=\"").Append(HtmlEncoder.Default.Encode(url)).Append("\">").Append(label).Append("</a>");
                 else result.Append(label);
             }

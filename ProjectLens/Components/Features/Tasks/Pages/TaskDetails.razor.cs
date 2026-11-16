@@ -271,11 +271,11 @@ namespace ProjectLens.Components.Features.Tasks.Pages
                 countMain = taskList.Count;
                 var availablePhaseIds = allWBSPhases.Select(p => p.PhaseId).ToHashSet();
                 PhaseSetting(selectedPhases.Where(availablePhaseIds.Contains).ToArray());
-                BuildPhaseColumns();
 
                 // Work with an IQueryable for the grid operations (filter, sort, paging)
                 IQueryable<WBSGridRowDTO> query = (await ApplyAtlasFilterAsync(gridData)).AsQueryable();
                 if (gridProjectId != projectId) return;
+                BuildPhaseColumns();
 
                 // Apply filtering and sorting safely even if args is null
                 query = ApplyFiltering(query, args?.Filters, FilterCaseSensitivity.CaseInsensitive);
@@ -393,6 +393,7 @@ namespace ProjectLens.Components.Features.Tasks.Pages
             if (taskReadError is not null || reloadTaskMetadata) { await RetryTaskReadAsync(); return; }
             if (BlockPendingEdit()) return;
             PhaseSetting(newSelected);
+            if (HasAtlasFilter && wbsGrid is not null) await wbsGrid.FirstPage(true);
 
             await InvokeAsync(StateHasChanged);
         }

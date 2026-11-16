@@ -12,7 +12,7 @@
                               AllowClear="true" AllowInput="false" Disabled="@busy" class="holiday-date-picker"
                               InputAttributes="@(new Dictionary<string, object> { ["id"] = "holiday-date", ["aria-label"] = "Date", ["autofocus"] = true })" />
             <ValidationMessage For="@(() => model.Date)" />
-            <label for="holiday-name">Holiday name <span aria-hidden="true">*</span></label>
+            <label for="holiday-name">Name <span aria-hidden="true">*</span></label>
             <InputText id="holiday-name" @bind-Value="model.Name" class="holiday-input" maxlength="200" placeholder="e.g. New Year Holiday" />
             <ValidationMessage For="@(() => model.Name)" />
             <div class="holiday-switch-row">

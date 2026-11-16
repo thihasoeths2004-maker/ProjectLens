@@ -1,0 +1,55 @@
+@using System.Globalization
+@using ProjectLens.Shared.Constants
+@implements IAsyncDisposable
+@inherits Radzen.FormComponent<DateTime?>
+
+<div class="wdp" style="@Style">
+    <button type="button" @ref="anchor" @attributes="ButtonAttributes" id="@InputId" name="@Name" tabindex="@TabIndex"
+            class="wdp-input @(Attribute("class")) @(Value.HasValue ? "" : "wdp-placeholder")" disabled="@Disabled"
+            aria-label="@AccessibleLabel" aria-haspopup="dialog" aria-expanded="@isOpen" aria-controls="@popupId"
+            @onclick="OpenAsync">
+        <span>@(Value?.ToString(DateFormat, CultureInfo.CurrentCulture) ?? Placeholder ?? "Select date")</span>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M7 2v6M17 2v6M3 11h18M7 15h3M14 15h3"/></svg>
+    </button>
+    <div @ref="popup" id="@popupId" popover="auto" hidden="@(!isOpen)" class="wdp-popup"
+         role="dialog" aria-label="@($"Choose date: {AccessibleLabel}")">
+    @if (isOpen)
+    {
+        <header class="wdp-heading"><h2>Choose a date</h2><button type="button" class="wdp-close" @onclick="CloseAsync" aria-label="Close calendar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button></header>
+        <div class="wdp-body">
+            <div class="wdp-navigation">
+                <button type="button" class="wdp-nav" disabled="@(month.Year == 1 && month.Month == 1)" @onclick="() => MoveMonthAsync(-1)" aria-label="Previous month"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg></button>
+                <select value="@month.Month" @onchange="ChangeMonthAsync" aria-label="Calendar month">@for (var number = 1; number <= 12; number++) { <option value="@number">@CultureInfo.CurrentCulture.DateTimeFormat.GetMonthName(number)</option> }</select>
+                <input type="number" min="1" max="9999" value="@month.Year" @onchange="ChangeYearAsync" aria-label="Calendar year" />
+                <button type="button" class="wdp-nav" disabled="@(month.Year == 9999 && month.Month == 12)" @onclick="() => MoveMonthAsync(1)" aria-label="Next month"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg></button>
+            </div>
+            <div class="wdp-legend"><span><i class="wdp-dot wdp-weekend-dot"></i>Weekend</span><span><i class="wdp-dot wdp-holiday-dot"></i>Holiday</span><span><i class="wdp-dot wdp-event-dot"></i>Event</span></div>
+            @if (calendarError) { <p class="wdp-calendar-error" role="status">Holiday details couldn’t load. <button type="button" @onclick="RefreshAsync">Try again</button></p> }
+            else if (loading) { <span class="wdp-sr-only" role="status">Checking calendar dates…</span> }
+            <div class="wdp-weekdays" aria-hidden="true">@foreach (var label in new[] { "M", "T", "W", "T", "F", "S", "S" }) { <span>@label</span> }</div>
+            <div class="wdp-grid" role="group" aria-label="@month.ToString("MMMM yyyy")" aria-describedby="@(popupId + "-keys")">
+            @foreach (var cell in days)
+            {
+                if (cell is not { } day) { <span class="wdp-blank"></span> }
+                else
+                {
+                    var kind = Kind(day);
+                    <button type="button" @key="day" data-date="@Iso(day)" disabled="@(Disabled || !InRange(day))"
+                            class="wdp-day @kind @(day.Month != month.Month ? "is-outside" : "") @(IsSelected(day) ? "is-selected" : "") @(day == today ? "is-today" : "")"
+                            tabindex="@(day == focusDay ? 0 : -1)" aria-pressed="@IsSelected(day)" aria-current="@(day == today ? "date" : null)"
+                            aria-label="@DayLabel(day)" title="@DayLabel(day)" @onclick="() => ChooseAsync(day)">
+                        <span>@day.Day</span>@if (Entries(day).Count > 0) { <i class="wdp-date-dot" aria-hidden="true"></i> }
+                    </button>
+                }
+            }
+            </div>
+            <span id="@(popupId + "-keys")" class="wdp-sr-only">Use arrow keys to move by day, Page Up or Page Down to change month, Enter to select, and Escape to close.</span>
+            @if (ShowTime)
+            {
+                <label class="wdp-time">Time <input type="time" value="@Value?.ToString("HH:mm:ss", CultureInfo.InvariantCulture)" step="1" disabled="@(Disabled || !Value.HasValue)" @onchange="ChangeTimeAsync" /></label>
+            }
+        </div>
+        <footer class="wdp-footer"><button type="button" disabled="@(Disabled || !InRange(today))" @onclick="() => ChooseAsync(today)">Today</button>@if (AllowClear) { <button type="button" disabled="@(Disabled || !Value.HasValue)" @onclick="() => ChooseAsync(null)">Clear date</button> }<button type="button" class="wdp-refresh" disabled="@loading" @onclick="RefreshAsync" aria-label="Refresh holidays and events" title="Refresh holidays and events"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 7v5h-5M4 17v-5h5M6 7a7 7 0 0 1 12-1l2 6M4 12l2 6a7 7 0 0 0 12-1"/></svg></button></footer>
+    }
+    </div>
+</div>
