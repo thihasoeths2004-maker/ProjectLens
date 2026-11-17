@@ -12,20 +12,14 @@
                 aria-controls="pl-sidebar" aria-expanded="@SidebarExpanded.ToString().ToLowerInvariant()">
             <span class="material-icons" aria-hidden="true">menu</span>
         </button>
-        <div class="pl-header__breadcrumb">
-            <span class="material-icons pl-header__breadcrumb-icon" aria-hidden="true">@(IsProfilePage ? "person_outline" : "space_dashboard")</span>
-            <span class="pl-header__breadcrumb-text">@(IsProfilePage ? "My Profile" : "Workspace Dashboard")</span>
-        </div>
     </div>
 
     <div class="pl-header__end">
-        <div class="pl-header__search" role="search">
+        <div class="pl-header__preview">
             <span class="material-icons" aria-hidden="true">search</span>
-            <input type="text" placeholder="Search tasks, projects..." aria-label="Search" />
-            <kbd>⌘K</kbd>
+            <span class="pl-header__coming-soon"><span class="visually-hidden">Search: </span>Coming soon</span>
         </div>
 
-        
         <a href="/atlas"
            class="pl-header__atlas-link"
            title="Open Atlas AI assistant"
@@ -55,10 +49,10 @@
         </a>
 
 
-        <button class="pl-header__action-btn" title="Notifications" aria-label="Notifications">
+        <div class="pl-header__preview">
             <span class="material-icons" aria-hidden="true">notifications_none</span>
-            <span class="pl-header__badge" aria-hidden="true"></span>
-        </button>
+            <span class="pl-header__coming-soon"><span class="visually-hidden">Notifications: </span>Coming soon</span>
+        </div>
 
     <AuthorizeView>
     <Authorized>
@@ -143,8 +137,6 @@
     private int photoUpdateVersion;
 
     private bool showProfileMenu = false;
-    private bool IsProfilePage => Navigation.ToBaseRelativePath(Navigation.Uri)
-        .Split('?', '#')[0].TrimEnd('/').Equals("profile", StringComparison.OrdinalIgnoreCase);
 
     protected override async Task OnInitializedAsync()
     {

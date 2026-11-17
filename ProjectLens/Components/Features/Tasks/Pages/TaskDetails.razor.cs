@@ -780,6 +780,27 @@ namespace ProjectLens.Components.Features.Tasks.Pages
             return bool.TryParse(value, out var boolean) ? boolean ? "True" : "False" : value ?? string.Empty;
         }
 
+        private static void StylePhaseCell(DataGridCellRenderEventArgs<WBSGridRowDTO> args)
+        {
+            if (string.IsNullOrEmpty(args.Column.Property)) return;
+
+            // Only phase columns use the property_index format.
+            var property = args.Column.Property.AsSpan();
+            var separator = property.LastIndexOf('_');
+            if (separator >= 0 && int.TryParse(property[(separator + 1)..], out var index) &&
+                index >= 0 && index < args.Data.Phases.Count && IsCancelledPhase(args.Data.Phases[index]))
+                args.Attributes["data-wbs-cancelled-phase"] = "true";
+        }
+
+        private static bool IsCancelledPhase(WBSTaskDetailDTO phase) =>
+            phase.HasTaskDetail && phase.TaskStatus == WBSDefaults.TASK_STATUS_CANCELLED;
+
+        private static string? CancelledValueClass(WBSTaskDetailDTO phase, string? value) =>
+            IsCancelledPhase(phase) &&
+            !string.IsNullOrWhiteSpace(value) && !string.Equals(value, "N/A", StringComparison.OrdinalIgnoreCase)
+                ? "wbs-cancelled-cell-value"
+                : null;
+
         private static bool IsNumericType(Type type)
         {
             return Type.GetTypeCode(Nullable.GetUnderlyingType(type) ?? type) is

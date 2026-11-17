@@ -398,6 +398,17 @@
     min-width: 0;
     overflow-wrap: anywhere;
 }
+
+.wbs-cancelled-cell-value { text-decoration: line-through; }
+
+.wbs-grid-shell ::deep tr:not(.wbs-located-row) > td[data-wbs-cancelled-phase] {
+    background-color: var(--wbs-cancelled-phase-background, #FBE8DC);
+}
+
+html:has(#radzen-theme-link[href*="-dark"]) .wbs-grid-shell {
+    --wbs-cancelled-phase-background: #49352B;
+}
+
 .wbs-grid-shell ::deep .wbs-grid-locate-target:focus { outline: 2px solid var(--wbs-frost-primary, var(--rz-primary)); outline-offset: 3px; border-radius: 4px; }
 .wbs-grid-shell ::deep .wbs-located-row > td {
     background: color-mix(in srgb, var(--rz-primary) 12%, var(--rz-base-background-color)) !important;

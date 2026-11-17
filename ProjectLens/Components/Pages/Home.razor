@@ -67,20 +67,42 @@
         else if (deliveryError != null) { <div class="pl-smoky-glass pl-glass-message dashboard-message" role="alert">@deliveryError <button type="button" class="pl-glass-button" @onclick="Reload">Retry</button></div> }
         else if (!HasProgress)
         {
-            <DashboardEmptyState Icon="lock_outline" Text="Task summaries unavailable." Description="Task view and project-progress permissions required." />
-            @if (Scope.Any())
+            <div class="pl-smoky-glass pl-glass-message dashboard-access-notice" role="status">
+                <span class="material-icons" aria-hidden="true">lock_outline</span>
+                <div>
+                    <strong>Task summaries are unavailable</strong>
+                    <p>To see task and progress summaries, ask your project manager for View tasks and View project progress access.</p>
+                </div>
+            </div>
+            var projectCount = Scope.Count();
+            var pageCount = (projectCount + LimitedProjectPageSize - 1) / LimitedProjectPageSize;
+            @if (projectCount > 0)
             {
-                <section class="dashboard-panel dashboard-scope-projects" aria-label="Projects in selected view">
-                    <header class="panel-heading"><h2>@ViewLabel · @Scope.Count()</h2></header>
-                    <div class="dashboard-panel-scroll">
-                        @foreach (var project in Scope.Skip(projectPage * 6).Take(6))
-                        {
-                            <p class="panel-heading">@if (project.Projects) { <a class="dashboard-link" href="@($"/projects/{project.Id}")">@project.Name</a> } else { <span>@project.Name</span> }</p>
-                        }
+                <section class="dashboard-panel dashboard-scope-projects" aria-labelledby="dashboard-scope-title">
+                    <header class="panel-heading"><h2 id="dashboard-scope-title">@ViewLabel · @projectCount</h2></header>
+                    <div class="dashboard-panel-scroll" role="region" aria-label="Project list" tabindex="0" @key="projectPage">
+                        <ul class="dashboard-scope-list">
+                            @foreach (var project in Scope.Skip(projectPage * LimitedProjectPageSize).Take(LimitedProjectPageSize))
+                            {
+                                <li class="dashboard-scope-row" @key="project.Id">
+                                    <span class="project-name"><span class="material-icons" aria-hidden="true">folder_open</span>@project.Name</span>
+                                    @if (project.Projects)
+                                    {
+                                        <a class="dashboard-link" href="@($"/projects/{project.Id}")" aria-label="@($"Open project: {project.Name}")">Open project <span aria-hidden="true">↗</span></a>
+                                    }
+                                </li>
+                            }
+                        </ul>
                     </div>
-                    @if (Scope.Count() > 6)
+                    @if (pageCount > 1)
                     {
-                        <footer class="panel-footer"><button type="button" disabled="@(projectPage == 0)" @onclick="() => projectPage--">Previous</button><button type="button" disabled="@((projectPage + 1) * 6 >= Scope.Count())" @onclick="() => projectPage++">Next</button></footer>
+                        <footer class="panel-footer">
+                            <div class="dashboard-pagination">
+                                <button type="button" disabled="@(ControlsUnavailable || projectPage == 0)" @onclick="() => projectPage--" aria-label="Previous project page">‹</button>
+                                <span role="status">@(projectPage + 1) / @pageCount</span>
+                                <button type="button" disabled="@(ControlsUnavailable || projectPage + 1 >= pageCount)" @onclick="() => projectPage++" aria-label="Next project page">›</button>
+                            </div>
+                        </footer>
                     }
                 </section>
             }

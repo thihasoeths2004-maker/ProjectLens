@@ -85,6 +85,13 @@
     scrollbar-color: #ffffff26 transparent;
 }
 
+.pl-sidebar__about {
+    flex: 0 0 auto;
+    margin-inline: 12px;
+    padding-block: 8px 12px;
+    border-top: 1px solid var(--pl-sidebar-line);
+}
+
 .pl-sidebar__group + .pl-sidebar__group {
     margin-top: 24px;
     padding-top: 20px;
@@ -304,6 +311,7 @@
     .pl-sidebar__close .material-icons { font-size: 18px; }
     .sidebar-collapsed .pl-sidebar__brand { margin-inline: 8px; }
     .sidebar-collapsed .pl-sidebar__main { padding-inline: 8px; }
+    .sidebar-collapsed .pl-sidebar__about { margin-inline: 8px; }
 }
 
 @media (pointer: coarse) {

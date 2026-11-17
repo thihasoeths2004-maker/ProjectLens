@@ -33,8 +33,7 @@
 .pl-header__start { flex: 1 1 auto; }
 .pl-header__end { flex: 0 1 auto; }
 
-.pl-header__toggle,
-.pl-header__action-btn { flex-shrink: 0; }
+.pl-header__toggle { flex-shrink: 0; }
 
 .pl-header__toggle {
     display: grid;
@@ -54,102 +53,33 @@
         border-color: rgba(99, 102, 241, .3);
     }
 
-.pl-header__breadcrumb {
-    display: flex;
+.pl-header__preview {
+    display: inline-flex;
     align-items: center;
-    gap: 10px;
-    font-size: .9rem;
+    justify-content: center;
+    gap: 7px;
+    flex-shrink: 0;
+    box-sizing: border-box;
+    min-height: 40px;
+    padding: 4px 8px;
+    border: 1px solid var(--pl-header-line);
+    border-radius: 8px;
+    background: rgba(255, 255, 255, .025);
+    color: #b9c7d8;
+}
+
+.pl-header__preview .material-icons { width: 1em; overflow: hidden; font-size: 17px; line-height: 1; }
+
+.pl-header__coming-soon {
+    padding: 2px 5px;
+    border: 1px solid #90b5de33;
+    border-radius: 5px;
+    background: #90b5de1a;
+    color: #cedbeb;
+    font-size: .6875rem;
     font-weight: 600;
-    color: var(--pl-header-strong);
-    min-width: 0;
-}
-
-.pl-header__breadcrumb-icon { flex-shrink: 0; }
-.pl-header__breadcrumb-text {
-    overflow: hidden;
-    text-overflow: ellipsis;
+    line-height: 1.2;
     white-space: nowrap;
-}
-
-.pl-header__breadcrumb-icon {
-    color: var(--pl-header-cyan);
-    font-size: 18px;
-}
-
-.pl-header__search {
-    position: relative;
-    display: flex;
-    align-items: center;
-    background: rgba(255, 255, 255, .04);
-    border: 1px solid var(--pl-header-line);
-    border-radius: 8px;
-    padding: 0 12px;
-    height: 40px;
-    width: 240px;
-    transition: border-color .18s ease, width .2s ease;
-}
-
-    .pl-header__search:focus-within {
-        width: 300px;
-        border-color: var(--pl-header-cyan);
-        background: rgba(255, 255, 255, .06);
-    }
-
-    .pl-header__search .material-icons {
-        color: var(--pl-header-text);
-        font-size: 18px;
-        margin-right: 8px;
-    }
-
-    .pl-header__search input {
-        background: transparent;
-        border: none;
-        outline: none;
-        color: var(--pl-header-strong);
-        font-size: .82rem;
-        width: 100%;
-    }
-
-        .pl-header__search input::placeholder {
-            color: rgba(255, 255, 255, .35);
-        }
-
-    .pl-header__search kbd {
-        font-size: .65rem;
-        background: rgba(255, 255, 255, .08);
-        border: 1px solid rgba(255, 255, 255, .1);
-        padding: 2px 6px;
-        border-radius: 4px;
-        color: var(--pl-header-text);
-    }
-
-.pl-header__action-btn {
-    position: relative;
-    display: grid;
-    place-items: center;
-    width: 40px;
-    height: 40px;
-    border: 1px solid var(--pl-header-line);
-    border-radius: 8px;
-    background: rgba(255, 255, 255, .035);
-    color: var(--pl-header-strong);
-    cursor: pointer;
-    transition: background .18s ease;
-}
-
-    .pl-header__action-btn:hover {
-        background: rgba(255, 255, 255, .08);
-    }
-
-.pl-header__badge {
-    position: absolute;
-    top: 9px;
-    right: 10px;
-    width: 7px;
-    height: 7px;
-    border-radius: 50%;
-    background: var(--pl-header-cyan);
-    box-shadow: 0 0 0 3px rgba(34, 211, 238, .2);
 }
 
 .pl-header__profile-wrapper {
@@ -377,19 +307,27 @@
 }
 
 @media (max-width: 768px) {
-    .pl-header__search {
-        display: none;
-    }
-
     .pl-header {
         padding: 0 16px;
     }
 }
 
-@media (max-width: 480px) {
-    .pl-header__profile-wrapper { flex-basis: 176px; width: 176px; }
+@media (max-width: 640px) {
+    .pl-header__preview { flex-direction: column; gap: 2px; padding-inline: 4px; }
+    .pl-header__coming-soon { font-size: .625rem; padding: 1px 3px; }
+}
+
+@media (max-width: 560px) {
+    .pl-header { gap: 8px; padding-inline: 12px; }
     .pl-header__end { gap: 8px; }
-    .pl-header__breadcrumb { display: none; }
+    .pl-header__profile-wrapper { flex-basis: 48px; width: 48px; }
+    .pl-header__profile { justify-content: center; padding-inline: 4px; }
+    .pl-header__profile-info,
+    .pl-header__profile .pl-header__profile-chevron { display: none; }
+}
+
+@media (max-width: 360px) {
+    .pl-header__coming-soon { max-width: 3rem; text-align: center; white-space: normal; }
 }
 
 @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {

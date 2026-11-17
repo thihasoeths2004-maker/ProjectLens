@@ -72,6 +72,7 @@ public partial class Home : IDisposable
     private bool ProjectsLoading => deliveryLoading && deliveryUpdate == DeliveryUpdate.Projects;
     private bool AttentionLoading => deliveryLoading && deliveryUpdate == DeliveryUpdate.Attention;
     private const string InitialStateKey = "ProjectLens.Dashboard.Initial.v3";
+    private const int LimitedProjectPageSize = 6;
     private enum DeliveryUpdate { All, Projects, Attention }
     private sealed record InitialState(int ActorId, DateOnly Day, int ProjectId, DateOnly Month, bool Upcoming,
         DateTimeOffset CreatedAt, DashboardAccess Access, DashboardDelivery? Delivery, DashboardReviews? Reviews,
@@ -153,6 +154,8 @@ public partial class Home : IDisposable
             if (!SameAccess(access, fresh)) { delivery = null; reviews = null; deliveryError = reviewError = null; }
             access = fresh;
             if (projectId != 0 && !Scope.Any()) throw new UnauthorizedAccessException(fresh.SelectedProjectOutsideView ? "The selected project moved out of this lifecycle view. Choose another view or clear filters." : "Access to the selected project changed. Clear filters to see your available projects.");
+            if (!HasProgress)
+                projectPage = Math.Min(projectPage, Math.Max(0, Scope.Count() - 1) / LimitedProjectPageSize);
             loading = checkingAccess = false;
             if (CanRestore(initial, fresh))
             {

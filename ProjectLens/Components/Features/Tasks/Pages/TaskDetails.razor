@@ -344,6 +344,7 @@
         <div class="wbs-grid-shell @(HasPendingEdit || IsRemovingRow ? "wbs-grid-pager-hidden" : "")" inert="@(isLocatingTask || taskProfileOpen)">
         <RadzenDataGrid @key="projectId" @ref="wbsGrid" id="wbs-task-grid" data-wbs-project-id="@projectId" class="wbs-data-grid" ColumnWidth="200px" AllowFiltering="@(!HasPendingEdit && !IsRemovingRow)" AllowPaging="true" AllowSorting="@(!HasPendingEdit && !IsRemovingRow)" ShowPagingSummary="true" @bind-PageSize="gridPageSize" PageSizeOptions=@([5, 10, 20, 30]) AllowColumnReorder="false"
                         IsLoading="@isLoading" Data="@allWBSTasks" Count="@count" LoadData="@LoadData"
+                        CellRender="@StylePhaseCell"
                         TItem="WBSGridRowDTO"
                         EditMode="@editMode"
                         RowUpdate="@OnUpdateRow"
@@ -471,6 +472,7 @@
                                     }
                                 </EditTemplate>
                                 <Template Context="row">
+                                    @{ var phase = row.Phases[index]; }
                                     @if (IsPendingPhaseRemoval(row, index))
                                     {
                                         @if (column.Property == nameof(WBSTaskDetailDTO.TaskName))
@@ -487,7 +489,7 @@
                                             <span class="wbs-phase-removal-value" aria-label="Phase will be removed on Save">&mdash;</span>
                                         }
                                     }
-                                    else if (!row.Phases[index].HasTaskDetail && column.Property == nameof(WBSTaskDetailDTO.TaskName))
+                                    else if (!phase.HasTaskDetail && column.Property == nameof(WBSTaskDetailDTO.TaskName))
                                     {
                                         @if (IsPendingPhase(row, index))
                                         {
@@ -508,12 +510,13 @@
                                             }
                                         }
                                     }
-                                    else if (row.Phases[index].HasTaskDetail && column.Property == nameof(WBSTaskDetailDTO.TaskName))
+                                    else if (phase.HasTaskDetail && column.Property == nameof(WBSTaskDetailDTO.TaskName))
                                     {
+                                        var taskName = DisplayedTaskName(row, index);
                                         <div class="wbs-phase-task-cell">
-                                            <span class="wbs-phase-task-name wbs-grid-locate-target" tabindex="-1" data-wbs-locate-task-id="@row.TaskId"
-                                                  data-wbs-locate-phase-id="@row.Phases[index].ProjectPhaseId"
-                                                  aria-label="@($"{DisplayedTaskName(row, index)}, task {row.TaskId}, {allWBSPhases[index].Name}")">@DisplayedTaskName(row, index)</span>
+                                            <span class="wbs-phase-task-name wbs-grid-locate-target @CancelledValueClass(phase, taskName)" tabindex="-1"
+                                                  data-wbs-locate-task-id="@row.TaskId" data-wbs-locate-phase-id="@phase.ProjectPhaseId"
+                                                  aria-label="@($"{taskName}, task {row.TaskId}, {allWBSPhases[index].Name}")">@taskName</span>
                                             @if (CanRemovePhase(row, index))
                                             {
                                             <RadzenButton Icon="layers_clear" class="wbs-phase-remove" aria-label="Remove phase" Size="ButtonSize.Small" ButtonStyle="ButtonStyle.Warning" Variant="Variant.Flat"
@@ -522,48 +525,41 @@
                                             }
                                         </div>
                                     }
+                                    else if (column.Col_Type == GridColumnType.Status)
+                                    {
+                                        @FormatStatusColumn(column, phase)
+                                    }
+                                    else if (column.Col_Type == GridColumnType.Image)
+                                    {
+                                        var imagePath = column.Selector(phase)?.ToString();
+                                        var personName = nextColumn?.Selector(phase)?.ToString();
+                                        @if (string.IsNullOrEmpty(imagePath))
+                                        {
+                                            <TextAvatar Text="@personName" />
+                                        }
+                                        else
+                                        {
+                                            <RadzenImage Path="@imagePath" class="rz-gravatar wbs-task-photo" AlternateText="@personName" />
+                                        }
+                                    }
                                     else
                                     {
-                                    @switch (column?.Col_Type)
-                                    {
-                                        case GridColumnType.Text:
-                                            {
-                                                @column.Selector(row.Phases[index])
-                                                break;
-                                            }
-                                        case GridColumnType.Status:
-                                            {
-                                                @FormatStatusColumn(column, row.Phases[index])
-                                                break;
-                                            }
-                                        case GridColumnType.Boolean:
-                                            {
-                                                @FormatBooleanColumn(column, row.Phases[index])
-                                                break;
-                                            }
-                                        case GridColumnType.Number:
-                                            {
-                                                @FormatNumericColumn(column, row.Phases[index])
-                                                break;
-                                            }
-                                        case GridColumnType.DateTime:
-                                            {
-                                                @FormatDateColumn(column, row.Phases[index])
-                                                break;
-                                            }
-                                        case GridColumnType.Image:
-                                            {
-                                                @if (string.IsNullOrEmpty(column.Selector(row.Phases[index])?.ToString()))
-                                                {
-                                                    <TextAvatar Text="@(nextColumn?.Selector(row.Phases[index])?.ToString())" />
-                                                }
-                                                else
-                                                {
-                                                    <RadzenImage Path="@(column.Selector(row.Phases[index])?.ToString())" class="rz-gravatar wbs-task-photo" AlternateText="@(nextColumn?.Selector(row.Phases[index])?.ToString())" />
-                                                }
-                                                break;
-                                            }
-                                    }
+                                        var value = column.Col_Type switch
+                                        {
+                                            GridColumnType.Text => column.Selector(phase)?.ToString(),
+                                            GridColumnType.Boolean => FormatBooleanColumn(column, phase),
+                                            GridColumnType.Number => FormatNumericColumn(column, phase),
+                                            GridColumnType.DateTime => FormatDateColumn(column, phase),
+                                            _ => null
+                                        };
+                                        @if (CancelledValueClass(phase, value) is string cancelledClass)
+                                        {
+                                            <span class="@cancelledClass">@value</span>
+                                        }
+                                        else
+                                        {
+                                            @value
+                                        }
                                     }
                                 </Template>
 

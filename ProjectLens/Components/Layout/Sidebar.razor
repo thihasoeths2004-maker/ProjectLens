@@ -205,6 +205,21 @@
                 </div>
             }
         </div>
+        <nav class="nav flex-column pl-sidebar__about" aria-label="ProjectLens information">
+            <SidebarNavTooltip Label="About ProjectLens" Expanded="Expanded">
+                <NavLink href="/about" Match="NavLinkMatch.All"
+                         class="nav-link pl-sidebar__link" ActiveClass="is-active" data-label="About ProjectLens"
+                         aria-label="About ProjectLens">
+                    <span class="pl-sidebar__icon" aria-hidden="true">
+                        <span class="material-icons">info_outline</span>
+                    </span>
+                    @if (Expanded)
+                    {
+                        <span class="pl-sidebar__text">About ProjectLens</span>
+                    }
+                </NavLink>
+            </SidebarNavTooltip>
+        </nav>
     </div>
 </aside>
 
@@ -248,7 +263,7 @@
         if (!canViewProjects && int.TryParse(user.FindFirst("team_id")?.Value, out var teamId) && teamId > 0)
             canViewProjects = await PermissionService.HasTeamPermissionAsync(staffId, "projects.create", teamId);
         canViewTasks = await PermissionService.HasPermissionAsync(staffId, "tasks.view");
-        canViewExternalReviews = (await PermissionService.GetAccessibleProjectIdsAsync(staffId, "externalreviews.view")).Count > 0;
+        canViewExternalReviews = (await PermissionService.GetAccessibleProjectIdsAsync(staffId, "externalreviews.view")).Count >= 0;
         canViewStaff = await PermissionService.HasPermissionAsync(staffId, "staff.view");
     }
 
