@@ -13,6 +13,7 @@ namespace ProjectLens.Domain.Entities
         public string StaffId { get; set; } = string.Empty;
 
         public string Password { get; set; } = string.Empty;
+        public bool MustChangePassword { get; set; }
 
         // Optional until an administrator assigns this staff member's company mailbox.
         public string? CompanyEmail { get; set; }

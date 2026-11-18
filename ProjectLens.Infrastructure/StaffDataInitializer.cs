@@ -1,6 +1,5 @@
 using Microsoft.EntityFrameworkCore;
 using ProjectLens.Domain.Entities;
-using ProjectLens.Infrastructure.Security;
 
 namespace ProjectLens.Infrastructure;
 
@@ -44,7 +43,6 @@ public static class StaffDataInitializer
         await db.Database.MigrateAsync(cancellationToken);
         await EnsureTeamDepartmentSchemaAsync(db, cancellationToken);
         await EnsureSystemRolesAsync(db, cancellationToken);
-        await EnsureAdministratorAsync(db, cancellationToken);
         await EnsurePermissionCatalogAsync(db, cancellationToken);
     }
 
@@ -215,38 +213,6 @@ public static class StaffDataInitializer
             await db.Database.ExecuteSqlRawAsync(finalizeTeamDepartmentSql, cancellationToken);
             await transaction.CommitAsync(cancellationToken);
         });
-    }
-
-    private static async Task EnsureAdministratorAsync(ApplicationDbContext db, CancellationToken cancellationToken)
-    {
-        var admin = await db.Staffs.SingleOrDefaultAsync(staff => staff.Id == 1, cancellationToken);
-        var birthday = new DateTime(2003, 4, 27);
-        var joinDate = new DateTime(2026, 8, 9);
-        var passwordHash = StaffPasswordHasher.Hash("admin");
-        if (admin is null)
-        {
-            await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
-            try
-            {
-                await db.Database.ExecuteSqlRawAsync("SET IDENTITY_INSERT [Staffs] ON", cancellationToken);
-                await db.Database.ExecuteSqlInterpolatedAsync($"""
-                    INSERT INTO [Staffs] ([Id], [Name], [StaffId], [Password], [NRC], [BtithDay], [JoinDate], [PhotoUrl])
-                    VALUES (1, {"Admin"}, {"Admin001"}, {passwordHash}, {"7/ThaKaNa(N)1234"}, {birthday}, {joinDate}, NULL)
-                    """, cancellationToken);
-                await db.Database.ExecuteSqlRawAsync("SET IDENTITY_INSERT [Staffs] OFF", cancellationToken);
-                await transaction.CommitAsync(cancellationToken);
-            }
-            catch { await transaction.RollbackAsync(cancellationToken); throw; }
-            return;
-        }
-        if (admin.Name != "Admin" || admin.StaffId != "Admin001" || string.IsNullOrWhiteSpace(admin.Password) || admin.NRC != "7/ThaKaNa(N)1234" || admin.BtithDay != birthday || admin.JoinDate != joinDate)
-        {
-            await db.Database.ExecuteSqlInterpolatedAsync($"""
-                UPDATE [Staffs] SET [Name] = {"Admin"}, [StaffId] = {"Admin001"},
-                    [Password] = CASE WHEN [Password] IS NULL OR LTRIM(RTRIM([Password])) = N'' THEN {passwordHash} ELSE [Password] END,
-                    [NRC] = {"7/ThaKaNa(N)1234"}, [BtithDay] = {birthday}, [JoinDate] = {joinDate} WHERE [Id] = 1
-                """, cancellationToken);
-        }
     }
 
     private static async Task EnsurePermissionCatalogAsync(ApplicationDbContext db, CancellationToken cancellationToken)

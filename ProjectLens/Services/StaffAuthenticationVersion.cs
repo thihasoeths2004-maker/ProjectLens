@@ -30,7 +30,7 @@ await using var db = await factory.CreateDbContextAsync(cancellationToken);
             
             var current = await db.Staffs
                 .AsNoTracking()
-                .Where(x => x.Id == staffId && (x.StaffId == "Admin001" ||
+                .Where(x => x.Id == staffId && !x.MustChangePassword && (x.StaffId == "Admin001" ||
                     !x.TeamMemberships.Any() || x.TeamMemberships.Any(m => m.IsCurrent)))
                 .Select(x => (int?)x.AuthenticationVersion)
                 .SingleOrDefaultAsync(cancellationToken);
