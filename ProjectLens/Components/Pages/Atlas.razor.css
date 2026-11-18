@@ -1240,6 +1240,10 @@
         font-weight: 400;
     }
 
+.atlas-task-table-group + .atlas-task-table-group {
+    margin-top: 16px;
+}
+
 .atlas-task-table-wrap {
     width: 100%;
     overflow-x: auto;

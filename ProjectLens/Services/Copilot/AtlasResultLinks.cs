@@ -59,5 +59,5 @@ internal sealed class AtlasResultLinks
     }
 
     private static bool IsReadLink(string url) => !url.Contains('\\') && !url.Any(c => char.IsControl(c) || char.IsWhiteSpace(c)) &&
-        Regex.IsMatch(url, @"^(/task-details|/projects/[1-9]\d*|/external-review|/holidays)(\?[^#]*)?(#.*)?$", RegexOptions.CultureInvariant);
+        Regex.IsMatch(url, @"^(/task-details|/projects/[1-9]\d*|/external-review|/organization-configuration|/holidays)(\?[^#]*)?(#.*)?$", RegexOptions.CultureInvariant);
 }

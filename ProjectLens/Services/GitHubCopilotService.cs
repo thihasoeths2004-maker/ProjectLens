@@ -29,10 +29,10 @@ public class GitHubCopilotService(
         return AskCoreAsync(prompt, null, onStatus);
     }
 
-    public Task<string> AskWithContextAsync(string prompt, AtlasConversationContext context, Action<string>? onStatus = null)
+    public Task<string> AskWithContextAsync(string prompt, AtlasConversationContext context, Action<string>? onStatus = null, string? currentQuestion = null, string? conversationHistory = null)
     {
         context.BeginTurn();
-        return AskCoreAsync(prompt, null, onStatus, context);
+        return AskCoreAsync(prompt, null, onStatus, context, currentQuestion, conversationHistory);
     }
 
     public async Task<string> InterpretWorkbookAsync(string prompt)
@@ -71,34 +71,24 @@ public class GitHubCopilotService(
         if (projectId <= 0)
             throw new ArgumentOutOfRangeException(nameof(projectId));
 
-        if (string.IsNullOrWhiteSpace(question))
-            throw new ArgumentException("Please enter a question.");
-
-        if (question.Length > 8000)
-            throw new ArgumentException(
-                "Your question cannot exceed 8,000 characters.");
+        AtlasQuestionInput.Validate(question);
 
         await _toolHandlers.EnsureProjectAccessAsync(projectId);
 
-        var prompt = AtlasPrompts.ForProject(projectId, question);
-
-        return await AskCoreAsync(prompt, projectId, null);
+        return await AskCoreAsync(question, projectId, null, currentQuestion: question);
     }
 
     private async Task<string> AskCoreAsync(
         string prompt,
         int? projectId,
         Action<string>? onStatus,
-        AtlasConversationContext? context = null)
+        AtlasConversationContext? context = null,
+        string? currentQuestion = null,
+        string? conversationHistory = null)
     {
-        if (string.IsNullOrWhiteSpace(prompt))
-            throw new ArgumentException(
-                "Please enter a question.", nameof(prompt));
-
-        if (prompt.Length > 8000)
-            throw new ArgumentException(
-                "Your question cannot exceed 8,000 characters.",
-                nameof(prompt));
+        // Only user input belongs to the question limit; history has its own budget.
+        var question = AtlasQuestionInput.Validate(currentQuestion ?? prompt);
+        var history = AtlasConversationHistory.Bound(conversationHistory);
 
         var user = (await _authenticationStateProvider.GetAuthenticationStateAsync()).User;
         var staffIdValue =
@@ -117,13 +107,23 @@ public class GitHubCopilotService(
         {
             context.RestoreCheckpoint(new(null, [], null, null, null, null));
             context.AccessStamp = stamp;
-            var historyEnd = prompt.LastIndexOf("</conversation_history>", StringComparison.Ordinal);
-            if (historyEnd >= 0) prompt = prompt[(historyEnd + "</conversation_history>".Length)..];
+            history = "";
         }
-        if (AtlasDisclosurePolicy.RestrictedRequest(prompt)) return AtlasDisclosurePolicy.SafeReply;
+        if (AtlasDisclosurePolicy.RestrictedRequest(question)) return new AtlasAnswerLanguage(question).Protect(AtlasDisclosurePolicy.SafeReply);
         var accessToken = await _connectionService.GetValidAccessTokenAsync(staffId);
-        return await AtlasConversationRunner.RunAsync(prompt,projectId,caller.SignedInUserJson,
-            _toolHandlers,_insightsTools,context,_clock,accessToken,onStatus:onStatus,logger:logger);
+        return await AtlasReadRetry.RunAsync(async (attempt, remaining) =>
+        {
+            var attemptContext = context?.ForkForTurn();
+            var answer = await AtlasConversationRunner.RunAsync(question,projectId,caller.SignedInUserJson,
+                _toolHandlers,_insightsTools,attemptContext,_clock,accessToken,onStatus:onStatus,logger:logger,
+                currentQuestion:question,conversationHistory:history,requestBudget:remaining);
+            if (context is not null && attemptContext is not null) context.AdoptTurn(attemptContext);
+            return answer;
+        }, error =>
+        {
+            logger?.LogWarning("Atlas is retrying a failed read attempt once: {FailureType}, underlying {CauseType}", error.GetType().Name, error.GetBaseException().GetType().Name);
+            try { onStatus?.Invoke("Atlas had a temporary problem. Retrying automatically…"); } catch { /* Status must not interrupt a read. */ }
+        });
     }
     public Task<string?> GetConnectedGitHubLoginAsync() =>
         _connectionService.GetConnectedGitHubLoginAsync();

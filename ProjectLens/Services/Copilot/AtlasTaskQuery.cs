@@ -24,6 +24,17 @@ public sealed class AtlasTaskQuery
     public string CustomOperator { get; set; } = "eq";
     public string? CustomValue { get; set; }
     public string? ExceptionKind { get; set; }
+    public string? DelayKind { get; set; }
+    public string MatchLevel { get; set; } = "phase";
+    public bool IncludeAllPhases { get; set; }
+
+    internal static void ValidateMatchLevel(AtlasTaskQuery query)
+    {
+        if (query.MatchLevel is not ("phase" or "task"))
+            throw new ArgumentException("MatchLevel must be phase or task.");
+        if (query.TaskStatus.HasValue && query.MatchLevel != "task")
+            throw new ArgumentException("TaskStatus is a whole-task rollup: use MatchLevel=task for an explicit rolled-up task question, or Status for matching individual phases.");
+    }
 
     internal static decimal? RecordedOverrun(IEnumerable<ProjectLens.Domain.Entities.TaskDetail> phases)
     {

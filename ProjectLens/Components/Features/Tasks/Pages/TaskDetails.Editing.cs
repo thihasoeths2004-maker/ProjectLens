@@ -147,6 +147,7 @@ public partial class TaskDetails
             nameof(WBSTaskDetailDTO.ActualManHour) or nameof(WBSTaskDetailDTO.Remark);
 
     private bool CanEditCell(WBSGridRowDTO row, int index, GridColumn column) =>
+        IsAtlasPhaseVisible(row, index) &&
         (!taskPermissions.PlanningOnly || column.Property is not (nameof(WBSTaskDetailDTO.TaskStatus) or nameof(WBSTaskDetailDTO.ActualStartDate) or nameof(WBSTaskDetailDTO.ActualEndDate) or nameof(WBSTaskDetailDTO.ActualManHour))) &&
         taskPermissions.Edit && ReferenceEquals(row, editingRow) && editDraft != null && index >= 0 && index < editDraft.Phases.Count &&
         (CanEditPhase(row, index) || (IsPendingPhase(row, index) && CanAddPhase(row))) &&

@@ -8,7 +8,7 @@ public interface IGitHubCopilotService
 {
     Task<string> AskAsync(string prompt, Action<string>? onStatus = null);
 
-    Task<string> AskWithContextAsync(string prompt, AtlasConversationContext context, Action<string>? onStatus = null)
+    Task<string> AskWithContextAsync(string prompt, AtlasConversationContext context, Action<string>? onStatus = null, string? currentQuestion = null, string? conversationHistory = null)
         => AskAsync(prompt, onStatus);
 
     Task<string> AskAboutProjectAsync(int projectId, string question);

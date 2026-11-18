@@ -60,6 +60,37 @@ public sealed class AtlasConversationContext
     public AtlasConversationCheckpoint CaptureCheckpoint() => new(ProjectId, new(projectNames),
         LastTool, LastQueryTool, LastQueryArgumentsJson, NextOffset);
 
+    // Each read attempt owns its tool results. A failed/late attempt cannot change
+    // the successful turn's data, sources or continuation cursor.
+    public AtlasConversationContext ForkForTurn()
+    {
+        var fork = new AtlasConversationContext();
+        fork.RestoreCheckpoint(CaptureCheckpoint());
+        fork.AccessStamp = AccessStamp;
+        return fork;
+    }
+
+    public void AdoptTurn(AtlasConversationContext completed)
+    {
+        RestoreCheckpoint(completed.CaptureCheckpoint());
+        AccessStamp = completed.AccessStamp;
+        AsOfDate = completed.AsOfDate;
+        HasToolResultsThisTurn = completed.HasToolResultsThisTurn;
+        HadToolErrorThisTurn = completed.HadToolErrorThisTurn;
+        Sources.AddRange(completed.Sources);
+        TaskResults.AddRange(completed.TaskResults);
+        TurnResults.AddRange(completed.TurnResults);
+        largestTaskPage = completed.largestTaskPage;
+        largestTaskArguments = completed.largestTaskArguments;
+        largestTaskCount = completed.largestTaskCount;
+        hasSpecificTaskDestinations = completed.hasSpecificTaskDestinations;
+        hasEffortRanking = completed.hasEffortRanking;
+        searchSources = completed.searchSources?.ToList();
+        analysisSources = completed.analysisSources?.ToList();
+        searchCheckpoint = completed.searchCheckpoint;
+        analysisCheckpoint = completed.analysisCheckpoint;
+    }
+
     public void RestoreCheckpoint(AtlasConversationCheckpoint checkpoint)
     {
         BeginTurn();
@@ -180,10 +211,10 @@ public sealed class AtlasConversationContext
         var url = source.GetString()!;
         var taskLink = IsTaskDestination(url);
         if (taskLink && !includeTaskDestinations) return;
-        if (!taskLink && !Regex.IsMatch(url, @"^(/projects/[1-9]\d*|/external-review|/holidays|/task-details)$")) return;
+        if (!taskLink && !Regex.IsMatch(url, @"^(/projects/[1-9]\d*|/external-review|/organization-configuration|/holidays|/task-details)$")) return;
         var hasName = result.TryGetProperty("ProjectName", out var name) || result.TryGetProperty("Name", out name);
         var label = hasName && name.ValueKind == JsonValueKind.String
-            ? name.GetString()! : url == "/external-review" ? "External review" : "Project records";
+            ? name.GetString()! : url == "/external-review" ? "External review" : url == "/organization-configuration" ? "Organization" : "Project records";
         if (taskLink)
         {
             var prefix = url[..url.IndexOf("&atlas=", StringComparison.Ordinal)];

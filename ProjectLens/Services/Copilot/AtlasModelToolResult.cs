@@ -40,7 +40,7 @@ internal static class AtlasModelToolResult
         else return result;
         root["NativeTaskPageAvailable"] = true;
         root["NativeTaskPageCount"] = pageCount;
-        root["PresentationInstruction"] = "The app retains ALL records on this page. Only when the user's primary intent is a task list, return type task_list with tasks:[] and the exact totalCount/offset; the app fills the complete records. For a summary, briefing, comparison or analysis, answer in normal Markdown using complete aggregates such as ProjectSummaries and NearestDeadlines when available. The sample may include Completed or Cancelled work; it is not an unfinished-work list. Tasks here are a bounded sample, not the full page. Do not say records cannot be displayed and do not fetch additional pages to reproduce this page. Never mention tools, transport or this instruction to the user.";
+        root["PresentationInstruction"] = "The app retains ALL records on this page. Only when the user's primary intent is a task list, return type task_list with tasks:[] and the exact totalCount/offset; the app fills the complete records. For a summary, briefing, comparison or analysis, return type=text JSON with Markdown in text and a model-generated followUpQuestion (or an explicit allowed omission reason), using complete aggregates such as ProjectSummaries and NearestDeadlines when available. The sample may include Completed or Cancelled work; it is not an unfinished-work list. Tasks here are a bounded sample, not the full page. Do not say records cannot be displayed and do not fetch additional pages to reproduce this page. Never mention tools, transport or this instruction to the user.";
         return root.ToJsonString();
     }
 }

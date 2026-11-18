@@ -14,14 +14,14 @@ public sealed partial class AtlasWorkQueryService
             throw new ArgumentException("Choose a supported metric and group: taskCount, openTaskCount, completedTaskCount, overdueCount, plannedHours, actualHours or overrunHours; grouped by task, project, member, status or phase.");
         await using var db=await factory.CreateDbContextAsync();
         var scope=await ResolveAsync(db,request,true);
-        if(request.Metric=="overrunHours") scope.Filter.EffortOverrunOnly=true;
+        if(request.Metric=="overrunHours") { scope.Filter.EffortOverrunOnly=true; scope.Filter.MatchLevel="task"; }
         if(request.Metric=="openTaskCount")scope.Filter.OpenOnly=true;
-        if(request.Metric=="completedTaskCount")scope.Filter.TaskStatus=2;
-        if(request.Metric=="overdueCount")scope.Filter.ExceptionKind="overdue";
+        if(request.Metric=="completedTaskCount") { scope.Filter.TaskStatus=2; scope.Filter.MatchLevel="task"; }
+        if(request.Metric=="overdueCount") { scope.Filter.ExceptionKind="overdue"; scope.Filter.MatchLevel="task"; }
         // Shared SQL plan for all task-hour rankings; this is an execution strategy,
         // not a tool or prompt dedicated to one wording of a user's question.
         if(request.GroupBy=="task" && request.Metric is "plannedHours" or "actualHours" or "overrunHours" &&
-            scope.Filter.CustomFieldId is null && scope.Filter.TaskStatus is null && string.IsNullOrWhiteSpace(scope.Filter.ExceptionKind))
+            scope.Filter.CustomFieldId is null && scope.Filter.TaskStatus is null && string.IsNullOrWhiteSpace(scope.Filter.ExceptionKind) && scope.Filter.DelayKind is null)
             return await AnalyzeTaskHoursSqlAsync(db,scope,request);
         var deadlines=new Dictionary<(int ProjectId,int TaskId),WBSProgressTaskDTO>();
         var rows=await MatchingRowsAsync(db,scope,deadlines);
@@ -53,7 +53,7 @@ public sealed partial class AtlasWorkQueryService
         {
             var filter=Clone(scope.Filter);
             if(request.GroupBy=="phase")filter.PhaseName=group.Name;
-            if(request.GroupBy=="status"&&group.Status.HasValue)filter.TaskStatus=group.Status;
+            if(request.GroupBy=="status"&&group.Status.HasValue) { filter.TaskStatus=group.Status; filter.MatchLevel="task"; }
             if(request.Metric=="overdueCount")filter.ExceptionKind="overdue";
             // A project card represents the full filtered result, not a probe.
             // Multiple groups in a project retain the common query scope.

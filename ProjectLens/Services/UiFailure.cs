@@ -36,12 +36,15 @@ public static class UiFailure
     {
         if (Causes(error).Any(e => e is ProjectLens.Infrastructure.Services.Copilot.AtlasConfigurationException)) return "Atlas is unavailable. Ask an administrator to check its connection settings.";
         if (Causes(error).Any(e => e is ProjectLens.Infrastructure.Services.Copilot.AtlasReconnectRequiredException)) return "Reconnect your GitHub account in Atlas, then try again.";
+        if (Causes(error).Any(e => e is ProjectLens.Infrastructure.Services.Copilot.AtlasAnswerPreparationException)) return "Atlas could not finish checking the answer. Please try again.";
         if (Causes(error).Any(e => e is UnauthorizedAccessException)) return "This information is not available within your current access.";
-        if (Timeout(error) || Causes(error).Any(e => e is TaskCanceledException)) return "Atlas took too long to respond. Try again, or narrow the question to one project.";
+        if (Timeout(error) || Causes(error).Any(e => e is TaskCanceledException)) return "Atlas took too long to respond. Please try again shortly.";
         if (Data(error)) return "Atlas could not read project data right now. Please try again shortly.";
         if (Causes(error).Any(e => e is HttpRequestException or SocketException or IOException)) return "Atlas could not complete its connection. Check your connection and try again.";
         if (Causes(error).Any(e => e is OperationCanceledException)) return "The Atlas request was interrupted. Choose Try again to continue.";
-        if (error is ArgumentException) return "Check your question and try a shorter or more specific request.";
+        var questionError = Causes(error).OfType<ProjectLens.Infrastructure.Services.Copilot.AtlasQuestionValidationException>().FirstOrDefault();
+        if (questionError is not null) return questionError.TooLong ? "Your question is longer than 8,000 characters. Shorten the question and try again." : "Please enter a question.";
+        if (error is ArgumentException) return "Atlas could not process this attempt. Please try again.";
         return "Atlas could not complete this request. Please try again. If it continues, check your Copilot connection.";
     }
     public static int HttpStatus(Exception error) => Causes(error).Any(e => e is UnauthorizedAccessException) ? 403 : Timeout(error) ? 504 : Data(error) ? 503 : 500;

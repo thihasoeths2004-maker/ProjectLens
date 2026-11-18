@@ -45,8 +45,9 @@ public sealed partial class AtlasWorkQueryService(IDbContextFactory<ApplicationD
         AtlasTaskPage.CreateMatches([], filter);
         if (filter.TaskStatus > 4) throw new ArgumentException("Unknown task status.");
         if (!string.IsNullOrWhiteSpace(filter.ExceptionKind)) AtlasMetrics.MatchesException(new(), filter.ExceptionKind, Today);
+        filter.DelayKind = AtlasPhaseDelay.Normalize(filter.DelayKind);
         var ids = await permissions.GetAccessibleProjectIdsAsync(caller.ActorId, "tasks.view", caller.Administrator && request.Scope != "team" ? null : caller.TeamId);
-        if (progress || filter.TaskStatus.HasValue || filter.EffortOverrunOnly || filter.SortBy == "overrunHours" || !string.IsNullOrWhiteSpace(filter.ExceptionKind))
+        if (progress || filter.TaskStatus.HasValue || filter.EffortOverrunOnly || filter.SortBy == "overrunHours" || !string.IsNullOrWhiteSpace(filter.ExceptionKind) || filter.DelayKind is not null)
         {
             var progressIds = await permissions.GetAccessibleProjectIdsAsync(caller.ActorId, "tasks.progress.view", caller.Administrator && request.Scope != "team" ? null : caller.TeamId);
             ids = ids.Intersect(progressIds).ToArray();
@@ -63,6 +64,8 @@ public sealed partial class AtlasWorkQueryService(IDbContextFactory<ApplicationD
 
     private static IQueryable<TaskDetail> PhaseFilters(IQueryable<TaskDetail> q, AtlasTaskQuery f)
     {
+        if (f.EffortOverrunOnly && f.MatchLevel == "phase")
+            q = q.Where(d => d.TaskStatus != 4 && d.ManHours >= 0 && d.ActualManHours >= 0 && d.ActualManHours > d.ManHours);
         if (f.AssigneeId.HasValue) q = q.Where(d => d.StaffId == f.AssigneeId);
         if (f.ReviewerId.HasValue) q = q.Where(d => d.InternalReviewerId == f.ReviewerId);
         if (f.Status.HasValue) q = q.Where(d => d.TaskStatus == f.Status);
@@ -94,18 +97,20 @@ public sealed partial class AtlasWorkQueryService(IDbContextFactory<ApplicationD
             ProjectPhase=new(){ProjectId=ProjectId,PhaseMaster=new(){Name=PhaseName}} };
     }
 
-    private async Task<List<PhaseRow>> MatchingRowsAsync(ApplicationDbContext db, QueryScope scope,Dictionary<(int,int),WBSProgressTaskDTO>? deadlineProgress=null)
-    {
-        var ids = scope.Projects.Keys.ToArray();
-        var baseQuery = db.TaskDetails.AsNoTracking().Where(d => ids.Contains(d.ProjectPhase.ProjectId));
-        // Whole-task exception assessments need every phase, before personal/date filters.
-        if (deadlineProgress is null && string.IsNullOrWhiteSpace(scope.Filter.ExceptionKind)) baseQuery = PhaseFilters(baseQuery, scope.Filter);
-        var rows = await baseQuery.Select(d => new PhaseRow {
+    private static IQueryable<PhaseRow> SelectPhaseRows(ApplicationDbContext db, IQueryable<TaskDetail> query) =>
+        query.Select(d => new PhaseRow {
             ProjectId=d.ProjectPhase.ProjectId,ProjectName=d.ProjectPhase.Project.Name,PhaseId=d.ProjectPhaseId,PhaseName=d.ProjectPhase.PhaseMaster.Name,
             Id=d.Id,TaskId=d.TaskId,TaskName=d.Task.Name,StaffId=d.StaffId,Assignee=d.Staff==null?null:d.Staff.Name,ReviewerId=d.InternalReviewerId,
             Reviewer=db.Staffs.Where(s=>s.Id==d.InternalReviewerId).Select(s=>s.Name).FirstOrDefault(),Status=d.TaskStatus,PlannedStart=d.PlanStartDate,PlannedEnd=d.PlanEndDate,
             ActualStart=d.ActualStartDate,ActualEnd=d.ActualEndDate,Planned=d.ManHours,Actual=d.ActualManHours
-        }).Take(50_001).ToListAsync();
+        });
+
+    private async Task<List<PhaseRow>> MatchingRowsAsync(ApplicationDbContext db, QueryScope scope,Dictionary<(int,int),WBSProgressTaskDTO>? deadlineProgress=null)
+    {
+        var ids = scope.Projects.Keys.ToArray();
+        var baseQuery = db.TaskDetails.AsNoTracking().Where(d => ids.Contains(d.ProjectPhase.ProjectId));
+        if (deadlineProgress is null && string.IsNullOrWhiteSpace(scope.Filter.ExceptionKind)) baseQuery = PhaseFilters(baseQuery, scope.Filter);
+        var rows = await SelectPhaseRows(db, baseQuery).Take(50_001).ToListAsync();
         if (rows.Count > 50_000) throw new ArgumentException("This analysis exceeds the read limit. Choose fewer projects or a narrower task filter.");
         var fieldIds = scope.Filter.CustomFieldId.HasValue ? new[]{scope.Filter.CustomFieldId.Value} : Array.Empty<int>();
         var fields = await db.ProjectPhaseCustomFields.AsNoTracking().Where(f => ids.Contains(f.ProjectPhase.ProjectId) && fieldIds.Contains(f.Id))
@@ -150,26 +155,42 @@ public sealed partial class AtlasWorkQueryService(IDbContextFactory<ApplicationD
         groups=(scope.Filter.Descending?groups.OrderByDescending(Sort):groups.OrderBy(Sort)).ThenBy(g=>g.Key.ProjectId).ThenBy(g=>g.Key.TaskId).ToList();
         var skip=groups.Count>0&&scope.Filter.Skip>=groups.Count?0:scope.Filter.Skip;
         var selected=groups.Skip(skip).Take(scope.Filter.Take).ToList();
-        var detailIds=selected.SelectMany(g=>g.Select(r=>r.Id)).ToArray();
-        var remarks=await db.TaskDetails.AsNoTracking().Where(d=>detailIds.Contains(d.Id)).Select(d=>new{d.Id,d.Remark}).ToDictionaryAsync(d=>d.Id,d=>d.Remark);
+        var matchingDetailIds = selected.SelectMany(g => g.Select(r => r.Id)).ToHashSet();
+        var displayRows = selected.SelectMany(g => g).ToList();
         var projects=selected.Select(g=>g.Key.ProjectId).Distinct().ToArray();
         var taskIds=selected.Select(g=>g.Key.TaskId).Distinct().ToArray();
-        var phaseIds=selected.SelectMany(g=>g.Select(r=>r.PhaseId)).Distinct().ToArray();
+        if (scope.Filter.IncludeAllPhases && selected.Count > 0)
+        {
+            var selectedKeys = selected.Select(g => g.Key).ToHashSet();
+            var expanded = await SelectPhaseRows(db, db.TaskDetails.AsNoTracking().Where(d =>
+                projects.Contains(d.ProjectPhase.ProjectId) && taskIds.Contains(d.TaskId))).Take(50_001).ToListAsync();
+            if (expanded.Count > 50_000) throw new ArgumentException("Too many context phases. Narrow the projects or page size.");
+            displayRows = expanded.Where(r => selectedKeys.Contains((r.ProjectId, r.TaskId))).ToList();
+        }
+        var displayLookup = displayRows.ToLookup(r => (r.ProjectId, r.TaskId));
+        var detailIds=displayRows.Select(r=>r.Id).ToArray();
+        var remarks=await db.TaskDetails.AsNoTracking().Where(d=>detailIds.Contains(d.Id)).Select(d=>new{d.Id,d.Remark}).ToDictionaryAsync(d=>d.Id,d=>d.Remark);
+        var phaseIds=displayRows.Select(r=>r.PhaseId).Distinct().ToArray();
+        var customDefinitions=await db.ProjectPhaseCustomFields.AsNoTracking().Where(f=>phaseIds.Contains(f.ProjectPhaseId))
+            .Select(f=>new{f.ProjectPhaseId,CustomFieldId=f.Id,f.FieldName,f.DataType,f.Unit,f.ShowInGrid,f.DisplayOrder}).ToListAsync();
         var customs=await db.TaskCustomValues.AsNoTracking().Where(v=>taskIds.Contains(v.TaskId)&&phaseIds.Contains(v.CustomField.ProjectPhaseId)&&projects.Contains(v.CustomField.ProjectPhase.ProjectId))
             .Select(v=>new{v.TaskId,PhaseId=v.CustomField.ProjectPhaseId,CustomFieldId=v.CustomFieldId,v.CustomField.FieldName,v.CustomField.DataType,v.CustomField.Unit,v.CustomField.ShowInGrid,v.CustomField.DisplayOrder,v.Value}).ToListAsync();
-        var customLookup=customs.ToLookup(v=>(v.TaskId,v.PhaseId));
+        var customLookup=customs.ToLookup(v=>(v.TaskId,v.CustomFieldId));
+        var definitionLookup=customDefinitions.ToLookup(f=>f.ProjectPhaseId);
         return Json(new {
-            ResultKind="tasks",Scope=request.Scope,ProjectId=scope.Projects.Count==1?(int?)scope.Projects.Keys.Single():null,
+            ResultKind="tasks",Scope=request.Scope,Filter=scope.Filter,ProjectId=scope.Projects.Count==1?(int?)scope.Projects.Keys.Single():null,
             ProjectName=scope.Projects.Count==1?scope.Projects.Values.Single():null,AsOfDate=DateOnly.FromDateTime(Today),
             TotalCount=groups.Count,Offset=skip,ReturnedCount=selected.Count,NextOffset=skip+selected.Count<groups.Count?(int?)(skip+selected.Count):null,
             Projects=projects.Select(id=>new{ProjectId=id,ProjectName=scope.Projects[id],SourceUrl=AtlasTaskLink.Create(id,scope.Filter)}),
             Tasks=selected.Select(g=>new{ProjectId=g.Key.ProjectId,ProjectName=g.First().ProjectName,TaskId=g.Key.TaskId,TaskName=g.First().TaskName,
-                Phases=g.Select(r=>new {TaskDetailId=r.Id,PhaseName=r.PhaseName,StatusCode=r.Status,AssigneeId=r.StaffId,AssigneeName=r.Assignee,
+                Phases=displayLookup[g.Key].OrderBy(r => r.PhaseId).Select(r=> { var delay=AtlasPhaseDelay.Assess(r.ToEntity(),Today); return new {TaskDetailId=r.Id,ProjectPhaseId=r.PhaseId,PhaseName=r.PhaseName,StatusCode=r.Status,AssigneeId=r.StaffId,AssigneeName=r.Assignee,
                     ReviewerId=r.ReviewerId,ReviewerName=r.Reviewer,PlannedStartDate=r.PlannedStart?.ToString("yyyy-MM-dd"),PlannedEndDate=r.PlannedEnd?.ToString("yyyy-MM-dd"),
                     ActualStartDate=r.ActualStart?.ToString("yyyy-MM-dd"),ActualEndDate=r.ActualEnd?.ToString("yyyy-MM-dd"),PlannedHours=r.Planned,ActualHours=r.Actual,
-                    ScheduleVarianceDays=r.ActualEnd.HasValue&&r.PlannedEnd.HasValue?(int?)(r.ActualEnd.Value.Date-r.PlannedEnd.Value.Date).Days:null,Remark=remarks.GetValueOrDefault(r.Id),
-                    CustomFields=customLookup[(r.TaskId,r.PhaseId)].OrderBy(v=>v.DisplayOrder).Select(v=>new{v.CustomFieldId,v.FieldName,v.DataType,v.Unit,v.ShowInGrid,v.Value})})}),
-            Definition="Exact distinct project/task count over matching phases before paging. Only matching phases are included. Missing hours are unknown. Use the supplied filtered project links."
+                    ScheduleVarianceDays=delay.ScheduleVarianceDays,ScheduleVarianceUsesToday=delay.ScheduleVarianceUsesToday,
+                    EffortVarianceHours=delay.EffortVarianceHours,DelayReason=delay.Reason,MatchesQuery=matchingDetailIds.Contains(r.Id),
+                    IsDelayMatch=matchingDetailIds.Contains(r.Id) && (scope.Filter.DelayKind is not null || scope.Filter.EffortOverrunOnly || scope.Filter.ExceptionKind?.ToLowerInvariant() is "overrun" or "overdue" or "deliveredlate"),Remark=remarks.GetValueOrDefault(r.Id),
+                    CustomFields=definitionLookup[r.PhaseId].OrderBy(f=>f.DisplayOrder).ThenBy(f=>f.CustomFieldId).Select(f=>new{f.CustomFieldId,f.FieldName,f.DataType,f.Unit,f.ShowInGrid,Value=customLookup[(r.TaskId,f.CustomFieldId)].FirstOrDefault()?.Value})}; })}),
+            Definition="Exact distinct project/task count over matching phases before paging. Only matching phases are shown unless IncludeAllPhases=true was explicitly requested. MatchesQuery=false marks an extra context phase; it does not affect counts, filtering or ranking. EffortVarianceHours is actual minus planned hours, separate from calendar-day schedule variance. Missing values are unknown. Use the supplied filtered links."
         });
     }
 }

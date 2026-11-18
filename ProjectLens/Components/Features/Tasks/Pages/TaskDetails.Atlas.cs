@@ -11,12 +11,20 @@ public partial class TaskDetails
     private string? atlasFilterError;
     private IReadOnlyList<string> atlasFilterLabels = [];
     private bool atlasPhaseSelectionInitialized;
+    private Dictionary<int, HashSet<int>> atlasMatchingPhases = [];
+    private bool atlasIncludeAllPhases;
+
+    private bool IsAtlasPhaseVisible(WBSGridRowDTO row, int index) => !HasAtlasFilter || atlasIncludeAllPhases ||
+        index >= 0 && index < row.Phases.Count && row.Phases[index].ProjectPhaseId is int id &&
+        atlasMatchingPhases.TryGetValue(row.TaskId, out var ids) && ids.Contains(id);
     private async Task<List<WBSGridRowDTO>> ApplyAtlasFilterAsync(WBSGridDataDTO data)
     {
         if (!HasAtlasFilter)
         {
             atlasPhaseSelectionInitialized = false;
             atlasFilterLabels = [];
+            atlasMatchingPhases.Clear();
+            atlasIncludeAllPhases = false;
             return data.Rows;
         }
         atlasFilterError = null;
@@ -24,9 +32,11 @@ public partial class TaskDetails
         try
         {
             var filter = AtlasTaskLink.Parse(AtlasFilter!);
-            if ((!string.IsNullOrWhiteSpace(filter.ExceptionKind) || filter.TaskStatus.HasValue || filter.EffortOverrunOnly || filter.SortBy == "overrunHours") && !await CheckTaskPermissionAsync(projectId, "tasks.progress.view"))
+            if ((!string.IsNullOrWhiteSpace(filter.ExceptionKind) || !string.IsNullOrWhiteSpace(filter.DelayKind) || filter.TaskStatus.HasValue || filter.EffortOverrunOnly || filter.SortBy == "overrunHours") && !await CheckTaskPermissionAsync(projectId, "tasks.progress.view"))
                 throw new UnauthorizedAccessException("Project-progress access is required for this Atlas filter.");
             var matches = AtlasTaskLink.Match(data, filter, ProjectLens.Shared.Constants.ExternalReviewRules.Today(DateTimeOffset.UtcNow).ToDateTime(TimeOnly.MinValue));
+            atlasMatchingPhases = matches.MatchingPhases;
+            atlasIncludeAllPhases = filter.IncludeAllPhases;
             if (!atlasPhaseSelectionInitialized)
             {
                 var phaseIds = matches.PhaseIds;
@@ -42,6 +52,8 @@ public partial class TaskDetails
         catch (Exception ex) when (ex is ArgumentException or UnauthorizedAccessException)
         {
             atlasFilterError = ex.Message;
+            atlasMatchingPhases.Clear();
+            atlasIncludeAllPhases = false;
             return [];
         }
     }
@@ -59,6 +71,15 @@ public partial class TaskDetails
         if (filter.OpenOnly) labels.Add("Unfinished only");
         if (filter.TaskStatus is byte taskStatus) labels.Add("Task status: " + (taskStatus switch {0=>"Not started",1=>"In progress",2=>"Completed",3=>"On hold",4=>"Cancelled",_=>"Unknown"}));
         if (filter.EffortOverrunOnly) labels.Add("Recorded effort overrun");
+        if (filter.MatchLevel == "task") labels.Add("Whole-task assessment");
+        if (filter.IncludeAllPhases) labels.Add("All phases shown for context");
+        if (!string.IsNullOrWhiteSpace(filter.DelayKind))
+            labels.Add(AtlasPhaseDelay.Normalize(filter.DelayKind) switch
+            {
+                "effort" => "Phases over planned effort", "schedule" => "Phases late or currently overdue",
+                "deliveredlate" => "Phases finished late", "overdue" => "Currently overdue phases",
+                _ => "Delayed phases: effort or schedule"
+            });
         if (!string.IsNullOrWhiteSpace(filter.PhaseName)) labels.Add("Phase: " + filter.PhaseName.Trim());
         if (!string.IsNullOrWhiteSpace(filter.TaskName)) labels.Add("Task contains: " + filter.TaskName.Trim());
         if (!string.IsNullOrWhiteSpace(filter.Start) || !string.IsNullOrWhiteSpace(filter.End))

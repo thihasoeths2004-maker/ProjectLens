@@ -461,13 +461,17 @@
 
 
                                 <EditTemplate Context="row">
-                                    @if (editDraft != null)
+                                    @if (editDraft != null && IsAtlasPhaseVisible(row, index))
                                     {
                                         <WBSCellEditor Phase="@editDraft.Phases[index]" Column="@column" StaffOptions="@staffOptions" PhaseName="@allWBSPhases[index].Name" Disabled="@isSavingRow" DatesOrStatusChanged="OnPhaseDatesOrStatusChanged" />
                                     }
                                 </EditTemplate>
                                 <Template Context="row">
-                                    @if (IsPendingPhaseRemoval(row, index))
+                                    @if (!IsAtlasPhaseVisible(row, index))
+                                    {
+                                        <span aria-label="Phase does not match the Atlas filters">&mdash;</span>
+                                    }
+                                    else if (IsPendingPhaseRemoval(row, index))
                                     {
                                         @if (column.Property == nameof(WBSTaskDetailDTO.TaskName))
                                         {

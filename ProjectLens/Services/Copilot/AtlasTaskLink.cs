@@ -22,6 +22,7 @@ internal static class AtlasTaskLink
 
     internal static AtlasLinkedTaskRows Match(WBSGridDataDTO grid, AtlasTaskQuery query, DateTime today)
     {
+        AtlasTaskQuery.ValidateMatchLevel(query);
         var phases = grid.Phases.Where(p => p.ProjectPhaseId.HasValue).ToDictionary(p => p.ProjectPhaseId!.Value);
         var details = grid.Rows.SelectMany(r => r.Phases.Where(p => p.HasTaskDetail && p.ProjectPhaseId.HasValue).Select(p => new TaskDetail
         {
@@ -35,9 +36,16 @@ internal static class AtlasTaskLink
         if (!string.IsNullOrWhiteSpace(query.ExceptionKind))
         {
             AtlasMetrics.MatchesException(new(), query.ExceptionKind, today);
-            var ids = AtlasMetrics.Calculate(details, today).Tasks.Where(t => AtlasMetrics.MatchesException(t, query.ExceptionKind, today)).Select(t => t.TaskId).ToHashSet();
-            details = details.Where(d => ids.Contains(d.TaskId)).ToList();
+            if (query.MatchLevel == "task")
+            {
+                var ids = AtlasMetrics.Calculate(details, today).Tasks.Where(t => AtlasMetrics.MatchesException(t, query.ExceptionKind, today)).Select(t => t.TaskId).ToHashSet();
+                details = details.Where(d => ids.Contains(d.TaskId)).ToList();
+            }
+            else details = details.Where(d => AtlasPhaseDelay.MatchesException(d, query.ExceptionKind, today)).ToList();
         }
+        AtlasPhaseDelay.Normalize(query.DelayKind);
+        if (!string.IsNullOrWhiteSpace(query.DelayKind))
+            details = details.Where(d => AtlasPhaseDelay.Matches(d, query.DelayKind, today)).ToList();
         Func<TaskDetail, bool>? custom = null;
         if (query.CustomFieldId is int fieldId)
         {
@@ -57,14 +65,19 @@ internal static class AtlasTaskLink
             page=page with{Details=page.Details.Where(d=>taskIds.Contains(d.TaskId)).ToList()};
         }
         var byId = grid.Rows.ToDictionary(r => r.TaskId);
-        return new(page.Details.Select(d => d.TaskId).Distinct().Select(id => byId[id]).ToList(),
-            page.Details.GroupBy(d => d.TaskId).ToDictionary(g => g.Key, g => g.Select(d => d.ProjectPhaseId).ToHashSet()));
+        var matchingPhases = page.Details.GroupBy(d => d.TaskId).ToDictionary(g => g.Key, g => g.Select(d => d.ProjectPhaseId).ToHashSet());
+        // WBS editing uses stable phase positions and the original full backing row.
+        // MatchingPhases controls visibility; query results project those exact matches.
+        return new(matchingPhases.Keys.Select(id => byId[id]).ToList(), matchingPhases, query.IncludeAllPhases);
     }
 }
 
-internal sealed record AtlasLinkedTaskRows(List<WBSGridRowDTO> Rows, Dictionary<int, HashSet<int>> MatchingPhases)
+internal sealed record AtlasLinkedTaskRows(List<WBSGridRowDTO> Rows, Dictionary<int, HashSet<int>> MatchingPhases, bool IncludeAllPhases = false)
 {
-    internal HashSet<int> PhaseIds => MatchingPhases.Values.SelectMany(ids => ids).ToHashSet();
+    internal HashSet<int> PhaseIds => IncludeAllPhases
+        ? Rows.SelectMany(r => r.Phases).Where(p => p.ProjectPhaseId.HasValue).Select(p => p.ProjectPhaseId!.Value).ToHashSet()
+        : MatchingPhases.Values.SelectMany(ids => ids).ToHashSet();
     internal List<WBSGridRowDTO> InPhases(HashSet<int> visiblePhases) =>
-        Rows.Where(row => MatchingPhases[row.TaskId].Overlaps(visiblePhases)).ToList();
+        Rows.Where(row => IncludeAllPhases ? row.Phases.Any(p => p.ProjectPhaseId is int id && visiblePhases.Contains(id))
+            : MatchingPhases[row.TaskId].Overlaps(visiblePhases)).ToList();
 }
