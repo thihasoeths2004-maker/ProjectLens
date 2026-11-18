@@ -3,6 +3,7 @@
 @using ProjectLens.Domain.Entities
 @inject OrganizationConfigurationService ConfigurationService
 @inject DialogService DialogService
+@inject NotificationService NotificationService
 
 <PageTitle>Organization configuration</PageTitle>
 <link rel="stylesheet" href="@Assets["css/holiday-liquid-glass.css"]" />
@@ -70,10 +71,6 @@ else
             }
         </nav>
 
-        @if (!string.IsNullOrWhiteSpace(message))
-        {
-            <div class="pl-smoky-glass pl-glass-message holiday-alert success" role="status">@message</div>
-        }
         @if (!string.IsNullOrWhiteSpace(error))
         {
             <div class="pl-smoky-glass pl-glass-message holiday-alert danger" role="alert">@error</div>
@@ -270,7 +267,6 @@ else
     private bool loading = true;
     private bool initialLoading = true;
     private bool saving;
-    private string? message;
     private string? error;
     private readonly Dictionary<OrganizationTab, string> searches = [];
     private ElementReference searchInput;
@@ -357,7 +353,7 @@ else
     }
 
     private void SelectTab(OrganizationTab tab) { if (!VisibleTabs.Any(x => x.Key == tab)) return; activeTab = tab; NewEntry(); }
-    private void NewEntry() { editor = new OrganizationEditor { DepartmentId = activeTab == OrganizationTab.Team ? departments.FirstOrDefault()?.Id : null }; message = null; error = null; }
+    private void NewEntry() { editor = new OrganizationEditor { DepartmentId = activeTab == OrganizationTab.Team ? departments.FirstOrDefault()?.Id : null }; error = null; }
     private void EditDepartment(Department item) { activeTab = OrganizationTab.Department; editor = new() { Id = item.Id, Name = item.Name }; }
     private void EditTeam(Team item) { activeTab = OrganizationTab.Team; editor = new() { Id = item.Id, Name = item.Name, DepartmentId = item.DepartmentId }; }
     private void EditPhase(PhaseMaster item) { activeTab = OrganizationTab.Phase; editor = new() { Id = item.Id, Name = item.Name }; }
@@ -379,7 +375,7 @@ else
 
     private async Task Save(OrganizationEditor _)
     {
-        saving = true; message = null; error = null; editor.ValidationField = null; editor.ValidationError = null;
+        saving = true; error = null; editor.ValidationField = null; editor.ValidationError = null;
         try
         {
             var result = activeTab switch
@@ -397,50 +393,43 @@ else
                 return;
             }
             var label = ActiveLabel;
+            var name = editor.Name.Trim();
             await Load();
             NewEntry();
-            message = $"{label} saved.";
+            ShowSuccess(label, name, "saved");
         }
         catch (Exception ex) { error = ex is UnauthorizedAccessException ? ex.Message : "The item could not be saved."; }
         finally { saving = false; }
     }
 
-    private async Task DeleteDepartment(Department item)
+    private Task DeleteDepartment(Department item) => DeleteAsync(item.Name, "Department", () => ConfigurationService.DeleteDepartmentAsync(item.Id));
+    private Task DeleteTeam(Team item) => DeleteAsync(item.Name, "Team", () => ConfigurationService.DeleteTeamAsync(item.Id));
+    private Task DeletePhase(PhaseMaster item) => DeleteAsync(item.Name, "Phase", () => ConfigurationService.DeletePhaseAsync(item.Id));
+    private Task DeleteRole(Role item) => DeleteAsync(item.Name, "Role", () => ConfigurationService.DeleteRoleAsync(item.Id));
+
+    private async Task DeleteAsync(string name, string label, Func<Task<OrganizationConfigurationResult>> operation)
     {
-        if (await DialogService.Confirm($"Delete {item.Name}?", "Delete department", DeleteConfirmOptions()) != true) return;
-        await DeleteAsync(() => ConfigurationService.DeleteDepartmentAsync(item.Id), "Department");
+        error = null;
+        var title = $"Delete {label.ToLowerInvariant()}";
+        var result = await DialogService.OpenAsync<OrganizationDeleteDialog>(title,
+            new Dictionary<string, object?> { ["ItemName"] = name, ["ItemLabel"] = label, ["Operation"] = operation },
+            new DialogOptions
+            {
+                Width = "470px", AriaLabel = title, CloseDialogOnEsc = false,
+                CloseDialogOnOverlayClick = false, ShowClose = false,
+                CssClass = "pl-smoky-glass pl-glass-dialog pl-glass-dialog--danger",
+                WrapperCssClass = "pl-glass-dialog-wrapper"
+            });
+        if (result is true) { await Load(); NewEntry(); ShowSuccess(label, name, "deleted"); }
     }
-    private async Task DeleteTeam(Team item)
-    {
-        if (await DialogService.Confirm($"Delete {item.Name}?", "Delete team", DeleteConfirmOptions()) != true) return;
-        await DeleteAsync(() => ConfigurationService.DeleteTeamAsync(item.Id), "Team");
-    }
-    private async Task DeletePhase(PhaseMaster item)
-    {
-        if (await DialogService.Confirm($"Delete {item.Name}?", "Delete phase", DeleteConfirmOptions()) != true) return;
-        await DeleteAsync(() => ConfigurationService.DeletePhaseAsync(item.Id), "Phase");
-    }
-    private async Task DeleteRole(Role item)
-    {
-        if (await DialogService.Confirm($"Delete {item.Name}?", "Delete role", DeleteConfirmOptions()) != true) return;
-        await DeleteAsync(() => ConfigurationService.DeleteRoleAsync(item.Id), "Role");
-    }
-    private static ConfirmOptions DeleteConfirmOptions() => new()
-    {
-        OkButtonText = "Delete", CancelButtonText = "Keep", Width = "470px",
-        CssClass = "pl-smoky-glass pl-glass-dialog pl-glass-dialog--danger",
-        WrapperCssClass = "pl-glass-dialog-wrapper"
-    };
-    private async Task DeleteAsync(Func<Task<OrganizationConfigurationResult>> operation, string label)
-    {
-        saving = true; message = null; error = null;
-        try
+
+    private void ShowSuccess(string label, string name, string action) =>
+        NotificationService.Notify(new NotificationMessage
         {
-            var result = await operation();
-            if (!result.Succeeded) { error = result.Error; return; }
-            await Load(); NewEntry(); message = $"{label} deleted.";
-        }
-        catch (Exception ex) { error = ex is UnauthorizedAccessException ? ex.Message : $"The {label.ToLowerInvariant()} could not be deleted."; }
-        finally { saving = false; }
-    }
+            Severity = NotificationSeverity.Success,
+            Summary = $"{label} {action}",
+            Detail = $"{name} was {action} successfully.",
+            Duration = 4500,
+            Style = "--pl-smoky-message: 1"
+        });
 }

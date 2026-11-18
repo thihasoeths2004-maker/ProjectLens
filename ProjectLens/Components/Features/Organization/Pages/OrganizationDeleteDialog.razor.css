@@ -1,0 +1,13 @@
+.holiday-alert {
+    display: block;
+}
+
+.team-delete-actions {
+    display: flex;
+    gap: 8px;
+    margin-top: 20px;
+}
+
+.team-delete-actions button {
+    flex: 1;
+}

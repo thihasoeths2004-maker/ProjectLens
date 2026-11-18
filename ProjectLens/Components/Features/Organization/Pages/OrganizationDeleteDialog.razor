@@ -1,0 +1,41 @@
+@inject DialogService DialogService
+
+<p>Delete @ItemName?</p>
+@if (!string.IsNullOrWhiteSpace(error))
+{
+    <div class="pl-smoky-glass pl-glass-message holiday-alert danger" role="alert">
+        <strong>@ItemLabel cannot be deleted</strong><br />@error
+    </div>
+}
+<div class="team-delete-actions">
+    <button type="button" class="holiday-button pl-glass-button pl-glass-button--danger" disabled="@busy" @onclick="Delete">@(busy ? "Deleting…" : error is null ? "Delete" : "Try again")</button>
+    <button type="button" class="holiday-button pl-glass-button" disabled="@busy" @onclick="Close">@(error is null ? "Keep" : "Close")</button>
+</div>
+
+@code {
+    [Parameter] public string ItemLabel { get; set; } = string.Empty;
+    [Parameter] public string ItemName { get; set; } = string.Empty;
+    [Parameter, EditorRequired] public Func<Task<OrganizationConfigurationResult>> Operation { get; set; } = default!;
+    private bool busy;
+    private string? error;
+
+    private async Task Delete()
+    {
+        if (busy) return;
+        busy = true;
+        error = null;
+        try
+        {
+            var result = await Operation();
+            if (result.Succeeded) DialogService.Close(true);
+            else error = string.IsNullOrWhiteSpace(result.Error) ? $"The {ItemLabel.ToLowerInvariant()} could not be deleted." : result.Error;
+        }
+        catch (Exception ex)
+        {
+            error = ex is UnauthorizedAccessException ? ex.Message : $"The {ItemLabel.ToLowerInvariant()} could not be deleted.";
+        }
+        finally { busy = false; }
+    }
+
+    private void Close() => DialogService.Close(false);
+}
