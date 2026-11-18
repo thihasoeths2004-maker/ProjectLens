@@ -17,6 +17,7 @@ using ProjectLens.Domain.Entities;
 using ProjectLens.Infrastructure;
 using ProjectLens.Infrastructure.Auditing;
 using ProjectLens.Infrastructure.Repositories;
+using ProjectLens.Infrastructure.Security;
 using ProjectLens.Infrastructure.Services;
 using ProjectLens.Services;
 using ProjectLens.Services.PasswordRecovery;
@@ -28,7 +29,23 @@ using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
 
-var builder = WebApplication.CreateBuilder(args);
+var bootstrapAdmin = args.Length > 0 && args[0] == BootstrapAdministrator.Command;
+if (bootstrapAdmin && args.Length != 1)
+{
+    Console.Error.WriteLine("Run bootstrap-admin without additional arguments. Supply the password through secure configuration.");
+    Environment.ExitCode = 1;
+    return;
+}
+
+var builder = WebApplication.CreateBuilder(bootstrapAdmin ? [] : args);
+var bootstrapPassword = bootstrapAdmin ? builder.Configuration[BootstrapAdministrator.PasswordKey] : null;
+if (bootstrapAdmin && !BootstrapAdministrator.IsValidTemporaryPassword(bootstrapPassword))
+{
+    Console.Error.WriteLine($"Set {BootstrapAdministrator.PasswordKey} to a generated temporary password of at least " +
+        $"{BootstrapAdministrator.TemporaryPasswordMinimumLength} characters and at most {ProjectLens.Shared.Constants.StaffPasswordRules.MaximumLength}.");
+    Environment.ExitCode = 1;
+    return;
+}
 // Blazor Server
 builder.Services.AddRazorComponents()
    .AddInteractiveServerComponents(options =>
@@ -159,6 +176,7 @@ builder.Services.AddScoped<OrganizationConfigurationService>();
 builder.Services.AddScoped<ITaskAuthorization, TaskAuthorization>();
 builder.Services.AddScoped<IProjectAuthorization, ProjectAuthorization>();
 builder.Services.AddProfilePasswordSecurity();
+builder.Services.AddBootstrapAdminPasswordChange();
 builder.Services.AddPasswordRecovery(
    builder.Configuration,
    builder.Environment);
@@ -198,6 +216,21 @@ builder.Services.AddScoped<IProjectLifecycleService, ProjectLifecycleService>();
 builder.Services.AddSweetAlert2();
 builder.Services.AddHttpClient();
 var app = builder.Build();
+if (bootstrapAdmin)
+{
+    await using (app)
+    {
+        await using var scope = app.Services.CreateAsyncScope();
+        var created = await BootstrapAdministrator.CreateAsync(
+            scope.ServiceProvider.GetRequiredService<IDbContextFactory<ApplicationDbContext>>(),
+            bootstrapPassword!, scope.ServiceProvider.GetRequiredService<TimeProvider>());
+        Console.WriteLine(created
+            ? $"Created {BootstrapAdministrator.StaffId}. Remove the setup secret and change the temporary password at first sign-in."
+            : $"{BootstrapAdministrator.StaffId} already exists. Its credentials were preserved.");
+    }
+    return;
+}
+
 // Downloads
 app.MapGet("/downloads/holiday-import-template", () =>
        Results.File(
@@ -205,11 +238,16 @@ app.MapGet("/downloads/holiday-import-template", () =>
            HolidayExcel.ContentType,
            "Holiday_Import_Template.xlsx"))
    .RequireAuthorization(ConfigurationAuthorization.HolidaysAccess);
-using (var scope = app.Services.CreateScope())
+await using (var scope = app.Services.CreateAsyncScope())
 {
-    await StaffDataInitializer.InitializeAsync(
-        scope.ServiceProvider.GetRequiredService<
-            IDbContextFactory<ApplicationDbContext>>());
+    var dbFactory = scope.ServiceProvider.GetRequiredService<IDbContextFactory<ApplicationDbContext>>();
+    await StaffDataInitializer.InitializeAsync(dbFactory);
+    if (!await BootstrapAdministrator.ExistsAsync(dbFactory))
+    {
+        Console.Error.WriteLine($"Administrator setup is required. Configure {BootstrapAdministrator.PasswordKey} and run {BootstrapAdministrator.Command}.");
+        Environment.ExitCode = 1;
+        return;
+    }
 }
 app.MapGet("/downloads/staff-import-template", async (
    IDbContextFactory<ApplicationDbContext> dbContextFactory,
@@ -284,6 +322,9 @@ app.MapPost("/auth/login", async (
         return Results.LocalRedirect(
             $"/login?error=1&returnUrl={Uri.EscapeDataString(SafeReturnUrl(returnUrl))}");
     }
+    if (staff.MustChangePassword)
+        return Results.LocalRedirect(BootstrapAdminPasswordEndpoint.PagePath);
+
     var claims = new List<Claim>
    {
        new(ClaimTypes.NameIdentifier, staff.Id.ToString()),
@@ -763,6 +804,7 @@ app.MapPost("/auth/github/disconnect", async (
 
 app.MapStaticAssets();
 app.MapProfilePasswordChange();
+app.MapBootstrapAdminPasswordChange();
 app.MapPasswordRecovery();
 app.MapRazorComponents<App>()
    .AddInteractiveServerRenderMode();
