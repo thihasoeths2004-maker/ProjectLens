@@ -1,0 +1,23 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup><OutputType>Exe</OutputType><TargetFramework>net10.0</TargetFramework><ImplicitUsings>enable</ImplicitUsings><Nullable>enable</Nullable></PropertyGroup>
+  <!-- Service checks do not need to build or lock the running web host. -->
+  <ItemGroup><ProjectReference Include="../../ProjectLens.Application/ProjectLens.Application.csproj" /></ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="ClosedXML" Version="0.105.1" />
+    <PackageReference Include="DocumentFormat.OpenXml" Version="3.5.1" />
+    <Compile Include="../../ProjectLens/Services/ExternalReviewExcelExporter.cs" Link="ExternalReviewExcelExporter.cs" />
+    <EmbeddedResource Include="../../ProjectLens/Resources/Excel/ExternalReviewDefault.xlsx" LogicalName="ProjectLens.Resources.Excel.ExternalReviewDefault.xlsx" />
+  </ItemGroup>
+  <ItemGroup><FrameworkReference Include="Microsoft.AspNetCore.App" /></ItemGroup>
+  <ItemGroup>
+    <Compile Include="../../ProjectLens/Components/Features/ExternalReview/Models/ExternalReviewEditModel.cs" Link="ExternalReviewEditModel.cs" />
+    <Compile Include="../../ProjectLens/Components/Features/ExternalReview/Models/ExternalReviewEditorValidation.cs" Link="ExternalReviewEditorValidation.cs" />
+  </ItemGroup>
+  <!-- Exercise the page's pure date state without building or starting the web host. -->
+  <ItemGroup><Compile Include="../../ProjectLens/Components/Features/ExternalReview/Models/ExternalReviewDateFilter.cs" Link="ExternalReviewDateFilter.cs" /></ItemGroup>
+  <ItemGroup><Compile Include="../../ProjectLens/Components/Features/ExternalReview/Models/ExternalReviewMappingDraft.cs" Link="ExternalReviewMappingDraft.cs" /></ItemGroup>
+  <ItemGroup><Compile Include="../../ProjectLens/Components/Features/ExternalReview/Models/ExternalReviewPhaseOrderDraft.cs" Link="ExternalReviewPhaseOrderDraft.cs" /></ItemGroup>
+  <ItemGroup><Compile Include="../../ProjectLens/Components/Features/ExternalReview/Models/ExternalReviewChartData.cs" Link="ExternalReviewChartData.cs" /></ItemGroup>
+  <ItemGroup><Compile Include="../../ProjectLens/Components/Features/ExternalReview/Models/ExternalReviewBreakdownData.cs" Link="ExternalReviewBreakdownData.cs" /></ItemGroup>
+  <ItemGroup><Compile Include="../../ProjectLens/Components/Features/ExternalReview/Models/ExternalReviewBreakdownState.cs" Link="ExternalReviewBreakdownState.cs" /></ItemGroup>
+</Project>
