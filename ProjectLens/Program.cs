@@ -508,6 +508,12 @@ app.MapGet("/auth/github/callback", async (
             })
         }, "authorization-code exchange", oauthLogger, context.RequestAborted);
     }
+    catch (TimeoutException)
+    {
+        return Results.Problem(
+            "The GitHub token exchange did not complete in time. Start the GitHub connection again.",
+            statusCode: StatusCodes.Status504GatewayTimeout);
+    }
     catch (HttpRequestException)
     {
         return Results.Problem(
@@ -607,6 +613,12 @@ string? accessToken;
             request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", accessToken);
             return request;
         }, "user-profile lookup", oauthLogger, context.RequestAborted);
+    }
+    catch (TimeoutException)
+    {
+        return Results.Problem(
+            "GitHub's profile lookup did not complete in time. Start the GitHub connection again.",
+            statusCode: StatusCodes.Status504GatewayTimeout);
     }
     catch (HttpRequestException)
     {

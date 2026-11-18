@@ -26,15 +26,19 @@ internal static class GitHubOAuthHttp
     };
 
     internal static async Task<HttpResponseMessage> SendAsync(HttpClient client,
-        Func<HttpRequestMessage> createRequest, string stage, ILogger? logger, CancellationToken cancellationToken)
+        Func<HttpRequestMessage> createRequest, string stage, ILogger? logger, CancellationToken cancellationToken,
+        TimeSpan? readAttemptTimeout = null)
     {
         for (var attempt = 1; ; attempt++)
         {
             cancellationToken.ThrowIfCancellationRequested();
             using var request = createRequest();
+            var isRead = request.Method == HttpMethod.Get;
+            using var readDeadline = isRead ? CancellationTokenSource.CreateLinkedTokenSource(cancellationToken) : null;
+            readDeadline?.CancelAfter(readAttemptTimeout ?? TimeSpan.FromSeconds(20));
             try
             {
-                var response = await client.SendAsync(request, cancellationToken);
+                var response = await client.SendAsync(request, readDeadline?.Token ?? cancellationToken);
                 if (!response.IsSuccessStatusCode)
                     logger?.LogError("GitHub OAuth {Stage} received HTTP {Status}; no automatic retry was made.",
                         stage, (int)response.StatusCode);
@@ -53,6 +57,27 @@ internal static class GitHubOAuthHttp
                     stage, attempt, ex.HttpRequestError, Causes(ex).OfType<SocketException>().FirstOrDefault()?.SocketErrorCode,
                     Causes(ex).Last().GetType().Name);
                 throw;
+            }
+            catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+            {
+                logger?.LogInformation("GitHub OAuth {Stage} stopped because the caller cancelled the request.", stage);
+                throw;
+            }
+            catch (OperationCanceledException ex)
+            {
+                var reason = readDeadline?.IsCancellationRequested == true ? "ReadDeadline" :
+                    ex.InnerException is TimeoutException ? "HttpClientTimeout" : "TransportCancellation";
+                if (isRead && attempt < MaxAttempts)
+                {
+                    logger?.LogWarning("GitHub OAuth {Stage} did not complete on attempt {Attempt}/{MaxAttempts}. Reason={Reason}; retrying the read-only request.",
+                        stage, attempt, MaxAttempts, reason);
+                    await Task.Delay(TimeSpan.FromMilliseconds(500 * attempt), cancellationToken);
+                    continue;
+                }
+                logger?.LogError("GitHub OAuth {Stage} did not complete after attempt {Attempt}. Reason={Reason}; CallerCancelled=false",
+                    stage, attempt, reason);
+                // Never replay a token-exchange POST after an unknown outcome.
+                throw new TimeoutException("The GitHub connection request did not complete. Start the connection again.", ex);
             }
         }
     }
