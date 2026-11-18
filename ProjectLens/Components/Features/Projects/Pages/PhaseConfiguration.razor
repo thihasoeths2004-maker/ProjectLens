@@ -12,7 +12,7 @@
 @inject IJSRuntime JS
 @inject ILogger<PhaseConfiguration> Logger
 
-<div class="pcf" @ref="_root">
+<div class="pcf" @ref="_root" aria-busy="@_reordering.ToString().ToLowerInvariant()">
     @if (_loadError is not null) { <UiFailureNotice Title="Phase configuration unavailable" Message="@_loadError" OnRetry="LoadData" /> }
 
     <!-- ========== HEADER ========== -->
@@ -32,7 +32,7 @@
         </div>
 
         <div class="pcf-header__actions">
-            <button type="button" class="pcf-btn pcf-btn--primary" disabled="@(_loadError is not null)" @onclick="OpenCreateDialog">
+            <button type="button" class="pcf-btn pcf-btn--primary" disabled="@(_reordering || _loadError is not null)" @onclick="OpenCreateDialog">
                 <span class="material-icons">add</span>
                 New field
             </button>
@@ -169,11 +169,11 @@
                     </div>
 
                     <div class="pcf-card__actions">
-                        <button type="button" class="pcf-icon-btn" title="Edit"
+                        <button type="button" class="pcf-icon-btn" title="Edit" disabled="@_reordering"
                                 @onclick="() => EditField(field.Id)">
                             <span class="material-icons">edit</span>
                         </button>
-                        <button type="button" class="pcf-icon-btn pcf-icon-btn--danger" title="Delete"
+                        <button type="button" class="pcf-icon-btn pcf-icon-btn--danger" title="Delete" disabled="@_reordering"
                                 @onclick="() => DeleteField(field.Id)">
                             <span class="material-icons">delete</span>
                         </button>
@@ -218,6 +218,7 @@
             .OrderBy(f => f.DisplayOrder);
 
     private string? _loadError;
+    private bool _reordering;
     protected override async Task OnParametersSetAsync() => await LoadData();
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
@@ -270,24 +271,39 @@
     [JSInvokable]
     public async Task ReorderAsync(int[] orderedIds)
     {
-        for (var i = 0; i < orderedIds.Length; i++)
+        if (_reordering || _loadError is not null) return;
+        _reordering = true;
+        try
         {
-            var field = Fields.FirstOrDefault(f => f.Id == orderedIds[i]);
-            if (field is not null) field.DisplayOrder = i + 1;
+            await InvokeAsync(StateHasChanged);
+            var visibleIds = Filtered.Select(f => f.Id).ToHashSet();
+            if (orderedIds.Length != visibleIds.Count || orderedIds.Distinct().Count() != orderedIds.Length ||
+                !visibleIds.SetEquals(orderedIds))
+                throw new InvalidOperationException("The visible fields have changed. Refresh the configuration before reordering.");
+            // A filtered drag moves only visible fields; hidden fields keep their slots.
+            var cursor = 0;
+            var completeOrder = Fields.OrderBy(f => f.DisplayOrder).ThenBy(f => f.Id)
+                .Select(f => visibleIds.Contains(f.Id) ? orderedIds[cursor++] : f.Id).ToArray();
+            await CustomFieldService.UpdateOrderAsync(ProjectPhaseId, completeOrder);
+            var positions = completeOrder.Select((id, index) => (id, index)).ToDictionary(x => x.id, x => x.index + 1);
+            foreach (var field in Fields) field.DisplayOrder = positions[field.Id];
+            Fields = Fields.OrderBy(f => f.DisplayOrder).ToList();
+            NotificationService.Notify(new NotificationMessage { Severity = NotificationSeverity.Success,
+                Summary = "Reordered", Detail = "Field order saved.", Style = "--pl-smoky-message: 1", Duration = 3000 });
         }
-
-        Fields = Fields.OrderBy(f => f.DisplayOrder).ToList();
-        StateHasChanged();
-
-        // TODO: persist new order, e.g.
-        // await CustomFieldService.UpdateOrderAsync(orderedIds);
-
-        NotificationService.Notify(NotificationSeverity.Success, "Reordered", "Field order updated.");
-        await Task.CompletedTask;
+        catch (Exception ex)
+        {
+            Logger.LogWarning(ex, "Custom field ordering failed for {PhaseId}", ProjectPhaseId);
+            NotificationService.Notify(new NotificationMessage { Severity = NotificationSeverity.Error,
+                Summary = "Order not saved", Detail = UiFailure.Save(ex, "field order"),
+                Style = "--pl-smoky-message: 1", Duration = 5000 });
+        }
+        finally { _reordering = false; await InvokeAsync(StateHasChanged); }
     }
 
     private async Task OpenCreateDialog()
     {
+        if (_reordering) return;
         try { await OpenCreateDialogCore(); }
         catch (Exception ex) { ReportFieldError(ex); }
     }

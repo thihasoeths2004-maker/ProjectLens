@@ -9,7 +9,7 @@ using ProjectLens.Shared.DTOs;
 
 namespace ProjectLens.Application.Repositories
 {
-    public class ProjectRepository : IProjectRepository
+    public partial class ProjectRepository : IProjectRepository
     {
         private readonly IDbContextFactory<ApplicationDbContext> _factory;
 
@@ -121,8 +121,27 @@ namespace ProjectLens.Application.Repositories
                 await using var transaction = await context.Database.BeginTransactionAsync();
                 project.Name = await ProjectNameGuard.EnsureAvailableAsync(context,
                     project.TeamId, project.Name, create ? null : project.Id);
+                var saved = project;
                 if (create)
-                    await context.Projects.AddAsync(project);
+                {
+                    // Keep generated identities local to this retry attempt. Save the
+                    // parent first so child audit records have its real project ID.
+                    saved = new Project();
+                    context.Entry(saved).CurrentValues.SetValues(project);
+                    if (project.SystemSetting is not null)
+                        saved.SystemSetting = new SystemSetting { Value = project.SystemSetting.Value };
+                    await context.Projects.AddAsync(saved);
+                    await context.SaveChangesAsync();
+                    foreach (var member in project.Members)
+                        saved.Members.Add(new MemberAssignedProject
+                        {
+                            StaffId = member.StaffId, AssignedById = member.AssignedById,
+                            StartDate = member.StartDate, EndDate = member.EndDate,
+                            CreatedDate = member.CreatedDate, IsCurrent = member.IsCurrent
+                        });
+                    foreach (var phase in project.Phases)
+                        saved.Phases.Add(new ProjectPhase { PhaseMasterId = phase.PhaseMasterId });
+                }
                 else
                 {
                     var originalTeamId = await context.Projects.AsNoTracking()
@@ -134,6 +153,19 @@ namespace ProjectLens.Application.Repositories
                 }
                 await context.SaveChangesAsync();
                 await transaction.CommitAsync();
+                if (create)
+                {
+                    project.Id = saved.Id;
+                    if (project.SystemSetting is not null && saved.SystemSetting is not null)
+                    {
+                        project.SystemSetting.Id = saved.SystemSetting.Id;
+                        project.SystemSetting.ProjectId = saved.Id;
+                    }
+                    foreach (var (original, persisted) in project.Members.Zip(saved.Members))
+                    { original.Id = persisted.Id; original.ProjectId = saved.Id; }
+                    foreach (var (original, persisted) in project.Phases.Zip(saved.Phases))
+                    { original.Id = persisted.Id; original.ProjectId = saved.Id; }
+                }
             });
         }
 

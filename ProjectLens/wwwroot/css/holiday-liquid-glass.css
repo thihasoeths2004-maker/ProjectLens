@@ -722,3 +722,4 @@ html:has(#radzen-theme-link[href*="-dark"]) .holiday-workbook-format {
 }
 /* The existing non-working flag distinguishes holidays from office events/trips. */
 .calendar-event-badge{display:inline-flex;align-items:center;gap:6px;padding:4px 8px;border:1px solid #ead5b7;border-radius:8px;background:#fff2df;color:#946026;font-size:10px;font-weight:650;line-height:1.4;white-space:nowrap}.calendar-event-badge.office-event{border-color:#dcc8ee;background:#f3ecfb;color:#7743a3}.hb-group-copy h4 .calendar-event-badge{margin:3px 5px 3px 0}.holiday-tabs .holiday-event-tab.active{background:#f3ecfb;color:#7743a3;box-shadow:inset 0 -2px #a37ac9}
+.holiday-entry-kind{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin:4px 0 12px}.holiday-entry-kind .holiday-help{flex:1 1 150px;line-height:1.6}

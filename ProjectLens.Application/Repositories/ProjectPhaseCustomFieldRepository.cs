@@ -33,6 +33,7 @@ namespace ProjectLens.Application.Repositories
             return await context.ProjectPhaseCustomFields
                 .Where(x => x.ProjectPhaseId == projectPhaseId)
                 .OrderBy(x => x.DisplayOrder)
+                .ThenBy(x => x.Id)
                 .ToListAsync();
         }
 
@@ -60,6 +61,30 @@ namespace ProjectLens.Application.Repositories
             context.ProjectPhaseCustomFields.Update(entity);
 
             await context.SaveChangesAsync();
+        }
+
+        public async Task UpdateOrderAsync(int projectPhaseId, IReadOnlyList<int> orderedIds)
+        {
+            var ids = orderedIds.ToArray();
+            if (ids.Distinct().Count() != ids.Length)
+                throw new ArgumentException("Each custom field must appear once in the order.");
+            await using var coordinator = await _factory.CreateDbContextAsync();
+            await coordinator.Database.CreateExecutionStrategy().ExecuteAsync(async () =>
+            {
+                await using var db = await _factory.CreateDbContextAsync();
+                await using var transaction = await db.Database.BeginTransactionAsync(System.Data.IsolationLevel.Serializable);
+                var projectId = await db.ProjectPhases.Where(p => p.Id == projectPhaseId)
+                    .Select(p => (int?)p.ProjectId).SingleOrDefaultAsync()
+                    ?? throw new InvalidOperationException("The project phase no longer exists. Refresh the configuration.");
+                await AuthorizeDeletionAsync(projectId);
+                var fields = await db.ProjectPhaseCustomFields.Where(f => f.ProjectPhaseId == projectPhaseId).ToListAsync();
+                if (fields.Count != ids.Length || !fields.Select(f => f.Id).ToHashSet().SetEquals(ids))
+                    throw new InvalidOperationException("The custom fields have changed. Refresh the configuration before reordering.");
+                var positions = ids.Select((id, index) => (id, index)).ToDictionary(x => x.id, x => x.index + 1);
+                foreach (var field in fields) field.DisplayOrder = positions[field.Id];
+                await db.SaveChangesAsync();
+                await transaction.CommitAsync();
+            });
         }
 
         public async Task DeleteAsync(int id)

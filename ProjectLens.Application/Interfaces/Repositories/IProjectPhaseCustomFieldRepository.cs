@@ -14,6 +14,7 @@ namespace ProjectLens.Application.Interfaces.Repositories
         Task AddAsync(ProjectPhaseCustomField entity);
 
         Task UpdateAsync(ProjectPhaseCustomField entity);
+        Task UpdateOrderAsync(int projectPhaseId, IReadOnlyList<int> orderedIds);
 
         Task DeleteAsync(int id);
         Task<ProjectLens.Shared.DTOs.CustomFieldDeletionInfoDto> GetDeletionInfoAsync(int id, int skip = 0);

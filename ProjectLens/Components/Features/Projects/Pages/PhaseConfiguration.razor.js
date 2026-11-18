@@ -72,17 +72,20 @@ function setupDragDrop(root, dotNetRef) {
     if (!list) return;
 
     let dragged = null;
+    let dropped = false;
 
     const cards = Array.from(list.querySelectorAll('.pcf-card'));
     cards.forEach(card => {
         const handle = card.querySelector('.pcf-card__handle');
         if (!handle) return;
 
-        const onHandleDown = () => { card.setAttribute('draggable', 'true'); };
+        const onHandleDown = () => { if (!root.dataset.orderSaving) card.setAttribute('draggable', 'true'); };
         const onHandleUp = () => { card.removeAttribute('draggable'); };
 
         const onDragStart = (e) => {
+            if (root.dataset.orderSaving) { e.preventDefault(); return; }
             dragged = card;
+            dropped = false;
             card.classList.add('pcf-dragging');
             e.dataTransfer.effectAllowed = 'move';
             try { e.dataTransfer.setData('text/plain', card.dataset.id || ''); } catch { /* noop */ }
@@ -97,16 +100,26 @@ function setupDragDrop(root, dotNetRef) {
                 .map(n => parseInt(n.dataset.id, 10))
                 .filter(n => !Number.isNaN(n));
 
+            // Restore Blazor's expected DOM before it renders the committed order.
+            // This also restores the original order on a cancelled or failed save.
+            cards.forEach(node => list.appendChild(node));
             dragged = null;
-            if (dotNetRef) {
-                try { await dotNetRef.invokeMethodAsync('ReorderAsync', ids); } catch { /* noop */ }
+            const changed = ids.some((id, index) => id !== Number(cards[index].dataset.id));
+            if (dotNetRef && dropped && changed && !root.dataset.orderSaving) {
+                root.dataset.orderSaving = 'true';
+                try { await dotNetRef.invokeMethodAsync('ReorderAsync', ids); }
+                catch { /* The original DOM is already restored; never imply a saved order. */ }
+                finally { delete root.dataset.orderSaving; }
             }
         };
 
         const onDragOver = (e) => {
-            if (!dragged || dragged === card) return;
+            if (!dragged) return;
             e.preventDefault();
             e.dataTransfer.dropEffect = 'move';
+            // Moving the preview can place the dragged card under the pointer.
+            // Keep it a valid drop target without moving it relative to itself.
+            if (dragged === card) return;
             card.classList.add('pcf-drop-target');
 
             const rect = card.getBoundingClientRect();
@@ -115,7 +128,7 @@ function setupDragDrop(root, dotNetRef) {
         };
 
         const onDragLeave = () => card.classList.remove('pcf-drop-target');
-        const onDrop = (e) => { e.preventDefault(); card.classList.remove('pcf-drop-target'); };
+        const onDrop = (e) => { e.preventDefault(); dropped = true; card.classList.remove('pcf-drop-target'); };
 
         handle.addEventListener('mousedown', onHandleDown);
         handle.addEventListener('touchstart', onHandleDown, { passive: true });

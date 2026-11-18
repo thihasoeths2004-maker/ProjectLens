@@ -63,7 +63,7 @@ namespace ProjectLens.Application.Repositories
             return await GetDeletionBlockReasonAsync(context, id);
         }
 
-        private static async Task<string?> GetDeletionBlockReasonAsync(ApplicationDbContext context, int id)
+        internal static async Task<string?> GetDeletionBlockReasonAsync(ApplicationDbContext context, int id)
         {
             var usage = await context.ProjectPhases.Where(p => p.Id == id).Select(p => new
             {

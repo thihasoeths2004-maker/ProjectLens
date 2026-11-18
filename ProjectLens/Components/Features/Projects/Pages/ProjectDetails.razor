@@ -173,13 +173,6 @@ else
     <AuditHistory ProjectId="Id" />
     break;
 
-                default:
-                    <div class="pd-empty">
-                        <div class="pd-empty__orb"></div>
-                        <h3>@CurrentTabLabel is coming soon</h3>
-                        <p>This section is not wired up yet.</p>
-                    </div>
-                    break;
             }
         </section>
     </div>
@@ -205,13 +198,8 @@ else
         new("calendar", "Calendar", "▦"),
         new("phases",   "Phases",   "▦", ProjectDetailPermissions.Phases),
         new("tasks", "Tasks", "✓", "tasks.create"),
-        new("history",  "History",  "↺", ProjectDetailPermissions.History),
-        new("reports",  "Reports",  "▤"),
-        new("settings", "Settings", "⚙")
+        new("history",  "History",  "↺", ProjectDetailPermissions.History)
     };
-
-    private string CurrentTabLabel =>
-        Tabs.FirstOrDefault(t => t.Key == activeTab)?.Label ?? "Section";
 
     private DashboardProjectSummary? overviewSummary;
     private decimal Progress => overviewSummary?.CompletionPercent ?? 0;

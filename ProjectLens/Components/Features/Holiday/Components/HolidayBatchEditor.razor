@@ -42,8 +42,9 @@
                 }
                 <label for="hb-name">Name <span aria-hidden="true">*</span></label><input id="hb-name" class="holiday-input" maxlength="200" placeholder="e.g. Thingyan, office celebration or team trip" @bind="name" @bind:event="oninput" autofocus />
                 <label for="hb-description">Description <small>Optional · shared by this group</small></label><textarea id="hb-description" class="holiday-input" maxlength="1000" rows="3" placeholder="Add a short note for these dates" @bind="description"></textarea>
-                <label class="hb-working-rule"><input type="checkbox" @bind="nonWorking" /><span><strong>Non-working days</strong><small>Exclude these dates from working days. Weekends remain off.</small></span></label>
-                <button type="button" class="holiday-button primary hb-apply" disabled="@(SelectedCount == 0 || string.IsNullOrWhiteSpace(name))" @onclick="ApplyGroup"><RadzenIcon Icon="@(draft.EditingGroupId.HasValue ? "check" : "add")" />@(draft.EditingGroupId.HasValue ? "Update group" : "Add group")</button>
+                <label class="hb-working-rule"><input type="checkbox" @bind="nonWorking" /><span><strong>Non-working days</strong><small>Check for holidays; uncheck for events. Weekends remain off.</small></span></label>
+                <p class="holiday-entry-kind" role="status" aria-live="polite"><span class="calendar-event-badge @CalendarEntryDisplay.CssClass(nonWorking)">@CalendarEntryDisplay.Label(nonWorking)</span><span class="holiday-help">@(nonWorking ? "These holidays are excluded from working-day calculations." : "These events keep the regular working schedule.")</span></p>
+                <button type="button" class="holiday-button primary hb-apply" disabled="@(SelectedCount == 0 || string.IsNullOrWhiteSpace(name))" @onclick="ApplyGroup"><RadzenIcon Icon="@(draft.EditingGroupId.HasValue ? "check" : "add")" />@($"{(draft.EditingGroupId.HasValue ? "Update" : "Add")} {CalendarEntryDisplay.Label(nonWorking).ToLowerInvariant()} group")</button>
             </section>
         </fieldset>
         <section class="hb-groups" aria-label="Holiday groups">
