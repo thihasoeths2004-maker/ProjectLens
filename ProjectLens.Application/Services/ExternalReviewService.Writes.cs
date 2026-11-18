@@ -49,7 +49,7 @@ public sealed partial class ExternalReviewService
             var category = await db.ExternalReviewPhaseCategories.AsNoTracking().SingleOrDefaultAsync(c => c.Id == request.CategoryId && c.ReviewPhaseId == mapping.ReviewPhaseId, cancellationToken);
             if (category is null || (!category.IsActive && existing?.ReviewPhaseCategoryId != category.Id))
                 throw new ExternalReviewValidationException(ExternalReviewField.CategoryId, "Choose an active category belonging to the task's standard review phase.");
-            if (existing is null || existing.MemberId != memberId || existing.ReviewDate != request.ReviewDate)
+            if (existing is null || existing.MemberId != memberId)
                 if (!await db.MemberAssignedProjects.AnyAsync(m => m.ProjectId == request.ProjectId && m.StaffId == memberId &&
                         m.StartDate <= request.ReviewDate && (!m.EndDate.HasValue || m.EndDate >= request.ReviewDate), cancellationToken))
                     throw new ExternalReviewValidationException(ExternalReviewField.MemberId, "Choose a responsible member assigned to this project on the review date.");

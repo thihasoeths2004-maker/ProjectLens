@@ -37,7 +37,7 @@
             @if (Tasks.Count > 0) { <ValidationMessage For="@(() => model.TaskDetailId)" /> }</div>
         <div class="er-field"><label for="er-edit-member" class="er-finding-member-label"><span>Responsible member *</span><small>Automatic</small></label><RadzenDropDown TValue="int" Name="er-edit-member" aria-label="Responsible member" Data="@Lookups.Members" TextProperty="Name" ValueProperty="Id" Value="model.MemberId" ValueExpression="@(() => model.MemberId)" Disabled="true" />@if (Tasks.Count > 0) { <ValidationMessage For="@(() => model.MemberId)" /> }</div>
         </div>
-        <p class="er-help er-finding-assignment-help">The responsible member is selected automatically from the task's assignee and must be assigned to the project on the review date.</p>
+        <p class="er-help er-finding-assignment-help">The task's assignee is selected automatically. For a new review or a change of responsible member, the assignee must be assigned to the project on the review date.</p>
         </section>
         <section class="er-finding-group er-span" aria-label="Review details">
         <h3>Review details</h3>
