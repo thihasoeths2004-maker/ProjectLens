@@ -111,19 +111,20 @@ public class GitHubCopilotService(
         }
         if (AtlasDisclosurePolicy.RestrictedRequest(question)) return new AtlasAnswerLanguage(question).Protect(AtlasDisclosurePolicy.SafeReply);
         var accessToken = await _connectionService.GetValidAccessTokenAsync(staffId);
+        var workStarted = 0;
         return await AtlasReadRetry.RunAsync(async (attempt, remaining) =>
         {
             var attemptContext = context?.ForkForTurn();
             var answer = await AtlasConversationRunner.RunAsync(question,projectId,caller.SignedInUserJson,
                 _toolHandlers,_insightsTools,attemptContext,_clock,accessToken,onStatus:onStatus,logger:logger,
-                currentQuestion:question,conversationHistory:history,requestBudget:remaining);
+                currentQuestion:question,conversationHistory:history,requestBudget:remaining,workStarted:() => Interlocked.Exchange(ref workStarted, 1),
+                reconnecting:attempt > 0);
             if (context is not null && attemptContext is not null) context.AdoptTurn(attemptContext);
             return answer;
         }, error =>
         {
             logger?.LogWarning("Atlas is retrying a failed read attempt once: {FailureType}, underlying {CauseType}", error.GetType().Name, error.GetBaseException().GetType().Name);
-            try { onStatus?.Invoke("Atlas had a temporary problem. Retrying automatically…"); } catch { /* Status must not interrupt a read. */ }
-        });
+        }, canRestart:() => Volatile.Read(ref workStarted) == 0);
     }
     public Task<string?> GetConnectedGitHubLoginAsync() =>
         _connectionService.GetConnectedGitHubLoginAsync();

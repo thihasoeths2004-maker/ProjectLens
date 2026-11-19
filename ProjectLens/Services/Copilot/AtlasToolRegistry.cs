@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using GitHub.Copilot;
 using Microsoft.Extensions.AI;
 using ProjectLens.Shared.DTOs;
@@ -9,18 +10,23 @@ internal static class AtlasToolRegistry
     internal static List<AIFunctionDeclaration> Create(AtlasToolHandlers handlers,AtlasInsightsTools? insights=null,AtlasConversationContext? context=null)
         => CreateWithLinks(handlers,insights,context,null);
 
-    internal static List<AIFunctionDeclaration> CreateWithLinks(AtlasToolHandlers handlers,AtlasInsightsTools? insights,AtlasConversationContext? context,AtlasResultLinks? links,AtlasAnswerLanguage? language=null)
+    internal static List<AIFunctionDeclaration> CreateWithLinks(AtlasToolHandlers handlers,AtlasInsightsTools? insights,AtlasConversationContext? context,AtlasResultLinks? links,AtlasAnswerLanguage? language=null,ILogger? logger=null)
     {
         var tools=new List<AIFunctionDeclaration>();var calls=0;
         async Task<string> Run(string name,object arguments,Func<Task<string>> query)
         {
+            var timer = Stopwatch.StartNew();
             var result=await handlers.RunToolAsync(async()=>{
                 if(language?.IsRewriting==true)throw new ArgumentException("Use the facts already returned; no further queries are available while finalizing the answer.");
                 if(Interlocked.Increment(ref calls)>20)throw new ArgumentException("Please narrow the request to fewer scopes or questions.");
                 var value=await query();context?.Observe(name,arguments,value);return value;
             });
+            var readMs = timer.ElapsedMilliseconds;
             var modelResult=context is null?AtlasDisclosurePolicy.MinimizeToolData(result):AtlasModelToolResult.ForModel(name,result);
-            return links?.ForModel(modelResult)??modelResult;
+            modelResult = links?.ForModel(modelResult) ?? modelResult;
+            logger?.LogInformation("Atlas {Tool} returned in {ReadMs} ms, with {PreparationMs} ms preparing {ResultLength} characters for Copilot",
+                name, readMs, timer.ElapsedMilliseconds - readMs, modelResult.Length);
+            return modelResult;
         }
         var options=new CopilotToolOptions{SkipPermission=true};
         tools.Add(CopilotTool.DefineTool(()=>Run("get_my_projects",new{},handlers.GetMyProjectsForToolAsync),options,new AIFunctionFactoryOptions{
@@ -40,9 +46,9 @@ internal static class AtlasToolRegistry
         tools.Add(CopilotTool.DefineTool((string category,int skip,int take)=>Run("get_organization",new{category,skip,take},()=>insights.GetOrganizationAsync(category,skip,take)),options,new AIFunctionFactoryOptions{
             Name="get_organization",Description="Read the configured organization catalogue using the same permissions as the Organization page. category: summary (exact counts for permitted categories), teams, departments, roles, or phases. For how many teams use category=teams and its exact TotalCount; for team names use Rows. This covers the whole configured catalogue when that category is permitted, including an Administrator with no current team. It is different from current-team membership and project access. skip=0, take=25 initially; NextOffset pages names while TotalCount remains complete. Do not claim organization totals are unsupported or deny access without checking this tool. No edits, staff personal data or permission grants."}));
         tools.Add(CopilotTool.DefineTool((AtlasWorkRequest query)=>Run("query_tasks",new{query},()=>insights.WorkQueries.SearchAsync(query)),options,new AIFunctionFactoryOptions{
-            Name="query_tasks",Description="Search/list tasks or named task details using ONE composable query across authorized projects. Scope: me (default; server resolves assignee), my_reviews (server resolves reviewer), team, accessible, or projects (requires ProjectIds). ProjectIds optionally narrows any scope. Filter combines phase Status 0..4, rolled-up TaskStatus 0..4, OpenOnly (0/1/3), AssigneeId, ReviewerId, exact PhaseName, TaskName contains, inclusive Start/End yyyy-MM-dd with DateField plannedStart/plannedEnd/actualStart/actualEnd, and typed CustomFieldId/CustomOperator/CustomValue. MatchLevel=phase (default) matches individual phases for ALL conditions. IncludeAllPhases=false (default) returns only matching phases; true is allowed only for an explicit user request for all phases/context. MatchLevel=task is only for explicit whole-task rollups or net comparisons. TaskStatus requires MatchLevel=task; use Status for phase-status searches. ExceptionKind overdue/deliveredLate/upcoming/overrun/unassessed is phase-level unless MatchLevel=task; DelayKind any/effort/schedule/deliveredLate/overdue filters individual phases: any is effort above plan OR actual end after planned end OR currently overdue in-progress work. Use DelayKind=any for ordinary delayed-task lists; only matching delayed phases are returned, with DelayReason and effort/schedule variances. EffortOverrunOnly is actual phase hours above plan by default; at MatchLevel=task it means complete recorded matching-phase net hours above plan. MatchesQuery=false identifies an explicitly included context phase, excluded from counts/metrics. EffortVarianceHours is a separate hour difference from ScheduleVarianceDays. SortBy taskId/name/plannedEnd/actualEnd/plannedHours/actualHours/overrunHours and Descending. Skip=0 Take=10 initially; NextOffset continues exactly the same query. TotalCount covers all matching distinct project/tasks; a detail page is never a global summary. Returned links preserve filters. For counts, briefings, comparisons and rankings use analyze_work, not detail-page scans."}));
+            Name="query_tasks",Description="List matching task or phase records across authorized projects using the shared work-query filters. Returns a native page, full distinct-task count, continuation cursor and filtered links. Use analyze_work for full summaries and comparisons."}));
         tools.Add(CopilotTool.DefineTool((AtlasWorkAnalysis query)=>Run("analyze_work",new{query},()=>insights.WorkQueries.AnalyzeAsync(query)),options,new AIFunctionFactoryOptions{
-            Name="analyze_work",Description="Complete summaries, counts, comparisons and rankings using the SAME Scope/ProjectIds/Filter as query_tasks. GroupBy: task, project, member, status, phase. Metric: taskCount, openTaskCount, completedTaskCount, overdueCount, plannedHours, actualHours, overrunHours. Descending sets rank direction; Filter.Skip/Take page groups AFTER complete aggregation. For largest personal overruns use Scope=me, GroupBy=task, Metric=overrunHours; no project/member lookup is needed. For most unfinished work by project/member use openTaskCount with that GroupBy and team/accessible scope. For personal briefings group by project: Summary and each row include open counts, recorded hours and completion, plus nearest assigned deadlines. Scope=my_reviews analyzes review assignments. ProjectIds can compare multiple resolved projects in one call. Status/completion use shared WBS rules, never schedule elapsed. Overrun rankings exclude incomplete comparisons; missing hours are not zero. Results are authoritative analysis: use type=text JSON with Markdown in text and the required follow-up/language fields; use exact result links. Do not fetch task pages or loop projects/members to reconstruct totals. No timesheets, capacity, inferred delay causes or arbitrary SQL are supported."}));
+            Name="analyze_work",Description="Aggregate all matching work before paging using the same scope and filters as query_tasks. An overview grouped by phase returns project totals, phase breakdown and nearest deadlines in one call. Change grouping and metric to compare other dimensions; do not scan task pages to reconstruct totals."}));
         tools.Add(CopilotTool.DefineTool((int projectId,int skip,int take)=>Run("get_project_members",new{projectId,skip,take},()=>insights.GetProjectMembersAsync(projectId,skip,take)),options,new AIFunctionFactoryOptions{
             Name="get_project_members",Description="Read active authorized project membership, including members with no tasks. Task counts require task-view access. Exact member count and pagination."}));
         tools.Add(CopilotTool.DefineTool((int teamId,string start,string end,int skip,int take)=>Run("get_team_workload",new{teamId,start,end,skip,take},()=>insights.GetTeamWorkloadAsync(teamId,start,end,skip,take)),options,new AIFunctionFactoryOptions{

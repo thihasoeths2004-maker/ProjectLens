@@ -6,6 +6,7 @@ namespace ProjectLens.Infrastructure.Services.Copilot;
 
 internal static class AtlasReadRetry
 {
+    internal static readonly TimeSpan TurnBudget = TimeSpan.FromMinutes(5);
     private static bool Retryable(Exception error)
     {
         for (Exception? cause = error; cause is not null; cause = cause.InnerException)
@@ -25,14 +26,16 @@ internal static class AtlasReadRetry
         return error.InnerException is not null && Retryable(error.InnerException);
     }
 
-    internal static async Task<string> RunAsync(Func<int, TimeSpan, Task<string>> read, Action<Exception>? retrying = null)
+    internal static async Task<string> RunAsync(Func<int, TimeSpan, Task<string>> read,
+        Action<Exception>? retrying = null, Func<bool>? canRestart = null)
     {
         var clock = Stopwatch.StartNew();
-        var budget = TimeSpan.FromMinutes(3);
+        var budget = TurnBudget;
         for (var attempt = 0; ; attempt++)
         {
             try { return await read(attempt, budget - clock.Elapsed); }
-            catch (Exception error) when (attempt == 0 && budget - clock.Elapsed > TimeSpan.FromSeconds(30) && Retryable(error))
+            catch (Exception error) when (attempt == 0 && budget - clock.Elapsed > TimeSpan.FromSeconds(30) &&
+                (canRestart?.Invoke() ?? true) && Retryable(error))
             {
                 retrying?.Invoke(error);
                 await Task.Delay(250);

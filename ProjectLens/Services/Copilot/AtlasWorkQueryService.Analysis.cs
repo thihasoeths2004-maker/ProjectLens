@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using ProjectLens.Shared.Constants;
 using ProjectLens.Shared.DTOs;
 
 namespace ProjectLens.Infrastructure.Services.Copilot;
@@ -23,7 +24,7 @@ public sealed partial class AtlasWorkQueryService
         if(request.GroupBy=="task" && request.Metric is "plannedHours" or "actualHours" or "overrunHours" &&
             scope.Filter.CustomFieldId is null && scope.Filter.TaskStatus is null && string.IsNullOrWhiteSpace(scope.Filter.ExceptionKind) && scope.Filter.DelayKind is null)
             return await AnalyzeTaskHoursSqlAsync(db,scope,request);
-        var deadlines=new Dictionary<(int ProjectId,int TaskId),WBSProgressTaskDTO>();
+        var deadlines=new HashSet<(int ProjectId,int TaskId)>();
         var rows=await MatchingRowsAsync(db,scope,deadlines);
         var totals=Statistics(rows,deadlines);
         var buckets=new List<(string Name,List<PhaseRow> Rows,byte? Status)>();
@@ -34,11 +35,11 @@ public sealed partial class AtlasWorkQueryService
             case "member": buckets=rows.GroupBy(r=>r.StaffId).Select(g=>(g.First().Assignee??"Unassigned",g.ToList(),(byte?)null)).ToList();break;
             case "phase": buckets=rows.GroupBy(r=>r.PhaseName).Select(g=>(g.Key,g.ToList(),(byte?)null)).ToList();break;
             case "status":
-                var statuses=rows.GroupBy(r=>r.ProjectId).SelectMany(p=>AtlasMetrics.Calculate(p.Select(r=>r.ToEntity()).ToList(),Today).Tasks.Select(t=>(ProjectId:p.Key,Task:t))).ToList();
-                foreach(var status in statuses.GroupBy(t=>t.Task.Status))
+                var statuses=rows.GroupBy(r=>(r.ProjectId,r.TaskId))
+                    .GroupBy(task=>AssessTask(task, Today).Status);
+                foreach(var status in statuses)
                 {
-                    var keys=status.Select(t=>(t.ProjectId,t.Task.TaskId)).ToHashSet();
-                    buckets.Add((StatusName(status.Key),rows.Where(r=>keys.Contains((r.ProjectId,r.TaskId))).ToList(),status.Key));
+                    buckets.Add((StatusName(status.Key),status.SelectMany(task=>task).ToList(),status.Key));
                 }
                 break;
         }
@@ -72,23 +73,35 @@ public sealed partial class AtlasWorkQueryService
                 TaskId=request.GroupBy=="task"?g.Rows.First().TaskId:(int?)null}),
             Projects=links.Select(pair=>new{ProjectId=pair.Key,ProjectName=scope.Projects[pair.Key],SourceUrl=AtlasTaskLink.Create(pair.Key,pair.Value)}),
             NearestDeadlines=rows.Where(r=>r.Status is 0 or 1 or 3 && r.PlannedEnd>=Today).GroupBy(r=>(r.ProjectId,r.TaskId))
-                .Select(g=>new{ProjectName=g.First().ProjectName,TaskName=g.First().TaskName,DueDate=g.Min(r=>r.PlannedEnd),SourceUrl=AtlasTaskLink.Create(g.Key.ProjectId,new AtlasTaskQuery{AssigneeId=scope.Filter.AssigneeId,ReviewerId=scope.Filter.ReviewerId,TaskName=g.First().TaskName,OpenOnly=true})})
-                .OrderBy(d=>d.DueDate).Take(10),
+                .Select(g=>new{g.Key.ProjectId,g.First().ProjectName,g.First().TaskName,DueDate=g.Min(r=>r.PlannedEnd)})
+                .OrderBy(d=>d.DueDate).Take(10)
+                .Select(d=>new{d.ProjectName,d.TaskName,d.DueDate,SourceUrl=AtlasTaskLink.Create(d.ProjectId,new AtlasTaskQuery{AssigneeId=scope.Filter.AssigneeId,ReviewerId=scope.Filter.ReviewerId,TaskName=d.TaskName,OpenOnly=true})}),
             Definition="All matching work is aggregated before group pagination. taskCount counts distinct project/task pairs; openTaskCount counts tasks with a matching Not started/In progress/On hold phase. Completion/status use shared WBS rules over matching phases. Overdue uses shared whole-task delivery rules before personal/phase/date filters. Hours are recorded phase totals, not timesheet hours within the date range or remaining capacity. Missing-hour counts describe matched tasks; an effort-overrun filter excludes incomplete comparisons. Overrun hours sum positive net task differences, never other people's hours. Answer in normal Markdown, use only these results and exact links; do not scan task pages to reconstruct totals."
         });
     }
 
     private sealed record WorkStatistics(int TaskCount,int OpenTaskCount,int CompletedTaskCount,int OverdueCount,
         decimal? PlannedHours,decimal? ActualHours,decimal OverrunHours,int IncompleteHourTasks,int PhaseRecords,int PlannedRecords,int ActualRecords,decimal CompletionPercent);
-    private WorkStatistics Statistics(List<PhaseRow> rows,Dictionary<(int,int),WBSProgressTaskDTO> deadlines)
+    private static WBSProgressTaskAssessment AssessTask(IEnumerable<PhaseRow> phases, DateTime today) =>
+        WBSProgressTaskRules.Assess(WBSProgressTaskFacts.FromPhases(phases.Select(phase => phase.ToDto())), today);
+
+    private WorkStatistics Statistics(List<PhaseRow> rows,HashSet<(int,int)> deadlines)
     {
         var tasks=rows.GroupBy(r=>(r.ProjectId,r.TaskId)).ToList();
-        var completed=rows.GroupBy(r=>r.ProjectId).Sum(g=>AtlasMetrics.Calculate(g.Select(r=>r.ToEntity()).ToList(),Today).Overall.Completed);
+        var today = Today;
+        var completed = 0;
+        var incompleteHours = 0;
+        var overrun = 0m;
+        foreach (var task in tasks)
+        {
+            if (AssessTask(task, today).Status == WBSDefaults.TASK_STATUS_COMPLETED) completed++;
+            if (task.Any(phase => phase.Planned is not >= 0 || phase.Actual is not >= 0)) incompleteHours++;
+            else overrun += Math.Max(0, task.Sum(phase => phase.Actual!.Value - phase.Planned!.Value));
+        }
         return new(tasks.Count,tasks.Count(g=>g.Any(r=>r.Status is 0 or 1 or 3)),completed,
-            tasks.Count(g=>deadlines.TryGetValue(g.Key,out var task)&&AtlasMetrics.MatchesException(task,"overdue",Today)),
+            tasks.Count(g=>deadlines.Contains(g.Key)),
             rows.Any(r=>r.Planned.HasValue)?rows.Sum(r=>r.Planned):null,rows.Any(r=>r.Actual.HasValue)?rows.Sum(r=>r.Actual):null,
-            tasks.Sum(g=>Math.Max(0,AtlasTaskQuery.RecordedOverrun(g.Select(r=>r.ToEntity()))??0)),
-            tasks.Count(g=>AtlasTaskQuery.RecordedOverrun(g.Select(r=>r.ToEntity())) is null),rows.Count,
+            overrun,incompleteHours,rows.Count,
             rows.Count(r=>r.Planned.HasValue),rows.Count(r=>r.Actual.HasValue),tasks.Count==0?0:decimal.Round(100m*completed/tasks.Count,1));
     }
     private static decimal? Metric(WorkStatistics s,string metric)=>metric switch {

@@ -105,15 +105,15 @@ public sealed partial class AtlasWorkQueryService(IDbContextFactory<ApplicationD
             ActualStart=d.ActualStartDate,ActualEnd=d.ActualEndDate,Planned=d.ManHours,Actual=d.ActualManHours
         });
 
-    private async Task<List<PhaseRow>> MatchingRowsAsync(ApplicationDbContext db, QueryScope scope,Dictionary<(int,int),WBSProgressTaskDTO>? deadlineProgress=null)
+    private async Task<List<PhaseRow>> MatchingRowsAsync(ApplicationDbContext db, QueryScope scope,HashSet<(int,int)>? overdueTasks=null)
     {
         var ids = scope.Projects.Keys.ToArray();
         var baseQuery = db.TaskDetails.AsNoTracking().Where(d => ids.Contains(d.ProjectPhase.ProjectId));
-        if (deadlineProgress is null && string.IsNullOrWhiteSpace(scope.Filter.ExceptionKind)) baseQuery = PhaseFilters(baseQuery, scope.Filter);
+        if (overdueTasks is null && string.IsNullOrWhiteSpace(scope.Filter.ExceptionKind)) baseQuery = PhaseFilters(baseQuery, scope.Filter);
         var rows = await SelectPhaseRows(db, baseQuery).Take(50_001).ToListAsync();
         if (rows.Count > 50_000) throw new ArgumentException("This analysis exceeds the read limit. Choose fewer projects or a narrower task filter.");
         var fieldIds = scope.Filter.CustomFieldId.HasValue ? new[]{scope.Filter.CustomFieldId.Value} : Array.Empty<int>();
-        var fields = await db.ProjectPhaseCustomFields.AsNoTracking().Where(f => ids.Contains(f.ProjectPhase.ProjectId) && fieldIds.Contains(f.Id))
+        var fields = fieldIds.Length == 0 ? [] : await db.ProjectPhaseCustomFields.AsNoTracking().Where(f => ids.Contains(f.ProjectPhase.ProjectId) && fieldIds.Contains(f.Id))
             .Select(f => new WBSPhaseCustomColumnDto { Id=f.Id,ProjectPhaseId=f.ProjectPhaseId,FieldName=f.FieldName,DataType=f.DataType }).ToListAsync();
         if (fieldIds.Length > 0 && fields.Count == 0) throw new ArgumentException("The custom field is not available in the selected projects.");
         foreach (var field in fields)
@@ -122,19 +122,25 @@ public sealed partial class AtlasWorkQueryService(IDbContextFactory<ApplicationD
             .Select(v => new { v.TaskId,v.CustomFieldId,v.Value }).ToListAsync();
         var valuesByField=values.ToLookup(v=>(v.TaskId,v.CustomFieldId));
         var result = new List<PhaseRow>();
+        var today = Today;
         foreach (var project in rows.GroupBy(r => r.ProjectId))
         {
             // A custom-field reference belongs to one configured project phase.
             // Other projects cannot match it, even when the actor may read them.
             if (fieldIds.Length > 0 && !project.Any(r => fields.Any(f => f.ProjectPhaseId == r.PhaseId))) continue;
-            if(deadlineProgress is not null)
-                foreach(var task in AtlasMetrics.Calculate(project.Select(r=>r.ToEntity()).ToList(),Today).Tasks)deadlineProgress[(project.Key,task.TaskId)]=task;
+            if (overdueTasks is not null)
+                foreach (var task in project.GroupBy(row => row.TaskId))
+                {
+                    var assessment = AssessTask(task, today);
+                    if (assessment.Status is 0 or 1 or 3 && assessment.IsDeadlineOverdue == true)
+                        overdueTasks.Add((project.Key, task.Key));
+                }
             var grid = new WBSGridDataDTO {
                 Phases=project.GroupBy(r=>r.PhaseId).Select(g=>new WBSPhaseDTO{ProjectPhaseId=g.Key,Name=g.First().PhaseName,CustomColumns=fields.Where(f=>f.ProjectPhaseId==g.Key).ToList()}).ToList(),
                 Rows=project.GroupBy(r=>r.TaskId).Select(g=>new WBSGridRowDTO{TaskId=g.Key,TaskName=g.First().TaskName,Phases=g.Select(r=>{
                     var dto=r.ToDto();dto.CustomColumns=fields.Where(f=>f.ProjectPhaseId==r.PhaseId).Select(f=>new WBSPhaseCustomColumnDto{Id=f.Id,ProjectPhaseId=f.ProjectPhaseId,FieldName=f.FieldName,DataType=f.DataType,Value=valuesByField[(r.TaskId,f.Id)].FirstOrDefault()?.Value??""}).ToList();return dto;
                 }).ToList()}).ToList() };
-            var matches = AtlasTaskLink.Match(grid,scope.Filter,Today);
+            var matches = AtlasTaskLink.Match(grid,scope.Filter,today);
             var byTask=project.ToLookup(r=>r.TaskId);
             result.AddRange(matches.Rows.SelectMany(row=>byTask[row.TaskId].Where(r=>matches.MatchingPhases[row.TaskId].Contains(r.PhaseId))));
         }

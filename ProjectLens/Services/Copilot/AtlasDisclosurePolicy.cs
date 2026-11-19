@@ -96,6 +96,12 @@ internal static class AtlasDisclosurePolicy
     internal static string MinimizeToolData(string json)
     {
         var node = JsonNode.Parse(json);
+        CleanToolNode(node);
+        return node?.ToJsonString() ?? "{}";
+    }
+
+    internal static void CleanToolNode(JsonNode? node)
+    {
         void Clean(JsonNode? value)
         {
             if (value is JsonObject obj)
@@ -109,7 +115,7 @@ internal static class AtlasDisclosurePolicy
             }
             else if (value is JsonArray array) foreach (var child in array) Clean(child);
         }
-        Clean(node); return node?.ToJsonString() ?? "{}";
+        Clean(node);
     }
     internal static string? AuditChanges(string? json)
     {
