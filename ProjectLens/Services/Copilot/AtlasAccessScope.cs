@@ -4,7 +4,7 @@ using ProjectLens.Shared.Services;
 
 namespace ProjectLens.Infrastructure.Services.Copilot;
 
-internal sealed record AtlasAccessScope(int ActorId, int? TeamId, bool Administrator)
+internal sealed record AtlasAccessScope(int ActorId, int? TeamId, bool Administrator, string ActorName)
 {
     internal static async Task<AtlasAccessScope> LoadAsync(IDbContextFactory<ApplicationDbContext> factory, ICurrentUserService user) =>
         await LoadAsync(factory, await user.GetUserIdAsync(), await user.GetTeamIdAsync(), await user.IsAuthenticatedAsync());
@@ -13,12 +13,12 @@ internal sealed record AtlasAccessScope(int ActorId, int? TeamId, bool Administr
     {
         if (!authenticated || actor is not > 0) throw Denied();
         await using var db = await factory.CreateDbContextAsync();
-        var administrator = await db.Staffs.AsNoTracking().Where(s => s.Id == actor)
-            .Select(s => (bool?)(s.StaffId == "Admin001" || s.TeamMemberships.Any(m => m.IsCurrent && m.Role.Name == "Administrator"))).SingleOrDefaultAsync();
-        if (!administrator.HasValue) throw Denied();
-        if (!administrator.Value && (team is not > 0 || !await db.TeamMembers.AsNoTracking().AnyAsync(m => m.StaffId == actor && m.TeamId == team && m.IsCurrent)))
+        var account = await db.Staffs.AsNoTracking().Where(s => s.Id == actor)
+            .Select(s => new { s.Name, Administrator = s.StaffId == "Admin001" || s.TeamMemberships.Any(m => m.IsCurrent && m.Role.Name == "Administrator") }).SingleOrDefaultAsync();
+        if (account is null) throw Denied();
+        if (!account.Administrator && (team is not > 0 || !await db.TeamMembers.AsNoTracking().AnyAsync(m => m.StaffId == actor && m.TeamId == team && m.IsCurrent)))
             throw Denied();
-        return new(actor.Value, team, administrator.Value);
+        return new(actor.Value, team, account.Administrator, account.Name);
     }
 
     internal async Task EnsureProjectAsync(IDbContextFactory<ApplicationDbContext> factory, int projectId)

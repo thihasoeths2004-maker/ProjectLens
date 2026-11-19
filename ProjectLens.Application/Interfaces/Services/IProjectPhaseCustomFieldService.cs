@@ -14,6 +14,7 @@ namespace ProjectLens.Application.Interfaces.Services
         Task CreateAsync(ProjectPhaseCustomFieldSaveDto dto);
 
         Task UpdateAsync(ProjectPhaseCustomFieldSaveDto dto);
+        Task UpdateOrderAsync(int projectPhaseId, IReadOnlyList<int> orderedIds);
 
         Task DeleteAsync(int id);
         Task<CustomFieldDeletionInfoDto> GetDeletionInfoAsync(int id, int skip = 0);

@@ -12,6 +12,10 @@
 <NavigationLock ConfirmExternalNavigation="@HasPendingGridOperation" OnBeforeInternalNavigation="@OnBeforeInternalNavigation" />
 <div class="task-details-page wbs-frosted">
 <CascadingValue Value="@calendarHighlights" IsFixed="true">
+@if (!isPageLoading && taskReadError is not null)
+{
+    <UiFailureNotice Title="Task data unavailable" Message="@taskReadError" Busy="retryingTaskRead" OnRetry="RetryTaskReadAsync" />
+}
 @if (isPageLoading)
 {
     <WBSLoadingPage ShowSettings="@showSettingsDrawer" />
@@ -41,7 +45,7 @@
 }
 @if (HasAtlasFilter)
 {
-    <div class="wbs-atlas-filter" role="status"><span>@(atlasFilterError ?? $"Atlas filters applied · {count:N0} matching tasks. Additional grid filters can narrow these results.")</span><button type="button" class="pl-glass-button" @onclick="ClearAtlasFilter">Clear Atlas filters</button></div>
+    <div class="wbs-atlas-filter" role="status"><span>@(atlasFilterError ?? $"Atlas filters applied{(atlasFilterLabels.Count == 0 ? "" : " · " + string.Join(" · ", atlasFilterLabels))} · {count:N0} matching tasks in the selected phases. Additional grid filters can narrow these results.")</span><button type="button" class="wbs-atlas-clear" @onclick="ClearAtlasFilter"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="m9 9 6 6m0-6-6 6"/></svg><span>Clear Atlas filters</span></button></div>
 }
 <div class="wbs-toolbar-shell">
 <div class="wbs-header">
@@ -466,14 +470,18 @@
 
 
                                 <EditTemplate Context="row">
-                                    @if (editDraft != null)
+                                    @if (editDraft != null && IsAtlasPhaseVisible(row, index))
                                     {
                                         <WBSCellEditor Phase="@editDraft.Phases[index]" Column="@column" StaffOptions="@staffOptions" PhaseName="@allWBSPhases[index].Name" Disabled="@isSavingRow" DatesOrStatusChanged="OnPhaseDatesOrStatusChanged" />
                                     }
                                 </EditTemplate>
                                 <Template Context="row">
                                     @{ var phase = row.Phases[index]; }
-                                    @if (IsPendingPhaseRemoval(row, index))
+                                    @if (!IsAtlasPhaseVisible(row, index))
+                                    {
+                                        <span aria-label="Phase does not match the Atlas filters">&mdash;</span>
+                                    }
+                                    else if (IsPendingPhaseRemoval(row, index))
                                     {
                                         @if (column.Property == nameof(WBSTaskDetailDTO.TaskName))
                                         {
@@ -622,7 +630,7 @@
 </CascadingValue>
 </div>
 @code {
-    private readonly WBSCalendarHighlights calendarHighlights = new();
+    private readonly ProjectLens.Components.Shared.CalendarDateCache calendarHighlights = new();
     DataGridEditMode editMode = DataGridEditMode.Single;
     bool showPhotoColumn = false;
 }

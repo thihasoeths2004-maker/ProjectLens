@@ -31,7 +31,7 @@ public partial class ProjectCalendar
     private Dictionary<DateOnly, List<ProjectCalendarMarker>> events = [];
     private int MonthMarkers => events.Where(p => p.Key.Year == month.Year && p.Key.Month == month.Month).Sum(p => p.Value.Count);
     private bool ShowAllTasks => canAllTasks && !personalOnly;
-    private string PersonalCaption => ShowAllTasks ? "Everyone’s tasks in this project, alongside holidays and days off." :
+    private string PersonalCaption => ShowAllTasks ? "Everyone’s tasks in this project, alongside events and days off." :
         userName == "Your" ? "Your assignments, reviews and days off." : $"{userName}’s assignments, reviews and days off.";
     protected override async Task OnInitializedAsync()
     {
@@ -87,7 +87,7 @@ public partial class ProjectCalendar
     private List<WorkingCalendarDto> Holidays(DateOnly day) => holidays.GetValueOrDefault(day) ?? [];
     private static bool Weekend(DateOnly day) => day.DayOfWeek is DayOfWeek.Saturday or DayOfWeek.Sunday;
     private string DayDescription(DateOnly day) => $"{day:dddd, d MMMM yyyy}. " + (Weekend(day) ? "Regular day off. " : "") +
-        string.Join(" ", Holidays(day).Select(h => $"{h.Name}. {h.Description}")) + $" {Events(day).Count} task date markers. Select for details.";
+        string.Join(" ", Holidays(day).Select(h => $"{CalendarEntryDisplay.Label(h.IsNonWorkingDay)}: {h.Name}. {(h.IsNonWorkingDay ? "Day off." : "Regular working-day rules.")} {h.Description}")) + $" {Events(day).Count} task date markers. Select for details.";
     private string EventLabel(ProjectCalendarMarker marker) => actual ? marker.IsStart ? "Actual start" : "Actual finish" : marker.IsStart ? "Planned start" : "Planned end / due";
     private static string Role(ProjectCalendarTaskDto task) => task.AssignedToMe && task.ReviewByMe ? "Assigned to you · Your review" : task.AssignedToMe ? "Assigned to you" : task.ReviewByMe ? "Your review" : "Project task";
     private static string Assignee(ProjectCalendarTaskDto task) => string.IsNullOrWhiteSpace(task.Assignee) ? "Unassigned" : task.Assignee;

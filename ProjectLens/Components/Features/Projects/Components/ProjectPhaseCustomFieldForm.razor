@@ -1,11 +1,14 @@
 ﻿@using ProjectLens.Shared.DTOs
 @inject Radzen.DialogService DialogService
+@inject ILogger<ProjectPhaseCustomFieldForm> Logger
 
 <RadzenTemplateForm TItem="ProjectPhaseCustomFieldSaveDto"
                     Data="@Model"
                     Submit="@Save">
 
+    <fieldset disabled="@saving" style="border:0;padding:0;margin:0;min-width:0">
     <div class="custom-field-form">
+        @if (saveError is not null) { <div class="pl-smoky-glass pl-glass-message holiday-alert danger" role="alert">@saveError</div> }
 
         <!-- ==========================================
              FIELD NAME
@@ -147,11 +150,13 @@
         <div class="form-actions">
 
             <RadzenButton Text="Cancel"
+                          Disabled="@saving"
                           ButtonStyle="ButtonStyle.Light"
                           ButtonType="ButtonType.Button"
                           Click="@Cancel" />
 
             <RadzenButton Text="Save"
+                          IsBusy="@saving" BusyText="Saving…"
                           class="pl-glass-button pl-glass-button--primary"
                           Icon="save"
                           ButtonStyle="ButtonStyle.Primary"
@@ -161,10 +166,14 @@
 
     </div>
 
+</fieldset>
 </RadzenTemplateForm>
 
 
 @code {
+    [Parameter] public Func<ProjectPhaseCustomFieldSaveDto, Task>? OnSave { get; set; }
+    private bool saving;
+    private string? saveError;
 
     [Parameter]
     public ProjectPhaseCustomFieldSaveDto Model { get; set; }
@@ -256,9 +265,14 @@
     /*
      * Save the form.
      */
-    private void Save(ProjectPhaseCustomFieldSaveDto model)
+    private async Task Save(ProjectPhaseCustomFieldSaveDto model)
     {
-        DialogService.Close(model);
+        if (saving) return;
+        saving = true; saveError = null;
+        try { if (OnSave is not null) await OnSave(model); DialogService.Close(model); }
+        catch (ArgumentException ex) { saveError = ex.Message; }
+        catch (Exception ex) { Logger.LogError(ex, "Custom field save failed"); saveError = UiFailure.Save(ex, "custom field"); }
+        finally { saving = false; }
     }
 
 

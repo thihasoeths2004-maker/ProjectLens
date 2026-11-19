@@ -1,0 +1,13 @@
+<section class="pl-smoky-glass pl-glass-message ui-failure" role="alert">
+    <span class="ui-failure-icon" aria-hidden="true">!</span>
+    <div class="ui-failure-copy"><h2>@Title</h2><p>@Message</p></div>
+    @if (OnRetry.HasDelegate) { <button type="button" class="ui-failure-retry" disabled="@Busy" @onclick="OnRetry">@(Busy ? "Loading…" : RetryLabel)</button> }
+</section>
+
+@code {
+    [Parameter] public string Title { get; set; } = "Something went wrong";
+    [Parameter] public string Message { get; set; } = "Please try loading this page again.";
+    [Parameter] public string RetryLabel { get; set; } = "Try again";
+    [Parameter] public bool Busy { get; set; }
+    [Parameter] public EventCallback OnRetry { get; set; }
+}

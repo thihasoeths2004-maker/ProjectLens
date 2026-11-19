@@ -1,7 +1,7 @@
 @inject IHolidayConfigurationService Service
 @inject ILogger<HolidayEditor> Logger
 
-<HolidayDialog Title="@(Original == null ? "Add holiday" : "Edit holiday")" CssClass="holiday-editor-dialog pl-glass-dialog--frosted" Busy="busy" OnClose="OnClose">
+<HolidayDialog Title="@($"{(Original == null ? "Add" : "Edit")} {CalendarEntryDisplay.Label(model.IsNonWorkingDay).ToLowerInvariant()}")" CssClass="holiday-editor-dialog pl-glass-dialog--frosted" Busy="busy" OnClose="OnClose">
     <p class="holiday-help">Configure one calendar date. Only dates marked as non-working are excluded from weekday calculations.</p>
     @if (error != null) { <div class="pl-smoky-glass pl-glass-message holiday-alert danger" role="alert">@error</div> }
     <EditForm Model="model" OnValidSubmit="Save">
@@ -12,14 +12,18 @@
                               AllowClear="true" AllowInput="false" Disabled="@busy" class="holiday-date-picker"
                               InputAttributes="@(new Dictionary<string, object> { ["id"] = "holiday-date", ["aria-label"] = "Date", ["autofocus"] = true })" />
             <ValidationMessage For="@(() => model.Date)" />
-            <label for="holiday-name">Holiday name <span aria-hidden="true">*</span></label>
-            <InputText id="holiday-name" @bind-Value="model.Name" class="holiday-input" maxlength="200" placeholder="e.g. New Year Holiday" />
+            <label for="holiday-name">Name <span aria-hidden="true">*</span></label>
+            <InputText id="holiday-name" @bind-Value="model.Name" class="holiday-input" maxlength="200" placeholder="@(model.IsNonWorkingDay ? "e.g. New Year Holiday" : "e.g. Team celebration")" />
             <ValidationMessage For="@(() => model.Name)" />
             <div class="holiday-switch-row">
-                <label for="holiday-nonworking"><strong>Non-working day</strong><small>Exclude this date from working-day calculations</small></label>
+                <label for="holiday-nonworking"><strong>Non-working day</strong><small>Turn on for a holiday; turn off for an event.</small></label>
                 <RadzenSwitch @bind-Value="model.IsNonWorkingDay" Disabled="@busy" class="holiday-working-switch"
                               InputAttributes="@(new Dictionary<string, object> { ["id"] = "holiday-nonworking", ["aria-label"] = "Non-working day" })" />
             </div>
+            <p class="holiday-entry-kind" role="status" aria-live="polite">
+                <span class="calendar-event-badge @CalendarEntryDisplay.CssClass(model.IsNonWorkingDay)">@CalendarEntryDisplay.Label(model.IsNonWorkingDay)</span>
+                <span class="holiday-help">@(model.IsNonWorkingDay ? "This holiday is excluded from working-day calculations." : "This event keeps the regular working schedule.")</span>
+            </p>
             @if (model.Date?.DayOfWeek is DayOfWeek.Saturday or DayOfWeek.Sunday)
             { <p class="holiday-note">This date falls on a weekend. Weekends remain non-working even when this setting is off.</p> }
             <label for="holiday-description">Description <span class="holiday-help">(optional)</span></label>
@@ -29,7 +33,7 @@
         </fieldset>
         <div class="holiday-dialog-actions">
             <button type="button" class="holiday-button" disabled="@busy" @onclick="OnClose">Cancel</button>
-            <button type="submit" class="holiday-button primary" disabled="@busy"><RadzenIcon Icon="@(busy ? "hourglass_top" : "check")" />@(busy ? "Saving…" : "Save holiday")</button>
+            <button type="submit" class="holiday-button primary" disabled="@busy"><RadzenIcon Icon="@(busy ? "hourglass_top" : "check")" />@(busy ? "Saving…" : $"Save {CalendarEntryDisplay.Label(model.IsNonWorkingDay).ToLowerInvariant()}")</button>
         </div>
     </EditForm>
 </HolidayDialog>

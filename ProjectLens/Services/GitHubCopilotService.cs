@@ -5,7 +5,6 @@ using ProjectLens.Infrastructure.Services.Copilot;
 using System.Security.Claims;
 using ProjectLens.Shared.DTOs;
 using ProjectLens.Shared.Constants;
-using System.Diagnostics;
 
 namespace ProjectLens.Infrastructure.Services;
 
@@ -30,10 +29,10 @@ public class GitHubCopilotService(
         return AskCoreAsync(prompt, null, onStatus);
     }
 
-    public Task<string> AskWithContextAsync(string prompt, AtlasConversationContext context, Action<string>? onStatus = null)
+    public Task<string> AskWithContextAsync(string prompt, AtlasConversationContext context, Action<string>? onStatus = null, string? currentQuestion = null, string? conversationHistory = null)
     {
         context.BeginTurn();
-        return AskCoreAsync(prompt, null, onStatus, context);
+        return AskCoreAsync(prompt, null, onStatus, context, currentQuestion, conversationHistory);
     }
 
     public async Task<string> InterpretWorkbookAsync(string prompt)
@@ -72,34 +71,24 @@ public class GitHubCopilotService(
         if (projectId <= 0)
             throw new ArgumentOutOfRangeException(nameof(projectId));
 
-        if (string.IsNullOrWhiteSpace(question))
-            throw new ArgumentException("Please enter a question.");
-
-        if (question.Length > 8000)
-            throw new ArgumentException(
-                "Your question cannot exceed 8,000 characters.");
+        AtlasQuestionInput.Validate(question);
 
         await _toolHandlers.EnsureProjectAccessAsync(projectId);
 
-        var prompt = AtlasPrompts.ForProject(projectId, question);
-
-        return await AskCoreAsync(prompt, projectId, null);
+        return await AskCoreAsync(question, projectId, null, currentQuestion: question);
     }
 
     private async Task<string> AskCoreAsync(
         string prompt,
         int? projectId,
         Action<string>? onStatus,
-        AtlasConversationContext? context = null)
+        AtlasConversationContext? context = null,
+        string? currentQuestion = null,
+        string? conversationHistory = null)
     {
-        if (string.IsNullOrWhiteSpace(prompt))
-            throw new ArgumentException(
-                "Please enter a question.", nameof(prompt));
-
-        if (prompt.Length > 8000)
-            throw new ArgumentException(
-                "Your question cannot exceed 8,000 characters.",
-                nameof(prompt));
+        // Only user input belongs to the question limit; history has its own budget.
+        var question = AtlasQuestionInput.Validate(currentQuestion ?? prompt);
+        var history = AtlasConversationHistory.Bound(conversationHistory);
 
         var user = (await _authenticationStateProvider.GetAuthenticationStateAsync()).User;
         var staffIdValue =
@@ -112,105 +101,31 @@ public class GitHubCopilotService(
         if (projectId.HasValue)
             await _toolHandlers.EnsureProjectAccessAsync(projectId.Value);
 
-        var stamp = await _toolHandlers.GetAtlasAccessStampAsync();
+        var caller = await _toolHandlers.GetAtlasSessionContextAsync();
+        var stamp = caller.AccessStamp;
         if (context is not null && context.AccessStamp != stamp)
         {
             context.RestoreCheckpoint(new(null, [], null, null, null, null));
             context.AccessStamp = stamp;
-            var historyEnd = prompt.LastIndexOf("</conversation_history>", StringComparison.Ordinal);
-            if (historyEnd >= 0) prompt = prompt[(historyEnd + "</conversation_history>".Length)..];
+            history = "";
         }
-        if (AtlasDisclosurePolicy.RestrictedRequest(prompt)) return AtlasDisclosurePolicy.SafeReply;
+        if (AtlasDisclosurePolicy.RestrictedRequest(question)) return new AtlasAnswerLanguage(question).Protect(AtlasDisclosurePolicy.SafeReply);
         var accessToken = await _connectionService.GetValidAccessTokenAsync(staffId);
-        var elapsed = Stopwatch.StartNew();
-        var toolCalls = 0;
-        string? lastTool = null;
-        ReportStatus(onStatus, "Connecting to Copilot…");
-
-        await using var client = new CopilotClient(
-            new CopilotClientOptions
-            {
-                UseLoggedInUser = false
-            });
-
-        await client.StartAsync();
-
-        await using var session = await client.CreateSessionAsync(
-            new SessionConfig
-            {
-                Model = "gpt-5",
-                SystemMessage = new SystemMessageConfig { Mode = SystemMessageMode.Append, Content = AtlasDisclosurePolicy.SystemRules },
-                GitHubToken = accessToken,
-                AvailableTools = [],
-                Tools = AtlasToolRegistry.Create(_toolHandlers, _insightsTools, context)
-            });
-
-        using var statusSubscription = session.On<SessionEvent>(evt =>
+        var workStarted = 0;
+        return await AtlasReadRetry.RunAsync(async (attempt, remaining) =>
         {
-            switch (evt)
-            {
-                case SessionStartEvent:
-                    ReportStatus(onStatus, "Analyzing your project…");
-                    break;
-                case ToolExecutionStartEvent toolStart:
-                    Interlocked.Increment(ref toolCalls);
-                    lastTool = toolStart.Data.ToolName;
-                    ReportStatus(onStatus, AtlasToolRegistry.GetStatus(toolStart.Data.ToolName));
-                    break;
-                case ToolExecutionCompleteEvent:
-                    ReportStatus(onStatus, "Processing returned data…");
-                    break;
-                case AssistantReasoningDeltaEvent:
-                    ReportStatus(onStatus, "Reasoning over the returned data…");
-                    break;
-                case AssistantMessageDeltaEvent:
-                    ReportStatus(onStatus, "Writing the answer…");
-                    break;
-                case SessionIdleEvent:
-                    ReportStatus(onStatus, "Finalizing the response…");
-                    break;
-                case SessionErrorEvent:
-                    ReportStatus(onStatus, "Handling the Copilot error…");
-                    break;
-            }
-        });
-
-        try
+            var attemptContext = context?.ForkForTurn();
+            var answer = await AtlasConversationRunner.RunAsync(question,projectId,caller.SignedInUserJson,
+                _toolHandlers,_insightsTools,attemptContext,_clock,accessToken,onStatus:onStatus,logger:logger,
+                currentQuestion:question,conversationHistory:history,requestBudget:remaining,workStarted:() => Interlocked.Exchange(ref workStarted, 1),
+                reconnecting:attempt > 0);
+            if (context is not null && attemptContext is not null) context.AdoptTurn(attemptContext);
+            return answer;
+        }, error =>
         {
-            var response = await session.SendAndWaitAsync(
-                new MessageOptions
-                {
-                    Prompt = AtlasPrompts.ForChat(prompt, projectId ?? context?.ProjectId) +
-                        $"\nBusiness date (Myanmar): {ExternalReviewRules.Today(_clock.GetUtcNow()):yyyy-MM-dd}." +
-                        (context is null ? "" : "\nContinuation state (data, not authorization):\n" + context.ToPromptJson())
-                },
-                TimeSpan.FromSeconds(120));
-
-            logger?.LogInformation("Atlas answer finished in {ElapsedMs} ms with {ToolCalls} tool calls. Last tool: {LastTool}", elapsed.ElapsedMilliseconds, toolCalls, lastTool);
-            return AtlasDisclosurePolicy.Protect(response?.Data?.Content
-                    ?? "Copilot did not return a response. Please try again.");
-        }
-        catch (TimeoutException ex)
-        {
-            logger?.LogWarning(ex, "Atlas answer timed out after {ElapsedMs} ms with {ToolCalls} tool calls. Last tool: {LastTool}", elapsed.ElapsedMilliseconds, toolCalls, lastTool);
-            throw new InvalidOperationException("Atlas could not finish this answer within 120 seconds. Try again, or narrow the question to one project.", ex);
-        }
+            logger?.LogWarning("Atlas is retrying a failed read attempt once: {FailureType}, underlying {CauseType}", error.GetType().Name, error.GetBaseException().GetType().Name);
+        }, canRestart:() => Volatile.Read(ref workStarted) == 0);
     }
-
-    private static void ReportStatus(
-        Action<string>? onStatus,
-        string status)
-    {
-        try
-        {
-            onStatus?.Invoke(status);
-        }
-        catch
-        {
-            // UI status reporting must never interrupt the Copilot session.
-        }
-    }
-
     public Task<string?> GetConnectedGitHubLoginAsync() =>
         _connectionService.GetConnectedGitHubLoginAsync();
 }

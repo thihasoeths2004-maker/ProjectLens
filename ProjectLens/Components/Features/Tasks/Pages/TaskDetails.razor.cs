@@ -105,7 +105,9 @@ namespace ProjectLens.Components.Features.Tasks.Pages
             {
                 allWBSPhases.Clear();
                 progressNeedsRefresh = true;
-                NotifyTaskMessage(NotificationSeverity.Error, "Error loading WBS phases!", ex.Message, 4000);
+                SetTaskReadFailure(ex, "Task setup", metadata: true);
+                ExportLogger?.LogError(ex, "WBS phase loading failed for {ProjectId}", projectId);
+                NotifyTaskMessage(NotificationSeverity.Error, "Phases unavailable", ProjectLens.Services.UiFailure.Read(ex, "Task phases"), 5000);
             }
             finally
             {
@@ -271,11 +273,11 @@ namespace ProjectLens.Components.Features.Tasks.Pages
                 hasTaskCustomValuesWhenGridEmpty = gridData.HasTaskCustomValuesWhenGridEmpty;
                 var availablePhaseIds = allWBSPhases.Select(p => p.PhaseId).ToHashSet();
                 PhaseSetting(selectedPhases.Where(availablePhaseIds.Contains).ToArray());
-                BuildPhaseColumns();
 
                 // Work with an IQueryable for the grid operations (filter, sort, paging)
                 IQueryable<WBSGridRowDTO> query = (await ApplyAtlasFilterAsync(gridData)).AsQueryable();
                 if (gridProjectId != projectId) return;
+                BuildPhaseColumns();
 
                 // Apply filtering and sorting safely even if args is null
                 query = ApplyFiltering(query, args?.Filters, FilterCaseSensitivity.CaseInsensitive);
@@ -291,6 +293,7 @@ namespace ProjectLens.Components.Features.Tasks.Pages
                 filteredExportRows = matchingRows;
                 filteredExportProjectId = gridProjectId;
                 CaptureProgress(gridData, gridProjectId, progressDate);
+                if (!reloadTaskMetadata) taskReadError = null;
             }
             catch (UnauthorizedAccessException)
             {
@@ -299,11 +302,15 @@ namespace ProjectLens.Components.Features.Tasks.Pages
             catch (Exception ex)
             {
                 progressNeedsRefresh = true;
+                SetTaskReadFailure(ex, "Tasks");
                 if (isReloadingAfterRemoval)
                     NotifyTaskMessage(NotificationSeverity.Warning, "Deletion complete; refresh failed",
                         "Refresh the grid to load the latest project data.", 5000);
                 else
-                    NotifyTaskMessage(NotificationSeverity.Error, "Error loading WBS data!", ex.Message, 4000);
+                {
+                    ExportLogger?.LogError(ex, "WBS data loading failed for {ProjectId}", projectId);
+                    NotifyTaskMessage(NotificationSeverity.Error, "Tasks unavailable", ProjectLens.Services.UiFailure.Read(ex, "Tasks"), 5000);
+                }
             }
             finally
             {
@@ -362,7 +369,9 @@ namespace ProjectLens.Components.Features.Tasks.Pages
             {
                 allWBSTasks = [];
                 progressNeedsRefresh = true;
-                NotifyTaskMessage(NotificationSeverity.Error, "Error loading WBS phases!", ex.Message, 4000);
+                SetTaskReadFailure(ex, "Task phases", metadata: true);
+                ExportLogger?.LogError(ex, "WBS phase loading failed for {ProjectId}", projectId);
+                NotifyTaskMessage(NotificationSeverity.Error, "Phases unavailable", ProjectLens.Services.UiFailure.Read(ex, "Task phases"), 5000);
                 return;
             }
             finally
@@ -383,8 +392,10 @@ namespace ProjectLens.Components.Features.Tasks.Pages
         protected async Task OnSelectedPhasesChanged(IEnumerable<int> newSelected)
         {
             if (isPageLoading || isLoading) return;
+            if (taskReadError is not null || reloadTaskMetadata) { await RetryTaskReadAsync(); return; }
             if (BlockPendingEdit()) return;
             PhaseSetting(newSelected);
+            if (HasAtlasFilter && wbsGrid is not null) await wbsGrid.FirstPage(true);
 
             await InvokeAsync(StateHasChanged);
         }
@@ -445,7 +456,8 @@ namespace ProjectLens.Components.Features.Tasks.Pages
                 catch (Exception ex)
                 {
                     // If connection is lost this can throw; surface a friendly notification and skip
-                    NotifyTaskMessage(NotificationSeverity.Warning, "Refresh failed", ex.Message, 3000);
+                    ExportLogger?.LogWarning(ex, "Task refresh failed for {ProjectId}", projectId);
+                    NotifyTaskMessage(NotificationSeverity.Warning, "Refresh failed", ProjectLens.Services.UiFailure.Read(ex, "Tasks"), 5000);
                 }
             }
         }
@@ -476,7 +488,7 @@ namespace ProjectLens.Components.Features.Tasks.Pages
                 catch (Exception ex)
                 {
                     // Defensive: notify and ignore connection-related JS failures
-                    NotifyTaskMessage(NotificationSeverity.Warning, "Client registration failed", ex.Message, 3000);
+                    ExportLogger?.LogDebug(ex, "Optional task keyboard controls could not initialize");
                 }
             }
         }

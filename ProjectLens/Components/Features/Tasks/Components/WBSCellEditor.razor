@@ -1,4 +1,5 @@
-﻿@using System.Globalization
+@using ProjectLens.Components.Shared
+@using System.Globalization
 @inject TooltipService TooltipService
 
 <div class="wbs-cell-editor" id="@FocusTargetId(Phase.ProjectPhaseId!.Value, Column.Property)">
@@ -18,7 +19,7 @@
                             Placeholder="Select a value" Disabled="@Disabled" Style="width:100%" />
             break;
         case CustomFieldTypes.Date:
-            <WBSDatePicker Name="@EditorName" id="@EditorName" aria-label="@Label" Value="@CustomDate"
+            <WorkDatePicker Name="@EditorName" id="@EditorName" aria-label="@Label" Value="@CustomDate"
                               ValueChanged="@(v => SetCustom(v?.ToString(CustomFieldTypes.HasLegacyTime(field.DataType) ? "O" : "yyyy-MM-dd", CultureInfo.InvariantCulture)))"
                               AllowClear="true" ShowTime="@CustomFieldTypes.HasLegacyTime(field.DataType)"
                               DateFormat="@(CustomFieldTypes.HasLegacyTime(field.DataType) ? "yyyy-MM-dd HH:mm" : "yyyy-MM-dd")"
@@ -51,16 +52,16 @@ else
             <RadzenDropDown TValue="byte?" Name="@EditorName" id="@EditorName" aria-label="@Label" Data="@Statuses" TextProperty="Name" ValueProperty="Id" @bind-Value="Phase.TaskStatus" @bind-Value:after="OnStatusChanged" Disabled="@Disabled" Style="width:100%" />
             break;
         case nameof(WBSTaskDetailDTO.PlanStartDate):
-            <WBSDatePicker Name="@EditorName" id="@EditorName" aria-label="@Label" @bind-Value="Phase.PlanStartDate" DateFormat="yyyy-MM-dd" Disabled="@Disabled" Style="width:100%" />
+            <WorkDatePicker Name="@EditorName" id="@EditorName" aria-label="@Label" @bind-Value="Phase.PlanStartDate" DateFormat="yyyy-MM-dd" Disabled="@Disabled" Style="width:100%" />
             break;
         case nameof(WBSTaskDetailDTO.PlanEndDate):
-            <WBSDatePicker Name="@EditorName" id="@EditorName" aria-label="@Label" @bind-Value="Phase.PlanEndDate" DateFormat="yyyy-MM-dd" Disabled="@Disabled" Style="width:100%" />
+            <WorkDatePicker Name="@EditorName" id="@EditorName" aria-label="@Label" @bind-Value="Phase.PlanEndDate" DateFormat="yyyy-MM-dd" Disabled="@Disabled" Style="width:100%" />
             break;
         case nameof(WBSTaskDetailDTO.ActualStartDate):
-            <WBSDatePicker Name="@EditorName" id="@EditorName" aria-label="@Label" @bind-Value="Phase.ActualStartDate" @bind-Value:after="OnActualDateChanged" AllowClear="true" DateFormat="yyyy-MM-dd" Disabled="@Disabled" Style="width:100%" />
+            <WorkDatePicker Name="@EditorName" id="@EditorName" aria-label="@Label" @bind-Value="Phase.ActualStartDate" @bind-Value:after="OnActualDateChanged" AllowClear="true" DateFormat="yyyy-MM-dd" Disabled="@Disabled" Style="width:100%" />
             break;
         case nameof(WBSTaskDetailDTO.ActualEndDate):
-            <WBSDatePicker Name="@EditorName" id="@EditorName" aria-label="@Label" @bind-Value="Phase.ActualEndDate" @bind-Value:after="OnActualDateChanged" AllowClear="true" DateFormat="yyyy-MM-dd" Disabled="@Disabled" Style="width:100%" />
+            <WorkDatePicker Name="@EditorName" id="@EditorName" aria-label="@Label" @bind-Value="Phase.ActualEndDate" @bind-Value:after="OnActualDateChanged" AllowClear="true" DateFormat="yyyy-MM-dd" Disabled="@Disabled" Style="width:100%" />
             break;
         case nameof(WBSTaskDetailDTO.PlanManHour):
         case nameof(WBSTaskDetailDTO.ActualManHour):

@@ -1,0 +1,8 @@
+@page "/Error"
+@layout ProjectLens.Components.Layout.LoginLayout
+<PageTitle>Page unavailable · ProjectLens</PageTitle>
+<div style="width:min(620px,100%);margin:auto;padding:20px">
+    <UiFailureNotice Title="This page could not be loaded" Message="The request could not be completed. Please try again shortly. Check saved values before repeating a save." RetryLabel="Back to dashboard" OnRetry="Home" />
+</div>
+@inject NavigationManager Navigation
+@code { private void Home() => Navigation.NavigateTo("/", forceLoad: true); }

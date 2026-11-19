@@ -1,4 +1,4 @@
-﻿@page "/projects/{ProjectId:int}/tasks/create"
+@page "/projects/{ProjectId:int}/tasks/create"
 
 @using ProjectLens.Application.Interfaces.Services
 @attribute [Authorize]
@@ -6,6 +6,7 @@
 @using System.Globalization
 @using ProjectLens.Application.Services
 @using ProjectLens.Components.Features.Projects.Components
+@using ProjectLens.Components.Shared
 
 @inject IProjectService ProjectService
 @inject IProjectPhaseService PhaseService
@@ -25,6 +26,10 @@
 <PageTitle>Create Task</PageTitle>
 <link rel="stylesheet" href="@Assets["css/holiday-liquid-glass.css"]" />
 
+@if (!canCreateTask && LoadError is not null)
+{
+    <UiFailureNotice Title="Task creation unavailable" Message="@LoadError" RetryLabel="Reload task form" OnRetry="() => Navigation.NavigateTo(Navigation.Uri, forceLoad: true)" />
+}
 @if (canCreateTask)
 {
     <div class="tc-shell">
@@ -171,25 +176,25 @@
                                                         <div class="tc-grid tc-grid--schedule">
                                                             <div class="tc-field">
                                                                 <label for="@($"plan-start-{phase.ProjectPhaseId}")">Start <span>*</span></label>
-                                                                <RadzenDatePicker TValue="DateTime?"
+                                                                <WorkDatePicker CalendarCache="dateCalendar"
                                                                                   Value="@phase.PlanStartDate"
                                                                                   InputAttributes="@(new Dictionary<string, object> { ["id"] = $"plan-start-{phase.ProjectPhaseId}", ["aria-label"] = $"Plan start for {phase.PhaseName}" })"
                                                                                   Change="@(value => PlanStartChanged(phase, value))"
                                                                                   DateFormat="dd MMM yyyy"
                                                                                   Placeholder="Select start date"
                                                                                   Style="width:100%"
-                                                                                  DateRender="@DateRender" />
+                                                                                   />
                                                             </div>
                                                             <div class="tc-field">
                                                                 <label for="@($"plan-end-{phase.ProjectPhaseId}")">End <span>*</span></label>
-                                                                <RadzenDatePicker TValue="DateTime?"
+                                                                <WorkDatePicker CalendarCache="dateCalendar"
                                                                                   Value="@phase.PlanEndDate"
                                                                                   InputAttributes="@(new Dictionary<string, object> { ["id"] = $"plan-end-{phase.ProjectPhaseId}", ["aria-label"] = $"Plan end for {phase.PhaseName}" })"
                                                                                   Change="@(value => PlanEndChanged(phase, value))"
                                                                                   DateFormat="dd MMM yyyy"
                                                                                   Placeholder="Select end date"
                                                                                   Style="width:100%"
-                                                                                  DateRender="@DateRender" />
+                                                                                   />
                                                             </div>
                                                             <div class="tc-field">
                                                                 <label for="@($"plan-hours-{phase.ProjectPhaseId}")">Hours @if (phase.TaskStatus == WBSDefaults.TASK_STATUS_COMPLETED) { <span>*</span> }</label>
@@ -219,25 +224,25 @@
                                                         <div class="tc-grid tc-grid--schedule">
                                                             <div class="tc-field">
                                                                 <label for="@($"actual-start-{phase.ProjectPhaseId}")">Start @if (RequiresActualStart(phase)) { <span>*</span> }</label>
-                                                                <RadzenDatePicker TValue="DateTime?"
+                                                                <WorkDatePicker CalendarCache="dateCalendar"
                                                                                   Value="@phase.ActualStartDate"
                                                                                   InputAttributes="@(new Dictionary<string, object> { ["id"] = $"actual-start-{phase.ProjectPhaseId}", ["aria-label"] = $"Actual start for {phase.PhaseName}" })"
                                                                                   Change="@(value => ActualStartChanged(phase, value))"
                                                                                   DateFormat="dd MMM yyyy"
                                                                                   Placeholder="Not started"
                                                                                   Style="width:100%"
-                                                                                  DateRender="@DateRender" />
+                                                                                   />
                                                             </div>
                                                             <div class="tc-field">
                                                                 <label for="@($"actual-end-{phase.ProjectPhaseId}")">End @if (phase.TaskStatus == WBSDefaults.TASK_STATUS_COMPLETED) { <span>*</span> }</label>
-                                                                <RadzenDatePicker TValue="DateTime?"
+                                                                <WorkDatePicker CalendarCache="dateCalendar"
                                                                                   Value="@phase.ActualEndDate"
                                                                                   InputAttributes="@(new Dictionary<string, object> { ["id"] = $"actual-end-{phase.ProjectPhaseId}", ["aria-label"] = $"Actual end for {phase.PhaseName}" })"
                                                                                   Change="@(value => ActualEndChanged(phase, value))"
                                                                                   DateFormat="dd MMM yyyy"
                                                                                   Placeholder="Not completed"
                                                                                   Style="width:100%"
-                                                                                  DateRender="@DateRender" />
+                                                                                   />
                                                             </div>
                                                             <div class="tc-field">
                                                                 <label for="@($"actual-hours-{phase.ProjectPhaseId}")">Hours @if (phase.TaskStatus == WBSDefaults.TASK_STATUS_COMPLETED) { <span>*</span> }</label>
@@ -307,7 +312,7 @@
                                                                     }
                                                                     else if (CustomFieldTypes.Normalize(field.DataType) == CustomFieldTypes.Date)
                                                                     {
-                                                                        <RadzenDatePicker TValue="DateTime?" @bind-Value="customValue.DateValue" @bind-Value:after="() => TouchCustomField(phase, field)" InputAttributes="@attributes"
+                                                                        <WorkDatePicker CalendarCache="dateCalendar" @bind-Value="customValue.DateValue" @bind-Value:after="() => TouchCustomField(phase, field)" InputAttributes="@attributes"
                                                                                           Placeholder="@GetCustomPlaceholder(field)" AllowClear="true" DateFormat="dd MMM yyyy" Style="width:100%" />
                                                                     }
                                                                     else if (CustomFieldTypes.Normalize(field.DataType) == CustomFieldTypes.Boolean)
@@ -372,7 +377,7 @@
     private List<TeamMemberLookupDto> ProjectMembers { get; set; } = new();
     private Dictionary<int, List<ProjectPhaseCustomFieldDto>> PhaseFields { get; set; } = new();
     private Dictionary<string, CustomValueModel> CustomValues { get; set; } = new();
-    private HashSet<DateTime> NonWorkingDates { get; set; } = new();
+    private readonly CalendarDateCache dateCalendar = new();
     private decimal WorkingHoursPerDay { get; set; } = 7.5m;
     private bool IsLoading = true;
     private bool canCreateTask;
@@ -406,13 +411,6 @@
             Model.ProjectId = ProjectId;
             WorkingHoursPerDay = await SystemSettingService.GetWorkingHoursPerDayAsync(ProjectId);
             if (WorkingHoursPerDay <= 0) throw new InvalidOperationException("Working hours per day must be greater than zero.");
-
-            var calendarStart = new DateTime(DateTime.Today.Year, 1, 1);
-            var calendarEnd = new DateTime(DateTime.Today.Year, 12, 31);
-            var workingDays = await WorkingCalendarService.GetWorkingDaysAsync(calendarStart, calendarEnd);
-            var workingDaySet = workingDays.Select(x => x.Date).ToHashSet();
-            for (var date = calendarStart; date <= calendarEnd; date = date.AddDays(1))
-                if (!workingDaySet.Contains(date.Date)) NonWorkingDates.Add(date.Date);
 
             var assignedMemberIds = await ProjectService.GetAssignedMemberIdsAsync(ProjectId);
             var teamMembers = await UserService.GetMembersByTeamIdAsync(project.TeamId);
@@ -459,6 +457,13 @@
             Navigation.NavigateTo("/access-denied");
             return false;
         }
+        catch (Exception ex)
+        {
+            Logger.LogWarning(ex, "Task creation permission could not be checked for {ProjectId}", ProjectId);
+            TaskError = UiFailure.Read(ex, "Task creation permissions");
+            if (!canCreateTask) LoadError = TaskError;
+            return false;
+        }
     }
 
     private void ResetPhaseExpansion()
@@ -495,19 +500,6 @@
         focusError = false;
         try { await errorSummary.FocusAsync(); }
         catch (JSDisconnectedException) { }
-    }
-
-    private void DateRender(DateRenderEventArgs args)
-    {
-        var date = args.Date.Date;
-
-        if (NonWorkingDates.Contains(date))
-        {
-            args.Attributes["style"] =
-                "background-color:#fee2e2;" +
-                "color:#dc2626;" +
-                "font-weight:600;";
-        }
     }
 
     private int GetPhaseNumber(int phaseId) => Model.Phases.FindIndex(x => x.ProjectPhaseId == phaseId) + 1;
@@ -727,11 +719,12 @@
             Navigation.NavigateTo("/access-denied");
         }
         catch (ArgumentException ex) { TaskError = ex.Message; }
-        catch (InvalidOperationException ex) { TaskError = ex.Message; }
+        catch (CustomFieldTypes.ValidationException ex) { TaskError = ex.Message; }
+        catch (WBSRowEditing.DuplicateTaskNameException ex) { TaskError = ex.Message; }
         catch (Exception ex)
         {
             Logger.LogError(ex, "Could not create task in project {ProjectId}", ProjectId);
-            TaskError = "The task could not be created. Please try again.";
+            TaskError = UiFailure.Save(ex, "task");
         }
         finally
         {

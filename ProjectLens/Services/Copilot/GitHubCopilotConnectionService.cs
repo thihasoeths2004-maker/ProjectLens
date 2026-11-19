@@ -12,7 +12,8 @@ public sealed class GitHubCopilotConnectionService(
     IDataProtectionProvider dataProtectionProvider,
     AuthenticationStateProvider authenticationStateProvider,
     IHttpClientFactory httpClientFactory,
-    IConfiguration configuration)
+    IConfiguration configuration,
+    ILogger<GitHubCopilotConnectionService>? logger = null)
 {
     private readonly IDbContextFactory<ApplicationDbContext> _dbContextFactory = dbContextFactory;
     private readonly IDataProtectionProvider _dataProtectionProvider = dataProtectionProvider;
@@ -33,7 +34,7 @@ public sealed class GitHubCopilotConnectionService(
 
         if (connection is null)
         {
-            throw new InvalidOperationException(
+            throw new AtlasReconnectRequiredException(
                 "Connect your GitHub account before using the AI assistant.");
         }
 
@@ -48,7 +49,7 @@ public sealed class GitHubCopilotConnectionService(
         {
             if (string.IsNullOrWhiteSpace(connection.ProtectedRefreshToken))
             {
-                throw new InvalidOperationException(
+                throw new AtlasReconnectRequiredException(
                     "Your GitHub refresh token is unavailable. " +
                     "Please reconnect your GitHub account.");
             }
@@ -56,7 +57,7 @@ public sealed class GitHubCopilotConnectionService(
             if (connection.RefreshTokenExpiresAtUtc.HasValue &&
                 connection.RefreshTokenExpiresAtUtc.Value <= DateTime.UtcNow)
             {
-                throw new InvalidOperationException(
+                throw new AtlasReconnectRequiredException(
                     "Your GitHub refresh token has expired. " +
                     "Please reconnect your GitHub account.");
             }
@@ -74,39 +75,27 @@ public sealed class GitHubCopilotConnectionService(
             if (string.IsNullOrWhiteSpace(clientId) ||
                 string.IsNullOrWhiteSpace(clientSecret))
             {
-                throw new InvalidOperationException(
+                throw new AtlasConfigurationException(
                     "GitHub OAuth configuration is missing.");
             }
 
-            var httpClient = _httpClientFactory.CreateClient();
-
-            using var refreshRequest = new HttpRequestMessage(
-                HttpMethod.Post,
-                "https://github.com/login/oauth/access_token");
-
-            refreshRequest.Headers.Accept.Add(
-                new System.Net.Http.Headers.MediaTypeWithQualityHeaderValue(
-                    "application/json"));
-
-            refreshRequest.Content = new FormUrlEncodedContent(
-                new Dictionary<string, string>
+            using var httpClient = _httpClientFactory.CreateClient(GitHubOAuthHttp.ClientName);
+            using var refreshResponse = await GitHubOAuthHttp.SendAsync(httpClient, () => new HttpRequestMessage(
+                HttpMethod.Post, "https://github.com/login/oauth/access_token")
+            {
+                Content = new FormUrlEncodedContent(new Dictionary<string, string>
                 {
-                    ["client_id"] = clientId,
-                    ["client_secret"] = clientSecret,
-                    ["grant_type"] = "refresh_token",
-                    ["refresh_token"] = refreshToken
-                });
-
-            using var refreshResponse = await httpClient.SendAsync(
-                refreshRequest,
-                cancellationToken);
+                    ["client_id"] = clientId, ["client_secret"] = clientSecret,
+                    ["grant_type"] = "refresh_token", ["refresh_token"] = refreshToken
+                })
+            }, "refresh-token exchange", logger, cancellationToken);
 
             var responseBody = await refreshResponse.Content.ReadAsStringAsync(
                 cancellationToken);
 
             if (!refreshResponse.IsSuccessStatusCode)
             {
-                throw new InvalidOperationException(
+                throw new AtlasReconnectRequiredException(
                     $"GitHub token refresh failed with HTTP status " +
                     $"{(int)refreshResponse.StatusCode}. Please reconnect your GitHub account.");
             }
@@ -114,10 +103,16 @@ public sealed class GitHubCopilotConnectionService(
             using var json = JsonDocument.Parse(responseBody);
             var root = json.RootElement;
 
-            if (root.TryGetProperty("error", out _) ||
-                !root.TryGetProperty("access_token", out var accessTokenElement))
+            if (root.TryGetProperty("error", out _))
             {
-                throw new InvalidOperationException(
+                GitHubOAuthHttp.LogOAuthError(logger, "refresh-token exchange", root);
+                throw new AtlasReconnectRequiredException(
+                    "Your GitHub session could not be refreshed. " +
+                    "Please reconnect your GitHub account.");
+            }
+            if (!root.TryGetProperty("access_token", out var accessTokenElement))
+            {
+                throw new AtlasReconnectRequiredException(
                     "Your GitHub session could not be refreshed. " +
                     "Please reconnect your GitHub account.");
             }
@@ -126,7 +121,7 @@ public sealed class GitHubCopilotConnectionService(
 
             if (string.IsNullOrWhiteSpace(newAccessToken))
             {
-                throw new InvalidOperationException(
+                throw new AtlasReconnectRequiredException(
                     "GitHub returned an empty access token. " +
                     "Please reconnect your GitHub account.");
             }
@@ -136,7 +131,7 @@ public sealed class GitHubCopilotConnectionService(
             if (!root.TryGetProperty("refresh_token", out var refreshElement) ||
                 string.IsNullOrWhiteSpace(refreshElement.GetString()))
             {
-                throw new InvalidOperationException(
+                throw new AtlasReconnectRequiredException(
                     "GitHub did not return a replacement refresh token. " +
                     "Please reconnect your GitHub account.");
             }
@@ -163,7 +158,7 @@ public sealed class GitHubCopilotConnectionService(
             if (expiresInSeconds is not > 0 ||
                 refreshExpiresInSeconds is not > 0)
             {
-                throw new InvalidOperationException(
+                throw new AtlasReconnectRequiredException(
                     "GitHub returned invalid token expiry information. " +
                     "Please reconnect your GitHub account.");
             }

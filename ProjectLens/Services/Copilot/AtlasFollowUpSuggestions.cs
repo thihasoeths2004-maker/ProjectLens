@@ -14,7 +14,8 @@ public static class AtlasFollowUpSuggestions
         var suggestions = new List<AtlasFollowUp>();
         if (!context.HasToolResultsThisTurn || context.HadToolErrorThisTurn || context.TurnResults.Count == 0)
             return suggestions;
-        var latest = context.TurnResults[^1];
+        var latest = context.TurnResults.LastOrDefault(result => result.Tool == (isTaskList?"query_tasks":"analyze_work"))
+            ?? context.TurnResults.LastOrDefault(result => result.Tool == "get_my_effort_overruns") ?? context.TurnResults[^1];
         bool Mentions(string pattern) => Regex.IsMatch(question, pattern, RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
         if (Mentions(@"\b((just|only)\s+(the\s+)?(number|count)|no\s+(follow[- ]?ups|suggestions))\b"))
             return suggestions;
@@ -22,7 +23,7 @@ public static class AtlasFollowUpSuggestions
         var scope = projectIds.Length == 1 && projectIds[0] == context.ProjectId && !string.IsNullOrWhiteSpace(context.ProjectName)
             ? $"the \"{context.ProjectName}\" project" : null;
         var taskQuestion = isTaskList || Mentions(@"\b(tasks?|cards|table|next|rows)\b");
-        var taskPage = latest.Tool is "get_project_tasks" or "get_staff_tasks" or "get_task_exceptions";
+        var taskPage = latest.Tool is "get_project_tasks" or "get_staff_tasks" or "get_task_exceptions" or "get_my_effort_overruns" or "query_tasks" or "analyze_work";
         var countOnly = !isTaskList && Mentions(@"\b(how many|count|total number)\b");
         if (countOnly && taskPage && latest.TotalCount > 0 && scope is not null)
         {
@@ -36,6 +37,7 @@ public static class AtlasFollowUpSuggestions
             "get_project_history" => Mentions(@"\b(history|changes|events|next)\b"),
             "get_external_reviews" => Mentions(@"\b(reviews?|findings|next)\b"),
             "get_project_members" or "get_team_workload" => Mentions(@"\b(members?|workload|people|next)\b"),
+            "analyze_work" => true,
             _ => taskPage && taskQuestion
         };
 
@@ -47,7 +49,8 @@ public static class AtlasFollowUpSuggestions
             var subject = latest.Tool switch
             {
                 "get_project_history" => "history events", "get_external_reviews" => "review findings",
-                "get_project_members" or "get_team_workload" => "members", _ => "tasks"
+                "get_project_members" or "get_team_workload" => "members",
+                "analyze_work" => latest.RowKind switch {"project"=>"projects","member"=>"members","phase"=>"phases","status"=>"status groups",_=>"tasks"}, _ => "tasks"
             };
             suggestions.Add(new($"Next 10 {subject}", $"Show the next 10 {subject}{(scope is null ? "" : $" in {scope}")} using the same filters and ordering."));
         }

@@ -13,6 +13,8 @@ namespace ProjectLens.Application.Interfaces.Repositories
         Task<Project?> GetByIdAsync(int id);
         Task AddAsync(Project project);
         Task UpdateAsync(Project project);
+        Task UpdateWithAssignmentsAsync(Project project, IReadOnlyCollection<int> memberIds,
+            IReadOnlyCollection<int> phaseIds, int assignedById);
         Task<bool> SaveChangesAsync();
 
         Task<Project?> GetByIdWithMembersAsync(int id);

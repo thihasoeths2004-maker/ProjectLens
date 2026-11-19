@@ -108,6 +108,12 @@ namespace ProjectLens.Application.Services
             await _repository.UpdateAsync(entity);
         }
 
+        public async Task UpdateOrderAsync(int projectPhaseId, IReadOnlyList<int> orderedIds)
+        {
+            await EnsurePhaseAccessAsync(projectPhaseId, true);
+            await _repository.UpdateOrderAsync(projectPhaseId, orderedIds);
+        }
+
         public async Task DeleteAsync(int id)
         {
             var entity = await _repository.GetByIdAsync(id) ?? throw new KeyNotFoundException("The custom field no longer exists.");

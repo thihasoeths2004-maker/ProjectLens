@@ -153,16 +153,16 @@
                     <nav class="nav flex-column pl-sidebar__nav" aria-label="Configuration">
                         @if (canManageHolidays)
                         {
-                            <SidebarNavTooltip Label="Holidays" Expanded="Expanded">
-                                <NavLink href="/holidays" Match="NavLinkMatch.Prefix"
-                                         class="nav-link pl-sidebar__link" ActiveClass="is-active" data-label="Holidays"
-                                         aria-label="Holidays">
+                            <SidebarNavTooltip Label="Events" Expanded="Expanded">
+                                <NavLink href="/events" Match="NavLinkMatch.Prefix"
+                                         class="nav-link pl-sidebar__link" ActiveClass="is-active" data-label="Events"
+                                         aria-label="Events">
                                     <span class="pl-sidebar__icon" aria-hidden="true">
                                         <span class="material-icons">event_available</span>
                                     </span>
                                     @if (Expanded)
                                     {
-                                        <span class="pl-sidebar__text">Holidays</span>
+                                        <span class="pl-sidebar__text">Events</span>
                                     }
                                 </NavLink>
                             </SidebarNavTooltip>

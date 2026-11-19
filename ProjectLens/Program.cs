@@ -19,6 +19,7 @@ using ProjectLens.Infrastructure.Auditing;
 using ProjectLens.Infrastructure.Repositories;
 using ProjectLens.Infrastructure.Security;
 using ProjectLens.Infrastructure.Services;
+using ProjectLens.Infrastructure.Services.Copilot;
 using ProjectLens.Services;
 using ProjectLens.Services.PasswordRecovery;
 using ProjectLens.Shared.Services;
@@ -50,9 +51,11 @@ if (bootstrapAdmin && !BootstrapAdministrator.IsValidTemporaryPassword(bootstrap
 builder.Services.AddRazorComponents()
    .AddInteractiveServerComponents(options =>
    {
-       options.DetailedErrors = true;
+       options.DetailedErrors = builder.Environment.IsDevelopment();
    });
 builder.Services.AddControllers();
+builder.Services.AddExceptionHandler<RequestExceptionHandler>();
+builder.Services.AddProblemDetails();
 builder.Services.AddAuthentication(
        CookieAuthenticationDefaults.AuthenticationScheme)
    .AddCookie(options =>
@@ -198,6 +201,7 @@ builder.Services.AddScoped<StaffProfilePhotoChanges>();
 builder.Services.AddScoped<ProjectLens.Infrastructure.Services.Copilot.GitHubCopilotConnectionService>();
 builder.Services.AddScoped<ProjectLens.Infrastructure.Services.Copilot.AtlasToolHandlers>();
 builder.Services.AddScoped<ProjectLens.Infrastructure.Services.Copilot.AtlasInsightsTools>();
+builder.Services.AddScoped<ProjectLens.Infrastructure.Services.Copilot.AtlasWorkQueryService>();
 builder.Services.AddScoped<
     IGitHubCopilotService,
     GitHubCopilotService>();
@@ -215,6 +219,7 @@ builder.Services.AddScoped<IAuditLogService, AuditLogService>();
 builder.Services.AddScoped<IProjectLifecycleService, ProjectLifecycleService>();
 builder.Services.AddSweetAlert2();
 builder.Services.AddHttpClient();
+GitHubOAuthHttp.Register(builder.Services);
 var app = builder.Build();
 if (bootstrapAdmin)
 {
@@ -290,9 +295,9 @@ app.MapGet("/downloads/staff-import-template", async (
         "Staff_Import_Template.xlsx");
 });
 // Middleware
+app.UseExceptionHandler();
 if (!app.Environment.IsDevelopment())
 {
-    app.UseExceptionHandler("/Error", createScopeForErrors: true);
     app.UseHsts();
 }
 app.UseHttpsRedirection();
@@ -432,11 +437,13 @@ app.MapGet("/auth/github/callback", async (
     IHttpClientFactory httpClientFactory,
     IDbContextFactory<ApplicationDbContext> dbContextFactory,
     IDataProtectionProvider dataProtectionProvider,
+    ILoggerFactory loggerFactory,
     string? code,
     string? state,
     string? error) =>
 {
     const string stateCookieName = "ProjectLens.GitHubOAuth.State";
+    var oauthLogger = loggerFactory.CreateLogger("ProjectLens.GitHubOAuth");
 
     var expectedState = context.Request.Cookies[stateCookieName];
 
@@ -527,30 +534,27 @@ app.MapGet("/auth/github/callback", async (
             "GitHub OAuth configuration is missing.");
     }
 
-    var http = httpClientFactory.CreateClient();
+    using var http = httpClientFactory.CreateClient(GitHubOAuthHttp.ClientName);
 
     // Exchange the authorization code for a GitHub access token.
-    using var tokenRequest = new HttpRequestMessage(
-        HttpMethod.Post,
-        "https://github.com/login/oauth/access_token");
-
-    tokenRequest.Headers.Accept.Add(
-        new MediaTypeWithQualityHeaderValue("application/json"));
-
-    tokenRequest.Content = new FormUrlEncodedContent(
-        new Dictionary<string, string>
-        {
-            ["client_id"] = clientId,
-            ["client_secret"] = clientSecret,
-            ["code"] = code,
-            ["redirect_uri"] = redirectUri
-        });
-
     HttpResponseMessage tokenResponse;
     try
     {
-        tokenResponse = await http.SendAsync(
-            tokenRequest, context.RequestAborted);
+        tokenResponse = await GitHubOAuthHttp.SendAsync(http, () => new HttpRequestMessage(
+            HttpMethod.Post, "https://github.com/login/oauth/access_token")
+        {
+            Content = new FormUrlEncodedContent(new Dictionary<string, string>
+            {
+                ["client_id"] = clientId, ["client_secret"] = clientSecret,
+                ["code"] = code, ["redirect_uri"] = redirectUri
+            })
+        }, "authorization-code exchange", oauthLogger, context.RequestAborted);
+    }
+    catch (TimeoutException)
+    {
+        return Results.Problem(
+            "The GitHub token exchange did not complete in time. Start the GitHub connection again.",
+            statusCode: StatusCodes.Status504GatewayTimeout);
     }
     catch (HttpRequestException)
     {
@@ -559,6 +563,7 @@ app.MapGet("/auth/github/callback", async (
             "VPN, antivirus HTTPS inspection, or firewall settings and try again.",
             statusCode: StatusCodes.Status502BadGateway);
     }
+    using var tokenResponseLease = tokenResponse;
 
     if (!tokenResponse.IsSuccessStatusCode)
     {
@@ -582,6 +587,7 @@ string? accessToken;
 
         if (root.TryGetProperty("error", out _))
         {
+            GitHubOAuthHttp.LogOAuthError(oauthLogger, "authorization-code exchange", root);
             return Results.BadRequest(
                 "GitHub rejected the authorization code. Please try again.");
         }
@@ -640,20 +646,21 @@ string? accessToken;
 
 
     // Retrieve the GitHub account associated with this token.
-    using var userRequest = new HttpRequestMessage(
-        HttpMethod.Get,
-        "https://api.github.com/user");
-
-    userRequest.Headers.Authorization =
-        new AuthenticationHeaderValue("Bearer", accessToken);
-
-    userRequest.Headers.UserAgent.ParseAdd("ProjectLens");
-
     HttpResponseMessage userResponse;
     try
     {
-        userResponse = await http.SendAsync(
-            userRequest, context.RequestAborted);
+        userResponse = await GitHubOAuthHttp.SendAsync(http, () =>
+        {
+            var request = new HttpRequestMessage(HttpMethod.Get, "https://api.github.com/user");
+            request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", accessToken);
+            return request;
+        }, "user-profile lookup", oauthLogger, context.RequestAborted);
+    }
+    catch (TimeoutException)
+    {
+        return Results.Problem(
+            "GitHub's profile lookup did not complete in time. Start the GitHub connection again.",
+            statusCode: StatusCodes.Status504GatewayTimeout);
     }
     catch (HttpRequestException)
     {
@@ -663,6 +670,7 @@ string? accessToken;
             statusCode: StatusCodes.Status502BadGateway);
     }
 
+    using var userResponseLease = userResponse;
     if (!userResponse.IsSuccessStatusCode)
     {
         return Results.Problem(

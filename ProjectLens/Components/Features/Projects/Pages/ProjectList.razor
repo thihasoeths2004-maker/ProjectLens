@@ -56,6 +56,7 @@ else
     </header>
 
     <div class="holiday-content">
+        @if (loadError is not null) { <UiFailureNotice Title="Projects unavailable" Message="@loadError" Busy="isLoading" OnRetry="LoadProjects" /> }
         <nav class="holiday-tabs" aria-label="Project views">
             @foreach (var view in ProjectViews)
             {
@@ -227,6 +228,8 @@ else
     private bool isLoading = true;
     private bool isInitialLoading = true;
     private bool hasLoadedProjects;
+    private bool openingEditor;
+    private string? loadError;
 
     private static readonly ProjectStatus[] ProjectStatuses = Enum.GetValues<ProjectStatus>();
 
@@ -262,19 +265,9 @@ else
 
             await LoadProjects();
 
-            myTeamMembers =
-                (await userService.GetMembersByTeamIdAsync(currentTeamId))
-                .ToList();
-
-            phases =
-                (await PhaseMasterService.GetAllAsync())
-                .Select(x => new PhaseLookupDto
-                {
-                    Id = x.Id,
-                    Name = x.Name
-                })
-                .ToList();
+            // Editor choices are loaded on demand so a lookup failure cannot break the list.
         }
+        catch (Exception ex) { Logger.LogError(ex, "Project page initialization failed"); loadError = UiFailure.Read(ex, "Projects"); }
         finally
         {
             isInitialLoading = false;
@@ -288,6 +281,7 @@ else
     private async Task LoadProjects()
     {
         isLoading = true;
+        loadError = null;
         if (hasLoadedProjects) StateHasChanged();
         try
         {
@@ -300,6 +294,12 @@ else
             canCreateProjects = currentTeamId > 0 && await PermissionService.HasTeamPermissionAsync(currentUserId, "projects.create", currentTeamId);
             await ApplyFilter();
             hasLoadedProjects = true;
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Project list could not be loaded");
+            loadError = UiFailure.Read(ex, "Projects");
+            projects = []; filteredProjects = []; editableProjectIds.Clear(); archivableProjectIds.Clear(); canCreateProjects = false;
         }
         finally
         {
@@ -314,9 +314,14 @@ else
     {
         if (!isInitialLoading && module is null)
         {
+            try
+            {
             await JS.InvokeVoidAsync("projectLensUi.initialize");
             module = await JS.InvokeAsync<IJSObjectReference>("import", "./Components/Features/Projects/Pages/ProjectList.razor.js");
             await module.InvokeVoidAsync("init", pageRef);
+            }
+            catch (JSDisconnectedException) { }
+            catch (JSException ex) { Logger.LogDebug(ex, "Optional project page effects could not initialize"); }
         }
     }
 
@@ -338,6 +343,28 @@ else
 
 
     private async Task OpenAddDialog()
+    {
+        if (openingEditor || !canCreateProjects) return;
+        openingEditor = true;
+        try
+        {
+            if (!await PermissionService.HasTeamPermissionAsync(currentUserId, "projects.create", currentTeamId)) throw new UnauthorizedAccessException();
+            await LoadEditorChoices(); await OpenAddDialogCore();
+        }
+        catch (Exception ex) { ReportEditorFailure(ex); }
+        finally { openingEditor = false; }
+    }
+    private async Task LoadEditorChoices()
+    {
+        myTeamMembers = (await userService.GetMembersByTeamIdAsync(currentTeamId)).ToList();
+        phases = (await PhaseMasterService.GetAllAsync()).Select(x => new PhaseLookupDto { Id = x.Id, Name = x.Name }).ToList();
+    }
+    private void ReportEditorFailure(Exception ex)
+    {
+        Logger.LogWarning(ex, "Project editor could not open");
+        NotificationService.Notify(new NotificationMessage { Severity = NotificationSeverity.Error, Summary = "Project editor unavailable", Detail = UiFailure.Read(ex, "Project editor"), Style = "--pl-smoky-message: 1", Duration = 6000 });
+    }
+    private async Task OpenAddDialogCore()
     {
         if (!canCreateProjects || !await PermissionService.HasTeamPermissionAsync(currentUserId, "projects.create", currentTeamId)) return;
 
@@ -374,6 +401,7 @@ else
                         "Model",
                         newRequest
                     },
+                    { "OnSave", new Func<ProjectSaveRequestDto, Task>(dto => ProjectService.CreateProjectAsync(dto, currentUserId)) },
 
                     {
                         "TeamMembers",
@@ -403,30 +431,21 @@ else
 
 
 
-        if (result is ProjectSaveRequestDto dto)
+        if (result is ProjectSaveRequestDto)
         {
+            NotificationService.NotifyFrosted(
+                NotificationSeverity.Success, "Created", "Project created successfully.");
             try
             {
-                await ProjectService.CreateProjectAsync(dto, currentUserId);
-                NotificationService.NotifyFrosted(
-                    NotificationSeverity.Success,
-                    "Created",
-                    "Project created successfully.");
                 await LoadProjects();
             }
-            catch (ArgumentException ex)
+            catch (Exception ex)
             {
-                NotificationService.NotifyFrosted(
-                    NotificationSeverity.Warning,
-                    "Project was not created",
-                    ex.Message);
-            }
-            catch (Exception)
-            {
+                Logger.LogWarning(ex, "Created project could not be refreshed");
                 NotificationService.NotifyFrosted(
                     NotificationSeverity.Error,
-                    "Project was not created",
-                    "Please try again. If the problem continues, check the application logs.");
+                    "Project list could not refresh",
+                    "Check the latest project list before creating another project.");
             }
 
         }
@@ -456,6 +475,18 @@ else
     };
 
     private async Task OpenEditDialog(ProjectResponseDto project)
+    {
+        if (openingEditor) return;
+        openingEditor = true;
+        try
+        {
+            if (!await PermissionService.HasProjectPermissionAsync(currentUserId, "projects.edit", project.Id)) throw new UnauthorizedAccessException();
+            await LoadEditorChoices(); await OpenEditDialogCore(project);
+        }
+        catch (Exception ex) { ReportEditorFailure(ex); }
+        finally { openingEditor = false; }
+    }
+    private async Task OpenEditDialogCore(ProjectResponseDto project)
     {
         if (!await PermissionService.HasProjectPermissionAsync(currentUserId, "projects.edit", project.Id)) return;
 
@@ -497,6 +528,7 @@ else
                         "Model",
                         dto
                     },
+                    { "OnSave", new Func<ProjectSaveRequestDto, Task>(updated => ProjectService.UpdateProjectAsync(updated.Id, updated, currentUserId)) },
 
                     {
                         "TeamMembers",
@@ -526,33 +558,20 @@ else
 
 
 
-        if (result is ProjectSaveRequestDto updated)
+        if (result is ProjectSaveRequestDto)
         {
+            NotificationService.NotifyFrosted(NotificationSeverity.Success, "Updated", "Project updated.");
             try
             {
-                await ProjectService.UpdateProjectAsync(
-                    updated.Id,
-                    updated,
-                    currentUserId);
-                NotificationService.NotifyFrosted(
-                    NotificationSeverity.Success,
-                    "Updated",
-                    "Project updated.");
                 await LoadProjects();
             }
-            catch (ArgumentException ex)
+            catch (Exception ex)
             {
-                NotificationService.NotifyFrosted(
-                    NotificationSeverity.Warning,
-                    "Project was not updated",
-                    ex.Message);
-            }
-            catch (Exception)
-            {
+                Logger.LogWarning(ex, "Updated project could not be refreshed");
                 NotificationService.NotifyFrosted(
                     NotificationSeverity.Error,
-                    "Project was not updated",
-                    "Please try again. If the problem continues, check the application logs.");
+                    "Project list could not refresh",
+                    "Check the latest project list before repeating the update.");
             }
 
         }

@@ -22,10 +22,16 @@ internal sealed record AtlasTaskPage(
     internal static AtlasTaskPage CreateAll(IEnumerable<TaskDetail> details, AtlasTaskQuery query,
         Func<TaskDetail, bool>? customFilter = null) => CreateCore(details, query, customFilter, true);
 
+    // Link destinations also need to know which phase satisfied the criteria.
+    // Task matching and phase projection share the same conditions.
+    internal static AtlasTaskPage CreateMatches(IEnumerable<TaskDetail> details, AtlasTaskQuery query,
+        Func<TaskDetail, bool>? customFilter = null) => CreateCore(details, query, customFilter, true, true);
+
     private static AtlasTaskPage CreateCore(IEnumerable<TaskDetail> details, AtlasTaskQuery query,
-        Func<TaskDetail, bool>? customFilter, bool all)
+        Func<TaskDetail, bool>? customFilter, bool all, bool matchingPhasesOnly = false)
     {
         var offset = all ? 0 : Math.Max(0, query.Skip);
+        AtlasTaskQuery.ValidateMatchLevel(query);
         var limit = all ? int.MaxValue : Math.Clamp(query.Take, 1, 100);
         var start = AtlasTaskQuery.Day(query.Start);
         var end = AtlasTaskQuery.Day(query.End);
@@ -36,10 +42,11 @@ internal sealed record AtlasTaskPage(
         DateTime? Date(TaskDetail d) => query.DateField switch {
             "plannedStart" => d.PlanStartDate, "actualStart" => d.ActualStartDate,
             "actualEnd" => d.ActualEndDate, _ => d.PlanEndDate };
-        // Match at phase level, but retain all phases of each matching task.
-        var groups = details.GroupBy(d => d.TaskId)
-            .Where(g => g.Any(d =>
+        bool Matches(TaskDetail d) =>
+                (!query.EffortOverrunOnly || query.MatchLevel == "task" ||
+                    d.TaskStatus != 4 && AtlasTaskQuery.RecordedOverrun([d]) > 0) &&
                 (!query.Status.HasValue || d.TaskStatus == query.Status.Value) &&
+                (!query.OpenOnly || d.TaskStatus is 0 or 1 or 3) &&
                 (!query.AssigneeId.HasValue || d.StaffId == query.AssigneeId.Value) &&
                 (!query.ReviewerId.HasValue || d.InternalReviewerId == query.ReviewerId.Value) &&
                 (string.IsNullOrWhiteSpace(query.PhaseName) ||
@@ -47,21 +54,27 @@ internal sealed record AtlasTaskPage(
                 (string.IsNullOrWhiteSpace(query.TaskName) ||
                     (d.Task?.Name?.Contains(query.TaskName.Trim(), StringComparison.OrdinalIgnoreCase) ?? false)) &&
                 (!start.HasValue || Date(d)?.Date >= start) &&
-                (!end.HasValue || Date(d)?.Date <= end) && (customFilter?.Invoke(d) ?? true)))
+                (!end.HasValue || Date(d)?.Date <= end) && (customFilter?.Invoke(d) ?? true);
+        var groups = details.GroupBy(d => d.TaskId)
+            .Where(g => g.Any(Matches))
+            .Where(g => !query.EffortOverrunOnly || query.MatchLevel == "phase" || AtlasTaskQuery.RecordedOverrun(g.Where(Matches)) > 0)
             .OrderBy(g => g.Key).ToList();
+        IEnumerable<TaskDetail> SortRecords(IGrouping<int, TaskDetail> group) =>
+            matchingPhasesOnly || !query.IncludeAllPhases ? group.Where(Matches) : group;
         Func<IGrouping<int, TaskDetail>, IComparable?> sort = query.SortBy switch
         {
             "taskId" => g => g.Key, "name" => g => g.First().Task?.Name,
-            "plannedEnd" => g => g.Max(d => d.PlanEndDate), "actualEnd" => g => g.Max(d => d.ActualEndDate),
-            "plannedHours" => g => g.Any(d => d.ManHours.HasValue) ? g.Sum(d => d.ManHours) : null,
-            "actualHours" => g => g.Any(d => d.ActualManHours.HasValue) ? g.Sum(d => d.ActualManHours) : null,
-            _ => throw new ArgumentException("Sort by taskId, name, plannedEnd, actualEnd, plannedHours, or actualHours.")
+            "plannedEnd" => g => SortRecords(g).Max(d => d.PlanEndDate), "actualEnd" => g => SortRecords(g).Max(d => d.ActualEndDate),
+            "plannedHours" => g => SortRecords(g).Any(d => d.ManHours.HasValue) ? SortRecords(g).Sum(d => d.ManHours) : null,
+            "actualHours" => g => SortRecords(g).Any(d => d.ActualManHours.HasValue) ? SortRecords(g).Sum(d => d.ActualManHours) : null,
+            "overrunHours" => g => AtlasTaskQuery.RecordedOverrun(g.Where(Matches)),
+            _ => throw new ArgumentException("Sort by taskId, name, plannedEnd, actualEnd, plannedHours, actualHours, or overrunHours.")
         };
         groups = (query.Descending ? groups.OrderByDescending(sort) : groups.OrderBy(sort))
             .ThenBy(g => g.Key).ToList();
         if (groups.Count > 0 && offset >= groups.Count) offset = 0;
         var selected = groups.Skip(offset).Take(limit).ToList();
-        return new(selected.SelectMany(g => g.OrderBy(d => d.Id)).ToList(),
+        return new(selected.SelectMany(g => (matchingPhasesOnly || !query.IncludeAllPhases ? g.Where(Matches) : g).OrderBy(d => d.Id)).ToList(),
             groups.Count, offset, limit, selected.Count);
     }
 }

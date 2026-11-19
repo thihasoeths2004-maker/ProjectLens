@@ -83,6 +83,8 @@ public sealed class AtlasToolHandlers(
             await _taskDetailsService.GetTaskDetailsByProjectIdAsync(projectId);
         query ??= new AtlasTaskQuery { Skip = skip, Take = take, Status = status,
             AssigneeId = assigneeId, ReviewerId = reviewerId, PhaseName = phaseName, TaskName = taskName };
+        if (query.EffortOverrunOnly || query.SortBy == "overrunHours")
+            await _authorization.EnsureAsync(projectId, "tasks.progress.view");
         if (!string.IsNullOrWhiteSpace(query.ExceptionKind))
         {
             await _authorization.EnsureAsync(projectId, "tasks.progress.view");
@@ -310,13 +312,17 @@ public sealed class AtlasToolHandlers(
         int? team = int.TryParse(user.FindFirst("team_id")?.Value, out var teamId) ? teamId : null;
         return await AtlasAccessScope.LoadAsync(_dbContextFactory, actor, team, user.Identity?.IsAuthenticated == true);
     }
-    internal async Task<string> GetAtlasAccessStampAsync()
+    internal async Task<(string AccessStamp, string SignedInUserJson)> GetAtlasSessionContextAsync()
     {
         var scope = await AtlasScopeAsync();
         var parts = new List<string> { $"{scope.ActorId}:{scope.TeamId}:{scope.Administrator}" };
         foreach (var permission in new[] { "projects.view", "tasks.view", "tasks.progress.view", ExternalReviewRules.View })
             parts.Add(permission + ":" + string.Join(",", (await _authorization.GetAccessibleIdsAsync(permission, scope.Administrator ? null : scope.TeamId)).Order()));
-        return Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(string.Join("|", parts))));
+        var stamp = Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(string.Join("|", parts))));
+        // Request-local identity comes from the validated application account, never
+        // browser history, roster ordering, display-name matching or GitHub login.
+        var identity = JsonSerializer.Serialize(new { StaffId = scope.ActorId, Name = AtlasDisclosurePolicy.Display(scope.ActorName) }, JsonOptions);
+        return (stamp, identity);
     }
     private async Task EnsureAtlasProjectAsync(int projectId) => await (await AtlasScopeAsync()).EnsureProjectAsync(_dbContextFactory, projectId);
 
@@ -557,6 +563,7 @@ public sealed class AtlasToolHandlers(
 
     internal async Task<string> GetStaffTasksForToolAsync(int staffId, int skip = 0, int take = 100)
     {
+        var elapsed = System.Diagnostics.Stopwatch.StartNew();
         var atlasScope = await AtlasScopeAsync();
         if (staffId <= 0)
             throw new ArgumentOutOfRangeException(nameof(staffId));
@@ -600,39 +607,43 @@ public sealed class AtlasToolHandlers(
             .Where(p => p.TeamId == teamId && accessibleTaskIds.Contains(p.Id))
             .Select(p => new { p.Id, p.Name }).ToListAsync();
 
-        // Retrieve task details from the existing service.
-        // StaffId means the assigned person; InternalReviewerId
-        // means the reviewer. These are different relationships.
-        var projectTaskDetails =
-            new List<(int ProjectId, string ProjectName, List<TaskDetail> Details)>();
-
-        foreach (var project in teamProjects)
-        {
-            if (!await _authorization.CanAsync(project.Id, "tasks.view")) continue;
-            var details =
-                await _taskDetailsService.GetTaskDetailsByProjectIdAsync(
-                    project.Id);
-
-            var assignedDetails = details
-                .Where(t => t.StaffId == staffId)
-                .ToList();
-
-            if (assignedDetails.Count > 0)
-            {
-                projectTaskDetails.Add((
-                    project.Id,
-                    project.Name,
-                    assignedDetails));
-            }
-        }
-
-        var allAssignedDetails = projectTaskDetails
-            .SelectMany(p => p.Details)
-            .ToList();
         var allowedProjectIds = teamProjects.Select(p => p.Id).ToArray();
+        // Filter before materializing: never load every task in each project just
+        // to discover this person's assignments. Totals cover all matching rows;
+        // phase/custom-field details are loaded only for the requested task page.
+        var assigned = scopeDb.TaskDetails.AsNoTracking()
+            .Where(d => d.StaffId == staffId && allowedProjectIds.Contains(d.ProjectPhase.ProjectId));
+        var summaries = await assigned.GroupBy(d => new { d.ProjectPhase.ProjectId, ProjectName = d.ProjectPhase.Project.Name })
+            .Select(g => new {
+                g.Key.ProjectId, g.Key.ProjectName,
+                AssignedTasks = g.Select(d => d.TaskId).Distinct().Count(),
+                OpenTasks = g.Where(d => d.TaskStatus == 0 || d.TaskStatus == 1 || d.TaskStatus == 3).Select(d => d.TaskId).Distinct().Count(),
+                PlannedHours = g.Any(d => d.ManHours.HasValue) ? g.Sum(d => d.ManHours) : null,
+                ActualHours = g.Any(d => d.ActualManHours.HasValue) ? g.Sum(d => d.ActualManHours) : null,
+                PlannedHoursRecorded = g.Count(d => d.ManHours.HasValue),
+                ActualHoursRecorded = g.Count(d => d.ActualManHours.HasValue),
+                AssignedPhaseRecords = g.Count()
+            }).OrderBy(g => g.ProjectId).ToListAsync();
+        var totalCount = summaries.Sum(s => s.AssignedTasks);
+        var offset = Math.Max(0, skip);
+        if (totalCount > 0 && offset >= totalCount) offset = 0;
+        var limit = Math.Clamp(take, 1, MaxTaskResults);
+        var pageKeys = assigned.Select(d => new { ProjectId = d.ProjectPhase.ProjectId, d.TaskId }).Distinct()
+            .OrderBy(d => d.ProjectId).ThenBy(d => d.TaskId).Skip(offset).Take(limit);
+        var allAssignedDetails = await assigned.Join(pageKeys,
+                d => new { ProjectId = d.ProjectPhase.ProjectId, d.TaskId }, key => key, (d, key) => d)
+            .Include(d => d.Task).Include(d => d.ProjectPhase).ThenInclude(p => p.PhaseMaster).ToListAsync();
+        var projectTaskDetails = allAssignedDetails.GroupBy(d => d.ProjectPhase.ProjectId)
+            .Select(g => (ProjectId: g.Key, ProjectName: teamProjects.Single(p => p.Id == g.Key).Name, Details: g.ToList())).ToList();
+        var today = ExternalReviewRules.Today(_clock.GetUtcNow()).ToDateTime(TimeOnly.MinValue);
+        var nearestDeadlines = await assigned.Where(d => (d.TaskStatus == 0 || d.TaskStatus == 1 || d.TaskStatus == 3) && d.PlanEndDate >= today)
+            .GroupBy(d => new { d.ProjectPhase.ProjectId, ProjectName = d.ProjectPhase.Project.Name, d.TaskId, TaskName = d.Task.Name })
+            .Select(g => new { g.Key.ProjectId, g.Key.ProjectName, g.Key.TaskId, g.Key.TaskName, DueDate = g.Min(d => d.PlanEndDate) })
+            .OrderBy(d => d.DueDate).ThenBy(d => d.ProjectId).ThenBy(d => d.TaskId).Take(10).ToListAsync();
+        var pageProjectIds = projectTaskDetails.Select(p => p.ProjectId).ToArray();
         var assignedTaskIds = allAssignedDetails.Select(d => d.TaskId).Distinct().ToArray();
         var customValues = await scopeDb.TaskCustomValues.AsNoTracking()
-            .Where(v => assignedTaskIds.Contains(v.TaskId) && allowedProjectIds.Contains(v.CustomField.ProjectPhase.ProjectId))
+            .Where(v => assignedTaskIds.Contains(v.TaskId) && pageProjectIds.Contains(v.CustomField.ProjectPhase.ProjectId))
             .Select(v => new { v.TaskId, v.CustomField.ProjectPhaseId, CustomFieldId = v.CustomField.Id,
                 v.CustomField.FieldName, v.CustomField.DataType, v.CustomField.Unit,
                 v.CustomField.ShowInGrid, v.CustomField.DisplayOrder, v.Value }).ToListAsync();
@@ -644,11 +655,6 @@ public sealed class AtlasToolHandlers(
 
         var projectResults = new List<object>();
         var returnedTaskCount = 0;
-        var totalCount = projectTaskDetails.Sum(p => p.Details.Select(d => d.TaskId).Distinct().Count());
-        var offset = Math.Max(0, skip);
-        if (totalCount > 0 && offset >= totalCount) offset = 0;
-        var limit = Math.Clamp(take, 1, MaxTaskResults);
-        var remainingSkip = offset;
 
         foreach (var project in projectTaskDetails.OrderBy(p => p.ProjectId))
         {
@@ -659,10 +665,7 @@ public sealed class AtlasToolHandlers(
 
             // Group phase records by their actual TaskId.
             var projectGroups = project.Details.GroupBy(t => t.TaskId).OrderBy(g => g.Key).ToList();
-            var projectSkip = Math.Min(remainingSkip, projectGroups.Count);
-            remainingSkip -= projectSkip;
             var tasks = projectGroups
-                .Skip(projectSkip)
                 .Take(remaining)
                 .Select(group => new
                 {
@@ -739,9 +742,20 @@ public sealed class AtlasToolHandlers(
             ResultLimit = limit,
             HasMore = offset + returnedTaskCount < totalCount,
             NextOffset = offset + returnedTaskCount < totalCount ? (int?)(offset + returnedTaskCount) : null,
+            TotalOpenAssignedTasks = summaries.Sum(s => s.OpenTasks),
+            ProjectSummaries = summaries.Select(s => new {
+                s.ProjectId, s.ProjectName, s.AssignedTasks, s.OpenTasks, s.PlannedHours, s.ActualHours,
+                s.PlannedHoursRecorded, s.ActualHoursRecorded, s.AssignedPhaseRecords,
+                SourceUrl = AtlasTaskLink.Create(s.ProjectId, new AtlasTaskQuery { AssigneeId = staffId }),
+                OpenTasksSourceUrl = AtlasTaskLink.Create(s.ProjectId, new AtlasTaskQuery { AssigneeId = staffId, OpenOnly = true }) }),
+            NearestDeadlines = nearestDeadlines.Select(d => new {
+                d.ProjectId, d.ProjectName, d.TaskId, d.TaskName, DueDate = d.DueDate?.ToString("yyyy-MM-dd"),
+                SourceUrl = AtlasTaskLink.Create(d.ProjectId, new AtlasTaskQuery { AssigneeId = staffId, OpenOnly = true,
+                    TaskName = d.TaskName, DateField = "plannedEnd", Start = d.DueDate?.ToString("yyyy-MM-dd"), End = d.DueDate?.ToString("yyyy-MM-dd") }) }),
+            SummaryDefinition = "Project summaries and open counts cover ALL assigned tasks, independently of paging. Open means an assigned Not started, In progress or On hold phase. Count each project/task once. Hours are recorded totals for assigned phase records, not capacity or time worked within a date range; missing hours remain unknown. Nearest deadlines are the earliest future saved end dates of open assigned phases, not full-task delivery assessments. Use these summaries directly; do not fetch further task pages to calculate totals or nearest deadlines.",
             Projects = projectResults
         };
-
+        logger?.LogInformation("Atlas staff assignment query completed in {ElapsedMs} ms for {ProjectCount} projects and {TotalTasks} assigned tasks; returned {PageTasks} task details", elapsed.ElapsedMilliseconds, summaries.Count, totalCount, returnedTaskCount);
         return JsonSerializer.Serialize(result, JsonOptions);
     }
 }

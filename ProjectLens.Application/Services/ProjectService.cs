@@ -119,18 +119,13 @@ namespace ProjectLens.Application.Services
             };
 
 
-            // Insert Project
-            await _repository.AddAsync(project);
-
-
             var today = DateOnly.FromDateTime(DateTime.Today);
 
 
             // Add creator automatically
-            await _memberRepository.AddAsync(
+            project.Members.Add(
                 new MemberAssignedProject
                 {
-                    ProjectId = project.Id,
                     StaffId = currentUserId,
 
                     AssignedById = currentUserId,
@@ -141,17 +136,16 @@ namespace ProjectLens.Application.Services
 
 
             // Add selected members
-            foreach (var staffId in dto.SelectedMemberIds)
+            foreach (var staffId in (dto.SelectedMemberIds ?? []).Distinct())
             {
                 // avoid duplicate creator
                 if (staffId == currentUserId)
                     continue;
 
 
-                await _memberRepository.AddAsync(
+                project.Members.Add(
                     new MemberAssignedProject
                     {
-                        ProjectId = project.Id,
                         StaffId = staffId,
 
                         AssignedById = currentUserId,
@@ -160,15 +154,16 @@ namespace ProjectLens.Application.Services
                         CreatedDate = DateTime.UtcNow
                     });
             }
-            foreach (var phaseId in dto.SelectedPhaseIds)
+            foreach (var phaseId in (dto.SelectedPhaseIds ?? []).Distinct())
             {
-                await _projectPhaseRepository.AddAsync(
+                project.Phases.Add(
                     new ProjectPhase
                     {
-                        ProjectId = project.Id,
                         PhaseMasterId = phaseId
                     });
             }
+            // The repository saves the complete graph in one transaction.
+            await _repository.AddAsync(project);
         }
 
         public async Task UpdateProjectAsync(
@@ -186,18 +181,6 @@ namespace ProjectLens.Application.Services
             if (dto.TeamId != project.TeamId) throw new UnauthorizedAccessException("A project cannot be moved between teams through this form.");
             ValidateProjectDates(dto);
 
-            var existingPhases = await _projectPhaseRepository.GetByProjectIdAsync(id);
-            var newPhaseIds = (dto.SelectedPhaseIds ?? new List<int>()).ToHashSet();
-            var phasesToRemove = existingPhases.Where(x => !newPhaseIds.Contains(x.PhaseMasterId)).ToList();
-            // Reject before saving project fields or changing member assignments.
-            foreach (var phase in phasesToRemove)
-            {
-                var reason = await _projectPhaseRepository.GetDeletionBlockReasonAsync(phase.Id);
-                if (reason is not null)
-                    throw new ArgumentException($"Phase '{phase.PhaseMaster.Name}'. {reason}");
-            }
-
-            // Update project fields after validating phase removals.
             project.Name = dto.Name;
             project.PlanStartDate = dto.PlanStartDate;
             project.PlanEndDate = dto.PlanEndDate;
@@ -207,76 +190,9 @@ namespace ProjectLens.Application.Services
             project.ActualEndDate = dto.ActualEndDate;
             project.Remark = NormalizeRemark(dto.Remark);
 
-            await _repository.UpdateAsync(project);
-
-            // Selected members in the form.
-            var newMembers = (dto.SelectedMemberIds ?? new List<int>())
-                .Distinct()
-                .ToHashSet();
-
-            // Only assignments that are currently active.
-            var activeMembers = project.Members
-                .Where(x => x.IsCurrent && x.EndDate == null)
-                .ToList();
-
-            var existingActiveMemberIds = activeMembers
-                .Select(x => x.StaffId)
-                .ToHashSet();
-
-            // End assignments for members removed from the project.
-            // The selected IDs determine the current project members.
-            var removeMembers = activeMembers
-                .Where(x =>
-                    !newMembers.Contains(x.StaffId))
-                .ToList();
-
-            foreach (var member in removeMembers)
-            {
-                await _memberRepository.EndAssignmentAsync(
-                    id,
-                    member.StaffId,
-                    DateOnly.FromDateTime(DateTime.Today));
-            }
-
-            // Add members who don't currently have an active assignment.
-            foreach (var staffId in newMembers)
-            {
-                if (existingActiveMemberIds.Contains(staffId))
-                    continue;
-
-                await _memberRepository.AddAsync(
-                    new MemberAssignedProject
-                    {
-                        ProjectId = id,
-                        StaffId = staffId,
-                        AssignedById = currentUserId,
-                        StartDate = DateOnly.FromDateTime(DateTime.Today),
-                        CreatedDate = DateTime.UtcNow
-                    });
-            }
-
-            // Synchronize project phases.
-            var existingPhaseIds = existingPhases
-                .Select(x => x.PhaseMasterId)
-                .ToHashSet();
-
-            foreach (var phase in phasesToRemove)
-            {
-                await _projectPhaseRepository.DeleteAsync(phase.Id);
-            }
-
-            foreach (var phaseId in newPhaseIds)
-            {
-                if (existingPhaseIds.Contains(phaseId))
-                    continue;
-
-                await _projectPhaseRepository.AddAsync(
-                    new ProjectPhase
-                    {
-                        ProjectId = id,
-                        PhaseMasterId = phaseId
-                    });
-            }
+            await _repository.UpdateWithAssignmentsAsync(project,
+                (dto.SelectedMemberIds ?? []).Distinct().ToArray(),
+                (dto.SelectedPhaseIds ?? []).Distinct().ToArray(), currentUserId);
         }
 
         public async Task<List<int>> GetAssignedMemberIdsAsync(int projectId)

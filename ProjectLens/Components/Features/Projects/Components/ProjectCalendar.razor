@@ -26,7 +26,7 @@
             @if (!ShowAllTasks) { <label><input type="checkbox" disabled="@loading" @bind="includeReviews" @bind:after="Rebuild" /> Include my reviews</label> }
         </div>
     </div>
-    <div class="pc-legend"><span><i class="pc-dot pc-weekend-dot"></i>Regular day off</span><span><i class="pc-dot pc-holiday-dot"></i>Holiday / special day off</span><span><i class="pc-dot pc-start-dot"></i>Task starts</span><span><i class="pc-dot pc-end-dot"></i>@(actual ? "Task finishes" : "Task due")</span></div>
+    <div class="pc-legend"><span><i class="pc-dot pc-weekend-dot"></i>Regular day off</span><span><i class="pc-dot pc-holiday-dot"></i>Holiday / day off</span><span><i class="pc-dot pc-office-dot"></i>Event / trip</span><span><i class="pc-dot pc-start-dot"></i>Task starts</span><span><i class="pc-dot pc-end-dot"></i>@(actual ? "Task finishes" : "Task due")</span></div>
     @if (loading && !turningMonth) { <p class="pc-loading" role="status">Gathering your dates…</p> }
     else if (error is not null) { <p class="pc-message" role="alert">@error</p> }
     else
@@ -39,12 +39,12 @@
             {
                 var holidays = Holidays(day);
                 var markers = Events(day);
-                <div class="pc-day @(Weekend(day) ? "pc-weekend" : "") @(holidays.Any(h => h.IsNonWorkingDay) ? "pc-holiday" : "") @(day.Month != month.Month ? "pc-outside" : "") @(day == selected ? "pc-selected" : "")">
+                <div class="pc-day @(Weekend(day) ? "pc-weekend" : "") @(holidays.Count > 0 ? "pc-calendar-event pc-category-" + CalendarEntryDisplay.CssClass(holidays[0].IsNonWorkingDay) : "") @(day.Month != month.Month ? "pc-outside" : "") @(day == selected ? "pc-selected" : "")">
                     <div class="pc-day-top">
                         <button type="button" class="pc-day-number @(day == today ? "pc-is-today" : "")" aria-pressed="@(day == selected)" aria-label="@DayDescription(day)" title="@DayDescription(day)" @onclick="() => SelectDay(day)">@day.Day@if (day == today) { <span class="pc-today-mark" aria-hidden="true">✦</span> }</button>
                         <span class="pc-date-signals" aria-hidden="true">@if (markers.Any(m => m.IsStart)) { <i class="pc-dot pc-start-dot"></i> }@if (markers.Any(m => !m.IsStart)) { <i class="pc-dot pc-end-dot"></i> }</span>
                     </div>
-                    @if (holidays.Count > 0) { <button type="button" class="pc-holiday-label @(markers.Count > 0 ? "pc-holiday-compact" : "")" title="@DayDescription(day)" aria-label="@DayDescription(day)" @onclick="() => SelectDay(day)"><span aria-hidden="true">✿</span><span class="pc-holiday-name"> @holidays[0].Name</span></button> }
+                    @if (holidays.Count > 0) { <button type="button" class="pc-holiday-label @(markers.Count > 0 ? "pc-holiday-compact" : "")" title="@DayDescription(day)" aria-label="@DayDescription(day)" @onclick="() => SelectDay(day)"><RadzenIcon Icon="@CalendarEntryDisplay.Icon(holidays[0].IsNonWorkingDay)" /><span class="pc-holiday-name"> @holidays[0].Name</span></button> }
                     else if (Weekend(day) && markers.Count == 0) { <span class="pc-off-label">Day off</span> }
                     <div class="pc-day-events">
                     @foreach (var marker in markers.Take(1))
@@ -60,7 +60,7 @@
         </div>
         <aside class="pc-agenda" aria-labelledby="pc-day-title" aria-busy="@loading" inert="@loading"><span class="pc-eyebrow">A CLOSER LOOK</span><h3 id="pc-day-title">@selected.ToString("dddd, d MMM")</h3>
             @if (Weekend(selected)) { <div class="pc-dayoff-card"><span aria-hidden="true">☾</span><div><strong>Regular day off</strong><p>Saturday and Sunday are the regular non-working days.</p></div></div> }
-            @foreach (var holiday in Holidays(selected)) { <div class="pc-holiday-card"><span aria-hidden="true">✿</span><div><strong>@holiday.Name</strong><p>@(string.IsNullOrWhiteSpace(holiday.Description) ? holiday.IsNonWorkingDay ? "Non-working day from your saved holiday calendar." : "A note from your saved calendar." : holiday.Description)</p></div></div> }
+            @foreach (var holiday in Holidays(selected)) { <div class="pc-holiday-card pc-category-@CalendarEntryDisplay.CssClass(holiday.IsNonWorkingDay)"><RadzenIcon Icon="@CalendarEntryDisplay.Icon(holiday.IsNonWorkingDay)" /><div><small class="pc-event-category">@CalendarEntryDisplay.Label(holiday.IsNonWorkingDay) · @(holiday.IsNonWorkingDay ? "Day off" : "Regular working-day rules")</small><strong>@holiday.Name</strong>@if (!string.IsNullOrWhiteSpace(holiday.Description)) { <p>@holiday.Description</p> }</div></div> }
             <div class="pc-agenda-heading"><h4>@(ShowAllTasks ? "Project task dates" : actual ? "Your recorded dates" : "Your task dates")</h4><span>@Events(selected).Count</span></div>
             @if (Events(selected).Count == 0) { <div class="pc-empty"><span aria-hidden="true">✧</span><p>No @(actual ? "actual" : "planned") task starts or ends @(ShowAllTasks ? "in this project" : "for you") on this date.</p><small>Select a colored marker to explore another day.</small></div> }
             @foreach (var marker in Events(selected).Take(agendaLimit))

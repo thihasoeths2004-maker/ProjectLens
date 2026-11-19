@@ -19,13 +19,13 @@ public partial class HolidayList
     private bool startupReady;
     private bool initialLoadReady;
     private HolidayEntry? editing, deleting;
-    private string search = "", filter = "all";
+    private string search = "";
+    private bool eventsView;
+    private int ViewCount => entries.Count(e => e.IsNonWorkingDay != eventsView);
     private int year = DateTime.Today.Year, localYear = DateTime.Today.Year;
     private string? error, message, deleteError;
     private sealed record FilterOption<T>(T Value, string Text);
     private IReadOnlyList<FilterOption<int>> YearOptions { get; set; } = [];
-    private static readonly FilterOption<string>[] ShowOptions =
-        [new("all", "All entries"), new("nonworking", "Non-working days"), new("working", "Not excluded")];
     private IReadOnlyList<HolidayEntry> Filtered { get; set; } = [];
 
     private void RefreshFiltered()
@@ -33,7 +33,7 @@ public partial class HolidayList
         // Keep the grid's data reference stable during unrelated page updates.
         var term = search.Trim();
         Filtered = entries.Where(r => (year == 0 || r.Date.Year == year) &&
-            (filter == "all" || r.IsNonWorkingDay == (filter == "nonworking")) &&
+            r.IsNonWorkingDay != eventsView &&
             (term.Length == 0 || r.Name.Contains(term, StringComparison.OrdinalIgnoreCase) ||
              (r.Description?.Contains(term, StringComparison.OrdinalIgnoreCase) ?? false))).ToList();
     }
@@ -46,6 +46,12 @@ public partial class HolidayList
     {
         // Mount on first use, then retain uploaded files and validation across tabs.
         importInitialized = importView = true;
+    }
+    private async Task ShowEntries(bool events)
+    {
+        eventsView = events;
+        importView = false;
+        await ResetPaging();
     }
     protected override async Task OnInitializedAsync()
     {
@@ -73,7 +79,7 @@ public partial class HolidayList
     }
     private async Task ClearFilters()
     {
-        search = ""; year = 0; filter = "all";
+        search = ""; year = 0;
         await ResetPaging();
     }
     private async Task Load()
@@ -82,7 +88,7 @@ public partial class HolidayList
         loading = true; error = null;
         try { entries = await Service.GetAllAsync(); }
         catch (UnauthorizedAccessException ex) { error = ex.Message; }
-        catch (Exception ex) { Logger.LogError(ex, "Could not load holidays"); error = "Holidays could not be loaded. Use Refresh to try again."; }
+        catch (Exception ex) { Logger.LogError(ex, "Could not load holidays"); error = "Events could not be loaded. Use Refresh to try again."; }
         finally { loading = false; RefreshYearOptions(); RefreshFiltered(); }
     }
     private void Add() => batchOpen = true;
@@ -96,12 +102,12 @@ public partial class HolidayList
         NotificationService.Notify(new NotificationMessage
         {
             Severity = NotificationSeverity.Success,
-            Summary = "Holiday saved",
+            Summary = "Event saved",
             Detail = $"{row.Name} was saved.",
             Duration = 6000,
             Style = "--pl-smoky-message: 1"
         });
-        year = row.Date.Year; search = ""; filter = "all"; importView = false;
+        year = row.Date.Year; search = ""; eventsView = !row.IsNonWorkingDay; importView = false;
         await Load(); await ResetPaging();
     }
     private async Task Imported(HolidayImportResult result)
@@ -123,12 +129,12 @@ public partial class HolidayList
         NotificationService.Notify(new NotificationMessage
         {
             Severity = NotificationSeverity.Success,
-            Summary = "Holidays saved",
+            Summary = "Events saved",
             Detail = $"{result.Created} dates added" + (result.Skipped > 0 ? $" · {result.Skipped} existing dates kept." : "."),
             Duration = 6000,
             Style = "--pl-smoky-message: 1"
         });
-        year = 0; search = ""; filter = "all"; importView = false;
+        year = 0; search = ""; importView = false;
         await Load(); await ResetPaging();
     }
     private void ConfirmDelete(HolidayEntry row) { deleting = row; deleteError = null; }
@@ -145,7 +151,7 @@ public partial class HolidayList
         }
         catch (InvalidOperationException ex) { deleteError = ex.Message; }
         catch (UnauthorizedAccessException ex) { deleteError = ex.Message; }
-        catch (Exception ex) { Logger.LogError(ex, "Could not delete holiday"); deleteError = "The holiday could not be deleted. Try again or refresh the list."; }
+        catch (Exception ex) { Logger.LogError(ex, "Could not delete holiday"); deleteError = "The event could not be deleted. Try again or refresh the list."; }
         finally { deletingBusy = false; }
     }
 }

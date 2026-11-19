@@ -26,6 +26,7 @@ public partial class Atlas
         if (module is not null)
         {
             try { await module.InvokeVoidAsync("setExpanded", rootRef, isExpanded); }
+            catch (JSDisconnectedException) { }
             catch (JSException) { }
         }
     }
@@ -59,7 +60,8 @@ public partial class Atlas
             activeConversation = conversations.FirstOrDefault(c => c.Id == snapshot.ActiveId) ?? conversations[0];
             forceScroll = true;
         }
-        catch (Exception ex) when (ex is JsonException or JSException or IOException or NotSupportedException)
+        catch (JSDisconnectedException) { }
+        catch (Exception ex)
         {
             Logger.LogDebug(ex, "Atlas browser-session history could not be restored");
             sessionNotice = "Previous browser history could not be restored. You can start a new conversation.";
@@ -88,7 +90,8 @@ public partial class Atlas
             }
             sessionNotice = saved ? null : "Browser history could not be saved. Keep this page open to retain your latest messages.";
         }
-        catch (Exception ex) when (ex is JSException or IOException or NotSupportedException)
+        catch (JSDisconnectedException) { }
+        catch (Exception ex)
         {
             Logger.LogDebug(ex, "Atlas browser-session history could not be saved");
             sessionNotice = "Browser history could not be saved. Keep this page open to retain your latest messages.";
