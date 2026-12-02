@@ -147,8 +147,32 @@ internal static class AtlasAnswerContract
         catch (JsonException) { return false; }
     }
 
-    internal static string Compose(string body, string? followUpQuestion) =>
-        string.IsNullOrWhiteSpace(followUpQuestion) ? body : $"{body.TrimEnd()}\n\n{followUpQuestion.Trim()}";
+    internal static string Compose(string body, string? followUpQuestion)
+    {
+        if (string.IsNullOrWhiteSpace(followUpQuestion)) return body;
+        var question = followUpQuestion.Trim();
+        var remaining = body.TrimEnd();
+        // A draft can put the same question on the last line and in its own field.
+        // Keep the model's wording and remove repeated copies without another call.
+        while (remaining.Length > 0)
+        {
+            var finalLine = remaining.LastIndexOf('\n') + 1;
+            if (string.Equals(remaining[finalLine..].Trim().Trim('*', '_', '`').Trim(), question,
+                StringComparison.OrdinalIgnoreCase))
+            {
+                remaining = remaining[..finalLine].TrimEnd();
+                continue;
+            }
+            if (remaining.EndsWith(question, StringComparison.OrdinalIgnoreCase) &&
+                remaining.Length > question.Length && char.IsWhiteSpace(remaining[^(question.Length + 1)]))
+            {
+                remaining = remaining[..^question.Length].TrimEnd();
+                continue;
+            }
+            break;
+        }
+        return remaining.Length == 0 ? question : $"{remaining}\n\n{question}";
+    }
 
     internal static string FillTaskSummary(string template, int? total, int offset, int loaded, string? project)
     {
