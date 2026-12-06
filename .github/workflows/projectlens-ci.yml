@@ -61,6 +61,8 @@ jobs:
         with:
           name: projectlens-${{ github.sha }}-${{ github.run_attempt }}
           path: artifacts/release/
+          # Packaging already excludes secrets; retain required runtime dotfiles.
+          include-hidden-files: true
           if-no-files-found: error
           retention-days: 7
 
