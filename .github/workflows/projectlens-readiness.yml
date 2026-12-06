@@ -1,0 +1,44 @@
+name: ProjectLens deployment readiness
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  prepare:
+    if: github.ref == 'refs/heads/ThihaSoe' && github.repository == 'thihasoeths2004-maker/ProjectLens'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+          sparse-checkout: scripts/Get-DeploymentReadiness.ps1
+          sparse-checkout-cone-mode: false
+      - uses: actions/upload-artifact@v7
+        with:
+          name: readiness-${{ github.run_id }}-${{ github.run_attempt }}
+          path: scripts/Get-DeploymentReadiness.ps1
+          if-no-files-found: error
+          retention-days: 1
+
+  inspect:
+    needs: prepare
+    if: github.ref == 'refs/heads/ThihaSoe' && github.repository == 'thihasoeths2004-maker/ProjectLens'
+    runs-on: [self-hosted, Windows, X64, projectlens-deploy]
+    timeout-minutes: 5
+    concurrency:
+      group: projectlens-iis-deployment
+      cancel-in-progress: false
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: readiness-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/readiness-${{ github.run_id }}-${{ github.run_attempt }}
+      - name: Read IIS addresses, migration IDs and SQL backup metadata
+        shell: powershell
+        env:
+          READINESS_PATH: ${{ runner.temp }}/readiness-${{ github.run_id }}-${{ github.run_attempt }}
+        run: '& (Join-Path $env:READINESS_PATH "Get-DeploymentReadiness.ps1")'
