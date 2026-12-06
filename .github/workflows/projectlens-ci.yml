@@ -1,6 +1,18 @@
 name: ProjectLens CI
 
-on: [push, pull_request, workflow_dispatch]
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      deploy:
+        description: 'Update IIS website (false = validate only)'
+        type: boolean
+        default: false
+      database_backup_confirmed:
+        description: 'Current SQL backup exists and startup migrations were reviewed'
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -12,14 +24,74 @@ jobs:
     steps:
       - name: Get repository code
         uses: actions/checkout@v7
-
+        with:
+          persist-credentials: false
       - name: Install .NET 10 SDK
         uses: actions/setup-dotnet@v6
         with:
           dotnet-version: '10.0.x'
-
       - name: Restore dependencies
         run: dotnet restore ProjectLens.sln
-
       - name: Build solution
         run: dotnet build ProjectLens.sln --configuration Release --no-restore
+
+  package:
+    needs: build
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/ThihaSoe' && github.repository == 'thihasoeths2004-maker/ProjectLens'
+    runs-on: windows-latest
+    timeout-minutes: 25
+    defaults:
+      run:
+        shell: powershell
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: '10.0.x'
+      - name: Publish selected commit for Windows
+        run: |
+          dotnet publish ProjectLens/ProjectLens.csproj -c Release -r win-x64 --self-contained false -o artifacts/publish
+          if ($LASTEXITCODE -ne 0) { throw 'Publish failed.' }
+      - name: Prepare IIS release without server secrets
+        run: |
+          & ./scripts/Package-ProjectLens.ps1 -PublishPath ./artifacts/publish -OutputPath ./artifacts/release -Commit $env:GITHUB_SHA -RepositoryPath $env:GITHUB_WORKSPACE
+      - uses: actions/upload-artifact@v7
+        with:
+          name: projectlens-${{ github.sha }}-${{ github.run_attempt }}
+          path: artifacts/release/
+          if-no-files-found: error
+          retention-days: 7
+
+  deploy:
+    needs: package
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/ThihaSoe' && github.repository == 'thihasoeths2004-maker/ProjectLens'
+    runs-on: [self-hosted, Windows, X64, projectlens-deploy]
+    timeout-minutes: 20
+    concurrency:
+      group: projectlens-iis-deployment
+      cancel-in-progress: false
+    defaults:
+      run:
+        shell: powershell
+    steps:
+      # Never check out or compile source on the website server.
+      - uses: actions/download-artifact@v8
+        with:
+          name: projectlens-${{ github.sha }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/projectlens-${{ github.run_id }}-${{ github.run_attempt }}
+      - name: Validate or deploy exact release
+        env:
+          RELEASE_PATH: ${{ runner.temp }}/projectlens-${{ github.run_id }}-${{ github.run_attempt }}
+          DO_DEPLOY: ${{ inputs.deploy }}
+          DB_BACKUP: ${{ inputs.database_backup_confirmed }}
+          SMOKE_URL: ${{ vars.PROJECTLENS_SMOKE_TEST_URL }}
+        run: |
+          $arguments = @{ ExpectedCommit = $env:GITHUB_SHA }
+          if ($env:DO_DEPLOY -eq 'true') {
+            $arguments.Deploy = $true
+            $arguments.DatabaseBackupConfirmed = $env:DB_BACKUP -eq 'true'
+            $arguments.SmokeTestUrl = $env:SMOKE_URL
+          }
+          & (Join-Path $env:RELEASE_PATH 'Deploy-ProjectLens.ps1') @arguments
