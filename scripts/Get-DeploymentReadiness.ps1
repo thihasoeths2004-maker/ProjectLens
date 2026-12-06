@@ -12,9 +12,12 @@ $report.bindings = @(Get-WebBinding -Name ProjectLens | ForEach-Object {
     [ordered]@{ protocol = $_.protocol; address = $_.bindingInformation }
 })
 $loginUrls = @()
-foreach ($certificate in Get-ChildItem Cert:\LocalMachine\My) {
-    foreach ($dnsName in $certificate.DnsNameList) {
-        if ($dnsName.Unicode -and $dnsName.Unicode -notmatch '\*') { $report.certificateDnsNames += [string]$dnsName.Unicode }
+foreach ($store in @('Cert:\LocalMachine\My', 'Cert:\LocalMachine\WebHosting')) {
+    if (!(Test-Path -LiteralPath $store)) { continue }
+    foreach ($certificate in Get-ChildItem -LiteralPath $store) {
+        foreach ($dnsName in $certificate.DnsNameList) {
+            if ($dnsName.Unicode -and $dnsName.Unicode -notmatch '\*') { $report.certificateDnsNames += [string]$dnsName.Unicode }
+        }
     }
 }
 foreach ($dnsName in @($report.certificateDnsNames | Select-Object -Unique)) { $loginUrls += 'https://' + $dnsName + '/login' }
@@ -69,9 +72,8 @@ try {
     # older client accepts booleans instead; preserve the same encryption intent.
     $connection = $connection -replace '(?i)(^|;)\s*Encrypt\s*=\s*Mandatory\s*(?=;|$)', '$1Encrypt=True'
     $connection = $connection -replace '(?i)(^|;)\s*Encrypt\s*=\s*Optional\s*(?=;|$)', '$1Encrypt=False'
-    $builder = New-Object System.Data.SqlClient.SqlConnectionStringBuilder
-    $builder.ConnectionString = $connection
-    $builder.ConnectTimeout = 8
+    $builder = [System.Data.SqlClient.SqlConnectionStringBuilder]::new($connection)
+    $builder['Connect Timeout'] = 8
     $database = New-Object System.Data.SqlClient.SqlConnection $builder.ConnectionString
     try {
         $stage = 'opening read-only metadata connection'
