@@ -15,12 +15,18 @@ jobs:
       - uses: actions/checkout@v7
         with:
           persist-credentials: false
-          sparse-checkout: scripts/Get-DeploymentReadiness.ps1
+          sparse-checkout: |
+            scripts/Get-DeploymentReadiness.ps1
+            scripts/ProjectLens-Database.ps1
+            scripts/Initialize-DeploymentDatabase.ps1
           sparse-checkout-cone-mode: false
       - uses: actions/upload-artifact@v7
         with:
           name: readiness-${{ github.run_id }}-${{ github.run_attempt }}
-          path: scripts/Get-DeploymentReadiness.ps1
+          path: |
+            scripts/Get-DeploymentReadiness.ps1
+            scripts/ProjectLens-Database.ps1
+            scripts/Initialize-DeploymentDatabase.ps1
           if-no-files-found: error
           retention-days: 1
 
@@ -46,6 +52,6 @@ jobs:
           $toolsPath = 'C:/actions-runner/deployment-tools'
           New-Item -ItemType Directory -Path $toolsPath -Force | Out-Null
           $reportPath = Join-Path $toolsPath 'Get-DeploymentReadiness.ps1'
-          Copy-Item -LiteralPath (Join-Path $env:READINESS_PATH 'Get-DeploymentReadiness.ps1') -Destination $reportPath -Force
+          foreach ($name in @('Get-DeploymentReadiness.ps1', 'ProjectLens-Database.ps1', 'Initialize-DeploymentDatabase.ps1')) { Copy-Item -LiteralPath (Join-Path $env:READINESS_PATH $name) -Destination (Join-Path $toolsPath $name) -Force }
           Write-Host "Persistent report script: $reportPath"
           & $reportPath

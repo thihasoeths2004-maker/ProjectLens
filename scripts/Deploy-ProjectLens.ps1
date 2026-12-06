@@ -4,7 +4,6 @@
 param(
     [Parameter(Mandatory)][ValidatePattern('^[a-fA-F0-9]{40}$')][string]$ExpectedCommit,
     [switch]$Deploy,
-    [switch]$DatabaseBackupConfirmed,
     [string]$SmokeTestUrl
 )
 $ErrorActionPreference = 'Stop'
@@ -50,10 +49,14 @@ if (!$Deploy) {
     exit 0
 }
 if ([int]$manifest.migrationSourceFiles -le 0) { throw 'No migration sources: review and commit migration history before deployment.' }
-if (!$DatabaseBackupConfirmed) { throw 'Confirm current SQL backup and review startup migrations before deploying.' }
 $url = $null
 if (![Uri]::TryCreate($SmokeTestUrl, [UriKind]::Absolute, [ref]$url) -or $url.Scheme -ne 'https') { throw 'Set PROJECTLENS_SMOKE_TEST_URL to actual HTTPS login URL.' }
 if ((Get-WebAppPoolState -Name 'ProjectLensPool').Value -ne 'Started') { throw 'Existing pool must be Started before deployment.' }
+# Database preflight and backup finish before any IIS state or website file changes.
+. (Join-Path $PSScriptRoot 'ProjectLens-Database.ps1')
+Assert-ProjectLensMigrationsApplied -MigrationIds @($manifest.migrationIds)
+$sqlBackup = New-ProjectLensDatabaseBackup
+Write-Host "Fresh SQL backup: $($sqlBackup.path); bytes: $($sqlBackup.bytes)."
 $backupBase = 'C:\Backups\ProjectLens'
 New-Item -ItemType Directory -Path $backupBase -Force | Out-Null
 # Backups include production configuration: restrict access to SYSTEM/Administrators.

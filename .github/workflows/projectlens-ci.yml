@@ -9,10 +9,6 @@ on:
         description: 'Update IIS website (false = validate only)'
         type: boolean
         default: false
-      database_backup_confirmed:
-        description: 'Current SQL backup exists and startup migrations were reviewed'
-        type: boolean
-        default: false
 
 permissions:
   contents: read
@@ -37,7 +33,7 @@ jobs:
 
   package:
     needs: build
-    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/ThihaSoe' && github.repository == 'thihasoeths2004-maker/ProjectLens'
+    if: (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && github.ref == 'refs/heads/ThihaSoe' && github.repository == 'thihasoeths2004-maker/ProjectLens'
     runs-on: windows-latest
     timeout-minutes: 25
     defaults:
@@ -67,8 +63,9 @@ jobs:
           retention-days: 7
 
   deploy:
+    name: ${{ ((github.event_name == 'push' && vars.PROJECTLENS_AUTO_DEPLOY == 'true') || inputs.deploy) && 'Deploy to IIS' || 'Validate on EC2' }}
     needs: package
-    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/ThihaSoe' && github.repository == 'thihasoeths2004-maker/ProjectLens'
+    if: (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && github.ref == 'refs/heads/ThihaSoe' && github.repository == 'thihasoeths2004-maker/ProjectLens'
     runs-on: [self-hosted, Windows, X64, projectlens-deploy]
     timeout-minutes: 20
     concurrency:
@@ -79,21 +76,32 @@ jobs:
         shell: powershell
     steps:
       # Never check out or compile source on the website server.
+      - name: Skip stale releases when a newer commit has been pushed
+        id: revision
+        shell: powershell
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $headers = @{ Authorization = "Bearer $env:GH_TOKEN"; Accept = 'application/vnd.github+json' }
+          $head = Invoke-RestMethod -Uri "https://api.github.com/repos/$env:GITHUB_REPOSITORY/git/ref/heads/ThihaSoe" -Headers $headers
+          $current = $head.object.sha -eq $env:GITHUB_SHA
+          "current=$($current.ToString().ToLowerInvariant())" | Out-File -FilePath $env:GITHUB_OUTPUT -Encoding utf8 -Append
+          if (!$current) { Write-Host 'Newer commit exists; this stale release will not be downloaded or deployed.' }
       - uses: actions/download-artifact@v8
+        if: steps.revision.outputs.current == 'true'
         with:
           name: projectlens-${{ github.sha }}-${{ github.run_attempt }}
           path: ${{ runner.temp }}/projectlens-${{ github.run_id }}-${{ github.run_attempt }}
       - name: Validate or deploy exact release
+        if: steps.revision.outputs.current == 'true'
         env:
           RELEASE_PATH: ${{ runner.temp }}/projectlens-${{ github.run_id }}-${{ github.run_attempt }}
-          DO_DEPLOY: ${{ inputs.deploy }}
-          DB_BACKUP: ${{ inputs.database_backup_confirmed }}
+          DO_DEPLOY: ${{ (github.event_name == 'push' && vars.PROJECTLENS_AUTO_DEPLOY == 'true') || (github.event_name == 'workflow_dispatch' && inputs.deploy) }}
           SMOKE_URL: ${{ vars.PROJECTLENS_SMOKE_TEST_URL }}
         run: |
           $arguments = @{ ExpectedCommit = $env:GITHUB_SHA }
           if ($env:DO_DEPLOY -eq 'true') {
             $arguments.Deploy = $true
-            $arguments.DatabaseBackupConfirmed = $env:DB_BACKUP -eq 'true'
             $arguments.SmokeTestUrl = $env:SMOKE_URL
           }
           & (Join-Path $env:RELEASE_PATH 'Deploy-ProjectLens.ps1') @arguments

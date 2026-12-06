@@ -38,44 +38,13 @@ foreach ($url in @($loginUrls | Select-Object -Unique)) {
     } catch { $report.loginChecks += [ordered]@{ url = $url; result = 'HTTP check unavailable'; errorType = $_.Exception.GetType().Name } }
 }
 
-# Read values in memory only. Never print settings or connection strings.
-$connection = $null
-$stage = 'server environment settings'
+# Server configuration is shared with the deployment/backup helpers.
+$stage = 'server SQL configuration'
 try {
-    $environmentValues = @{}
-    $webConfig = [xml][IO.File]::ReadAllText((Join-Path $target 'web.config'))
-    foreach ($variable in $webConfig.SelectNodes('//environmentVariable')) { $environmentValues[[string]$variable.name] = [string]$variable.value }
-    $pool = Get-Item 'IIS:\AppPools\ProjectLensPool'
-    foreach ($variable in $pool.environmentVariables.Collection) { $environmentValues[[string]$variable.name] = [string]$variable.value }
-    $environmentName = 'Production'
-    foreach ($name in @('ASPNETCORE_ENVIRONMENT', 'DOTNET_ENVIRONMENT')) {
-        $machineValue = [Environment]::GetEnvironmentVariable($name, 'Machine')
-        if ($machineValue) { $environmentName = $machineValue }
-        if ($environmentValues.ContainsKey($name)) { $environmentName = $environmentValues[$name] }
-    }
-    if ($environmentName -notmatch '^[A-Za-z0-9_-]+$') { throw 'Unexpected environment name.' }
-    foreach ($name in @('appsettings.json', ('appsettings.' + $environmentName + '.json'))) {
-        $path = Join-Path $target $name
-        if (Test-Path -LiteralPath $path) {
-            $stage = 'parsing server JSON settings'
-            $settings = Get-Content -LiteralPath $path -Raw | ConvertFrom-Json
-            if ($settings.ConnectionStrings.DefaultConnection) { $connection = [string]$settings.ConnectionStrings.DefaultConnection }
-        }
-    }
-    $machineConnection = [Environment]::GetEnvironmentVariable('ConnectionStrings__DefaultConnection', 'Machine')
-    if ($machineConnection) { $connection = $machineConnection }
-    if ($environmentValues.ContainsKey('ConnectionStrings__DefaultConnection')) { $connection = $environmentValues['ConnectionStrings__DefaultConnection'] }
-    if (!$connection) { throw 'No connection found in known server configuration sources.' }
-    $stage = 'parsing SQL connection options'
-    Add-Type -AssemblyName System.Data
-    # The app's modern SqlClient accepts Mandatory/Optional. Windows PowerShell's
-    # older client accepts booleans instead; preserve the same encryption intent.
-    $connection = $connection -replace '(?i)(^|;)\s*Encrypt\s*=\s*Mandatory\s*(?=;|$)', '$1Encrypt=True'
-    $connection = $connection -replace '(?i)(^|;)\s*Encrypt\s*=\s*Optional\s*(?=;|$)', '$1Encrypt=False'
-    $builder = [System.Data.SqlClient.SqlConnectionStringBuilder]::new($connection)
-    $builder['Connect Timeout'] = 8
+    . (Join-Path $PSScriptRoot 'ProjectLens-Database.ps1')
+    $database = Get-ProjectLensSqlConnection
+    $builder = [System.Data.SqlClient.SqlConnectionStringBuilder]::new($database.ConnectionString)
     $report.sqlConnection = [ordered]@{ authentication = $(if ($builder.IntegratedSecurity) { 'Windows integrated' } else { 'SQL login' }); errorNumbers = @() }
-    $database = New-Object System.Data.SqlClient.SqlConnection $builder.ConnectionString
     try {
         $stage = 'opening read-only metadata connection'
         $database.Open()

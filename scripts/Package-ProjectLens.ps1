@@ -24,9 +24,12 @@ $files = @(Get-ChildItem -LiteralPath $app -Recurse -File | ForEach-Object {
     [ordered]@{ path = $relative; sha256 = (Get-FileHash -LiteralPath $_.FullName -Algorithm SHA256).Hash }
 })
 $migrations = @(Get-ChildItem -LiteralPath (Join-Path $RepositoryPath 'ProjectLens.Infrastructure/Migrations') -Filter '*.cs' -File -ErrorAction SilentlyContinue)
-[ordered]@{ commit = $Commit; migrationSourceFiles = $migrations.Count; files = $files } |
+$migrationIds = @($migrations | ForEach-Object {
+    foreach ($match in [regex]::Matches([IO.File]::ReadAllText($_.FullName), '\[Migration\("([^"]+)"\)\]')) { $match.Groups[1].Value }
+} | Sort-Object -Unique)
+[ordered]@{ commit = $Commit; migrationSourceFiles = $migrations.Count; migrationIds = $migrationIds; files = $files } |
     ConvertTo-Json -Depth 5 | Set-Content -LiteralPath (Join-Path $output 'release.json') -Encoding UTF8
-Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'Deploy-ProjectLens.ps1') -Destination $output
+foreach ($name in @('Deploy-ProjectLens.ps1', 'ProjectLens-Database.ps1')) { Copy-Item -LiteralPath (Join-Path $PSScriptRoot $name) -Destination $output }
 Write-Host "Packaged $($files.Count) files for $Commit; migration source files: $($migrations.Count)."
 if (!$migrations.Count) { Write-Warning 'Migrations absent: validation allowed, actual deployment blocked.' }
 # robocopy's success codes 1-7 must not fail the PowerShell workflow step.
