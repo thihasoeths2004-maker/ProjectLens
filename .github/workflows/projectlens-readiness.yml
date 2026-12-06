@@ -41,4 +41,11 @@ jobs:
         shell: powershell
         env:
           READINESS_PATH: ${{ runner.temp }}/readiness-${{ github.run_id }}-${{ github.run_attempt }}
-        run: '& (Join-Path $env:READINESS_PATH "Get-DeploymentReadiness.ps1")'
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $toolsPath = 'C:/actions-runner/deployment-tools'
+          New-Item -ItemType Directory -Path $toolsPath -Force | Out-Null
+          $reportPath = Join-Path $toolsPath 'Get-DeploymentReadiness.ps1'
+          Copy-Item -LiteralPath (Join-Path $env:READINESS_PATH 'Get-DeploymentReadiness.ps1') -Destination $reportPath -Force
+          Write-Host "Persistent report script: $reportPath"
+          & $reportPath
