@@ -7,7 +7,7 @@ $site = Get-Website -Name ProjectLens
 if (!$site -or $site.ApplicationPool -ne 'ProjectLensPool') { throw 'Unexpected IIS site/pool.' }
 $target = [IO.Path]::GetFullPath([Environment]::ExpandEnvironmentVariables($site.PhysicalPath)).TrimEnd('\')
 if ($target -ne 'C:\inetpub\ProjectLens') { throw 'Unexpected IIS site directory.' }
-$report = [ordered]@{ site = 'ProjectLens'; bindings = @(); certificateDnsNames = @(); loginChecks = @(); migrations = @(); sqlBackups = @(); limitations = @() }
+$report = [ordered]@{ site = 'ProjectLens'; bindings = @(); certificateDnsNames = @(); loginChecks = @(); sqlConnection = $null; migrations = @(); sqlBackups = @(); limitations = @() }
 $report.bindings = @(Get-WebBinding -Name ProjectLens | ForEach-Object {
     [ordered]@{ protocol = $_.protocol; address = $_.bindingInformation }
 })
@@ -74,6 +74,7 @@ try {
     $connection = $connection -replace '(?i)(^|;)\s*Encrypt\s*=\s*Optional\s*(?=;|$)', '$1Encrypt=False'
     $builder = [System.Data.SqlClient.SqlConnectionStringBuilder]::new($connection)
     $builder['Connect Timeout'] = 8
+    $report.sqlConnection = [ordered]@{ authentication = $(if ($builder.IntegratedSecurity) { 'Windows integrated' } else { 'SQL login' }); errorNumbers = @() }
     $database = New-Object System.Data.SqlClient.SqlConnection $builder.ConnectionString
     try {
         $stage = 'opening read-only metadata connection'
@@ -101,7 +102,13 @@ ORDER BY bs.backup_finish_date DESC;
             } finally { $reader.Close() }
         } catch { $report.limitations += 'SQL backup history unavailable; permissions or backup location must be checked manually.' }
     } finally { $database.Dispose() }
-} catch { $report.limitations += ($stage + ' unavailable: ' + $_.Exception.GetType().Name) }
+} catch {
+    $report.limitations += ($stage + ' unavailable: ' + $_.Exception.GetType().Name)
+    $baseError = $_.Exception.GetBaseException()
+    if ($report.sqlConnection -and $baseError -is [System.Data.SqlClient.SqlException]) {
+        $report.sqlConnection.errorNumbers = @($baseError.Errors | ForEach-Object { [ordered]@{ number = $_.Number; state = $_.State } })
+    }
+}
 $report.limitations += 'Backup history does not establish that a backup file still exists or can be restored.'
 $report.limitations += 'Custom application configuration providers may override the sources inspected here.'
 $report | ConvertTo-Json -Depth 6
